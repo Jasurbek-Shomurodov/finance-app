@@ -40,7 +40,8 @@ forward, and refresh every screenshot, before real time reaches it.
 
 ### Accessibility tests
 
-`e2e/accessibility.spec.mjs` runs axe-core's WCAG 2.1 A and AA rules on every workspace screen, each Settings section,
+`e2e/accessibility.spec.mjs` runs axe-core's WCAG 2.1 A and AA rules on every workspace screen (light, dark, phone width and
+Arabic right to left, where nothing may be wider than the window), each Settings section, every Welcome setup step,
 the signed-out pages and every dialog, in light and dark, once animations have finished. It walks the same screens and
 dialogs as the screenshot tests (`e2e/screen-list.mjs`): a new screen or dialog added there is checked here too. A
 failure names the rule and the element; fix the page, never the list of rules.
