@@ -224,6 +224,15 @@ test('animated money draws each digit at its value, ready to roll, and keeps the
  assert.deepEqual(rollingColumns('€1,655').filter(item=>item.digit===null).map(item=>item.char),['€',',']);
 });
 
+test('a headline figure (countUp) arrives as strips at 0 that roll up, and still reads whole to screen readers',()=>{
+ const {RollingText}=load('rolling-text.tsx');
+ const html=render(RollingText,{text:'$1,205',countUp:true});
+ assert.equal(html.match(/<roll-strip/g).length,4,'every digit starts as a strip');
+ assert.match(html,/transform:translateY\(-0%\)/,'drawn at 0 before it rolls');
+ assert.match(html,/<span class="sr-only">\$1,205<\/span>/);
+ assert.doesNotMatch(render(RollingText,{text:'$1,205'}),/<roll-strip/,'other figures still appear at their value');
+});
+
 test('a rolling digit appears at its value, and on a change moves only after its strip is drawn, then rests as plain text',()=>{
  const slots=[];let cursor=0,effects=[],frames=[];
  const react={useState:initial=>{const i=cursor++;if(!(i in slots))slots[i]=initial;return [slots[i],value=>{slots[i]=value;}];},

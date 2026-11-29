@@ -6,6 +6,7 @@ import { DatePicker } from '@/components/presentation-foundation/date-picker';
 import { pastDatePresets, presetDay } from '@/lib/date-picker-calendar';
 import { benchmarkHistoryStart } from '@/lib/investment-benchmarks';
 import { FormattedNumberInput } from '@/components/presentation-foundation/formatted-number-input';
+import { NumberedSteps } from '@/components/presentation-foundation/numbered-steps';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
@@ -75,13 +76,13 @@ export function OnboardingScreen({ brand, initial, telegram, savePreferences, ap
       <span className={styles.doneMark}><Check size={34} strokeWidth={3} aria-hidden="true"/></span>
       <h1 ref={heading} tabIndex={-1}>{name ? t('You’re all set, {name}.', { name }) : t('You’re all set.')}</h1>
       <p>{t('Your workspace is ready. Everything here can be changed later in Settings.')}</p>
-      <Button type="button" className={styles.primaryAction} onClick={() => applyPreferences(saved)}>{t('Open my workspace')}<ArrowRight size={18}/></Button>
+      <Button type="button" className={styles.primaryAction} onClick={() => applyPreferences(saved)}>{t('Open my workspace')}<ArrowRight size={18} className="cta-arrow"/></Button>
     </section>
   </main>;
 
   return <main className={styles.page}>
     <header className={styles.header}>{brand}<Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => void finish(true)}>{t('Skip setup')}</Button></header>
-    <div className={styles.progress} role="progressbar" aria-valuemin={1} aria-valuemax={onboardingSteps.length} aria-valuenow={step + 1} aria-label={t('Setup progress')}><span style={{ width: `${((step + 1) / onboardingSteps.length) * 100}%` }}/></div>
+    <NumberedSteps className={styles.progress} total={onboardingSteps.length} current={step} label={t('Setup progress')}/>
     <p className={styles.stepLabel}>{t('Step {current} of {total}', { current: formatNumber(step + 1, locale, 0), total: formatNumber(onboardingSteps.length, locale, 0) })}</p>
     <section key={current} className={styles.step} data-step={current}>
       {current === 'profile' && <>
@@ -130,7 +131,7 @@ export function OnboardingScreen({ brand, initial, telegram, savePreferences, ap
       <Button type="button" variant="ghost" disabled={busy || step === 0} onClick={() => { setError(''); setStep(step - 1); }}><ArrowLeft size={16}/>{t('Back')}</Button>
       <div className={styles.actionsRight}>
         {!last && step > 0 && <Button type="button" variant="ghost" disabled={busy} onClick={() => { setError(''); setStep(step + 1); }}>{t('Skip this step')}</Button>}
-        <Button type="button" className={styles.primaryAction} disabled={busy} onClick={next}>{t(busy ? 'Saving…' : last ? 'Finish setup' : 'Continue')}<ArrowRight size={18}/></Button>
+        <Button type="button" className={styles.primaryAction} disabled={busy} onClick={next}>{t(busy ? 'Saving…' : last ? 'Finish setup' : 'Continue')}<ArrowRight size={18} className="cta-arrow"/></Button>
       </div>
     </footer>
   </main>;

@@ -6,6 +6,7 @@ import { ArrowRight, ArrowLeftRight, CalendarClock, ChartNoAxesCombined, ChartPi
 import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/components/language-provider';
 import { CategoryIcon } from '@/components/presentation-foundation/category-icon';
+import { stepNumber } from '@/components/presentation-foundation/numbered-steps';
 import { AppPreview } from '@/components/app-preview';
 import { LandingHeroDemo } from '@/components/landing-hero-demo';
 import { usePhoneSignIn } from '@/hooks/use-phone-sign-in';
@@ -131,11 +132,11 @@ function Feature({ title, text, sample, wide }: { title: string; text: string; s
 
 /** The public product tour shown at the main page to anyone who is not signed in. */
 export function LandingPage({ brand, preferences, busy, error, onDemo }: Props) {
-  const { t, language } = useLanguage();
+  const { t, language, locale } = useLanguage();
   const [pillar, setPillar] = useState<Pillar>('track');
   const { botUsername } = usePhoneSignIn();
   const active = pillars.find(item => item.key === pillar)!;
-  const getStarted = <Button asChild size="lg" className={styles.cta}><Link href={signUpPath}>{t('Get started')}<ArrowRight size={18} aria-hidden="true"/></Link></Button>;
+  const getStarted = <Button asChild size="lg" className={styles.cta}><Link href={signUpPath}>{t('Get started')}<ArrowRight size={18} aria-hidden="true" className="cta-arrow"/></Link></Button>;
   const demo = <Button type="button" variant="outline" size="lg" className={styles.cta} onClick={onDemo} disabled={busy}>{t('Explore sample workspace')}</Button>;
   // The page carries its own language and direction, so a server-rendered right-to-left tour is laid out correctly before the browser takes over.
   return <div className={styles.page} lang={language} dir={directionOf(language)}>
@@ -162,7 +163,7 @@ export function LandingPage({ brand, preferences, busy, error, onDemo }: Props) 
         </Reveal>
         <Reveal className={styles.pillarGrid}>
           <div className={styles.pillarList}>{pillars.map((item, index) => <button key={item.key} type="button" aria-pressed={item.key === pillar} onClick={() => setPillar(item.key)} style={{ '--pillar-order': index * 2 } as CSSProperties}>
-            <span className={styles.eyebrow}><item.icon size={15} aria-hidden="true"/>{t(item.label)}</span><strong>{t(item.title)}</strong><span>{t(item.text)}</span>
+            <span className={styles.pillarIndex} aria-hidden="true">{stepNumber(index, locale)}</span><span className={styles.eyebrow}><item.icon size={15} aria-hidden="true"/>{t(item.label)}</span><strong>{t(item.title)}</strong><span>{t(item.text)}</span>
           </button>)}</div>
           <div className={styles.pillarSample} style={{ '--pillar-order': pillars.indexOf(active) * 2 + 1 } as CSSProperties}><AppPreview path={pillarPaths[active.key]}/></div>
         </Reveal>

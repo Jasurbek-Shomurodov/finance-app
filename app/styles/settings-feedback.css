@@ -29,7 +29,7 @@
 .settings-layout .settings-form>button{justify-self:start;min-width:144px}
 .settings-layout .comparison-settings-options{gap:10px}
 .settings-layout .panel label{gap:6px;margin-bottom:0}
-.workspace .content .settings-layout .panel h2{font-family:var(--font-display);font-size:var(--type-display);line-height:1.15;margin:0 0 12px;font-weight:500;letter-spacing:-.02em}
+.workspace .content .settings-layout .panel h2{font-family:var(--font-display);font-size:var(--type-display);line-height:1.15;margin:0 0 12px;font-weight:var(--weight-display);letter-spacing:var(--tracking-display)}
 .workspace .content .settings-layout .settings-form h2{margin:0}
 .settings-layout .settings-form>h2{padding-top:4px}
 .settings-layout .panel>p:not(.error){margin:0 0 12px;line-height:1.5}

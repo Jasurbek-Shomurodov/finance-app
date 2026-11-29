@@ -1,8 +1,9 @@
-/* One short arrival on every workspace screen (3 November 2026). Page blocks, stat tiles and dashboard cards rise 8px
-   in turn, 40ms apart and at most 200ms late; progress fills grow from their start 120ms after their block. Transform
-   and opacity only, 280–300ms, `backwards` fill so nothing holds a transform afterwards, no money figure counts up,
-   and links lift only where a pointer hovers. Timings are the tokens at the top of foundation.css. */
-@keyframes rise-in{from{opacity:0;transform:translateY(8px)}}
+/* One short arrival on every workspace screen (3 November 2026, retuned for the design language on 29 November 2026).
+   Page blocks, stat tiles and dashboard cards cross-fade up 12px in turn, 40ms apart and at most 200ms late; progress
+   fills grow from their start 120ms after their block. Transform and opacity only, the base duration, `backwards` fill
+   so nothing holds a transform afterwards. Only the page's headline figure counts up (`RollingText countUp`), and
+   links lift only where a pointer hovers. Timings are the tokens at the top of foundation.css. */
+@keyframes rise-in{from{opacity:0;transform:translateY(12px)}}
 @keyframes bar-grow{from{transform:scaleX(0)}}
 @keyframes fade-only{from{opacity:0}}
 .workspace .content>*,.stat-tiles>.stat-tile,.dashboard-grid>*{--rise:0ms;animation:rise-in var(--motion-settle) var(--ease-out) var(--rise) backwards}
@@ -26,14 +27,14 @@
 /* A step of Add asset replaces the one before it the same way: Continue and Back read as one movement. */
 .asset-flow-step{animation:tab-in var(--motion-swap) var(--ease-out) backwards}
 @media(hover:hover){
- .stat-tile-link{transition:border-color var(--motion-quick),background var(--motion-quick),transform .2s var(--ease-out),box-shadow .2s}
- .stat-tile-link:hover{transform:translateY(-2px);box-shadow:0 10px 24px -14px color-mix(in srgb,var(--mark-bg) 50%,transparent),var(--shadow-card)}
+ .stat-tile-link{transition:border-color var(--motion-quick),background var(--motion-quick),transform var(--motion-base) var(--ease-out),box-shadow var(--motion-base) var(--ease-out)}
+ .stat-tile-link:hover{transform:translateY(var(--lift));box-shadow:var(--shadow-float)}
 }
 
 /* A row someone just saved (`useArrivalMarks`, on every screen) drops into its place, tinted for a moment, while the totals it changed
    roll in after it by the lead: the cause lands first, then its effect. */
 @keyframes row-arrive{from{opacity:0;transform:translateY(-6px)}}
-@keyframes row-glow{from{background-color:color-mix(in srgb,var(--primary) 14%,transparent)}}
+@keyframes row-glow{from{background-color:color-mix(in srgb,var(--primary) 8%,transparent)}}
 [data-arrived]{animation:row-arrive var(--motion-settle) var(--ease-out) backwards,row-glow 1.4s var(--ease-out) var(--motion-settle) backwards}
 
 /* A press on a part of a Reports chart narrows the transactions below it. The list answers the press where the eye has
@@ -110,6 +111,8 @@ html[data-theme-switch]::view-transition-new(root){animation:theme-reveal .52s v
     become a fade instead of stopping. */
  :root{--press:1;--press-wide:1}
  *,*::before,*::after{transition:none!important}
+ /* Cards that lift under the pointer stay where they are. */
+ :root{--lift:0px}
  /* `*` reaches elements and ::before/::after only; a vendor pseudo-element that eases is listed here by name. */
  .goal-target-progress::-webkit-progress-value{transition:none!important}
  .workspace .content>*,.stat-tiles>.stat-tile,.dashboard-grid>*,[data-arrived]{animation:fade-only .15s linear backwards;transition:none}
@@ -117,7 +120,7 @@ html[data-theme-switch]::view-transition-new(root){animation:theme-reveal .52s v
  .asset-flow-step{animation:fade-only .12s linear backwards}
  .report-transactions[data-narrowed] .report-drill,.report-transactions[data-narrowed] .report-transaction-list>li{animation:fade-only .15s linear backwards}
  .report-transactions[data-narrowed]::after{animation:none}
- .stat-tile-bar>i,.progress-track>*,.budget-progress>div,.asset-card-share i,.allocation-share>span,.stat-tile-link{animation:none;transition:none}
+ .stat-tile-bar>i,.progress-track>*,.budget-progress>div,.asset-card-share i,.allocation-share>span,.stat-tile-link,.numbered-step[data-state=current]>i::after{animation:none;transition:none}
  .stat-tile-link:hover{transform:none}
  html[data-theme-switch]::view-transition-new(root){animation:none}
  .session-loading>.brand,.session-loading>.boot-chart,.session-loading .mark::after,.topbar[data-pending]::after{animation:none}

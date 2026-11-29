@@ -169,8 +169,21 @@
 /* The month at the page's start: its switcher, then how far the running month is and what it still expects. */
 .cashflow-month-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px}
 .cashflow-month-facts{display:flex;flex-wrap:wrap;gap:8px}
+/* The month scrubber (`MonthScrubber`): the last twelve months as one track under the month bar. A press or a drag picks
+   the month under the pointer and the thumb springs to it; the arrow keys step through. */
+.month-scrubber{position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(var(--scrub-count,12),minmax(0,1fr));align-items:center;flex:1 1 100%;height:40px;padding:4px;border:1px solid var(--border);border-radius:var(--radius-control);background:var(--muted);touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab}
+.month-scrubber:active{cursor:grabbing}
+.month-scrubber:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.month-scrubber-thumb{position:absolute;z-index:-1;inset-block:4px;inset-inline-start:4px;width:calc((100% - 8px) / var(--scrub-count,12));border-radius:8px;background:var(--card);box-shadow:0 1px 2px rgb(0 0 0 / 10%),0 6px 14px -6px rgb(0 0 0 / 22%);transform:translateX(calc(var(--scrub-at,0) * 100%));transition:transform var(--motion-base) var(--ease-spring)}
+:root:not([data-theme=light]) .month-scrubber-thumb{background:var(--accent)}
+[dir=rtl] .month-scrubber-thumb{transform:translateX(calc(var(--scrub-at,0) * -100%))}
+.month-scrubber-tick{min-width:0;overflow:hidden;text-align:center;white-space:nowrap;font-size:var(--type-label);font-weight:600;letter-spacing:var(--tracking-label);text-transform:uppercase;color:var(--muted-foreground);transition:color var(--motion-fast)}
+.month-scrubber-tick[data-active]{color:var(--foreground)}
+.month-scrubber-tick[data-year]{box-shadow:inset 1px 0 0 var(--border)}
+@media(hover:hover){.month-scrubber-tick:hover{color:var(--foreground)}}
+@container content (max-width:560px){.month-scrubber-tick{letter-spacing:0}}
 .cashflow-month-facts>span{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;background:var(--muted);color:var(--muted-foreground);font-size:var(--type-caption);font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
-.cashflow-month-facts>span:first-child{background:var(--accent);color:var(--primary)}
+.cashflow-month-facts>span:first-child{background:var(--accent);color:var(--foreground)}
 /* Bars over time beside where the period's money went; the Sankey takes the full width. */
 .cash-flow-report-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:stretch}
 .cash-flow-report-grid[data-view=sankey]{grid-template-columns:minmax(0,1fr)}

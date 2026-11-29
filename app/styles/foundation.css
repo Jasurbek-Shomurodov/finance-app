@@ -51,7 +51,8 @@
   --sidebar-ring: #a1a1a1;
 }
 
-/* Shared reading scale. Small utility text also covers portaled menus and dialogs. */
+/* Shared reading scale and the design language (docs/design-language.md): one set of tokens for type, space, radius,
+   shadow and motion, shared with the user's other apps. Small utility text also covers portaled menus and dialogs. */
 :root {
   --type-micro: .75rem;
   --type-caption: .8125rem;
@@ -60,19 +61,41 @@
   --type-body: 1rem;
   --type-title: 1rem;
   --type-heading: 1.25rem;
-  --type-stat: clamp(22px, 2vw, 26px);
-  --type-hero: clamp(30px, 3vw, 40px);
-  --type-page: clamp(22px, 2vw, 26px);
-  /* Card and dialog titles: a large serif, as on the landing page's product window. */
-  --type-display: clamp(24px, 2.2vw, 30px);
+  --type-stat: clamp(24px, 2.2vw, 30px);
+  --type-hero: clamp(34px, 3.6vw, 48px);
+  --type-page: clamp(24px, 2.4vw, 30px);
+  /* Card and dialog titles: bold, tight-tracked sans. */
+  --type-display: clamp(20px, 1.8vw, 24px);
+  /* Display headings that open a page outside the workspace (landing, sign-in, setup). */
+  --type-display-xl: clamp(40px, 5.4vw, 64px);
+  /* Uppercase micro-labels with wide tracking (eyebrows, drawer headings, key-figure labels). */
+  --type-label: .6875rem;
+  --tracking-label: .08em;
+  --tracking-display: -.025em;
+  --weight-display: 700;
+  /* The spacing scale: 4px steps, 8px rhythm. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
   --radius-control: 10px;
-  --space-page: 20px;
-  /* Motion (motion.css): arrivals start quick and land softly, exits are shorter and accelerate away. Direct
-     feedback (a press, a colour) is quick, things that arrive settle, and an effect follows its cause by a lead. */
+  --radius-chip: 999px;
+  --space-page: 24px;
+  /* Motion (motion.css): one set of durations and curves. Arrivals start quick and land softly, exits are shorter and
+     accelerate away, small pops overshoot a little. Direct feedback (a press, a colour) is fast, things that arrive
+     take the base time, large reveals the slow one, and an effect follows its cause by a lead. */
+  --motion-fast: .15s;
+  --motion-base: .25s;
+  --motion-slow: .4s;
   --ease-out: cubic-bezier(.22, 1, .36, 1);
   --ease-in: cubic-bezier(.4, 0, 1, 1);
-  --motion-quick: .16s;
-  --motion-settle: .28s;
+  --ease-spring: cubic-bezier(.34, 1.56, .64, 1);
+  --motion-quick: var(--motion-fast);
+  --motion-settle: var(--motion-base);
   --motion-exit: .14s;
   --motion-lead: 120ms;
   /* A page tab's new content fades up in this long: shorter than an arrival, so the views read as one page. */
@@ -82,32 +105,39 @@
      sets both scales to 1 (motion.css), so nothing shrinks there and no rule has to undo a press. */
   --press: .97;
   --press-wide: .985;
-  --row-hover: color-mix(in srgb, var(--accent) 35%, transparent);
-  --row-press: color-mix(in srgb, var(--accent) 60%, transparent);
+  --lift: -2px;
+  --row-hover: color-mix(in srgb, var(--accent) 55%, transparent);
+  --row-press: color-mix(in srgb, var(--accent) 90%, transparent);
   --positive: #4cc38a;
   --negative: #f0a096;
   --caution: #dfb883;
-  --field: #141a16;
+  --field: #111111;
   --hairline: color-mix(in srgb, var(--border) 60%, transparent);
   /* Text on palette tiles (business marks): the same in both themes, picked per hue by `paletteInk`. */
   --on-palette-light: #fff;
   --on-palette-dark: #22201d;
   --font-system: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-ui: "Inter Variable", var(--font-system);
-  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  /* Display headings share the interface face, set bold and tight (--weight-display, --tracking-display). */
+  --font-display: var(--font-ui);
   /* One card shape and one brand mark in both themes; only the colours change. */
   --radius-card: 12px;
-  --mark-bg: #0f766e;
-  --mark-fg: #ffffff;
-  --shadow-card: 0 1px 2px rgb(0 0 0 / 24%), 0 12px 32px -20px rgb(0 0 0 / 60%);
+  --mark-bg: #fafafa;
+  --mark-fg: #0a0a0a;
+  /* Floating cards: a hairline edge and a soft, large, low shadow; a card that answers a press lifts to --shadow-float. */
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 30%), 0 20px 40px -20px rgb(0 0 0 / 70%);
+  --shadow-float: 0 2px 4px rgb(0 0 0 / 30%), 0 28px 48px -20px rgb(0 0 0 / 80%);
   /* Text on a pill tinted with its own tone: pulled toward the ink so it keeps 4.5:1 on the tint. */
   --pill-positive: color-mix(in srgb, var(--positive) 80%, var(--foreground));
   --pill-negative: color-mix(in srgb, var(--negative) 80%, var(--foreground));
   --pill-caution: color-mix(in srgb, var(--caution) 80%, var(--foreground));
 }
 :root[data-theme="light"] {
-  /* Warm, airy cards: a hairline edge and a soft, wide lift, so a card sits on the page rather than in it. */
-  --shadow-card: 0 1px 2px rgb(34 32 29 / 4%), 0 10px 28px -18px rgb(34 32 29 / 18%);
+  /* Floating cards on a near-white canvas: a hairline edge and a soft, wide, low-opacity lift. */
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 4%), 0 20px 40px -20px rgb(0 0 0 / 18%);
+  --shadow-float: 0 2px 6px rgb(0 0 0 / 5%), 0 28px 48px -20px rgb(0 0 0 / 26%);
+  --mark-bg: #0a0a0a;
+  --mark-fg: #ffffff;
   --positive: #1d7a52;
   --negative: #c4262c;
   --caution: #9a5a00;
@@ -159,7 +189,8 @@
     "Liberation Mono", "Courier New", monospace;
 }
 
-:root { --background:#101412; --foreground:#edf3ef; --card:#181e1b; --card-foreground:#edf3ef; --popover:#1b231f; --popover-foreground:#edf3ef; --primary:#5cc8b9; --primary-foreground:#052e2a; --secondary:#242d27; --secondary-foreground:#edf3ef; --muted:#222a25; --muted-foreground:#a1afa5; --accent:#19302c; --accent-foreground:#7fd8cb; --border:#303b33; --input:#354239; --ring:#5cc8b9; --sidebar:#151b17; --sidebar-foreground:#c1cdc4; --sidebar-accent:#1d302c; --sidebar-accent-foreground:#a7e9df; --sidebar-border:#303b33; }
+/* Dark: the same roles on a near-black canvas, white ink and white primary buttons. */
+:root { --background:#0a0a0a; --foreground:#fafafa; --card:#141414; --card-foreground:#fafafa; --popover:#18181b; --popover-foreground:#fafafa; --primary:#fafafa; --primary-foreground:#0a0a0a; --secondary:#1c1c1f; --secondary-foreground:#fafafa; --muted:#1c1c1f; --muted-foreground:#a1a1aa; --accent:#232326; --accent-foreground:#fafafa; --border:#27272a; --input:#3f3f46; --ring:#d4d4d8; --sidebar:#0a0a0a; --sidebar-foreground:#d4d4d8; --sidebar-accent:#1c1c1f; --sidebar-accent-foreground:#fafafa; --sidebar-border:#27272a; }
 /* The Settings font choice: the root carries the account default, and the Settings preview reuses the same attribute. */
 [data-font="inter"]{--font-ui:"Inter Variable",var(--font-system)}
 [data-font="onest"]{--font-ui:"Onest Variable",var(--font-system)}
@@ -180,7 +211,9 @@ small{font-size:var(--type-caption)}
 .negative{color:var(--negative)}
 /* A figure kept on one line, so a sign never wraps away from its amount. */
 .nowrap{white-space:nowrap}
-.eyebrow{font-size:var(--type-caption);font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--primary);margin-bottom:12px}
+.eyebrow{font-size:var(--type-label);font-weight:600;letter-spacing:var(--tracking-label);text-transform:uppercase;color:var(--muted-foreground);margin-bottom:12px}
+/* Amounts line up digit under digit wherever they are drawn. */
+:where(roll-text,.num,td.num,th.num,.stat-tile>strong,[data-figure]){font-variant-numeric:tabular-nums}
 
 /* Brand mark, shared by the sidebar, the sign-in screen and the loading state. */
 .brand{display:flex;align-items:center;gap:12px;font-size:var(--type-compact);font-weight:700;letter-spacing:.14em;color:inherit;text-decoration:none;border-radius:var(--radius-control)}
@@ -195,7 +228,7 @@ small{font-size:var(--type-caption)}
 .auth-page{display:flex;flex-direction:column;align-items:center;gap:24px;min-height:100svh;padding:24px 16px 48px}
 .auth-page-header{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;max-width:1120px}
 .auth-page>.panel{width:100%;max-width:440px;margin-top:min(10vh,88px);padding:28px}
-.auth-page .panel :is(h1,h2){font-family:var(--font-display);font-size:var(--type-display);font-weight:500;letter-spacing:-.02em}
+.auth-page .panel :is(h1,h2){font-family:var(--font-display);font-size:var(--type-display);font-weight:var(--weight-display);letter-spacing:var(--tracking-display)}
 .auth-page .panel .entry-actions{margin:16px 0 4px}
 .auth-page .panel .entry-actions [data-slot=button]{flex:1}
 .auth-page .panel form>[data-slot=button]{width:100%;height:44px;margin-top:4px}

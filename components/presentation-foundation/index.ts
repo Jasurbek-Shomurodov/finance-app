@@ -38,6 +38,8 @@ export { RecordIcon } from './record-icon';
 export { CategoryBadge } from './category-badge';
 export { CategoryIcon } from './category-icon';
 export { ProgressLine } from './progress-line';
+export { NumberedSteps, stepNumber } from './numbered-steps';
+export { MonthScrubber, scrubberIndex, scrubberMonths } from './month-scrubber';
 export { DoneTick } from './done-tick';
 export { TodayButton } from './today-button';
 export { BusinessMark } from './business-mark';

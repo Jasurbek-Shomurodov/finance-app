@@ -6,7 +6,7 @@ contract.
 
 | Before you touch… | Read |
 |---|---|
-| Any screen, component, stylesheet, chart or list layout | `docs/agents/interface.md` and `UI-AGENT.md` |
+| Any screen, component, stylesheet, chart or list layout | `docs/agents/interface.md`, `UI-AGENT.md` and `docs/design-language.md` |
 | Number or date inputs, `lib/format.ts`, `lib/pos-date-format.js` | `docs/agents/formatting.md` |
 | Households, sharing, owners, RLS, `user_id` tables or SQL functions | `docs/agents/households.md` |
 | Recurring incomes or bills, schedule payments, Cash flow cards, planning | `docs/agents/scheduled-payments.md` |

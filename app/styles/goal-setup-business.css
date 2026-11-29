@@ -5,17 +5,21 @@
 .goal-setup-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;border-bottom:1px solid var(--hairline)}
 .goal-setup-spacer{width:36px}
 .goal-setup-steps{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 24px;min-width:0;margin:0;padding:0;list-style:none;font-size:var(--type-small);color:var(--muted-foreground)}
+.goal-setup-steps>li{position:relative;padding-block:6px}
+.goal-setup-steps>li::after{content:"";position:absolute;inset-inline:0;bottom:-11px;height:2px;border-radius:2px;background:var(--foreground);transform:scaleX(0);transform-origin:left;transition:transform var(--motion-slow) var(--ease-out)}
+[dir=rtl] .goal-setup-steps>li::after{transform-origin:right}
 .goal-setup-steps>li[aria-current=step]{color:var(--foreground);font-weight:600}
+.goal-setup-steps>li[aria-current=step]::after{transform:scaleX(1)}
 .goal-setup-steps button{padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
 .goal-setup-steps button:hover{color:var(--foreground);text-decoration:underline}
 .goal-setup-steps>li>*{display:inline-flex;align-items:center;gap:8px}
-.goal-setup-step-mark{display:grid;place-items:center;width:22px;height:22px;flex-shrink:0;border-radius:50%;background:var(--muted);color:var(--muted-foreground);font-size:var(--type-caption);font-weight:600;font-variant-numeric:tabular-nums}
-.goal-setup-steps>li[aria-current=step] .goal-setup-step-mark{background:var(--primary);color:var(--primary-foreground)}
-.goal-setup-steps button .goal-setup-step-mark{background:color-mix(in srgb,var(--primary) 14%,transparent);color:var(--primary)}
+.goal-setup-step-mark{display:grid;place-items:center;min-width:22px;height:22px;flex-shrink:0;border-radius:var(--radius-chip);color:var(--muted-foreground);font-size:var(--type-label);font-weight:600;letter-spacing:var(--tracking-label);font-variant-numeric:tabular-nums}
+.goal-setup-steps>li[aria-current=step] .goal-setup-step-mark{color:var(--foreground)}
+.goal-setup-steps button .goal-setup-step-mark{color:var(--foreground)}
 .goal-setup-progress{height:3px;background:var(--hairline)}
 .goal-setup-progress>span{display:block;height:100%;background:var(--primary);transition:width .25s}
 .goal-setup-body{flex:1;overflow-y:auto;padding:32px 16px 24px;container:goal-setup/inline-size}
-.goal-setup-body h1{margin:0 0 20px;font-size:var(--type-page);font-weight:600;letter-spacing:-.02em;outline:none}
+.goal-setup-body h1{margin:0 0 20px;font-size:var(--type-page);font-weight:var(--weight-display);letter-spacing:var(--tracking-display);outline:none}
 .goal-setup-select,.goal-setup-single{width:100%;max-width:760px;margin:0 auto}
 .goal-setup-single{max-width:560px;display:flex;flex-direction:column;gap:16px}
 .goal-setup-single h1{margin-bottom:4px}

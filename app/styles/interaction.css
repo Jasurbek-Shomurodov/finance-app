@@ -16,7 +16,22 @@
 :root :where(.transaction-row,.loan-row,.account-activity-row[data-clickable],.recurring-row[data-editable],.recurring-coming-row,.account-list-row,.recurring-calendar-open,.tracker-history li.tracker-event-open,.report-transaction-list>li>button,.tax-transactions li>button,.drill-transactions button,.drill-operation button,.assistant-prompts button):where(:not(:disabled)):active:where(:not(:has(:is(button,a,input,select,summary,[role=button]):active))){background:var(--row-press)}
 :root :where(.transaction-row,.loan-row,.account-activity-row[data-clickable],.recurring-row[data-editable],.recurring-coming-row,.account-list-row,.recurring-calendar-open,.tracker-history li.tracker-event-open,.report-transaction-list>li>button,.tax-transactions li>button,.drill-transactions button,.drill-operation button,.assistant-prompts button):focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
 /* The main action lifts off the page under the pointer. */
-@media(hover:hover){[data-slot=button][data-variant=default]:hover:not(:disabled,[aria-disabled=true]){box-shadow:0 8px 18px -10px color-mix(in srgb,var(--primary) 70%,transparent)}}
+@media(hover:hover){[data-slot=button][data-variant=default]:hover:not(:disabled,[aria-disabled=true]){box-shadow:0 10px 20px -10px color-mix(in srgb,var(--foreground) 45%,transparent)}}
+/* A call to action carries an arrow (`.cta-arrow`) that nudges ahead under the pointer or focus, with a small spring. */
+.cta-arrow{transition:transform var(--motion-base) var(--ease-spring)}
+[dir=rtl] .cta-arrow{scale:-1 1}
+@media(hover:hover){:is([data-slot=button],a):hover>.cta-arrow{transform:translateX(3px)}}
+:is([data-slot=button],a):focus-visible>.cta-arrow{transform:translateX(3px)}
+[dir=rtl] :is([data-slot=button],a):is(:hover,:focus-visible)>.cta-arrow{transform:translateX(-3px)}
+
+/* Cards that answer a press float a little higher under the pointer: a gentle lift and the larger soft shadow. */
+@media(hover:hover){
+ :is(.choice-card,.goal-template,.account-type-options>button,.asset-type-options>button,.transaction-details-cards>button,.payoff-methods>button){transition:transform var(--motion-base) var(--ease-out),box-shadow var(--motion-base) var(--ease-out),border-color var(--motion-quick)}
+ :is(.choice-card,.goal-template,.account-type-options>button,.asset-type-options>button,.transaction-details-cards>button,.payoff-methods>button):hover{transform:translateY(var(--lift));box-shadow:var(--shadow-float)}
+}
+/* Pills and counts that appear pop in with the spring. */
+@keyframes chip-spring{from{opacity:0;transform:scale(.8)}}
+:is(.count,.status-badge,.tag-chip){animation:chip-spring var(--motion-base) var(--ease-spring) backwards}
 
 /* The drawer marks the open page with a bar that grows in at the row's leading edge. */
 .nav-item::before{content:"";position:absolute;inset-block:9px;inset-inline-start:0;width:3px;border-radius:3px;background:var(--primary);transform:scaleY(0);transition:transform var(--motion-settle) var(--ease-out)}
@@ -32,7 +47,7 @@
 /* Key figures, holdings and every card that can be tapped glow where the pointer is (`usePointerGlow` places --glow-x /
    --glow-y; its list is this one). Static panels do not: the glow says "this answers a press". */
 :where(.stat-tile,.asset-card,.recurring-bar,.choice-card,.payoff-methods>button,.goal-template,.account-type-options>button,.asset-type-options>button,.transaction-details-cards>button,button.goal-available){position:relative}
-:is(.stat-tile,.asset-card,.recurring-bar,.choice-card,.payoff-methods>button,.goal-template,.account-type-options>button,.asset-type-options>button,.transaction-details-cards>button,button.goal-available)::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;background:radial-gradient(260px circle at var(--glow-x,50%) var(--glow-y,0px),color-mix(in srgb,var(--primary) 11%,transparent),transparent 70%);transition:opacity var(--motion-settle)}
+:is(.stat-tile,.asset-card,.recurring-bar,.choice-card,.payoff-methods>button,.goal-template,.account-type-options>button,.asset-type-options>button,.transaction-details-cards>button,button.goal-available)::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;background:radial-gradient(260px circle at var(--glow-x,50%) var(--glow-y,0px),color-mix(in srgb,var(--foreground) 5%,transparent),transparent 70%);transition:opacity var(--motion-settle)}
 @media(hover:hover){:is(.stat-tile,.asset-card,.recurring-bar,.choice-card,.payoff-methods>button,.goal-template,.account-type-options>button,.asset-type-options>button,.transaction-details-cards>button,button.goal-available):hover::after{opacity:1}}
 .goal-detail .stat-tile::after{content:none}
 
@@ -42,6 +57,8 @@
 
 /* Reduced motion: presses and transitions are stilled in one place (motion.css); only this animation is undone here. */
 @media(prefers-reduced-motion:reduce){.topbar{animation:none}}
+/* Pops fade instead, and the arrow stays put. */
+@media(prefers-reduced-motion:reduce){:is(.count,.status-badge,.tag-chip){animation:fade-only .12s linear backwards}.cta-arrow{transform:none!important}}
 
 /* A chart day's details: each line opens the page that explains it, named under the line with a chevron. */
 .detail-row-link{color:inherit;text-decoration:none;margin-inline:-8px;padding:6px 8px;border-radius:10px;transition:background-color var(--motion-quick) var(--ease-out)}

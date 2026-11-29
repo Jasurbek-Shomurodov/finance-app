@@ -9,15 +9,14 @@
 [data-theme="light"] .theme-moon{display:block}
 :root[data-theme="light"]{
  color-scheme:light;
- /* Warm off-white page, white cards, one teal accent. */
- /* Warm grey page and rail, white cards, one teal accent. */
- --background:#f6f5f3;--foreground:#22201d;--card:#ffffff;--card-foreground:#22201d;
- --popover:#ffffff;--popover-foreground:#22201d;--primary:#0f766e;--primary-foreground:#ffffff;
- --secondary:#efece9;--secondary-foreground:#22201d;--muted:#efece9;--muted-foreground:#68655f;
- --accent:#e3f1ef;--accent-foreground:#0d5f58;--border:#e4e1de;--input:#dcd9d6;--ring:#0f766e;
- --sidebar:#f6f5f3;--sidebar-foreground:#22201d;--sidebar-primary:#0f766e;--sidebar-primary-foreground:#ffffff;
- --sidebar-accent:#ebe8e5;--sidebar-accent-foreground:#22201d;--sidebar-border:transparent;--sidebar-ring:#0f766e;
- --chart-1:#0f766e;--chart-2:#3b82f6;--chart-3:#f59e0b;--chart-4:#8b5cf6;--chart-5:#ef4444;
+ /* Near-white canvas, white cards, true black ink and primary buttons, hairline #e5e5e5 dividers. */
+ --background:#fafafa;--foreground:#0a0a0a;--card:#ffffff;--card-foreground:#0a0a0a;
+ --popover:#ffffff;--popover-foreground:#0a0a0a;--primary:#0a0a0a;--primary-foreground:#ffffff;
+ --secondary:#f4f4f5;--secondary-foreground:#0a0a0a;--muted:#f4f4f5;--muted-foreground:#5f5f66;
+ --accent:#f0f0f1;--accent-foreground:#0a0a0a;--border:#e5e5e5;--input:#d9d9dc;--ring:#0a0a0a;
+ --sidebar:#fafafa;--sidebar-foreground:#0a0a0a;--sidebar-primary:#0a0a0a;--sidebar-primary-foreground:#ffffff;
+ --sidebar-accent:#f0f0f1;--sidebar-accent-foreground:#0a0a0a;--sidebar-border:transparent;--sidebar-ring:#0a0a0a;
+ --chart-1:#0a0a0a;--chart-2:#3b82f6;--chart-3:#f59e0b;--chart-4:#8b5cf6;--chart-5:#ef4444;
 }
 
 .preferences{display:flex;align-items:center;gap:10px;flex-shrink:0}

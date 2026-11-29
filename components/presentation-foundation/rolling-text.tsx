@@ -30,13 +30,15 @@ export function rollingColumns(text: string) {
 }
 
 /** One digit as a strip of 0–9 that slides up or down when its value changes. A digit that appears (a page opening, a
- * figure arriving after its loading dash, a new column) is drawn at its value at once: nothing counts up from 0.
+ * figure arriving after its loading dash, a new column) is drawn at its value at once, unless the figure is a page's
+ * headline (`countUp`): then it rolls up from 0 as it arrives.
  * Once it has arrived the strip is swapped for the plain digit, so a resting figure is drawn exactly like text
  * (a strip moved by fractions of a pixel can leave its digit a hair above or below its neighbours). */
-function RollingDigit({ digit, column }: { digit: number; column: number }) {
- const [shown, setShown] = useState(digit);
- const [settled, setSettled] = useState(true);
- const at = useRef(digit), drawn = useRef(false);
+function RollingDigit({ digit, column, countUp = false }: { digit: number; column: number; countUp?: boolean }) {
+ const [shown, setShown] = useState(countUp ? 0 : digit);
+ const [settled, setSettled] = useState(!countUp);
+ // A counting digit starts on screen at 0, so its first run already rolls.
+ const at = useRef(countUp ? 0 : digit), drawn = useRef(countUp);
  const delay = Math.min(column, 8) * 35;
  useLayoutEffect(() => {
   // The first run only notes that the digit is on screen at its value; later runs roll.
@@ -66,10 +68,11 @@ function RollingDigit({ digit, column }: { digit: number; column: number }) {
  return <roll-digit><roll-strip ref={strip} style={{ transform: `translateY(-${shown * 10}%)`, '--roll-delay': `${delay}ms` } as CSSProperties}>{digits.map(item => <roll-char key={item}>{item}</roll-char>)}</roll-strip></roll-digit>;
 }
 
-/** An already formatted figure (money, a percentage, a count) whose digits roll into place like an odometer and roll up or down when it changes. Signs and separators stay put; screen readers and reduced motion get the final text only. */
-export function RollingText({ text }: { text: string }) {
+/** An already formatted figure (money, a percentage, a count) whose digits roll into place like an odometer and roll up or down when it changes. Signs and separators stay put; screen readers and reduced motion get the final text only.
+ * `countUp` is for a page's one headline figure: its digits roll up from 0 when it first appears. */
+export function RollingText({ text, countUp = false }: { text: string; countUp?: boolean }) {
  // Right-to-left words (an Arabic "remaining") cannot be split into rolling characters without breaking how their letters
  // join, so such a value is shown as it is; a figure alone rolls, left to right in every language.
  if (/[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufeff]/.test(text)) return <span>{text}</span>;
- return <roll-text><roll-chars aria-hidden="true">{rollingColumns(text).map(({ key, char, digit }) => digit === null ? <roll-char key={`c${key}`}>{char}</roll-char> : <RollingDigit key={`d${key}`} digit={digit} column={key}/>)}</roll-chars><span className="sr-only">{text}</span></roll-text>;
+ return <roll-text><roll-chars aria-hidden="true">{rollingColumns(text).map(({ key, char, digit }) => digit === null ? <roll-char key={`c${key}`}>{char}</roll-char> : <RollingDigit key={`d${key}`} digit={digit} column={key} countUp={countUp}/>)}</roll-chars><span className="sr-only">{text}</span></roll-text>;
 }

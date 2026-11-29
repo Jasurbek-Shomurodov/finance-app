@@ -11,7 +11,7 @@
 .overview-hero[data-fullscreen]>*{flex:none}
 .workspace .content .overview-hero[data-fullscreen]>.portfolio-chart{flex:1 1 0;min-height:320px;overflow:hidden}
 .overview-hero-value{display:grid;gap:4px;min-width:0}
-.overview-hero-value h2{font-family:var(--font-display);font-size:var(--type-display);font-weight:500;letter-spacing:-.02em;line-height:1.15}
+.overview-hero-value h2{font-family:var(--font-display);font-size:var(--type-display);font-weight:var(--weight-display);letter-spacing:var(--tracking-display);line-height:1.15}
 .overview-hero-value>p{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:2px;font-size:var(--type-small);color:var(--muted-foreground)}
 .overview-delta{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-weight:600;font-variant-numeric:tabular-nums;background:color-mix(in srgb,currentColor 10%,transparent)}
 .overview-hero-value>.overview-change-split{display:flex;align-items:center;gap:6px 16px;flex-wrap:wrap;font-size:var(--type-caption);color:var(--muted-foreground)}

@@ -19,8 +19,12 @@ it instead of styling a page on its own.
   piece at a time. Put a new piece there once it has more than one real caller,
   and cover it in `tests/presentation-foundation.mjs`, which also enforces the
   purity boundary.
-- The look: warm grey page and rail (`#f6f5f3`), white
-  cards with a hairline border and 12px radius, medium-weight figures.
+- The look is the shared design language in `docs/design-language.md` (29 November 2026, premium minimal):
+  near-white canvas (`#fafafa`), white floating cards with a hairline border, 12px radius and a soft wide shadow,
+  true black ink and primary buttons, bold tight-tracked display headings, 11px uppercase micro-labels
+  (`--type-label`, `--tracking-label`), tabular figures. Dark mode defines the same roles on near-black. Steppers use
+  `NumberedSteps`; a call to action's arrow is `ArrowRight` with `cta-arrow`; Cash flow's month is also picked on
+  `MonthScrubber`; only a page's headline figure counts up (`RollingText countUp`).
 - Headings are one line. Never put a grey sentence under a page, panel or tile
   heading. Explanations go behind the ⓘ: pass them as `hint` to `PageHeader` or
   `PanelTitle`, or wrap them in `InfoHint`. A tile's second line is a live

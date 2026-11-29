@@ -18,7 +18,7 @@
 :is([data-size=full],[data-size=palette])>[data-slot=dialog-body]{display:contents}
 
 /* Heading: the title in the cards' serif, the description close under it, both clear of Close. */
-:is([data-slot=dialog-title],[data-slot=alert-dialog-title]){margin:0;font-family:var(--font-display);font-size:var(--type-display);font-weight:500;letter-spacing:-.02em;line-height:1.15;overflow-wrap:anywhere}
+:is([data-slot=dialog-title],[data-slot=alert-dialog-title]){margin:0;font-family:var(--font-display);font-size:var(--type-display);font-weight:var(--weight-display);letter-spacing:var(--tracking-display);line-height:1.15;overflow-wrap:anywhere}
 [data-slot=alert-dialog-title]{font-size:var(--type-stat);line-height:1.2}
 :is([data-slot=dialog-description],[data-slot=alert-dialog-description]){margin:0;color:var(--muted-foreground);font-size:var(--type-compact);line-height:1.55}
 [data-slot=dialog-body]>:is([data-slot=dialog-title],[data-slot=alert-dialog-title],[data-slot=dialog-header])+:is([data-slot=dialog-description],[data-slot=alert-dialog-description]){margin-top:calc(8px - var(--dialog-gap))}

@@ -67,7 +67,7 @@ export function ReportsSkeleton({ label, donut = false, heading = false }: { lab
  * beside Still to come. */
 export function CashFlowSkeleton({ label, monthBar = false }: { label: string; monthBar?: boolean }) {
   return <Loading label={label} heading={monthBar ? '/income-expenses' : undefined}>
-    {monthBar && <div className="cashflow-month-bar"><div className="flex gap-2"><Skeleton className="size-10 rounded-xl"/><Skeleton className="h-10 w-44 rounded-xl"/><Skeleton className="size-10 rounded-xl"/><Skeleton className="h-10 w-16 rounded-xl"/></div><div className="flex gap-2"><Skeleton className="h-7 w-28 rounded-full"/><Skeleton className="h-7 w-52 rounded-full"/></div></div>}
+    {monthBar && <div className="cashflow-month-bar"><div className="flex gap-2"><Skeleton className="size-10 rounded-xl"/><Skeleton className="h-10 w-44 rounded-xl"/><Skeleton className="size-10 rounded-xl"/><Skeleton className="h-10 w-16 rounded-xl"/></div><div className="flex gap-2"><Skeleton className="h-7 w-28 rounded-full"/><Skeleton className="h-7 w-52 rounded-full"/></div><div className="month-scrubber" aria-hidden="true"/></div>}
     <section className="cashflow-summary"><StatTilesSkeleton columns={4}/></section>
     <CashFlowReportSkeleton/>
     <CashflowPreviewSkeleton/>

@@ -443,7 +443,7 @@ test('phone goal rows, transaction labels, square icon buttons, dialog Close and
 test('Investments cards: colour wash, short entrance, hover lift only with a pointer, still under reduced motion (SCR-135)',()=>{
  const css=stylesheet();
  assert.match(css,/\.asset-card\{background:linear-gradient\(180deg,color-mix\(in srgb,var\(--asset-color\) 6%,var\(--card\)\),var\(--card\) 112px\)\}/);
- assert.match(css,/@keyframes rise-in\{from\{opacity:0;transform:translateY\(8px\)\}\}/,'entrance moves by transform and opacity only');
+ assert.match(css,/@keyframes rise-in\{from\{opacity:0;transform:translateY\(12px\)\}\}/,'entrance moves by transform and opacity only');
  assert.match(css,/animation:rise-in var\(--motion-settle\) var\(--ease-out\) var\(--rise\) backwards\}/,'backwards fill, so the finished entrance never holds transform over the hover lift');
  assert.match(css,/\[dir=rtl\] \.asset-card-share i,\[dir=rtl\] \.allocation-share>span\{transform-origin:right\}/,'bars grow from the start in RTL too');
  assert.match(css,/@media\(hover:hover\)\{\s*\.asset-card\{transition:[^}]*\}\s*\.asset-card:hover\{transform:translateY\(-2px\)/,'hover lift only where a pointer hovers');
@@ -451,10 +451,10 @@ test('Investments cards: colour wash, short entrance, hover lift only with a poi
 });
 
 // Warmth and motion on every screen, 3 November 2026 (MOT-016).
-test('every screen: warm panels and tiles, one short arrival, bars grow, still under reduced motion (MOT-016)',()=>{
+test('every screen: floating panels and tiles, one short arrival, bars grow, still under reduced motion (MOT-016)',()=>{
  const css=stylesheet();
- assert.match(css,/\.panel\{[^}]*background:radial-gradient\(560px 240px at 0 0,color-mix\(in srgb,var\(--mark-bg\) 4%,transparent\),transparent\),var\(--card\);/,'panels keep var(--card) under the glow, so a later `background:none` still flattens one');
- assert.match(css,/\.stat-tile\{[^}]*color-mix\(in srgb,var\(--caution\) 7%,transparent\)[^}]*var\(--card\);/);
+ assert.match(css,/\.panel\{[^}]*background:var\(--card\);box-shadow:var\(--shadow-card\);/,'panels float plainly on the canvas (design language, 29 November 2026), so a later `background:none` still flattens one');
+ assert.match(css,/\.stat-tile\{[^}]*background:var\(--card\);box-shadow:var\(--shadow-card\);/);
  assert.match(css,/\.workspace \.content>\*,\.stat-tiles>\.stat-tile,\.dashboard-grid>\*\{--rise:0ms;animation:rise-in var\(--motion-settle\) [^}]*backwards\}/);
  assert.match(css,/:nth-child\(n\+6\)\{--rise:200ms\}/,'no block arrives more than 200ms late');
  for(const fill of ['.stat-tile-bar>i','.progress-track>*','.budget-progress>div'])assert.ok(css.includes(`[dir=rtl] ${fill}`),`${fill} grows from the right in RTL`);
