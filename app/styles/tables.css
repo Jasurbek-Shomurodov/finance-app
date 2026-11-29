@@ -3,7 +3,8 @@
 /* Record tables. */
 .records{padding:24px 0 0;overflow:hidden;scroll-margin-top:84px}
 .records .panel-title{padding:0 24px}
-.table-scroll{overflow:auto}
+/* Positioned, so a screen-reader-only label inside a cell is clipped with the table rather than widening the page. */
+.table-scroll{position:relative;overflow:auto}
 table{width:100%;border-collapse:collapse;text-align:start;white-space:nowrap}
 th{padding:10px 16px;border-bottom:1px solid var(--border);color:var(--muted-foreground);font-size:var(--type-micro);font-weight:600;letter-spacing:.05em;text-transform:uppercase}
 td{padding:14px 16px;border-bottom:1px solid var(--hairline);font-size:var(--type-small)}

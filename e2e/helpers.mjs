@@ -16,9 +16,10 @@ export async function pageText(page) {
   return (await page.locator('main').innerText()).replace(/\n(?:[$€−,\d%.]\n)+/g, '\n');
 }
 
-/** The figure printed right after a label, e.g. "Actual spending" → "$17". */
+/** The figure printed right after a label, e.g. "Actual spending" → "$17". Key-figure labels are drawn as uppercase
+ * micro-labels, which `innerText` returns in capitals, so the label is matched in any case. */
 export async function figureAfter(page, label) {
-  const match = (await pageText(page)).match(new RegExp(label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\n([^\\n]+)'));
+  const match = (await pageText(page)).match(new RegExp(label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\n([^\\n]+)', 'i'));
   return match?.[1].trim() ?? null;
 }
 
