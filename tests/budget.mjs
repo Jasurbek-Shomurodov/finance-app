@@ -103,6 +103,11 @@ test('rows show planned, actual and remaining with rollover; history averages si
  assert.equal(suggestedBudget(70.01), 71, 'suggestions are whole and rounded up');
  assert.equal(suggestedBudget(70), 70);
  assert.equal(suggestedBudget(0), 0);
+ // Six months averaging exactly 3,925,912 add up to 3,925,912.0000000014 in floating point: never suggest 3,925,913.
+ const sixMonths = [6744828.4, 1888915, 9976463.8, 558380.8, 4386883.4, 0.6];
+ assert.equal(suggestedBudget(sixMonths.reduce((sum, value) => sum + value, 0) / 6), 3925912, 'a floating tail on a large average is not rounded up');
+ assert.equal(suggestedBudget(3925912.01), 3925913, 'a real part above the whole amount still rounds up');
+ assert.equal(suggestedBudget(-5), 0);
  assert.equal(budgetRows(categories, [amount('X', '2026-09', 5, false, 'EUR')], history, '2026-09', 'USD', rates).find(r => r.key === 'X'), undefined);
  const euroRow = budgetRows(budgetCategories([{ id: 'X', name: 'X', direction: 'expense' }], []), [amount('X', '2026-09', 5, false, 'EUR')], history, '2026-09', 'USD', rates).find(r => r.key === 'X');
  assert.equal(euroRow.budget, null, 'a budget in an unconvertible currency is unknown, not zero');

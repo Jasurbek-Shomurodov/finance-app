@@ -62,7 +62,7 @@ test('safe to spend shows no figure while a read is loading, failed or holds an 
  assert.match(safe(render({spending:undefined})),/<strong>—<\/strong><\/article>/);
  assert.match(safe(render({budget:plan({error:'Could not load data.'})})),/<strong>—<\/strong><\/article>/,'a failed read never reads as the whole plan left');
  assert.match(safe(render({budget:plan({missing:1})})),/<strong>—<\/strong><p>Exchange rate unavailable\.<\/p><\/article>/,'one amount left out would overstate what is left');
- const euro={...data,records:[bill('car',300,{kind:'Loan',currency:'EUR',frequency:'Once',date:shiftDay(today,2)})]};
+ const euro={...data,records:[bill('car',300,{kind:'Loan',currency:'EUR',frequency:'Once',date:today})]};
  assert.match(safe(render({data:euro})),/<strong>—<\/strong><p>Exchange rate unavailable\.<\/p><\/article>/,'a payment due that no rate converts');
  assert.match(safe(render({budget:plan({budgeted:false}),spending:{month:{...review,missing:1},loading:false}})),/<strong>—<\/strong><p>Exchange rate unavailable\.<\/p>/,'without a budget the month’s own totals must be whole');
  assert.match(safe(render({budget:plan({budgeted:false}),spending:{month:review,loading:false,error:'Could not load data.'}})),/<strong>—<\/strong><\/article>/);

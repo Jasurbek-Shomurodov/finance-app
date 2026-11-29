@@ -119,7 +119,7 @@ export function GoalForecast({ goal, starting, surplus, currency, today, snapsho
       {overBudget > 0 || !reached ? <CircleHelp size={19} aria-hidden="true" /> : <Check size={19} aria-hidden="true" />}
       <div>{result.required === null ? <p>{t(result.overdue ? 'The deadline has passed. Choose a future date to make a new plan.' : 'The deadline is before the first monthly contribution. Extend it or add funds now.')}</p> : <>
        <strong>{t(reached ? 'This scenario reaches your goal.' : 'This scenario falls short by {amount}.', { amount: money(Math.max(0, goal.target - result.projected)) })}</strong>
-       {overBudget > 0 ? <p>{t('This monthly investment exceeds your available surplus by {amount}.', { amount: money(overBudget) })}</p> : surplus !== null && result.required > Math.max(0, surplus) ? <p>{t('You need {amount} more per month than your available surplus.', { amount: money(Math.ceil(result.required - Math.max(0, surplus))) })}</p> : surplus !== null ? <p>{t('Your monthly investment fits within your available surplus.')}</p> : null}
+       {overBudget > 0 ? <p>{t('This monthly investment exceeds your available surplus by {amount}.', { amount: money(overBudget) })}</p> : surplus !== null && result.required > Math.max(0, surplus) ? <p>{t('You need {amount} more per month than your available surplus.', { amount: money(wholeUp(result.required - Math.max(0, surplus))) })}</p> : surplus !== null ? <p>{t('Your monthly investment fits within your available surplus.')}</p> : null}
       </>}</div>
      </div>
     </> : <div className="goal-projection-empty"><TrendingUp size={36} aria-hidden="true" /><h3>{t('Build your projection')}</h3>

@@ -3,6 +3,7 @@ import { budgetKey, type Entry } from './finance';
 // budget-schedules reads the amounts saved here and this file reads the plans it makes of them with Recurring: one rule each way.
 import { plannedIn, scheduledByCategory, type PlanSource } from './budget-schedules';
 import { convertAmount } from './market';
+import { wholeUp } from './decimal-amounts';
 import { fundingBudget, inFundingPlan } from './goal-funding';
 import type { Category, Goal, PlanningData } from './planning';
 import { offeredKinds } from './removed-categories';
@@ -155,8 +156,9 @@ export function budgetHistory(keys: string | readonly string[], month: string, h
  const months = monthsBetween(shiftMonth(month, 1 - historyMonths), month).map(item => ({ month: item, amount: actual(item), planned: planOf(item) }));
  return { months, lastMonth: complete.at(-1) ?? 0, average: complete.reduce((sum, value) => sum + value, 0) / complete.length };
 }
-/** Suggested budgets are whole amounts, rounded up so the suggestion covers the average. */
-export const suggestedBudget = (average: number) => Math.max(0, Math.ceil(average - 1e-9));
+/** Suggested budgets are whole amounts, rounded up so the suggestion covers the average; a floating-point tail on a
+ * large average (3,925,912.0000000014) is not a part to round up. */
+export const suggestedBudget = (average: number) => Math.max(0, wholeUp(average));
 /** What Recalculate saves: each counted category's six-month average, and in flex mode the bucket's. Nothing unless all six
  * months before `month` were read: a month that was not read is unknown, never 0 (MONEY-013). An average of 0 leaves a
  * plan as it is, for the bucket as for a category. */

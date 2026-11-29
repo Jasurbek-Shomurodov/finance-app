@@ -29,6 +29,8 @@ test('Plan these suggests a whole amount, rounded up: what was spent or the mont
  assert.equal(unplannedSuggestion(309, 309), 309);
  assert.equal(unplannedSuggestion(13782.113487716848, 0), 13783, 'never a calculation tail');
  assert.equal(unplannedSuggestion(0, 0), 0);
+ assert.equal(unplannedSuggestion(0, 3925912.0000000014), 3925912, 'a floating tail on a large average is not rounded up');
+ assert.equal(unplannedSuggestion(4090468.5, 0), 4090469);
 });
 
 test('a category is due on its first open scheduled date of the month', () => {

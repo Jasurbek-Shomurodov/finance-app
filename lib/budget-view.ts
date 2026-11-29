@@ -1,3 +1,4 @@
+import { wholeUp } from './decimal-amounts';
 import { budgetKey } from './finance';
 import type { BudgetRow, LeftToBudget } from './budget';
 import type { DueItem } from './planning';
@@ -17,7 +18,7 @@ export function splitUnplanned(rows: readonly BudgetRow[]) {
 
 /** What Plan these fills in for an unplanned category: what it spent this month or its monthly average, whichever is
  * more, as a whole amount rounded up. */
-export const unplannedSuggestion = (spent: number, average: number) => Math.max(0, Math.ceil(Math.max(spent, average) - 1e-9));
+export const unplannedSuggestion = (spent: number, average: number) => Math.max(0, wholeUp(Math.max(spent, average)));
 
 /** The first scheduled date still open in `month` for each category, from `upcomingPayments`. */
 export function dueByCategory(items: readonly DueItem[], month: string) {
