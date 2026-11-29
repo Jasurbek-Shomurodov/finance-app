@@ -1,6 +1,7 @@
 import type { Goal, InvestmentTarget, PlanningData } from './planning';
 import { instrumentFor } from './market';
 import { projectGoal } from './goal-projection';
+import { wholeUp } from './decimal-amounts';
 
 export function investmentGoalProgress(goal:Goal,data:Pick<PlanningData,'records'|'holdingAccounts'>){
  const account=data.holdingAccounts?.find(item=>item.id===goal.holding_account_id&&item.kind===goal.asset_kind);
@@ -14,7 +15,8 @@ export function investmentGoalPlan(goal:Goal,current:number,today:string,monthly
  // Unit accumulation has no assumed price return: price changes do not create coins/shares.
  const projection=projectGoal(current,Number(goal.target),today,goal.target_date,monthly,0);
  if(!projection)return null;
- const required=projection.required===null?null:Math.ceil(projection.required*1e8)/1e8;
+ // Rounded up to eight decimals, ignoring a floating-point tail: 10.3 - 7.3 units over a month is 3, never 3.00000001.
+ const required=projection.required===null?null:wholeUp(projection.required*1e8)/1e8;
  return {...projection,required};
 }
 

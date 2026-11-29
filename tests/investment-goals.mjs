@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import ts from 'typescript';
 import {instrumentFor} from '../lib/market.ts';
+import {wholeUp} from '../lib/decimal-amounts.ts';
 const compile=path=>ts.transpileModule(fs.readFileSync(path,'utf8').replace(/^import .*;\n/gm,'').replace(/export /g,''),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
 import * as days from '../lib/calendar-days.ts';
 const {projectGoal}=new Function(...Object.keys(days),compile('lib/goal-projection.ts')+';return {projectGoal};')(...Object.values(days));
-const {investmentGoalProgress,investmentGoalPlan,investmentGoalTargets,investmentGoalItems,investmentGoalCompletion}=new Function('instrumentFor','projectGoal',compile('lib/investment-goals.ts')+';return {investmentGoalProgress,investmentGoalPlan,investmentGoalTargets,investmentGoalItems,investmentGoalCompletion};')(instrumentFor,projectGoal);
+const {investmentGoalProgress,investmentGoalPlan,investmentGoalTargets,investmentGoalItems,investmentGoalCompletion}=new Function('instrumentFor','projectGoal','wholeUp',compile('lib/investment-goals.ts')+';return {investmentGoalProgress,investmentGoalPlan,investmentGoalTargets,investmentGoalItems,investmentGoalCompletion};')(instrumentFor,projectGoal,wholeUp);
 const goal={id:'g',kind:'investment',holding_account_id:'wallet',asset_kind:'Crypto',asset_symbol:'BTC',target:1,allocated:0,account_id:null,target_date:'2027-09-17'};
 const holding=(id,kind,name,quantity,holding_account_id='wallet')=>({id,kind,name,quantity,holding_account_id,amount:100,currency:'USD'});
 const data={holdingAccounts:[{id:'wallet',kind:'Crypto',name:'Wallet'},{id:'broker',kind:'Stock',name:'Broker'}],records:[holding('btc','Crypto','Bitcoin (BTC)',.2),holding('btc2','Crypto','BTC',.1),holding('eth','Crypto','ETH',5),holding('other','Crypto','BTC',2,'another'),holding('cash','Cash','Cash',100),holding('stock','Stock','AAPL',12,'broker')]};
@@ -38,6 +39,10 @@ test('unit plans preserve fractional targets and never compound market returns',
  assert.equal(investmentGoalPlan({...goal,target_date:'2026-09-18'},0,'2026-09-17',1).required,null);
  const fractional=investmentGoalPlan({...goal,target:.1,target_date:'2026-12-17'},0,'2026-09-17',0);
  assert.equal(fractional.required,.03333334);
+ // 10.3 - 7.3 is 3.000000000000001 in floating point: a month of it needs 3 units, not 3.00000001.
+ const tail=investmentGoalPlan({...goal,target:10.3,target_date:'2026-10-17'},7.3,'2026-09-17',0);
+ assert.equal(tail.required,3,'no floating-point dust in the units asked for');
+ assert.equal(investmentGoalPlan({...goal,target:10.3,target_date:'2026-10-17'},7.29999999,'2026-09-17',0).required,3.00000001,'a real hundred-millionth still rounds up');
  assert.ok(investmentGoalPlan({...goal,target:.1,target_date:'2026-12-17'},0,'2026-09-17',fractional.required).projected>=.1);
 });
 
