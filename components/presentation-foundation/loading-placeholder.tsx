@@ -62,7 +62,7 @@ const dashboardCardClass: Record<string, string> = { where: ' dashboard-where', 
 
 /** One dashboard card while the workspace loads: Net worth in its full shape, every other card in its own. */
 function DashboardCardSkeleton({ card }: { card: string }) {
-  if (card === 'net_worth') return <section className="panel overview-hero"><div className="overview-hero-head"><div className="overview-hero-value"><Skeleton className="h-8 w-56 max-w-full"/></div><Skeleton className="h-11 w-96 max-w-full rounded-xl"/></div><NetWorthBodySkeleton/></section>;
+  if (card === 'net_worth') return <section className="panel overview-hero"><div className="overview-hero-head"><div className="overview-hero-value"><Skeleton className="h-8 w-56 max-w-full"/></div><div className="overview-hero-tools"><Skeleton className="h-11 w-96 max-w-full rounded-xl"/><Skeleton className="size-11 rounded-[10px]"/></div></div><NetWorthBodySkeleton/></section>;
   return <section className={'panel overview-panel' + (dashboardCardClass[card] ?? '')} data-card={card}>{(dashboardCardBodies[card] ?? dashboardCardBodies.upcoming)()}</section>;
 }
 

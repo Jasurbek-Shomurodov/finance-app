@@ -26,7 +26,7 @@ export function Heading({ width = 160, aside, link = false }: { width?: number; 
 
 /** The filter row above a list: an optional search box that takes the room, then a control per width. */
 export function Toolbar({ search = false, controls, className = 'transactions-tools' }: { search?: boolean; controls: number[]; className?: string }) {
-  return <div className={className}>{search && <Skeleton className="h-11 min-w-48 flex-1 rounded-xl"/>}{controls.map((width, index) => <Skeleton key={index} className="h-11 rounded-xl" style={{ width }}/>)}</div>;
+  return <div className={className}>{search && <Skeleton className="transactions-search h-11 min-w-48 flex-1 rounded-xl"/>}{controls.map((width, index) => <Skeleton key={index} className="h-11 rounded-xl" style={{ width }}/>)}</div>;
 }
 
 /** A row's name cell: the category tile, the name and the line under it. */

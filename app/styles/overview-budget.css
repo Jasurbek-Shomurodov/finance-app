@@ -21,6 +21,7 @@
 .overview-change-split b.positive{color:var(--positive)}
 .overview-change-split b.negative{color:var(--negative)}
 .overview-hero-note{font-size:var(--type-caption);margin-top:12px}
+.overview-hero-value>p .info-hint{margin-inline-start:6px;vertical-align:middle}
 
 
 .overview-chart-heading{display:flex;align-items:center;justify-content:space-between;gap:12px 20px;flex-wrap:wrap;margin-top:28px;padding-top:20px;border-top:1px solid var(--border)}
@@ -199,6 +200,17 @@ button.overview-row{width:auto;border:0;background:none;font:inherit;text-align:
  .workspace .content.overview-content .portfolio-headline>div:first-child{border-top:0}
  .workspace .content .overview-hero .portfolio-headline{padding-top:6px}
  .overview-content .comparison-legend button{min-height:40px}
+ /* The full-screen button sits beside the card's title and the period switch takes the whole row under the figures,
+    rather than each getting a row of its own. */
+ .overview-hero-head{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"value full" "range range";gap:16px 12px}
+ .overview-hero-value{grid-area:value}
+ .overview-hero-tools{display:contents}
+ .overview-hero-tools>:first-child{grid-area:range}
+ .overview-hero-tools>:last-child{grid-area:full;align-self:start}
+ .overview-chart-heading{margin-top:20px}
+ .overview-chart-title{flex:1 1 100%}
+ /* Full screen on a phone: the browser's own bottom bar floats over the page, so the chart's dates stay above it. */
+ .workspace .content .overview-hero[data-fullscreen]{padding-bottom:calc(56px + env(safe-area-inset-bottom))}
 }
 .overview-content-loading{display:flex;flex-direction:column;gap:20px}
 

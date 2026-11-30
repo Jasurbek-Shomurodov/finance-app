@@ -57,7 +57,13 @@
 .topbar-actions [data-slot=button]{height:38px;min-height:38px}
 /* On a phone the controls leave the title about 70px, so the bar takes two rows: the drawer toggle and the controls,
    then the page's title on a line of its own, which wraps rather than hides a long title in any language. */
-@media(max-width:640px){.topbar{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"toggle actions" "title title";align-items:center;gap:6px 8px;height:auto;padding-block:10px 8px}.topbar-location{display:contents}.drawer-toggle{grid-area:toggle}.topbar-page-title,.topbar-title{grid-area:title;min-width:0}.topbar-actions{grid-area:actions;justify-content:flex-end;min-width:0}.topbar-page-title .page-eyebrow{display:none}.topbar-page-title h1{white-space:normal;line-height:1.2;overflow-wrap:break-word}.topbar-location>span.topbar-title{white-space:normal;line-height:1.2;overflow-wrap:break-word}.topbar-actions{gap:6px}.quick-add{width:38px;padding:0}@media(pointer:coarse){.quick-add{width:44px}}.quick-add>span{display:none}}
+@media(max-width:1200px){.topbar{padding-inline:24px}}
+/* On a phone the bar is two rows: the drawer button and the controls, then the page title with room under it. It is opaque,
+ so the page never shows through behind the title as it scrolls, and it clears the status bar of a home-screen app. */
+@media(max-width:640px){.topbar{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"toggle actions" "title title";align-items:center;gap:10px 8px;height:auto;padding:max(8px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left));background:var(--background);backdrop-filter:none;box-shadow:0 1px 0 var(--hairline)}.topbar-location{display:contents}.drawer-toggle{grid-area:toggle}.topbar-page-title,.topbar-title{grid-area:title;min-width:0}.topbar-actions{grid-area:actions;justify-content:flex-end;min-width:0}.topbar-page-title .page-eyebrow{display:none}.topbar-page-title h1{white-space:normal;line-height:1.2;overflow-wrap:break-word}.topbar-location>span.topbar-title{white-space:normal;line-height:1.2;overflow-wrap:break-word}.topbar-actions{gap:6px}.quick-add{width:38px;padding:0}@media(pointer:coarse){.quick-add{width:44px}}.quick-add>span{display:none}}
+/* The narrowest phones: the bar keeps the drawer, the currency switch, Add and Search on one line; light and dark are still
+ one search away (the command menu lists them). */
+@media(max-width:359px){.topbar-actions>.preferences{display:none}}
 .content{padding:32px 36px;max-width:1640px;margin:auto}
 .workspace .content{container:content/inline-size;display:flex;flex-direction:column;gap:var(--space-page);width:100%;max-width:none;margin-inline:auto;padding:28px 36px 0}
 .workspace .content>*{flex-shrink:0;margin-block:0}
@@ -117,7 +123,12 @@ h2:has(>.info-hint){display:flex;align-items:center;gap:6px}
 @container content (max-width:720px){.stat-tiles[data-columns="3"]{grid-template-columns:minmax(0,1fr)}.stat-tiles[data-columns="3"] .stat-tile{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 16px;padding:16px}.stat-tiles[data-columns="3"] .stat-tile>p{grid-column:1/-1;margin:0}}
 @container content (max-width:520px){.stat-tiles{grid-template-columns:minmax(0,1fr);gap:12px}.stat-tile{padding:16px}
  /* The dashboard's headline row stays two by two on a phone, so the page below it is in view. */
- .stat-tiles:has(>.stat-tile-link){grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stat-tile-link{gap:4px;padding:12px 14px}.stat-tile-link>strong{font-size:var(--type-title)}}
+ .stat-tiles:has(>.stat-tile-link){grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stat-tile-link{gap:4px;padding:12px 14px}.stat-tile-link>strong{font-size:var(--type-title)}
+ /* Other key figures, one to a row, put the label and the figure on one line and what follows under them, so four
+    figures do not fill a phone's screen. Placed by position, so a tile's loading shape lines up the same way. */
+ .stat-tiles:not(:has(>.stat-tile-link))>.stat-tile{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 16px}
+ .stat-tiles:not(:has(>.stat-tile-link))>.stat-tile>:nth-child(2){text-align:end}
+ .stat-tiles:not(:has(>.stat-tile-link))>.stat-tile>:nth-child(n+3){grid-column:1/-1;margin:0}}
 
 /* Segmented controls switch between views of the same data. */
 .segmented{display:inline-flex;gap:2px;max-width:100%;padding:3px;border:1px solid var(--border);border-radius:12px;background:var(--muted);overflow-x:auto;scrollbar-width:none}
@@ -130,7 +141,7 @@ h2:has(>.info-hint){display:flex;align-items:center;gap:6px}
 .segmented>button[aria-pressed=true]::before{opacity:1}
 .segmented>button:focus-visible{outline:2px solid var(--ring);outline-offset:1px}
 /* On narrow pages a switch fills the row and wraps rather than hiding options off-screen. */
-@container content (max-width:520px){.segmented:not(.page-tabs){display:flex;width:100%;flex-wrap:wrap;overflow:visible}.segmented:not(.page-tabs)>button{flex:1 1 auto;padding-inline:10px}.segmented.page-tabs{flex-wrap:wrap;row-gap:4px;overflow:visible}}
+@container content (max-width:520px){.segmented:not(.page-tabs){display:flex;width:100%;flex-wrap:wrap;overflow:visible}.segmented:not(.page-tabs)>button{flex:1 1 auto;padding-inline:8px}.segmented.page-tabs{flex-wrap:wrap;row-gap:4px;overflow:visible}}
 
 /* Numbered progress tabs (`NumberedSteps`): "01 02 03" in micro-label type over a hairline each; passed steps are drawn
    in ink and the current step's line grows in from its start. */

@@ -209,6 +209,8 @@
    plot. `plaintext` still reads each label in its own script's order (an Arabic date or amount right to left). */
 .recharts-surface text { direction: ltr; unicode-bidi: plaintext; }
 .recharts-cartesian-axis-tick text { font-size: var(--type-small); fill: var(--muted-foreground); }
+/* A phone gives the plot more of its narrow width: axis labels drop to caption size. */
+@media (max-width: 640px) { .recharts-cartesian-axis-tick text { font-size: var(--type-micro); } }
 .recharts-legend-wrapper { font-size: var(--type-small); line-height: 1.7; }
 /* Recharts writes a white background inline; every chart tooltip takes the theme's surface instead (THEME-011). */
 /* A tooltip never leaves its chart: it is no wider than the plot (the chart less its value axis), and a long row wraps
