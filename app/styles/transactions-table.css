@@ -32,7 +32,11 @@
  .transactions-table tbody :is(td,th):is(:first-child,:last-child){padding:0;background:none}
  /* The icon reaches into the second line, so category and account sit right under the name beside it. */
  .transactions-table tbody td:first-child{position:static;flex:1 1 0;min-width:0;order:0;margin-bottom:-10px}
- .transactions-table tbody td.num{order:1;flex:none;margin-inline-start:auto}
+ .transactions-table tbody td.num{order:1;flex:none;align-self:flex-start;margin-inline-start:auto;margin-top:8px}
+ /* Name and amount share one line, level with the middle of the icon, whatever sits under the name. */
+ .transactions-table tbody tr.transaction-row{align-items:flex-start}
+ .transactions-table tbody .transaction-merchant{align-items:flex-start}
+ .transactions-table tbody .transaction-merchant>span:last-child{padding-top:8px}
  /* A full-width break after the amount, so category and account share the second line, under the payee's name. */
  .transactions-table tbody tr.transaction-row::after{content:"";order:1;flex-basis:100%;height:0}
  .transactions-table tbody td.transaction-category-cell{order:2;min-width:0;margin-inline-start:50px;font-size:var(--type-caption)}
