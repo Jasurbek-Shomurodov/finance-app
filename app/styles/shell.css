@@ -126,9 +126,9 @@ h2:has(>.info-hint){display:flex;align-items:center;gap:6px}
  .stat-tiles:has(>.stat-tile-link){grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stat-tile-link{gap:4px;padding:12px 14px}.stat-tile-link>strong{font-size:var(--type-title)}
  /* Other key figures, one to a row, put the label and the figure on one line and what follows under them, so four
     figures do not fill a phone's screen. Placed by position, so a tile's loading shape lines up the same way. */
- .stat-tiles:not(:has(>.stat-tile-link))>.stat-tile{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 16px}
- .stat-tiles:not(:has(>.stat-tile-link))>.stat-tile>:nth-child(2){text-align:end}
- .stat-tiles:not(:has(>.stat-tile-link))>.stat-tile>:nth-child(n+3){grid-column:1/-1;margin:0}}
+ .stat-tiles:not([data-columns="2"],:has(>.stat-tile-link))>.stat-tile{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 16px}
+ .stat-tiles:not([data-columns="2"],:has(>.stat-tile-link))>.stat-tile>:nth-child(2){text-align:end}
+ .stat-tiles:not([data-columns="2"],:has(>.stat-tile-link))>.stat-tile>:nth-child(n+3){grid-column:1/-1;margin:0}}
 
 /* Segmented controls switch between views of the same data. */
 .segmented{display:inline-flex;gap:2px;max-width:100%;padding:3px;border:1px solid var(--border);border-radius:12px;background:var(--muted);overflow-x:auto;scrollbar-width:none}

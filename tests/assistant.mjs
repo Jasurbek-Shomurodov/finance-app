@@ -93,7 +93,10 @@ test('assistant requests start and end with the user and stay small', () => {
 
 test('the assistant route needs a key and a session, reads only the owner rows and asks Claude with fallbacks', async () => {
  const calls = [], reads = [], markets = [];
- let records = data.records;
+ // The route reads the real clock and covers this month and the two before it, so the split expense is dated this month
+ // (a fixed September date dropped out of that window on 1 December 2026 and failed the test).
+ const thisMonth = new Date().toISOString().slice(0, 8) + '01';
+ let records = data.records.map(item => item.id === 'food' ? { ...item, date: thisMonth } : item);
  let reply = { stop_reason: 'end_turn', content: [{ type: 'text', text: 'You spent 121 USD.' }] };
  const clients = [], options = [];
  class Fake { constructor(settings) { clients.push(settings); this.beta = { messages: { create: async (body, opts) => { calls.push(body); options.push(opts); if (opts?.signal?.aborted) throw Error('aborted'); return reply; } } }; } }

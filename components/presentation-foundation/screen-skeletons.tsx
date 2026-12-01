@@ -5,6 +5,7 @@ import { AccountsSkeleton, CashFlowReportSkeleton, CashflowPreviewSkeleton, Sank
 import { Bar, Figures, Heading, Loading, Merchant, Switches, Tiles, Toolbar, Track, times } from './skeleton-kit';
 import { AssistantSkeleton, GoalsSkeleton, InvestmentsSkeleton, LoansSkeleton, RecentlyDeletedSkeleton, SettingsSkeleton } from './planning-skeletons';
 import { CalendarSkeleton, ForecastSkeleton } from './tab-skeletons';
+import { RecurringListSkeleton, RecurringRowSkeleton } from './recurring-list-skeleton';
 
 export { AssistantSkeleton, GoalsSkeleton, InvestmentsSkeleton, LoansSkeleton, PayoffPlanCardSkeleton, PreferencesSkeleton, RecoveryDetailSkeleton, RecoveryRowsSkeleton, SettingsSkeleton } from './planning-skeletons';
 export { AllocationSkeleton, AssetCardsSkeleton, BudgetYearSkeleton, ForecastSkeleton, IncomeEstimatesSkeleton, PayoffPlannerSkeleton, PayoutsAlertsSkeleton, PerformanceSkeleton, RemindersSkeleton, TaxPrepSkeleton, WatchlistsSkeleton } from './tab-skeletons';
@@ -123,11 +124,6 @@ export function BudgetSkeleton({ label, heading = false }: { label: string; head
   </Loading>;
 }
 
-/** A schedule on its day: tick, icon and name, its status, the amount, then Record payment and the row menu. */
-function RecurringRow({ row }: { row: number }) {
-  return <li className="recurring-row"><span className="transaction-merchant"><Skeleton className="size-[18px] shrink-0 rounded-full"/><Skeleton className="size-9 shrink-0 rounded-[10px]"/><span><Bar width={110 + (row % 3) * 30}/><Skeleton className="mt-1.5 h-3 w-28"/></span></span><Skeleton className="h-6 w-20 rounded-full"/><span className="transaction-amount"><Skeleton className="ms-auto h-5 w-16"/></span><div className="row-actions"><Skeleton className="h-9 w-32 rounded-lg"/><Skeleton className="size-9 rounded-lg"/></div></li>;
-}
-
 /** Recurring, as the view shown: on a phone the tabs, month arrows and Add recurring the page opens with (its
  * `PageHeader` loads with the page); for List and Calendar the month's income and bills bars and what is left, then the
  * schedules grouped by day or the month's calendar, beside what is coming up, and under the list the review
@@ -144,13 +140,13 @@ export function RecurringSkeleton({ label, view = 'list' }: { label: string; vie
     {scheduled && <div className="recurring-layout">
       <div className="recurring-main">{view === 'calendar' ? <CalendarSkeleton/> : <section className="panel recurring-list">
         <div className="recurring-list-tools"><Skeleton className="ms-auto h-11 w-72 rounded-xl"/></div>
-        <ul data-layout="columns">{[3, 4].flatMap((rows, day) => [<li className="transaction-day-heading" key={'d' + day}><Skeleton className="h-5 w-40"/><Skeleton className="h-5 w-16"/></li>, ...times(rows).map(row => <RecurringRow key={day + '-' + row} row={row}/>)])}</ul>
+        <RecurringListSkeleton/>
       </section>}</div>
       <aside className="recurring-side"><section className="panel recurring-coming"><Heading width={170} aside={92}/><ul>{times(3).map(row => <li key={row}><div className="recurring-coming-row"><Skeleton className="h-11 w-11 rounded-xl"/><Skeleton className="h-4 w-28"/><Skeleton className="h-4 w-12"/></div></li>)}</ul></section></aside>
     </div>}
     {/* Transaction review suggestions, under the list (`TransactionInsights`). */}
     {view === 'list' && <section className="panel tools-panel"><Skeleton className="h-11 w-60 rounded-xl"/></section>}
-    {view === 'subscriptions' && <section className="panel subscriptions-panel"><Heading width={170} aside={220}/><ul className="subscription-list">{times(4).map(row => <RecurringRow key={row} row={row}/>)}</ul></section>}
+    {view === 'subscriptions' && <section className="panel subscriptions-panel"><Heading width={170} aside={220}/><ul className="subscription-list">{times(4).map(row => <RecurringRowSkeleton key={row} row={row}/>)}</ul></section>}
   </Loading>;
 }
 

@@ -394,7 +394,7 @@ test('narrow rows keep names whole and never stack controls on them (RESP-030, R
  assert.match(rule(' .records table td:first-child'),/flex:1 1 max\(12rem/);
  // Phone layouts: summary-table names, budget rows, business cards and recurring actions each take their own line.
  assert.match(css,/@container content \(max-width:420px\)\{\s*\.stack-table tbody td:first-child\{grid-row:1;grid-column:1\/-1\}/);
- assert.match(css,/@container content \(max-width:700px\)\{\.budget-row\{grid-template-columns:var\(--budget-grip\) minmax\(0,1fr\) auto var\(--budget-actions\);grid-template-areas:"grip name remaining end" "state state state state" "planned planned planned planned"/);
+ assert.match(css,/@container content \(max-width:700px\)\{\.budget-row\{grid-template-columns:var\(--budget-grip\) minmax\(0,1fr\) auto var\(--budget-actions\);grid-template-areas:"grip name remaining end" "\. state state state" "\. planned planned planned"/);
  // The row menu has its own last column on every width, after Remaining.
  assert.match(css,/repeat\(3,minmax\(92px,112px\)\) var\(--budget-actions\);grid-template-areas:"grip name state planned actual remaining end"/);
  // On touch the ⋯ column is as wide as the 44px ⋯ button, so it never covers Remaining, and the handle column as wide as the handle.

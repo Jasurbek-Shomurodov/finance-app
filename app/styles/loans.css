@@ -59,6 +59,8 @@
  .loans-table td.loan-progress small{grid-column:1/-1;margin-top:0;text-align:end}
  .loans-table td[data-empty]{display:none}
  .loans-table td:last-child{flex:1 0 100%}
+ /* The figures and actions line up under the name, on its text column past the icon, as on every other phone row. */
+ .loans-table tbody tr.loan-row>td:not(:first-child,.loan-balance){margin-inline-start:56px}
  .loans-table td:last-child .row-actions{justify-content:flex-end}
  .loans-table tbody tr.loan-row[data-settled]{margin-block:4px;padding-inline:12px;border-bottom:0;border-radius:var(--radius-control)}
  .loans-table tbody tr.table-group-row{padding:16px 0 4px;border-bottom:0}
