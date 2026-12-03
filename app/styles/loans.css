@@ -154,6 +154,8 @@
 :is(.record-dialog,.loan-flow) .loan-summary p+p{color:var(--muted-foreground);font-size:var(--type-small)}
 .loan-flow .record-amount{display:grid;gap:8px;padding:16px;border:1px solid var(--border);border-radius:12px;background:var(--accent)}
 .loan-flow .record-amount input{font-size:var(--type-stat);font-weight:600;min-height:54px;letter-spacing:-.4px}
+/* Where the money moved: the choice is as wide as its words, as on Add asset's Paid from. */
+.loan-flow .loan-money .asset-paid-choice{justify-self:start;max-width:100%}
 .loan-flow .loan-kind-group{display:grid;gap:10px}
 .loan-flow .loan-kind-group+.loan-kind-group{margin-top:20px}
 .loan-flow .loan-kind-group h2{margin:0;font-size:var(--type-label);font-weight:600;letter-spacing:var(--tracking-label);text-transform:uppercase;color:var(--muted-foreground)}

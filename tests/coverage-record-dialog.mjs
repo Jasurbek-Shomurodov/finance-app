@@ -290,8 +290,9 @@ test('money lent records the borrower, the date lent and an optional due date af
  assert.equal(d.state.editing.name,'Grace');
 });
 
-// Add loan or debt, step by step: the kind, what it is, how much and how it is repaid, and the account its money moved
-// through, if any (3 December 2026: like Add asset, so a first-time user says whether it is new money or a loan they had).
+// Add loan or debt in two steps: the kind, then one page with what it is, how much and how it is repaid, and the account
+// its money moved through, if any (3 December 2026: like Add asset, so a first-time user says whether it is new money or
+// a loan they had; the same day the person asked for fewer steps than Kind, What, How much, Account).
 function loanFlow(t,props={}){
  const d=dialog(t,record('new-loan','Loan',{name:'',amount:0,date:'',opened_on:'2026-09-30'}),{recordKinds:finance.lendingRecordKinds,...props});
  const press=label=>d.r.fire(d.r.find(node=>node.type==='button'&&text(node)===label),'onClick');
@@ -299,34 +300,36 @@ function loanFlow(t,props={}){
   steps:()=>d.r.all(byType('li')).map(node=>text(node).replace(/^\d+/,'')),
   heading:()=>text(d.r.find(byType('h1'))),
   tile:kind=>d.r.fire(d.r.find(node=>node.type==='button'&&node.props['aria-pressed']!==undefined&&text(node)===kind),'onClick'),
-  next:()=>d.r.fire(d.r.find(byType('form')),'onSubmit',event({currentTarget:{reportValidity:()=>true}})),
+  save:()=>d.r.fire(d.r.find(byType('form')),'onSubmit',event({currentTarget:{reportValidity:()=>true}})),
   problem:()=>d.r.all(node=>node.props?.role==='alert').map(text).join(''),
   name:value=>d.r.fire(d.r.find(byType('RecordNameInput')),'onChange',value),
+  route:()=>d.r.find(byType('Segmented')),
+  action:()=>text(d.r.all(node=>node.type==='Button'&&node.props.disabled===false).at(-1)),
  };
 }
 
-test('a new debt is added step by step: a kind first, then its name, then how much from a start date no later than today',t=>{
+test('a new debt is a kind, then one page: its name, how much from a start date no later than today, and where the money went',t=>{
  const d=loanFlow(t);
- assert.deepEqual(d.steps(),['Kind','What','How much','Account']);
+ assert.deepEqual(d.steps(),['Kind','Details']);
  assert.equal(d.r.find(byType('DialogContent')).props.className,'goal-setup asset-flow loan-flow');
- d.next();assert.equal(d.heading(),'What are you adding?','nothing moves on before a kind is picked');
+ d.save();assert.equal(d.heading(),'What are you adding?','nothing moves on before a kind is picked');
  assert.deepEqual(d.r.all(byType('h2')).map(text),['I owe','Owed to me']);
  d.tile('Debt');
- assert.equal(d.heading(),'What is it?');
+ assert.equal(d.heading(),'Details');
  assert.equal(d.r.find(byType('RecordNameInput')).props.placeholder,'e.g. Car loan or credit card');
- d.next();assert.equal(d.problem(),'Enter a name.');
+ d.save();assert.equal(d.problem(),'Enter a name.');
  d.name('Card');assert.equal(d.problem(),'','the problem goes once the person changes something');
- d.next();assert.equal(d.heading(),'How much?');
- d.next();assert.equal(d.problem(),'Enter an amount greater than zero.');
+ d.save();assert.equal(d.problem(),'Enter an amount greater than zero.');
  const start=d.labelled('Start date','DatePicker');
  assert.equal(start.props.value,'2026-09-30');assert.equal(start.props.max,'2026-09-30','a debt cannot start after today');
  d.r.fire(start,'onChange','2026-01-10');assert.equal(d.state.editing.opened_on,'2026-01-10');
  assert.equal(d.labelled('Final payment date','DatePicker').props.min,'2026-01-10');
  d.r.fire(d.labelled('Amount owed','FormattedNumberInput'),'onValueChange',900);
- d.next();assert.equal(d.problem(),'Enter the term or the final payment date.','no final day is assumed');
- // Back keeps what was typed; a finished step is a way back to it.
+ d.save();assert.equal(d.problem(),'Enter the term or the final payment date.','no final day is assumed');
+ assert.equal(d.saves.length,0);
+ // Back keeps what was typed; the kind can be picked again.
  d.r.fire(d.r.find(node=>node.type==='Button'&&node.props['aria-label']==='Back'),'onClick');
- assert.equal(d.heading(),'What is it?');assert.equal(d.state.editing.name,'Card');
+ assert.equal(d.heading(),'What are you adding?');assert.equal(d.state.editing.name,'Card');
  const saved=record('loan','Loan',{opened_on:'2025-03-04'});
  const existing=dialog(t,saved,{rows:[saved],recordKinds:finance.lendingRecordKinds});
  const editable=existing.labelled('Start date','DatePicker');
@@ -340,7 +343,7 @@ test('a new debt is added step by step: a kind first, then its name, then how mu
 
 test('a loan works out its payment from the term, or its term from a typed payment, and asks where its money went',t=>{
  const d=loanFlow(t);
- d.tile('Loan');d.name('Car loan');d.next();
+ d.tile('Loan');d.name('Car loan');
  d.r.fire(d.labelled('Amount owed','FormattedNumberInput'),'onValueChange',18500);
  d.r.fire(d.labelled('Annual interest rate (%)','FormattedNumberInput'),'onValueChange',5.4);
  // A new term is in years until the person picks months.
@@ -358,43 +361,42 @@ test('a loan works out its payment from the term, or its term from a typed payme
  d.r.fire(d.labelled('Final payment date','DatePicker'),'onChange','2027-09-30');
  assert.equal(d.state.editing.date,'2027-09-30');
  assert.equal(d.state.editing.estimated_monthly_payment,1588,'the final day sets the term and the payment follows it');
- d.next();
- assert.equal(d.heading(),'Where did the money go?');
- d.next();assert.equal(d.problem(),'Choose whether the money moved through an account.');
- const route=()=>d.r.find(byType('Segmented'));
- assert.deepEqual(route().props.options.map(option=>option.value),['existing','account']);
- d.r.fire(route(),'onChange','account');
+ // The same page asks where the money went, and nothing is assumed.
+ assert.ok(d.r.all(byType('h3')).map(text).includes('Where did the money go?'));
+ d.save();assert.equal(d.problem(),'Choose whether the money moved through an account.');
+ assert.deepEqual(d.route().props.options.map(option=>option.value),['existing','account']);
+ d.r.fire(d.route(),'onChange','account');
  assert.ok(d.labelled('Received into account'),'the account it was received into');
- d.next();assert.equal(d.problem(),'Choose an account.');
- d.r.fire(route(),'onChange','existing');
+ d.save();assert.equal(d.problem(),'Choose an account.');
+ d.r.fire(d.route(),'onChange','existing');
  assert.ok(!d.r.html().includes('Received into account'));
- assert.equal(text(d.r.all(node=>node.type==='Button'&&node.props.disabled===false).at(-1)),'Save');
- d.next();
+ assert.equal(d.action(),'Save');
+ d.save();
  assert.equal(d.saves.length,1);
  assert.deepEqual([d.saves[0].kind,d.saves[0].name,d.saves[0].amount,d.saves[0].estimated_monthly_payment,d.saves[0].date,d.saves[0].lent_from??null],['Loan','Car loan',18500,1588,'2027-09-30',null]);
 });
 
-test('a mortgage keeps its payment and needs no account step; money lent takes a date lent and where it came from',t=>{
+test('a mortgage keeps its payment and is not asked for an account; money lent takes a date lent and where it came from',t=>{
  const d=loanFlow(t);
- d.tile('Loan');d.name('Home');d.next();
+ d.tile('Loan');d.name('Home');
  d.r.fire(d.labelled('Amount owed','FormattedNumberInput'),'onValueChange',18500);
  d.r.fire(d.labelled('Term','FormattedNumberInput'),'onValueChange',3,false);
  const payment=d.state.editing.estimated_monthly_payment;
  d.press('Change');assert.equal(d.heading(),'What are you adding?');
  d.tile('Mortgage');
  assert.deepEqual([d.state.editing.kind,d.state.editing.estimated_monthly_payment],['Mortgage',payment]);
- assert.deepEqual(d.steps(),['Kind','What','How much']);
+ assert.equal(d.r.all(byType('Segmented')).length,0,'its money went to the seller');
+ d.save();assert.equal(d.saves.length,1,'nothing else to answer');
  const lent=loanFlow(t,{demo:true});
  lent.tile('Money lent');
  assert.equal(lent.r.find(byType('RecordNameInput')).props.label,'Borrower name');
  assert.ok(lent.labelled('Borrower group (optional)'));
- lent.name('Grace');lent.next();
  assert.ok(lent.labelled('Amount still owed'));assert.ok(!lent.r.html().includes('Final payment date'));
+ lent.name('Grace');
  lent.r.fire(lent.labelled('Amount still owed','FormattedNumberInput'),'onValueChange',500);
- lent.next();
- assert.equal(lent.heading(),'Where did the money come from?');
- assert.equal(lent.r.find(byType('Segmented')).props.options[1].label,'Lent from an account');
- assert.equal(text(lent.r.all(node=>node.type==='Button'&&node.props.disabled===false).at(-1)),'Save in demo');
+ assert.ok(lent.r.all(byType('h3')).map(text).includes('Where did the money come from?'));
+ assert.equal(lent.route().props.options[1].label,'Lent from an account');
+ assert.equal(lent.action(),'Save in demo');
  // Only the kinds this place offers, and none the person removed.
  const owe=loanFlow(t,{recordKinds:finance.liabilities,planning:planning({removedKinds:['Debt']})});
  assert.deepEqual(owe.r.all(node=>node.type==='button'&&node.props['aria-pressed']!==undefined).map(text),['Mortgage','Loan']);

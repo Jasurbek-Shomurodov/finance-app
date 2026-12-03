@@ -13,7 +13,7 @@ import { useStepFocus } from '@/hooks/use-step-focus';
 import { addMonths } from '@/lib/calendar-days';
 import { depositToday as today } from '@/lib/deposit-interest';
 import { liabilities, type Entry } from '@/lib/finance';
-import { loanStepLabels, loanStepProblem, loanSteps, type MoneyRoute } from '@/lib/loan-flow';
+import { asksLoanAccount, loanProblem, loanStepLabels, loanSteps, type MoneyRoute } from '@/lib/loan-flow';
 import { BorrowerField } from './borrower-field';
 import { DateFields } from './date-fields';
 import { LoanAccountField } from './loan-account-field';
@@ -36,44 +36,38 @@ function KindStep({ form, chosen, choose }: Flow) {
  </section>;
 }
 
-/** Step two: its name, its currency and, for money lent, the borrower group. Notes wait behind Optional details. */
-function WhatStep({ form }: Flow) {
+/** Whether the money moved through one of the person's accounts (and which), or the loan existed already and no
+ * account changes. */
+function MoneyFields({ form, route, setRoute }: Flow) {
  const { t } = useLanguage();
- const { editing } = form;
+ const { editing } = form, lent = editing.kind === 'Money lent';
+ const question = t(lent ? 'Where did the money come from?' : 'Where did the money go?');
+ return <div className="loan-terms loan-money">
+  <h3 className="loan-terms-title">{question}</h3>
+  <Segmented className="asset-paid-choice" label={question} value={route} onChange={setRoute} options={[{ value: 'existing', label: t('An existing loan') }, { value: 'account', label: t(lent ? 'Lent from an account' : 'Received into an account') }]}/>
+  {route === 'account' && <LoanAccountField key={editing.id} entry={editing} existing={false} demo={form.demo} records={form.planning.data.records} loading={form.planning.loading} error={form.planning.error} busy={form.busy} allowNone={false} onChange={lent_from => form.setEditing({ ...editing, lent_from })}/>}
+ </div>;
+}
+
+/** Step two, the only other one: its name and currency, how much and how it is repaid (money lent takes its rate and
+ * dates), then where the money moved. Notes wait behind Optional details. */
+function DetailsStep(flow: Flow) {
+ const { t } = useLanguage();
+ const { form, repayment } = flow, { editing } = form, lent = editing.kind === 'Money lent';
  return <section className="goal-setup-single">
-  <h1>{t('What is it?')}</h1>
+  <h1>{t('Details')}</h1>
   <IdentityFields form={form}/>
-  <div className="form-grid">{editing.kind === 'Money lent' && <BorrowerField entry={editing} records={form.rows} disabled={form.busy} onChange={value => form.field('borrower_group', value)}/>}<RecordCurrency form={form}/></div>
+  <div className="form-grid">{lent && <BorrowerField entry={editing} records={form.rows} disabled={form.busy} onChange={value => form.field('borrower_group', value)}/>}<RecordCurrency form={form}/></div>
+  <label className="record-amount">{t(lent ? 'Amount still owed' : 'Amount owed')}<FormattedNumberInput key={editing.id + ':amount'} value={editing.amount} max={1e15} onValueChange={value => lent ? form.field('amount', value) : repayment.change({ field: 'amount', value })}/></label>
+  {lent ? <><InterestFields form={form}/><DateFields form={form}/></> : <RepaymentFields form={form} repayment={repayment}/>}
+  {asksLoanAccount(editing.kind) && <MoneyFields {...flow}/>}
   <OptionalRecordDetails form={form}/>
  </section>;
 }
 
-/** Step three: how much is owed and, for a debt, how it is repaid; money lent takes its rate and dates. */
-function AmountStep({ form, repayment }: Flow) {
- const { t } = useLanguage();
- const { editing } = form, lent = editing.kind === 'Money lent';
- return <section className="goal-setup-single">
-  <h1>{t('How much?')}</h1>
-  <label className="record-amount">{t(lent ? 'Amount still owed' : 'Amount owed')}<FormattedNumberInput key={editing.id + ':amount'} value={editing.amount} max={1e15} onValueChange={value => lent ? form.field('amount', value) : repayment.change({ field: 'amount', value })}/></label>
-  {lent ? <><InterestFields form={form}/><DateFields form={form}/></> : <RepaymentFields form={form} repayment={repayment}/>}
- </section>;
-}
-
-/** Step four: whether the money moved through one of the person's accounts (and which), or the loan existed already
- * and no account changes. */
-function MoneyStep({ form, route, setRoute }: Flow) {
- const { t } = useLanguage();
- const { editing } = form, lent = editing.kind === 'Money lent';
- return <section className="goal-setup-single">
-  <h1>{t(lent ? 'Where did the money come from?' : 'Where did the money go?')}</h1>
-  <Segmented className="asset-paid-choice" label={t('Account')} value={route} onChange={setRoute} options={[{ value: 'existing', label: t('An existing loan') }, { value: 'account', label: t(lent ? 'Lent from an account' : 'Received into an account') }]}/>
-  {route === 'account' && <LoanAccountField key={editing.id} entry={editing} existing={false} demo={form.demo} records={form.planning.data.records} loading={form.planning.loading} error={form.planning.error} busy={form.busy} allowNone={false} onChange={lent_from => form.setEditing({ ...editing, lent_from })}/>}
- </section>;
-}
-
-/** Add loan or debt as a full-screen flow, like Add asset: the kind, what it is, how much and how it is repaid, and
- * whether the money moved through an account or the loan already existed. Enter moves on; Back keeps what was typed;
- * the last step saves through the record dialog's own save. */
+/** Add loan or debt as a full-screen flow, like Add asset but in two steps: the kind, then one page with what it is, how
+ * much and how it is repaid, and whether the money moved through an account or the loan already existed. Back keeps what
+ * was typed; Save goes through the record dialog's own save. */
 export function LoanFlow({ form }: { form: FormContext }) {
  const { t } = useLanguage();
  const { editing, setEditing, busy } = form;
@@ -81,7 +75,7 @@ export function LoanFlow({ form }: { form: FormContext }) {
  const [step, setStep] = useState(0), [chosen, setChosen] = useState(false), [route, setRoute] = useState<MoneyRoute>(null), [issue, setIssue] = useState<{ text: string; entry: Entry } | null>(null);
  // A problem shows only until the person changes something it was about.
  const problem = issue?.entry === editing ? issue.text : '', setProblem = (text: string) => setIssue(text ? { text, entry: editing } : null);
- const steps = loanSteps(editing.kind), name = steps[step] ?? 'kind', last = step === steps.length - 1;
+ const name = loanSteps[step] ?? 'kind';
  const { ref, onOpenAutoFocus } = useStepFocus<HTMLDivElement>(step);
  const go = (to: number) => { setProblem(''); setStep(to); };
  const choose = (kind: Entry['kind']) => {
@@ -94,23 +88,19 @@ export function LoanFlow({ form }: { form: FormContext }) {
   event.preventDefault();
   if (busy) return;
   if (name === 'kind') { if (chosen) go(1); return; }
-  const issue = loanStepProblem(editing, name, route);
+  const issue = loanProblem(editing, route);
   if (issue) { setProblem(issue); return; }
-  if (!event.currentTarget.reportValidity()) return;
-  if (!last) { go(step + 1); return; }
-  form.save(event);
+  if (event.currentTarget.reportValidity()) form.save(event);
  }
  const flow: Flow = { form, repayment, chosen, route, setRoute: pickRoute, choose };
- const action = busy ? 'Saving…' : !last ? 'Continue' : form.demo ? 'Save in demo' : 'Save';
+ const action = busy ? 'Saving…' : name === 'kind' ? 'Continue' : form.demo ? 'Save in demo' : 'Save';
  return <DialogContent className="goal-setup asset-flow loan-flow" size="full" showCloseButton={false} onOpenAutoFocus={onOpenAutoFocus}>
   <form className="asset-flow-form" noValidate onSubmit={next}>
-   <SetupFlowBar title="Add loan or debt" labels={steps.map(each => loanStepLabels[each])} step={step} onGo={go} onClose={form.onCancel} busy={busy}/>
+   <SetupFlowBar title="Add loan or debt" labels={loanSteps.map(each => loanStepLabels[each])} step={step} onGo={go} onClose={form.onCancel} busy={busy}/>
    <div className="goal-setup-body" ref={ref}><div className="asset-flow-step" key={name}>
     {name !== 'kind' && <KindChip kind={editing.kind} disabled={busy} onChange={() => go(0)}/>}
     {name === 'kind' && <KindStep {...flow}/>}
-    {name === 'what' && <WhatStep {...flow}/>}
-    {name === 'amount' && <AmountStep {...flow}/>}
-    {name === 'money' && <MoneyStep {...flow}/>}
+    {name === 'details' && <DetailsStep {...flow}/>}
    </div></div>
    {(name !== 'kind' || chosen) && <footer className="goal-setup-footer asset-flow-footer">
     {problem && <p role="alert" className="field-error asset-save-error">{t(problem)}</p>}
