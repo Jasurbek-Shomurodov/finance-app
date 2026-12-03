@@ -190,7 +190,7 @@ test('names, chips and filters show their text instead of an ellipsis (LIST-018,
 test('budget rows never hide Actual: it moves under the name with its label when the row is narrow (LIST-020)',()=>{
  const css=stylesheet();
  assert.doesNotMatch(css,/\.budget-row>\.budget-cell:nth-child\(3\)\{display:none\}/);
- assert.match(css,/\.budget-row\{--budget-actions:28px;--budget-grip:20px;display:grid;grid-template-columns:var\(--budget-grip\) minmax\(9rem,2fr\) minmax\(88px,1fr\) repeat\(3,minmax\(92px,112px\)\)/,'the name keeps 9rem before the figures grow');
+ assert.match(css,/\.budget-row\{--budget-actions:28px;--budget-grip:20px;display:grid;grid-template-columns:var\(--budget-grip\) minmax\(9rem,3fr\) minmax\(88px,2fr\) repeat\(3,minmax\(104px,1fr\)\)/,'the name keeps 9rem before the figures grow');
  assert.doesNotMatch(css,/budget-category-name[^{]*\{[^}]*(?:overflow-wrap:anywhere|text-overflow:ellipsis)/,'names wrap at spaces');
  // Cells are placed by name, so a row with a handle and one without keep their figures in the same columns.
  assert.match(css,/grid-template-areas:"grip name state planned actual remaining end"/);
@@ -396,7 +396,7 @@ test('narrow rows keep names whole and never stack controls on them (RESP-030, R
  assert.match(css,/@container content \(max-width:420px\)\{\s*\.stack-table tbody td:first-child\{grid-row:1;grid-column:1\/-1\}/);
  assert.match(css,/@container content \(max-width:700px\)\{\.budget-row\{grid-template-columns:var\(--budget-grip\) minmax\(0,1fr\) auto var\(--budget-actions\);grid-template-areas:"grip name remaining end" "\. state state state" "\. planned planned planned"/);
  // The row menu has its own last column on every width, after Remaining.
- assert.match(css,/repeat\(3,minmax\(92px,112px\)\) var\(--budget-actions\);grid-template-areas:"grip name state planned actual remaining end"/);
+ assert.match(css,/repeat\(3,minmax\(104px,1fr\)\) var\(--budget-actions\);grid-template-areas:"grip name state planned actual remaining end"/);
  // On touch the ⋯ column is as wide as the 44px ⋯ button, so it never covers Remaining, and the handle column as wide as the handle.
  assert.match(css,/@media\(pointer:coarse\)\{\.budget-row\{--budget-actions:44px;--budget-grip:32px\}\}/);
  assert.match(css,/@container recurring \(max-width:340px\)\{[^\n]*\.row-actions\{grid-area:3\/1\/4\/4\}/);
