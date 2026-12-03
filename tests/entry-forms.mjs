@@ -61,6 +61,10 @@ test('past names are offered across the kinds asked for, with the latest record 
  assert.deepEqual(names.matchingNames(rows,entry({kind:'Living expense',name:'living'}),undefined,expenses),[],'a category standing in for a name is not a name');
  assert.deepEqual(names.matchingNames(rows,entry({kind:'Living expense',name:' '}),undefined,expenses),[]);
  assert.deepEqual(names.matchingNames(rows,entry({id:'3',kind:'Charity',name:'beans'})),[],'the record being edited is not its own match');
+ // A saved record opened under its own name is not told the name exists, even when other records share it.
+ const shared=[entry({id:'a',kind:'Money lent',name:'Grace'}),entry({id:'b',kind:'Money lent',name:'Grace'})];
+ assert.deepEqual(names.matchingNames(shared,entry({id:'a',kind:'Money lent',name:' grace '}),shared[0]),[]);
+ assert.equal(names.matchingNames(shared,entry({id:'a',kind:'Money lent',name:'Gra'}),shared[0]).length,1,'a changed name is matched again');
 });
 
 test('choosing a past name fills its category and, into an empty amount in the same currency, its last amount', () => {

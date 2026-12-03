@@ -41,12 +41,16 @@ export function IdentityFields({form}:{form:FormContext}){
  const {editing,setEditing,busy,rows,editingCashFlow,demo,summary,field,existing}=form;
  return <>{editing.kind==='Cash'&&!existing&&!form.accountMode&&<CashInvestmentOption record={editing} disabled={busy} onChange={existing?undefined:enabled=>setEditing({...editing,is_investment:enabled})}/>}{editing.kind === 'Crypto'||editing.kind === 'Stock'||editing.kind === 'Equity compensation' ? <InstrumentPicker key={editing.id+editing.kind} kind={editing.kind === 'Crypto' ? 'Crypto' : 'Stock'} value={editing.name} disabled={busy} onChange={name=>{const same=instrumentFor({...editing,name})?.symbol===instrumentFor(editing)?.symbol,next={...editing,name,amount:same?editing.amount:0};setEditing(next);if(!same)form.fetchPrice(next);}}/> : <RecordNameInput label={editing.kind === 'Money lent' ? t("Borrower name") : undefined} entry={editing} original={rows.find(r => r.id === editing.id)} rows={demo ? rows : summary} onChange={name => field('name', name)} placeholder={t(namePlaceholder(editing.kind, editingCashFlow))}/>}</>;
 }
-/** The kind of record and its currency. `kinds` narrows the categories offered; `lead` takes the category's place. */
-export function KindFields({form,kinds,lead}:{form:FormContext;kinds?:readonly string[];lead?:ReactNode}){
+/** The kind of record, among `kinds` when given; a kind the person removed is offered only while the record has it. */
+export function KindSelect({form,kinds}:{form:FormContext;kinds?:readonly string[]}){
  const {t}=useLanguage();
  const {accountMode,editing,setEditing,recordKinds,planning}=form;
  const removed=planning.data.removedKinds??[];
- return <><div className="form-grid">{lead??<label>{t(accountMode?(unitPricedKinds.includes(editing.kind)?"Holding type":"Account type"):"Category")}<NativeSelect leadingIcon={<RecordIcon record={editing} />} value={editing.kind} onChange={e => setEditing(changeRecordKind(editing, e.target.value as Entry['kind'], today()))}>{(kinds??recordKinds).filter(k => k === editing.kind || !removed.includes(k)).map(k => <option key={k} value={k}>{t(accountMode&&k==='Deposit'?'Interest-bearing deposit':k)}</option>)}</NativeSelect></label>}<RecordCurrency form={form}/></div></>;
+ return <label>{t(accountMode?(unitPricedKinds.includes(editing.kind)?"Holding type":"Account type"):"Category")}<NativeSelect leadingIcon={<RecordIcon record={editing} />} value={editing.kind} onChange={e => setEditing(changeRecordKind(editing, e.target.value as Entry['kind'], today()))}>{(kinds??recordKinds).filter(k => k === editing.kind || !removed.includes(k)).map(k => <option key={k} value={k}>{t(accountMode&&k==='Deposit'?'Interest-bearing deposit':k)}</option>)}</NativeSelect></label>;
+}
+/** The kind of record and its currency. `kinds` narrows the categories offered; `lead` takes the category's place. */
+export function KindFields({form,kinds,lead}:{form:FormContext;kinds?:readonly string[];lead?:ReactNode}){
+ return <><div className="form-grid">{lead??<KindSelect form={form} kinds={kinds}/>}<RecordCurrency form={form}/></div></>;
 }
 /** The record's currency: chosen for income, assets and loans (a new one drops an account link made in the old one), shown for the rest. */
 export function RecordCurrency({form}:{form:FormContext}){

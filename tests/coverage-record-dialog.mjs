@@ -65,9 +65,11 @@ test('account mode titles, lending and debt records, and edited records use thei
  // A new loan, debt or money lent is added in the Add loan or debt flow, described by its step.
  for(const kind of ['Money lent','Loan']){const added=dialog(t,record('new',kind));assert.deepEqual([added.title(),added.description()],['Add loan or debt','Kind'],kind);}
  const lent=dialog(t,draft('lent','Money lent'),{rows:[draft('lent','Money lent')]});
- assert.equal(lent.title(),'Edit record');
- const other=dialog(t,record('loan','Loan'),{recordKinds:['Loan','Salary'],rows:[record('loan','Loan')]});
- assert.equal(other.title(),'Edit record');
+ // A saved loan or money lent is titled by its name as saved, over its kind and rate.
+ assert.equal(lent.title(),'lentMoney lent');
+ const other=dialog(t,record('loan','Loan',{rate:5.4}),{recordKinds:['Loan','Salary'],rows:[record('loan','Loan',{name:'Car loan'})]});
+ assert.equal(other.title(),'Car loanLoan · 5.4%');
+ assert.equal(other.description(),'Keep a current balance for this record.');
  const mixed=dialog(t,record('x','Valuables',{kind:'Valuables'}),{recordKinds:['Loan','Salary'],accountMode:false});
  assert.equal(mixed.title(),'Add asset');
  const plain=dialog(t,{...record('odd','Loan'),kind:'Unknown'},{recordKinds:['Unknown']});
@@ -403,23 +405,49 @@ test('a mortgage keeps its payment and is not asked for an account; money lent t
  assert.deepEqual(owe.r.all(byType('h2')).map(text),['I owe']);
 });
 
-test('a loan asks which way the money is owed first, and money lent has its own fields',t=>{
- const d=dialog(t,draft('loan','Loan',{date:'2028-09-30',opened_on:'2026-09-30',estimated_monthly_payment:400}),{recordKinds:finance.lendingRecordKinds});
- const direction=d.r.find(byType('Segmented'));
- assert.deepEqual(direction.props.options.map(option=>option.value),['owe','owed']);
- assert.equal(direction.props.value,'owe');
- d.r.fire(direction,'onChange','owed');
- assert.equal(d.state.editing.kind,'Money lent');
- assert.ok(d.labelled('Borrower group (optional)'));
- assert.ok(d.labelled('Amount still owed'));
- assert.ok(!d.r.html().includes('Final payment date'),'money lent keeps its optional due date');
- d.r.fire(d.r.find(byType('Segmented')),'onChange','owe');
- assert.deepEqual([d.state.editing.kind,d.state.editing.estimated_monthly_payment],['Loan',400],'going back restores the loan and its payment');
- assert.equal(dialog(t,draft('loan','Loan'),{recordKinds:finance.liabilities}).r.all(byType('Segmented')).length,0,'only where both directions are offered');
+test('a saved loan is not asked its direction again: amount beside currency, its kind among debts, history above Save',t=>{
+ const saved=draft('loan','Loan',{date:'2028-09-30',opened_on:'2026-09-30',estimated_monthly_payment:400});
+ const d=dialog(t,saved,{recordKinds:finance.lendingRecordKinds,rows:[saved]});
+ assert.equal(d.r.all(byType('Segmented')).length,0,'which way the money is owed was answered when it was added');
+ const form=d.r.find(byType('form'));
+ const row=d.r.find(node=>node.props?.className==='form-grid amount-currency-row is-prominent',form);
+ assert.ok(d.r.find(byType('FormattedNumberInput'),row));assert.ok(d.r.find(byType('CurrencySelect'),row));
+ const kind=d.labelled('Category','NativeSelect');
+ assert.deepEqual(kind.children.map(text),['Mortgage','Loan','Debt']);
+ d.r.fire(kind,'onChange',{target:{value:'Debt'}});
+ assert.deepEqual([d.state.editing.kind,d.state.editing.date,d.state.editing.estimated_monthly_payment],['Debt','2028-09-30',400],'a saved loan keeps its terms under another kind');
+ // The change history sits inside the form, above the buttons that stay in view.
+ assert.ok(d.r.find(byType('RecordEditHistory'),form));
+ assert.equal(d.r.all(byType('RecordEditHistory')).length,1);
+ assert.equal(text(d.r.find(node=>node.type==='Button'&&node.props.className==='primary',form)),'Save');
+ const demo=dialog(t,saved,{recordKinds:finance.lendingRecordKinds,rows:[saved],demo:true});
+ assert.equal(text(demo.r.find(node=>node.type==='Button'&&node.props.className==='primary')),'Save in demo');
+ assert.equal(demo.r.all(byType('RecordEditHistory')).length,0);
+ // Money lent: who, how much, when, then its group beside its rate; no kind to pick.
+ const lent=dialog(t,draft('lent','Money lent',{lent_date:'2026-09-01',date:''}));
+ assert.ok(lent.labelled('Borrower group (optional)'));assert.ok(lent.labelled('Amount still owed'));
+ assert.ok(lent.labelled('Date lent'));assert.ok(lent.labelled('Annual interest rate (%)'));
+ assert.ok(!lent.r.html().includes('Final payment date'),'money lent keeps its optional due date');
+ assert.equal(lent.r.all(node=>node.type==='label'&&node.children[0]==='Category').length,0);
  const mortgage=dialog(t,draft('home-loan','Mortgage'));
  mortgage.r.fire(mortgage.labelled('Monthly payment','FormattedNumberInput'),'onValueChange',900);
  assert.equal(mortgage.state.editing.estimated_monthly_payment,900);
  assert.equal(mortgage.r.find(byType('RecordNameInput')).props.placeholder,'e.g. Apartment mortgage');
+});
+
+test('a saved loan shows how far it is paid off once its history has loaded and something is paid',()=>{
+ const r=createRenderer();
+ const {LoanProgress}=r.load('components/record-dialog/loan-form.tsx',{...Object.fromEntries([...stubs,...components].map(name=>[name,hostModule()])),'@/components/language-provider':language('en')});
+ const loan={id:'loan',kind:'Loan',amount:750,currency:'USD'};
+ const opened={id:'e1',record_id:'loan',event_type:'baseline',occurred_on:'2026-01-01',created_at:'2026-01-01',amount:0,balance:1000};
+ const shown=history=>{r.render(r.react.createElement(LoanProgress,{record:loan,history}));return r.html();};
+ assert.match(shown([opened]),/Paid off.*\$250.*25% of \$1,000/);
+ assert.equal(r.find(node=>node.props?.role==='img').props['aria-label'],'Paid off: 25%');
+ assert.equal(r.find(node=>node.props?.role==='img').props['data-tone'],'debt');
+ assert.equal(r.find(node=>node.props?.role==='img').children[0].props.style.width,'25%');
+ for(const history of [null,'failed',[],[{...opened,balance:750}]])assert.ok(!shown(history).includes('Paid off'),JSON.stringify(history));
+ r.render(r.react.createElement(LoanProgress,{record:{...loan,kind:'Money lent'},history:[opened]}));
+ assert.equal(r.find(node=>node.props?.role==='img').props['data-tone'],undefined,'money repaid to the person is in the positive tone');
 });
 
 test('name placeholders follow the kind of record',t=>{

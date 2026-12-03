@@ -9,7 +9,7 @@ import type { PaymentSaves } from '@/components/payments/use-payment-form';
 import { IncomeRecordForm } from '@/components/income-record-form';
 import { useDiscardChanges } from '@/components/discard-changes';
 import { useState } from 'react';
-import type { Dispatch, SetStateAction, FormEvent } from 'react';
+import type { Dispatch, SetStateAction, FormEvent, ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { Dialog, DialogContent, DialogClose } from '@/components/ui/dialog';
 import { useLanguage } from '@/components/language-provider';
@@ -26,7 +26,10 @@ type Props=RecordDialogProps;
 const addedStepByStep=(editing:Entry|null,saved:boolean)=>!!editing&&!saved&&lendingRecordKinds.includes(editing.kind);
 
 /** Loans and money lent have a form of their own; every other record that is not income or an expense shares one. */
-function KindForm({form}:{form:FormContext}){return lendingRecordKinds.includes(form.editing.kind)?<LoanRecordForm key={form.editing.id} form={form}/>:<RecordForm form={form}/>;}
+function KindForm({form,history}:{form:FormContext;history:ReactNode}){return lendingRecordKinds.includes(form.editing.kind)?<LoanRecordForm key={form.editing.id} form={form} history={history}/>:<><RecordForm form={form}/>{history}</>;}
+
+const historyOf=(editing:Entry|null,shown:boolean)=>shown&&editing?<RecordEditHistory key={'history:'+editing.id} record={editing}/>:null;
+const isCashFlow=(editing:Entry|null)=>!!editing&&(expenses.includes(editing.kind)||income.includes(editing.kind));
 
 export function RecordDialog(props:Props){
  const {accountMode=false,editing,setEditing,busy,rows,demo,planning}=props;
@@ -45,6 +48,9 @@ export function RecordDialog(props:Props){
  const liability=!!editing&&liabilities.includes(editing.kind);
  const leave=(event:{preventDefault:()=>void},path:string)=>{if(!dirty){setEditing(null);return;}event.preventDefault();guard.request(()=>{setEditing(null);props.navigate?.(path);});};
  const formContext=(record:Entry)=>({...props,original,editing:record,accountMode,existing,assetRecord,liability,formatDate,onCancel:guard.close});
+ // A record's change history: under an expense or income form, and above the Save of every other one, a loan's inside its form.
+ const history=historyOf(editing,existing&&!demo);
+ const cashFlow=isCashFlow(editing);
  return <><Dialog open={!!editing} onOpenChange={open => { if (!open && !busy)
-        guard.close(); }}>{addedStepByStep(editing,saved)?<LoanFlow form={formContext(editing as Entry)}/>:<DialogContent className={editing&&expenses.includes(editing.kind)?"record-dialog expense-dialog":"record-dialog"} showCloseButton={false} onOpenAutoFocus={event=>{const dialog=event.currentTarget as HTMLElement;const field=dialog.querySelector<HTMLElement>(':is(.expense-form,.income-form) .amount-value-field input:not([disabled])')??dialog.querySelector<HTMLElement>('form :is(input:not([type=hidden]),select,textarea):not([disabled])');if(field){event.preventDefault();field.focus();}}}><DialogClose className="absolute top-4 right-4" aria-label={t('Close')} disabled={busy}><X size={18}/></DialogClose><RecordDialogHeading props={props} saved={saved} existing={existing} assetRecord={assetRecord} liability={liability}/>{editing && (expenses.includes(editing.kind)?<ExpenseRecordForm key={editing.id} {...props} original={original} onLeave={leave} onSuggest={suggest} busy={busy||paymentState.busy} onPaymentDone={()=>setEditing(null)} onPaymentDraftState={(dirty,paymentBusy)=>setPaymentState(previous=>previous.dirty===dirty&&previous.busy===paymentBusy?previous:{dirty,busy:paymentBusy})} requestPaymentSwitch={action=>{if(paymentState.dirty)guard.request(action);else action();}} setEditing={update=>update===null?guard.close():setEditing(update)}/>:income.includes(editing.kind)?<IncomeRecordForm key={editing.id} {...props} original={original} onLeave={leave} onSuggest={suggest} setEditing={update=>update===null?guard.close():setEditing(update)}/>:<KindForm form={formContext(editing)}/>)}{existing&&!demo&&editing&&<RecordEditHistory key={'history:'+editing.id} record={editing}/>}</DialogContent>}</Dialog>{guard.confirmation}</>;
+        guard.close(); }}>{addedStepByStep(editing,saved)?<LoanFlow form={formContext(editing as Entry)}/>:<DialogContent className={editing&&expenses.includes(editing.kind)?"record-dialog expense-dialog":"record-dialog"} showCloseButton={false} onOpenAutoFocus={event=>{const dialog=event.currentTarget as HTMLElement;const field=dialog.querySelector<HTMLElement>(':is(.expense-form,.income-form) .amount-value-field input:not([disabled])')??dialog.querySelector<HTMLElement>('form :is(input:not([type=hidden]),select,textarea):not([disabled])');if(field){event.preventDefault();field.focus();}}}><DialogClose className="absolute top-4 right-4" aria-label={t('Close')} disabled={busy}><X size={18}/></DialogClose><RecordDialogHeading props={props} saved={saved} existing={existing} assetRecord={assetRecord} liability={liability} original={original}/>{editing && (expenses.includes(editing.kind)?<ExpenseRecordForm key={editing.id} {...props} original={original} onLeave={leave} onSuggest={suggest} busy={busy||paymentState.busy} onPaymentDone={()=>setEditing(null)} onPaymentDraftState={(dirty,paymentBusy)=>setPaymentState(previous=>previous.dirty===dirty&&previous.busy===paymentBusy?previous:{dirty,busy:paymentBusy})} requestPaymentSwitch={action=>{if(paymentState.dirty)guard.request(action);else action();}} setEditing={update=>update===null?guard.close():setEditing(update)}/>:income.includes(editing.kind)?<IncomeRecordForm key={editing.id} {...props} original={original} onLeave={leave} onSuggest={suggest} setEditing={update=>update===null?guard.close():setEditing(update)}/>:<KindForm form={formContext(editing)} history={history}/>)}{cashFlow&&history}</DialogContent>}</Dialog>{guard.confirmation}</>;
 }

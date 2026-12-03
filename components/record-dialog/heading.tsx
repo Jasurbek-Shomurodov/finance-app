@@ -2,11 +2,13 @@
 import { DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { InfoHint } from '@/components/presentation-foundation/info-hint';
 import { useLanguage } from '@/components/language-provider';
-import { assetRecordKinds, assets, income, expenses, type Entry } from '@/lib/finance';
+import { RecordIcon } from '@/components/presentation-foundation/record-icon';
+import { assetRecordKinds, assets, income, expenses, lendingRecordKinds, type Entry } from '@/lib/finance';
+import { formatPercent } from '@/lib/format';
 import type { RecordDialogProps } from '../record-dialog';
 
 type Translate=ReturnType<typeof useLanguage>['t'];
-type Heading={props:RecordDialogProps;saved:boolean;existing:boolean;assetRecord:boolean;liability:boolean};
+type Heading={props:RecordDialogProps;saved:boolean;existing:boolean;assetRecord:boolean;liability:boolean;/** The stored record, for a saved one. */original?:Entry};
 const isAccount=(editing:Entry|null)=>editing?.kind==='Cash'||editing?.kind==='Deposit';
 const isHolding=(editing:Entry|null)=>editing?.kind==='Stock'||editing?.kind==='Crypto';
 
@@ -38,8 +40,12 @@ function description({props,existing,assetRecord,liability}:Heading,t:Translate)
 }
 /** The dialog's title, with its description behind the ⓘ (and read to screen readers), so the form itself leads. */
 export function RecordDialogHeading(heading:Heading){
- const {t}=useLanguage();
+ const {t,locale}=useLanguage();
  const text=description(heading,t);
+ const {editing}=heading.props;
+ // A saved loan, debt or money lent is titled by what it is: its icon, its name as saved, and its kind and rate.
+ if(heading.saved&&editing&&lendingRecordKinds.includes(editing.kind))return <><DialogTitle className="loan-edit-title"><RecordIcon record={editing}/><span><span>{heading.original?.name||editing.name||t(editing.kind)}</span><small>{t(editing.kind)}{editing.rate>0&&<>{' · '}{formatPercent(editing.rate,locale,2)}</>}</small></span><InfoHint>{text}</InfoHint></DialogTitle>
+  <DialogDescription className="sr-only">{text}</DialogDescription></>;
  return <><DialogTitle>{title(heading,t)}<InfoHint>{text}</InfoHint></DialogTitle>
   <DialogDescription className="sr-only">{text}</DialogDescription></>;
 }

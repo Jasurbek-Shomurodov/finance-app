@@ -40,7 +40,8 @@ function laterRecord(last: Entry | undefined, row: Entry) {
  * the expense form looks through every expense category, so a name finds its category. */
 export function matchingNames(rows: Entry[], entry: Pick<Entry, 'id' | 'kind' | 'name'>, original?: Entry, kinds: readonly string[] = [entry.kind]): NameMatch[] {
   const query = normalizeName(entry.name);
-  if (!query) return [];
+  // A saved record opened with its own name is not told that the name exists.
+  if (!query || (original && normalizeName(original.name) === query)) return [];
   const groups = new Map<string, NameMatch>();
   for (const row of rows) {
     // A category standing in for a name nobody typed is not a name to offer.

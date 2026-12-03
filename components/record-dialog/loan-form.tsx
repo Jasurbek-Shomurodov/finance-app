@@ -1,16 +1,18 @@
 "use client";
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode, type SetStateAction } from 'react';
 import { useLanguage } from '@/components/language-provider';
 import { DatePicker } from '@/components/presentation-foundation/date-picker';
 import { FieldError } from '@/components/presentation-foundation/field-error';
 import { FormattedNumberInput } from '@/components/presentation-foundation/formatted-number-input';
 import { HintedLabel } from '@/components/presentation-foundation/hinted-label';
-import { Segmented } from '@/components/presentation-foundation/segmented';
 import { NativeSelect } from '@/components/ui/native-select';
 import { addMonths } from '@/lib/calendar-days';
 import { depositToday as today } from '@/lib/deposit-interest';
 import { liabilities, type Entry } from '@/lib/finance';
-import { formatDate, formatMoney, formatNumber } from '@/lib/format';
+import { formatDate, formatMoney, formatNumber, formatPercent } from '@/lib/format';
+import { debtProgress } from '@/lib/debt-plan';
+import { ErrorPopup } from '@/components/presentation-foundation/error-popup';
+import { Button } from '@/components/ui/button';
 import { loanAccountKinds } from '@/lib/loan-account';
 import { balanceAfter, changeLoanTerms, loanSchedule, loanTermsOf, paymentTooSmall, type LoanTerms, type LoanTermsChange } from '@/lib/loan-terms';
 import { changeRecordKind } from '@/lib/record-kind';
@@ -18,9 +20,9 @@ import { BorrowerField } from './borrower-field';
 import { DateFields } from './date-fields';
 import { LoanAccountField } from './loan-account-field';
 import { PaymentDayField } from './payment-day-field';
-import { BookingFields, IdentityFields, InterestFields, KindFields, type FormContext } from './record-form';
+import { IdentityFields, InterestFields, KindSelect, OptionalRecordDetails, RecordCurrency, type FormContext } from './record-form';
+import { useLoanHistory, type LoanHistory } from './use-loan-history';
 
-type Direction = 'owe' | 'owed';
 type Unit = 'months' | 'years';
 
 /** A loan moved to another kind: a new loan, debt or mortgage ends on the day its term gives, never today by default, and an account
@@ -29,22 +31,6 @@ export function withKind(editing: Entry, kind: Entry['kind'], existing: boolean,
  const next = changeRecordKind(editing, kind, today());
  const fresh = !existing && liabilities.includes(kind);
  return { ...next, ...(fresh ? { date: end } : {}), ...(loanAccountKinds.includes(kind) && liabilities.includes(kind) === liabilities.includes(editing.kind) ? {} : { lent_from: null }) };
-}
-
-/** Whether it is money the person owes or money owed to them; the rest of the form follows. */
-function DirectionSwitch({ form, end }: { form: FormContext; end: string }) {
- const { t } = useLanguage();
- const { editing, setEditing, existing, recordKinds } = form;
- // What the person owed, kept while they look at money lent, so switching back restores its kind and payment.
- const [lastOwed, setLastOwed] = useState<{ kind: Entry['kind']; payment: number }>({ kind: liabilities.includes(editing.kind) ? editing.kind : 'Loan', payment: 0 });
- if (!recordKinds.includes('Money lent') || !recordKinds.some(kind => liabilities.includes(kind))) return null;
- const value: Direction = editing.kind === 'Money lent' ? 'owed' : 'owe';
- const choose = (direction: Direction) => {
-  if (direction === value) return;
-  if (direction === 'owed') { setLastOwed({ kind: editing.kind, payment: Number(editing.estimated_monthly_payment) || 0 }); setEditing(withKind(editing, 'Money lent', existing)); return; }
-  setEditing({ ...withKind(editing, lastOwed.kind, existing, end), estimated_monthly_payment: lastOwed.payment });
- };
- return <Segmented className="loan-direction" label={t('Loan direction')} options={[{ value: 'owe', label: t('I owe') }, { value: 'owed', label: t('Owed to me') }] as const} value={value} onChange={choose}/>;
 }
 
 /** Payoff at a glance: how many payments, the day of the last one and the interest paid on the way. A final day that
@@ -117,21 +103,48 @@ export function RepaymentFields({ form, repayment }: { form: FormContext; repaym
  </section>;
 }
 
-/** The form for money owed either way: a loan, debt or mortgage the person repays, or money lent that is repaid to
- * them. It asks which first, then only what that kind needs. */
-export function LoanRecordForm({ form }: { form: FormContext }) {
+/** How far a saved loan is paid off, above its fields: the bar and what is paid of the total, as on the loans list.
+ * Nothing until its history has loaded and something is paid. */
+export function LoanProgress({ record, history }: { record: Entry; history: LoanHistory }) {
+ const { t, locale } = useLanguage();
+ const progress = history && history !== 'failed' ? debtProgress(record, history) : null;
+ if (!progress || !(progress.share > 0)) return null;
+ const percent = formatPercent(progress.share, locale, 0), owed = liabilities.includes(record.kind);
+ return <div className="loan-edit-progress">
+  <p><span>{t('Paid off')}</span><span><b>{formatMoney(progress.paid, record.currency, locale)}</b>{' · '}{t('{percent} of {amount}', { percent, amount: formatMoney(progress.total, record.currency, locale) })}</span></p>
+  <span className="progress-track" data-tone={owed && record.amount > 0 ? 'debt' : undefined} role="img" aria-label={`${t('Paid off')}: ${percent}`}><span style={{ width: `${progress.share}%` }}/></span>
+ </div>;
+}
+
+/** The form's foot: the rarely used fields, the record's change history, then Cancel and Save, which stay in view. */
+function LoanFormFooter({ form, history }: { form: FormContext; history?: ReactNode }) {
+ const { t } = useLanguage();
+ const { busy, demo, error, onCancel } = form;
+ return <><OptionalRecordDetails form={form}/>{history}<ErrorPopup message={error}/>
+  <div className="record-form-footer"><Button type="button" variant="outline" disabled={busy} onClick={onCancel}>{t('Cancel')}</Button><Button className="primary" disabled={busy}>{t(busy ? 'Saving…' : demo ? 'Save in demo' : 'Save')}</Button></div></>;
+}
+
+/** The form for a saved loan, debt, mortgage or money lent (a new one is added in loan-flow.tsx). How far it is paid
+ * off leads; then its name, the amount beside its currency, the account its money moved through, and its terms: the
+ * dates, group and rate of money lent, or how a loan is repaid. Which way the money is owed was answered when it was
+ * added and is not asked again. `history` is its change history, placed above Save. */
+export function LoanRecordForm({ form, history }: { form: FormContext; history?: ReactNode }) {
  const { t } = useLanguage();
  const { editing, setEditing, existing } = form;
  const lent = editing.kind === 'Money lent';
  const repayment = useRepayment(form);
- const borrower = lent ? <BorrowerField entry={editing} records={form.rows} disabled={form.busy} onChange={value => form.field('borrower_group', value)}/> : undefined;
+ const tracked = useLoanHistory(editing, existing, form.demo, form.rows);
+ const kindForm = { ...form, setEditing: (update: SetStateAction<Entry | null>) => setEditing(previous => { const next = typeof update === 'function' ? update(previous) : update; return next && previous && next.kind !== previous.kind ? withKind(previous, next.kind, existing) : next; }) };
  return <form className="record-form loan-form" onSubmit={form.save}>
-  <DirectionSwitch form={form} end={repayment.terms.months ? addMonths(editing.opened_on || today(), repayment.terms.months) : ''}/>
+  <LoanProgress record={form.original ?? editing} history={tracked}/>
   <IdentityFields form={form}/>
-  <KindFields form={{ ...form, setEditing: update => setEditing(previous => { const next = typeof update === 'function' ? update(previous) : update; return next && previous && next.kind !== previous.kind ? withKind(previous, next.kind, existing) : next; }) }} kinds={liabilities} lead={borrower}/>
-  <label className="record-amount">{t(lent ? 'Amount still owed' : 'Amount owed')}<FormattedNumberInput key={editing.id + ':amount'} value={editing.amount} max={1e15} onValueChange={value => lent ? form.field('amount', value) : repayment.change({ field: 'amount', value })}/></label>
-  {loanAccountKinds.includes(editing.kind) && <LoanAccountField key={editing.id} entry={editing} existing={existing} demo={form.demo} records={form.planning.data.records} loading={form.planning.loading} error={form.planning.error} busy={form.busy} onChange={lent_from => setEditing({ ...editing, lent_from })}/>}
-  {lent ? <><InterestFields form={form}/><DateFields form={form}/></> : <RepaymentFields form={form} repayment={repayment}/>}
-  <BookingFields form={form}/>
+  <div className="form-grid amount-currency-row is-prominent">
+   <label className="amount-value-field">{t(lent ? 'Amount still owed' : 'Amount owed')}<FormattedNumberInput key={editing.id + ':amount'} value={editing.amount} max={1e15} onValueChange={value => lent ? form.field('amount', value) : repayment.change({ field: 'amount', value })}/></label>
+   <RecordCurrency form={form}/>
+  </div>
+  {!lent && <KindSelect form={kindForm} kinds={liabilities}/>}
+  {loanAccountKinds.includes(editing.kind) && <LoanAccountField key={editing.id} entry={editing} existing={existing} demo={form.demo} history={tracked} records={form.planning.data.records} loading={form.planning.loading} error={form.planning.error} busy={form.busy} onChange={lent_from => setEditing({ ...editing, lent_from })}/>}
+  {lent ? <><DateFields form={form}/><div className="form-grid"><BorrowerField entry={editing} records={form.rows} disabled={form.busy} onChange={value => form.field('borrower_group', value)}/><InterestFields form={form}/></div></> : <RepaymentFields form={form} repayment={repayment}/>}
+  <LoanFormFooter form={form} history={history}/>
  </form>;
 }

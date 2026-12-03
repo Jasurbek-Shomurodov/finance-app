@@ -142,8 +142,6 @@
 
 /* Add or edit a loan (components/record-dialog/loan-form.tsx, and the Add flow in loan-flow.tsx): which way the money is owed first, then the amount,
  * then Repayment as one block whose term and payment work each other out, and the payoff summary under them. */
-:is(.record-dialog,.loan-flow) .loan-direction{display:grid;grid-template-columns:1fr 1fr;width:100%}
-:is(.record-dialog,.loan-flow) .loan-direction>button{justify-content:center}
 :is(.record-dialog,.loan-flow) .loan-terms{display:grid;gap:16px;min-width:0;padding-top:4px}
 :is(.record-dialog,.loan-flow) .loan-terms-title{margin:0;font-size:var(--type-label);font-weight:600;letter-spacing:var(--tracking-label);text-transform:uppercase;color:var(--muted-foreground)}
 :is(.record-dialog,.loan-flow) .loan-term-input{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,8.5rem);gap:8px}
@@ -160,3 +158,20 @@
 .loan-flow .loan-kind-group+.loan-kind-group{margin-top:20px}
 .loan-flow .loan-kind-group h2{margin:0;font-size:var(--type-label);font-weight:600;letter-spacing:var(--tracking-label);text-transform:uppercase;color:var(--muted-foreground)}
 .loan-flow .form-grid>:only-child{grid-column:1/-1}
+
+/* A saved loan's dialog (components/record-dialog/heading.tsx, loan-form.tsx): titled by its icon, name and kind, how
+   far it is paid off first, and the account its money moved through as one quiet row. */
+.record-dialog .loan-edit-title{display:flex;align-items:center;gap:12px;min-width:0;padding-inline-end:36px}
+.loan-edit-title>span{display:grid;gap:2px;min-width:0}
+.loan-edit-title>span>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.loan-edit-title small{font-size:var(--type-small);font-weight:400;color:var(--muted-foreground)}
+.loan-edit-progress{display:grid;gap:8px;padding:12px 16px;border:1px solid var(--border);border-radius:12px;background:var(--accent)}
+.loan-edit-progress p{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;margin:0;font-size:var(--type-small);font-variant-numeric:tabular-nums}
+.loan-edit-progress p>span:first-child{color:var(--muted-foreground)}
+.loan-edit-progress .progress-track{display:block}.loan-edit-progress .progress-track>*{display:block;height:100%}
+.record-dialog .cash-account-field .loan-account-linked{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px;margin:0;padding:12px 16px;border:1px solid var(--border);border-radius:12px;font-size:var(--type-compact)}
+.record-dialog .loan-account-linked>span{display:grid;gap:2px;font-weight:400;color:var(--muted-foreground);font-size:var(--type-small)}
+.record-dialog .loan-account-linked strong{font-size:var(--type-compact);font-weight:600;color:var(--foreground)}
+.record-dialog .loan-account-linked>small{display:grid;gap:2px;text-align:end;font-size:var(--type-small);font-variant-numeric:tabular-nums}
+.record-dialog .loan-account-linked b{font-size:var(--type-compact);font-weight:600;color:var(--foreground)}
+.record-dialog .loan-form .change-history{padding-top:12px}
