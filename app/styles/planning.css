@@ -359,5 +359,7 @@ input[type="checkbox"] {width:18px!important;height:18px!important;min-width:18p
 .cash-account-field{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0;align-content:start}
 /* A long account option ("Everyday checking · $14,200") never widens the dialog: the field and its select shrink to the column (DLG-022). */
 .cash-account-field>label{min-width:0}.cash-account-field [data-slot="native-select-wrapper"]{width:100%;min-width:0}.cash-account-field p{font-size:var(--type-small);line-height:1.5;margin:0}
+/* A loan already linked reads its account, then the amount and day its money moved (migration 177). */
+.cash-account-field .loan-account-linked{display:grid;gap:2px}.loan-account-linked>span{font-weight:500}.loan-account-linked>small{color:var(--muted-foreground)}
 
 .monthly-mortgage-payments{min-width:0}

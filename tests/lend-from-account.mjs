@@ -36,10 +36,23 @@ test('money lent beyond the balance or from something other than a cash account 
  assert.throws(()=>lendFromAccount([wallet],{...loan,amount:0}),/Not enough money/);
 });
 
-test('only a new money lent record may name the account it was paid from',()=>{
+test('money lent, a loan or a debt may name its account, new or saved; nothing else may',()=>{
  assert.equal(recordSchema.safeParse(loan).success,true);
  assert.equal(recordSchema.safeParse({...loan,lent_exchange_rate:12500}).success,true);
  assert.equal(recordSchema.safeParse({...loan,lent_exchange_rate:-1}).success,false);
- assert.equal(recordSchema.safeParse({...loan,revision:3}).success,false);
- assert.equal(recordSchema.safeParse({...loan,kind:'Loan',date:'2026-12-01'}).success,false);
+ // A saved loan is linked on Edit; its opening amount moves, whatever it owes now.
+ assert.equal(recordSchema.safeParse({...loan,revision:3}).success,true);
+ assert.equal(recordSchema.safeParse({...loan,revision:3,amount:0}).success,true);
+ assert.equal(recordSchema.safeParse({...loan,amount:0}).success,false);
+ assert.equal(recordSchema.safeParse({...loan,kind:'Loan',date:'2026-12-01'}).success,true);
+ assert.equal(recordSchema.safeParse({...loan,kind:'Debt',date:'2026-12-01'}).success,true);
+ assert.equal(recordSchema.safeParse({...loan,kind:'Mortgage',date:'2026-12-01'}).success,false);
+ assert.equal(recordSchema.safeParse({...loan,kind:'Stock',date:'2026-12-01'}).success,false);
+});
+
+test('a loan or debt taken lands in its account in the sample workspace',()=>{
+ const debt={...loan,kind:'Debt',date:'2026-12-01',opened_on:'2026-10-07',amount:250000};
+ assert.deepEqual(lendFromAccount([wallet,dollars],debt).rows.map(row=>row.amount),[1250000,5000]);
+ assert.deepEqual(lendFromAccount([wallet,dollars],{...debt,kind:'Loan',lent_from:dollars.id,lent_exchange_rate:12500}).rows.map(row=>row.amount),[1000000,5020]);
+ assert.throws(()=>lendFromAccount([wallet],{...debt,kind:'Mortgage'}),/Choose one of your cash accounts/);
 });

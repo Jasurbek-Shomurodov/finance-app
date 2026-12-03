@@ -5,21 +5,31 @@ import {loadTS} from './helpers/load-ts.mjs';
 // The rate check for money lent from an account in another currency, with the database and the rate provider stubbed.
 const WALLET='17000000-0000-4000-8000-000000000001',LOAN='17000000-0000-4000-8000-000000000002';
 function harness(){
- const state={account:[{id:WALLET,kind:'Cash',currency:'USD'}],prior:[],rate:{rate:12000,effective_date:'2026-11-24'},rateError:null,fail:false,rateCalls:[]};
+ const state={account:[{id:WALLET,kind:'Cash',currency:'USD'}],prior:[],opening:[{occurred_on:'2026-11-10'}],rate:{rate:12000,effective_date:'2026-11-24'},rateError:null,fail:false,rateCalls:[]};
  const {lendExchange}=loadTS('lib/lend-exchange.ts',{
-  '@/lib/supabase':{supa:async path=>state.fail?new Response('{}',{status:500}):Response.json(path.includes('investment_account_links')?state.prior:state.account)},
+  '@/lib/supabase':{supa:async path=>state.fail?new Response('{}',{status:500}):Response.json(path.includes('investment_account_links')?state.prior:path.includes('investment_history')?state.opening:state.account)},
   '@/lib/official-rate':{loadOfficialRate:async(...args)=>{state.rateCalls.push(args);if(state.rateError)throw state.rateError;return state.rate;}},
  });
  return {lendExchange,state};
 }
-const loan=(changes={})=>({id:LOAN,currency:'UZS',lent_date:'2026-11-25',lent_from:WALLET,lent_exchange_rate:12000,...changes});
+const loan=(changes={})=>({id:LOAN,kind:'Money lent',currency:'UZS',lent_date:'2026-11-25',lent_from:WALLET,lent_exchange_rate:12000,...changes});
 
-test('a loan from an account in its own currency, or from none, needs no rate',async()=>{
+test('a loan from an account in its own currency moves at 1 on its start day; one from none needs nothing',async()=>{
  const {lendExchange,state}=harness();
  assert.deepEqual(await lendExchange(loan({lent_from:null}),'t'),{fx:null});
  state.account=[{id:WALLET,kind:'Cash',currency:'UZS'}];
- assert.deepEqual(await lendExchange(loan(),'t'),{fx:null});
+ assert.deepEqual(await lendExchange(loan(),'t'),{fx:{p_rate:1,p_rate_date:'2026-11-25',p_account_currency:'UZS',p_record_currency:'UZS'}});
+ // A debt starts on the day it was opened.
+ assert.equal((await lendExchange(loan({kind:'Debt',lent_date:null,opened_on:'2026-11-01'}),'t')).fx.p_rate_date,'2026-11-01');
  assert.equal(state.rateCalls.length,0);
+});
+
+test('a saved loan linked on Edit moves on the day of its first tracked balance',async()=>{
+ const {lendExchange,state}=harness();
+ assert.equal((await lendExchange(loan({revision:4}),'t')).fx.p_rate,12000);
+ assert.deepEqual(state.rateCalls,[['USD','UZS','2026-11-10']]);
+ state.opening=[];
+ assert.deepEqual(await lendExchange(loan({revision:4}),'t'),{error:'Check the record fields.',status:400});
 });
 
 test('UZS lent from a USD wallet carries the day’s rate, which the form must have shown',async()=>{

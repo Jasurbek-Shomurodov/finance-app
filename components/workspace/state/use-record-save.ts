@@ -11,6 +11,7 @@ import { anotherEntry, businessMoveFrom, cashAccountProblem, debtDatesProblem, d
 import { depositToday } from '@/lib/deposit-interest';
 import { savedRecord } from '@/lib/record-table';
 import { isLinkedTransaction } from '@/lib/linked-transactions';
+import { loanAccountKinds } from '@/lib/loan-account';
 
 const today = depositToday;
 
@@ -40,8 +41,8 @@ export function useRecordSave(input: RecordSaveInput) {
         const incomeSourcePatch=editing.income_source_id?resolveIncomeSource(editing,planning.data.records):{};
         const name=expenseName(editing,planning.data.categories.find(category=>category.id===editing.custom_category_id)?.name,editing.kind);
         const opened=liabilities.includes(editing.kind)&&!stored?{opened_on:editing.opened_on??today()}:{};
-        // Only new money lent leaves a cash account.
-        const lentFrom=editing.kind==='Money lent'&&!stored?editing.lent_from??null:null;
+        // Money lent leaves a cash account, a loan or debt lands in one: chosen when it is added, or on Edit for one saved without.
+        const lentFrom=loanAccountKinds.includes(editing.kind)?editing.lent_from??null:null;
         // Signed in, the database names the schedule a source receipt or a salary pays; the sample workspace does it here.
         const link=demo?demoScheduleLink(editing,{...incomeSourcePatch,...earningPatch},input.sources,{records:planning.data.records,occurrences:planning.data.occurrences??[]}):{};
         return {...editing,name,lent_from:lentFrom||undefined,lent_exchange_rate:lentFrom&&lentRate>0?lentRate:undefined,account_exchange_rate:converted?rate:undefined,...opened,...incomeSourcePatch,...earningPatch,...link,...(demo?demoBusinessShare(editing,rows,stored):{})};

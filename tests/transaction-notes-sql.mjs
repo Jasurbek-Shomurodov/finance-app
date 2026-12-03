@@ -15,7 +15,7 @@ async function database(sql=setup){
 
 test('migration 176 is in setup.sql, moves the schema version and is safe to re-run',{skip},async()=>{
  assert.ok(setup.includes(migration.trimEnd()));
- assert.match(fs.readFileSync('lib/database-capabilities.ts','utf8'),/requiredSchemaVersion = 176/);
+ assert.match(fs.readFileSync('lib/database-capabilities.ts','utf8'),/requiredSchemaVersion = 177/);
  const db=await database(setup.slice(0,setup.indexOf(migration.trimEnd())));
  try{
   await db.exec(migration);await db.exec(migration);

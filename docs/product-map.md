@@ -62,6 +62,7 @@ pins the built rows).
 | A recorded payment's transaction | Its transaction details (`setViewing`), with Edit there | A schedule's details on Recurring open each paid payment's transaction (`onOpenPayment`); the dialog's totals and chart are in the display currency, each payment as entered | Done |
 | A transaction's comment | Its transaction details' Comment row (`components/transactions/transaction-comment.tsx`, `set_transaction_note`, migration 176): the text, or Add a comment, written in place | The record form's Notes field; a mortgage payment's comment changes in its own Edit | Done |
 | Record a payment (loan, mortgage, scheduled bill or income) | One Record payment dialog (`components/payments/`, opened with `openPayment`) | Loans, Recurring, Cash flow, Dashboard, the records table and the expense form's Debt / mortgage tab | Done (see `docs/agents/scheduled-payments.md`) |
+| Which account a loan's money moved through | The record form of money lent, a loan or a debt (`LoanAccountField`, `lib/loan-account.ts`, migration 177): a new one names the cash account (or none), a saved one shows its linked account or links one, moving the opening amount on its own day | Its Tracker history shows the same movement | Done |
 
 ## Oddly placed, and where it moves
 
