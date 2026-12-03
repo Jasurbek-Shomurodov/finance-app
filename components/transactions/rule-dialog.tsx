@@ -7,15 +7,16 @@ import { Segmented } from '@/components/presentation-foundation/segmented';
 import { Count } from '@/components/presentation-foundation/count';
 import { FormFooter } from '@/components/presentation-foundation/form-footer';
 import { FormattedNumberInput } from '@/components/presentation-foundation/formatted-number-input';
+import { SuggestInput } from '@/components/presentation-foundation/suggest-input';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
 import type { Entry } from '@/lib/finance';
 import { formatNumber } from '@/lib/format';
 import type { Category } from '@/lib/planning';
 import { amountRangeValid, canSaveRule, extraCriteria, finishedRule, ruleChoice, ruleCriterion, ruleTargets, type TransactionRule } from '@/lib/transaction-rules';
 import type { Tag } from '@/lib/tags';
+import { suggestedTransactionNames, type TransactionName } from '@/lib/transaction-names';
 import { BusinessChoiceButton, CategoryChoiceButton } from './pickers';
 import { TagSelector } from './tags';
 
@@ -26,15 +27,18 @@ type RuleChange = (fields: Partial<TransactionRule> | ((rule: TransactionRule) =
 
 /** What a transaction must match: its name and, behind "More conditions", an account, a category, a business and an
  * amount range. `draft` is the form as typed; `next` the rule it saves. */
-function RuleCriteria({ draft, next, open, categories, removed, businesses, accounts, change }: { draft: TransactionRule; next: TransactionRule; open: boolean; categories: readonly Category[]; removed?: readonly string[]; businesses: readonly BusinessOption[]; accounts: ReadonlyArray<{ id: string; name: string }>; change: RuleChange }) {
+function RuleCriteria({ draft, next, open, categories, removed, businesses, accounts, names, change }: { draft: TransactionRule; next: TransactionRule; open: boolean; categories: readonly Category[]; removed?: readonly string[]; businesses: readonly BusinessOption[]; accounts: ReadonlyArray<{ id: string; name: string }>; names: readonly TransactionName[]; change: RuleChange }) {
  const { t, locale } = useLanguage();
  const extra = extraCriteria(next);
+ // Names past transactions carry, with how many: the name to type is usually one already in the list.
+ const suggestions = suggestedTransactionNames(names, draft.pattern, draft.direction).map(item => ({ value: item.name, detail: <Count value={item.count} label={t('{count} transactions', { count: formatNumber(item.count, locale, 0) })}/> }));
  const amount = (value: number | null, field: 'amount_min' | 'amount_max', label: string) => <label>{t(label)}<FormattedNumberInput value={value ?? 0} required={false} ariaLabel={t(label)} placeholder="" onValueChange={(typed, blank) => change({ [field]: blank ? null : typed })}/></label>;
  return <div className="rule-column">
   <div className="budget-dialog-label">{t('When the name')}
    <div className="rule-name-criterion">
     <NativeSelect aria-label={t('Name match')} value={draft.match} onChange={event => change({ match: event.currentTarget.value as TransactionRule['match'] })}><option value="contains">{t('Contains')}</option><option value="exact">{t('Is exactly')}</option></NativeSelect>
-    <Input data-autofocus aria-label={t('Name')} required={!extra} maxLength={120} value={draft.pattern} onChange={event => change({ pattern: event.currentTarget.value })}/>
+    {/* "search" in the field's name keeps Safari from offering contacts in a field labelled Name. */}
+    <SuggestInput data-autofocus name="rule-name-search" aria-label={t('Name')} required={!extra} maxLength={120} value={draft.pattern} onValueChange={pattern => change({ pattern })} suggestions={suggestions} listLabel={t('Matching existing names')}/>
    </div>
   </div>
   <div className="budget-dialog-label">{t('Applies to')}<Segmented label={t('Applies to')} options={[{ value: 'expense', label: t('Expenses') }, { value: 'income', label: t('Income') }, { value: 'any', label: t('Both') }] as const} value={draft.direction} onChange={direction => change({ direction })}/></div>
@@ -64,7 +68,7 @@ function RuleActions({ next, categories, removed, businesses, tags, onCreateTag,
 
 /** Create or edit a rule: what a transaction must match and what the rule then sets (category, business, tags),
  * optionally applied to past transactions. */
-export function RuleDialog({ rule, records, categories, removed, businesses, accounts = [], tags, splits, tagsOf, onCreateTag, onSave, onClose }: { rule: TransactionRule; records?: Entry[]; categories: readonly Category[]; /** Deleted built-in categories, not offered. */ removed?: readonly string[]; businesses: readonly BusinessOption[]; accounts?: ReadonlyArray<{ id: string; name: string }>; tags: readonly Tag[]; splits: Parameters<typeof ruleTargets>[2]; tagsOf: (id: string) => readonly string[]; onCreateTag?: (name: string) => Promise<string>; onSave: (rule: TransactionRule, apply: boolean) => Promise<number>; onClose: () => void }) {
+export function RuleDialog({ rule, records, names = [], categories, removed, businesses, accounts = [], tags, splits, tagsOf, onCreateTag, onSave, onClose }: { rule: TransactionRule; records?: Entry[]; /** Names past transactions carry, offered as the name is typed. */ names?: readonly TransactionName[]; categories: readonly Category[]; /** Deleted built-in categories, not offered. */ removed?: readonly string[]; businesses: readonly BusinessOption[]; accounts?: ReadonlyArray<{ id: string; name: string }>; tags: readonly Tag[]; splits: Parameters<typeof ruleTargets>[2]; tagsOf: (id: string) => readonly string[]; onCreateTag?: (name: string) => Promise<string>; onSave: (rule: TransactionRule, apply: boolean) => Promise<number>; onClose: () => void }) {
  const { t, locale } = useLanguage();
  const [draft, setDraft] = useState(rule);
  const [apply, setApply] = useState(true), [busy, setBusy] = useState(false), [error, setError] = useState('');
@@ -83,7 +87,7 @@ export function RuleDialog({ rule, records, categories, removed, businesses, acc
    <form onSubmit={event => { event.preventDefault(); return save(); }}>
     <fieldset disabled={busy} className="budget-dialog-fields">
      <div className="rule-columns">
-      <RuleCriteria draft={draft} next={next} open={extraCriteria(rule) > 0} categories={categories} removed={removed} businesses={businesses} accounts={accounts} change={change}/>
+      <RuleCriteria draft={draft} next={next} open={extraCriteria(rule) > 0} categories={categories} removed={removed} businesses={businesses} accounts={accounts} names={names} change={change}/>
       <RuleActions next={next} categories={categories} removed={removed} businesses={businesses} tags={tags} onCreateTag={onCreateTag} change={change}/>
      </div>
      <label className="budget-check"><input type="checkbox" checked={apply} onChange={event => setApply(event.currentTarget.checked)}/><span><strong>{matches === null ? t('Apply to matching past transactions') : t('Apply to {count} matching transactions', { count: formatNumber(matches, locale, 0) })}</strong><small>{t('New bank statement imports follow the rule too. Categories you choose by hand are kept.')}{matches === null && <> {t('It changes at most the newest {count} matching transactions.', { count: formatNumber(ruleApplyLimit, locale, 0) })}</>}</small></span></label>

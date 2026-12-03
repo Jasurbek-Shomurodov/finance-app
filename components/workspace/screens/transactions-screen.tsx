@@ -31,6 +31,7 @@ import { NativeSelect } from '@/components/ui/native-select';
 import { useWorkspace } from '@/components/workspace/workspace-provider';
 import { useOwnerResource } from '@/hooks/use-owner-resource';
 import { useTransactionRules } from '@/hooks/use-transaction-rules';
+import { useTransactionNames } from '@/hooks/use-transaction-names';
 import { depositToday } from '@/lib/deposit-interest';
 import { showAction, showError, showNotice } from '@/lib/feedback';
 import { normalizeEntry, type Entry } from '@/lib/finance';
@@ -78,6 +79,7 @@ export function TransactionsScreen() {
  const range = period === 'custom' ? custom : periodDays(period, today);
  const remote = useOwnerResource(`/api/planning?scope=budget&month=${range.to.slice(0, 7)}&from=${range.from.slice(0, 7)}`, user, live, reload, emptyPlanning);
  const data = useMemo(() => live ? { ...remote.data, records: remote.data.records.map(normalizeEntry) } : planning.data, [live, remote.data, planning.data]);
+ const ruleNames = useTransactionNames(user, demo, !!rule, reload, data.records);
  const splits = transactionTools.data.splits;
  const tagMap = useMemo(() => tagsByRecord(tags.data.links), [tags.data.links]);
  const tagsOf = useCallback((id: string) => tagMap.get(id) ?? [], [tagMap]);
@@ -202,7 +204,7 @@ export function TransactionsScreen() {
    <TransactionsSummary title={period === 'custom' ? t('Summary') : t(transactionPeriodLabels[period])} summary={summary} average={dailyAverage(summary.spent, range)} top={top} currency={currency}/>
   </div>}
   {editingMany && <BulkEditSheet records={chosen} categories={data.categories} removed={removedCategories.kinds} businesses={businessList} owners={owners} tags={tags.data.tags} tagsOf={tagsOf} onCreateTag={createTag} onSave={editMany} onClose={() => setEditingMany(false)}/>}
-  {rule && <RuleDialog key={rule.id} rule={rule} records={demo ? data.records : undefined} categories={data.categories} removed={removedCategories.kinds} businesses={businessList} accounts={data.records.filter(record => record.kind === 'Cash').map(({ id, name }) => ({ id, name }))} tags={tags.data.tags} tagsOf={tagsOf} onCreateTag={createTag} splits={splits} onSave={async (next, apply) => { const changed = await rules.save(next, apply); if (apply) showNotice(t('{changed} updated', { changed: formatNumber(changed, locale, 0) })); return changed; }} onClose={() => setRule(null)}/>}
+  {rule && <RuleDialog key={rule.id} rule={rule} records={demo ? data.records : undefined} names={ruleNames} categories={data.categories} removed={removedCategories.kinds} businesses={businessList} accounts={data.records.filter(record => record.kind === 'Cash').map(({ id, name }) => ({ id, name }))} tags={tags.data.tags} tagsOf={tagsOf} onCreateTag={createTag} splits={splits} onSave={async (next, apply) => { const changed = await rules.save(next, apply); if (apply) showNotice(t('{changed} updated', { changed: formatNumber(changed, locale, 0) })); return changed; }} onClose={() => setRule(null)}/>}
   {rulesOpen && !rule && <RulesDialog rules={rules.rules} loading={rules.loading} error={rules.error} onRetry={rules.retry} categories={data.categories} businesses={businessList} tags={tags.data.tags} onEdit={setRule} onAdd={() => setRule(newRule())} onRemove={item => rules.remove(item.id)} onClose={() => setRulesOpen(false)}/>}
  </div>;
 }

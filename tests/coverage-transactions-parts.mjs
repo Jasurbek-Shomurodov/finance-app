@@ -56,6 +56,8 @@ const overrides={
  '@/components/ui/dialog':{Dialog:host('Dialog'),DialogContent:host('DialogContent'),DialogTitle:host('DialogTitle')},
  '@/components/presentation-foundation/formatted-number-input':{FormattedNumberInput:host('FormattedNumberInput')},
  '@/components/ui/input':{Input:host('input')},
+ // The rule's name field: a text input whose values arrive through onValueChange, with its offered names kept as props.
+ '@/components/presentation-foundation/suggest-input':{SuggestInput:props=>React.createElement('input',{...props,onChange:event=>props.onValueChange(event.currentTarget.value)})},
  '@/components/ui/native-select':{NativeSelect:host('select')},
  '@/components/presentation-foundation/inline-error':{InlineError:host('InlineError')},
  '@/components/ui/popover':{Popover:host('Popover'),PopoverContent:host('PopoverContent'),PopoverTrigger:host('PopoverTrigger')},
@@ -410,7 +412,7 @@ const submit=tree=>findAll(tree,n=>n.type==='form')[0].props.onSubmit({preventDe
 test('RuleDialog needs a criterion and an action, and counts the transactions it would change',async()=>{
  const saves=[];let closed=0;
  const records=[entry(),entry({id:'r2',name:'Coffee Shop 9',kind:'Charity'}),entry({id:'r3',name:'Salary',kind:'Salary'})];
- const render=mount(h(page.RuleDialog,{rule:page.newRule(),records,categories,businesses,accounts:[{id:'a1',name:'Wallet'}],tags,splits:[],tagsOf:()=>[],onSave:async(r,apply)=>{saves.push([r,apply]);return 1;},onClose:()=>closed++}));
+ const render=mount(h(page.RuleDialog,{rule:page.newRule(),records,names:[{name:'Coffee Shop 9',expense:4,income:0},{name:'Salary',expense:0,income:2}],categories,businesses,accounts:[{id:'a1',name:'Wallet'}],tags,splits:[],tagsOf:()=>[],onSave:async(r,apply)=>{saves.push([r,apply]);return 1;},onClose:()=>closed++}));
  let tree=render();
  const save=()=>button(render(),'Save rule');
  assert.equal(save().props.disabled,true);
@@ -420,6 +422,8 @@ test('RuleDialog needs a criterion and an action, and counts the transactions it
  await submit(tree);
  assert.deepEqual(saves,[]);
  byLabel(tree,'Name').props.onChange(typed('  coffee shop '));
+ // Past names containing what was typed are offered, in the rule's direction, with how many transactions carry each.
+ assert.deepEqual(byLabel(render(),'Name').props.suggestions.map(item=>[item.value,item.detail.props.value,item.detail.props.label]),[['Coffee Shop 9',4,'4 transactions']]);
  byLabel(render(),'Name match').props.onChange(typed('contains'));
  // A name alone is not enough: the rule must also set something.
  assert.equal(save().props.disabled,true);
