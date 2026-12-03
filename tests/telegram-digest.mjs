@@ -403,8 +403,8 @@ test('the digest cron reads only this month\'s transfers, buys and Tracker moves
  assert.deepEqual(flow.targets.map(node=>[node.label,node.value]),[['Investments','$500'],['Kept in accounts','$1,500']]);
 });
 
-test('the month ahead: the budget against spending in its categories, and the goal funded first',()=>{
- const {digestBudget,digestGoal}=loadTS('lib/digest-plan.ts');
+test('the month ahead: the budget against spending in its categories, the goal funded first, and the cash on hand',()=>{
+ const {digestBudget,digestGoal,digestCash}=loadTS('lib/digest-plan.ts');
  const source=(amounts,extra={})=>({categories:[{id:'c-feed',name:'Sheep feed',direction:'expense'}],removed:[],state:{mode:'category',applyForward:false,categories:[],amounts,...extra}});
  const amount=(category_key,value,currency='USD',month='2026-09')=>({category_key,month,amount:value,currency,applies_forward:true});
  // Only spending in budgeted categories counts against the budget.
@@ -417,6 +417,20 @@ test('the month ahead: the budget against spending in its categories, and the go
  const records=[{id:'cash',kind:'Cash',currency:'UZS',amount:0}];
  assert.deepEqual(digestGoal([goal('Trip',{funding_priority:5}),goal('Emergency fund',{funding_priority:1}),goal('Old',{archived:true,funding_priority:0}),goal('Done',{completed_on:'2026-09-01',funding_priority:0}),goal('Worth',{kind:'net_worth',funding_priority:0})],records,'USD'),{name:'Emergency fund',saved:100,target:1000,currency:'UZS'});
  assert.equal(digestGoal([goal('Worth',{kind:'net_worth'})],records,'USD'),undefined);
+ // The cash on hand: every cash account today as one total, and the bills still to pay from it by month end.
+ const cash={id:'cash',name:'Wallet',kind:'Cash',currency:'USD',amount:1000,date:'2026-01-01',frequency:'Once',quantity:0,cost:0,rate:0,notes:''};
+ const som={...cash,id:'som',name:'Som',currency:'UZS',amount:2400000};
+ const rent={...cash,id:'rent',name:'Rent',kind:'Rent expense',amount:1200,date:'2026-09-28',frequency:'Monthly',account_id:'cash'};
+ const pay={...rent,id:'pay',name:'Pay',kind:'Salary',amount:3000,date:'2026-09-25'};
+ const base={occurrences:[],debtPayments:[],today:'2026-09-20',currency:'USD',rates:{UZS:12000}};
+ assert.deepEqual(digestCash({...base,records:[cash,som,rent,pay]}),{balance:1200,due:1200},'income on its way is not a payment due');
+ // A bill due next month is not this month's; one already late still is.
+ assert.deepEqual(digestCash({...base,records:[cash,{...rent,date:'2026-10-02'}]}),{balance:1000,due:0});
+ assert.deepEqual(digestCash({...base,records:[cash,{...rent,date:'2026-09-05'}]}),{balance:1000,due:1200});
+ // No cash account, or a balance no rate converts, shows nothing; a bill no rate converts only drops what is due.
+ assert.equal(digestCash({...base,records:[rent]}),undefined);
+ assert.equal(digestCash({...base,records:[{...cash,currency:'EUR'}]}),undefined);
+ assert.deepEqual(digestCash({...base,records:[cash,{...rent,currency:'EUR'}]}),{balance:1000});
 });
 
 test('the digest cron reads the budget and goals, and a failed read leaves those cards out without holding the digest back',async()=>{
@@ -433,7 +447,7 @@ test('the digest cron reads the budget and goals, and a failed read leaves those
  // Each day's spending from the 1st is read from the same records, and a day without records says so.
  assert.equal(card.hero.spark.values.length,30);assert.equal(card.hero.spark.values[9],120);assert.equal(card.hero.spark.highlight,28);assert.equal(card.hero.spark.caption,'Average a day: $4');
  assert.deepEqual(card.activity,{title:'Yesterday',sections:[],empty:'Nothing was recorded yesterday.'});
- assert.deepEqual(card.panels.map(panel=>[panel.title,panel.value]),[['Emergency fund','$250']]);
+ assert.deepEqual(card.panels.map(panel=>[panel.title,panel.value,panel.note]),[['Emergency fund','$250','25% funded'],['Total cash','$500',undefined]]);
  assert.ok(cron.reads.some(path=>path.startsWith('/rest/v1/budget_amounts')&&path.includes('user_id=eq.anna')));
  assert.ok(cron.reads.some(path=>path.startsWith('/rest/v1/savings_goals')&&path.includes('user_id=eq.anna')));
  const failing=cronRoute({subscriptions:[{user_id:'anna',chat_id:1}],records:{anna:[cash,food]},goals:{get anna(){throw Error('goals down');}}});

@@ -1,5 +1,5 @@
-// What the morning Telegram digest says about investments: what the portfolio is worth and has earned, this month and
-// in all, and the price alerts that were reached. Pure but for the three reads at the end, which use the server-only key for one owner.
+// What the morning Telegram digest says about investments: this month's profit and loss, and the price alerts that were
+// reached. Pure but for the three reads at the end, which use the server-only key for one owner.
 import {formatDate,formatMoney} from './format';
 import type {Entry} from './finance';
 import type {Language} from './i18n';
@@ -18,18 +18,14 @@ type Holdings={records:Entry[];events:HistoryEvent[];movements?:InterestMovement
 /** The kept prices and rates as the market feed's shape, so holdings are valued as the app values them. */
 export const keptMarket=(quotes:Record<string,Quote>,rates:Record<string,number>):MarketData=>({rates,quotes,errors:{},fx:null,stocksConfigured:false});
 
-/** How the portfolio is doing, in `currency`: what the holdings are worth today, what they earned over all recorded
- * time (`total`, and `returnPercent` of the money put in), and what they earned from the 1st of `today`'s month to
- * `today`: the change in value without the money put in or taken out, plus income, minus costs. */
-export type DigestPortfolio={value:number;total:number;returnPercent:number|null;monthPnl:number};
-/** Null without holdings, or when one of them has no rate: never a partial figure. */
-export function digestPortfolio({records,events,movements,market,currency,today}:Holdings):DigestPortfolio|null{
+/** What the investments earned from the 1st of `today`'s month to `today`, in `currency`: the change in value without
+ * the money put in or taken out, plus income, minus costs. Null without holdings, or when one of them has no rate. */
+export function monthInvestmentPnl({records,events,movements,market,currency,today}:Holdings):number|null{
  const pnl=investmentPnl({records,events,movements,cashflows:records,market,currency,today});
  if(pnl.missing||!pnl.holdings.length)return null;
  const rates=marketRates(market);
  const {days}=investmentReturns(pnl,today,from=>convertAmount(1,from,currency,rates));
- const monthPnl=days.filter(day=>day.date.slice(0,7)===today.slice(0,7)).reduce((sum,day)=>sum+day.pnl,0);
- return {value:pnl.totals.value,total:pnl.totals.total,returnPercent:pnl.totals.returnPercent,monthPnl};
+ return days.filter(day=>day.date.slice(0,7)===today.slice(0,7)).reduce((sum,day)=>sum+day.pnl,0);
 }
 
 /** A reached alert with the holding it is for and its price now, in the holding's own currency. */

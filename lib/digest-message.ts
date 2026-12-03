@@ -32,12 +32,12 @@ export type DigestExtras={
   /** Income by source, largest first, named like the categories; and the cash moved this month into investments, a
    * mortgage's principal, other debts and money lent (lib/digest-flow.ts). Both left out when a rate was missing. */
   sources?:{key:string;label:string;amount:number}[];moved?:Partial<Record<MoneyDestination,number>>};
- /** How the portfolio is doing, in `currency` (lib/digest-investments.ts): what it earned this month so far, and when
-  * known what it is worth and what it earned in all; left out when unknown. */
- investments?:{monthPnl:number;value?:number;total?:number;returnPercent?:number|null};
- /** The month ahead (lib/digest-plan.ts): the budget against what was spent in its categories, and the savings goal
-  * funded first; each left out when it is not known. */
- plan?:{budget?:{total:number;spent:number};goal?:{name:string;saved:number;target:number;currency:string}};
+ /** What the investments earned this month so far, in `currency` (lib/digest-investments.ts); left out when unknown. */
+ investments?:{monthPnl:number};
+ /** The month ahead (lib/digest-plan.ts): the budget against what was spent in its categories, the savings goal funded
+  * first, and the cash on hand in `currency` with what is still to pay from it this month; each left out when it is
+  * not known. */
+ plan?:{budget?:{total:number;spent:number};goal?:{name:string;saved:number;target:number;currency:string};cash?:{balance:number;due?:number}};
  /** Yesterday's spending, income and largest transactions, and each day's spending this month (lib/digest-day.ts). */
  days?:DigestDays;
 };
@@ -113,8 +113,9 @@ function digestFacts(kit:Kit,extras:DigestExtras,today:string):string[]{
   const change=grown(extras.netWorth);
   facts.push(`📈 ${t('Net worth')}: ${money(extras.netWorth.amount)}${change!==null&&Math.round(change)!==0?' · '+t('{change} this month',{change:signed(change)}):''}`);
  }
- const held=extras.investments,earned=held&&Math.round(held.monthPnl)!==0?t('{change} this month',{change:signed(held.monthPnl)}):null;
- if(held&&(held.value!==undefined||earned))facts.push(`💼 ${t('Investments')}: ${[held.value===undefined?null:money(held.value),earned].filter(Boolean).join(' · ')}`);
+ if(extras.investments&&Math.round(extras.investments.monthPnl)!==0)facts.push(`💼 ${t('Investments')}: ${t('{change} this month',{change:signed(extras.investments.monthPnl)})}`);
+ const cash=extras.plan?.cash;
+ if(cash)facts.push(`💵 ${[t('Total cash')+': '+money(cash.balance),...(cashDue(cash)?[t('{amount} still due this month',{amount:money(cash.due!)})]:[])].join(' · ')}`);
  const budget=digestMeter(kit,extras,today);
  if(budget)facts.push(`🎯 ${[t('Monthly budget')+': '+budget.remaining,budget.note].filter(Boolean).join(' · ')}`);
  return facts;
@@ -155,6 +156,9 @@ function digestFigures(kit:Kit,extras:DigestExtras):{hero?:CardHero;figures:Card
   const change=grown(extras.netWorth),moved=change!==null&&Math.round(change)!==0;
   figures.push({label:t('Net worth'),value:money(extras.netWorth.amount),icon:'chart',...(moved?{detail:t('{change} this month',{change:signed(change)}),tone:change<0?'bad' as const:'good' as const}:{})});
  }
+ // The investments' own result this month, apart from the money put into them.
+ const earned=extras.investments?.monthPnl;
+ if(earned!==undefined&&Math.round(earned)!==0)figures.push({label:t('Investments'),value:signed(earned),icon:'trendingUp',detail:t('Profit and loss this month'),tone:earned<0?'bad' as const:'good' as const});
  return {...(hero?{hero}:{}),figures};
 }
 /** The month's budget as a bar: what is left of it or how far spending went over, its total, and what the rest allows
@@ -194,19 +198,19 @@ function digestPayments(kit:Kit,items:DueItem[],today:string):{list:CardList;hid
  }
  return {list:{title:t('Upcoming payments'),sections:[{rows}],empty:t('Nothing is due soon.')},hidden:items.length-rows.length};
 }
-/** The savings goal funded first, in its own currency, and how the portfolio is doing: what it is worth, what it
- * earned in all with its return on the money put in, and its result this month, apart from the money put into it. */
+/** True when payments are still due from the cash this month. */
+const cashDue=(cash:{due?:number})=>cash.due!==undefined&&Math.round(cash.due)>0;
+/** The savings goal funded first, in its own currency, and the cash on hand: every cash account as one total, with
+ * what is still to pay from it this month, in red when the cash does not cover it. */
 function digestPanels(kit:Kit,extras:DigestExtras):CardPanel[]{
- const {t,locale}=kit,goal=extras.plan?.goal,held=extras.investments,panels:CardPanel[]=[];
- const money=(value:number)=>kit.money(value,extras.currency??'USD'),signed=(value:number)=>(value<0?'−':'+')+money(Math.abs(value));
+ const {t,locale}=kit,{goal,cash}=extras.plan??{},panels:CardPanel[]=[];
  if(goal){
   const share=goal.saved/goal.target;
   panels.push({title:goal.name,icon:'shield',value:kit.money(goal.saved,goal.currency),detail:t('of {amount}',{amount:kit.money(goal.target,goal.currency)}),share,note:t('{percent} funded',{percent:formatPercent(Math.min(1,share)*100,locale,0)}),noteTone:'good'});
  }
- if(held?.value!==undefined){
-  const earned=held.total===undefined?null:[`${t('Total return')}: ${signed(held.total)}`,...(held.returnPercent==null?[]:[formatPercent(held.returnPercent,locale,0)])].join(' · ');
-  const month=Math.round(held.monthPnl)!==0;
-  panels.push({title:t('Investments'),icon:'trendingUp',value:money(held.value),...(earned?{detail:earned}:{}),...(month?{note:t('{change} this month',{change:signed(held.monthPnl)}),noteTone:held.monthPnl<0?'bad' as const:'good' as const}:{})});
+ if(cash){
+  const money=(value:number)=>kit.money(value,extras.currency??'USD');
+  panels.push({title:t('Total cash'),icon:'wallet',value:(cash.balance<0?'−':'')+money(Math.abs(cash.balance)),...(cashDue(cash)?{note:t('{amount} still due this month',{amount:money(cash.due!)}),...(cash.due!>cash.balance?{noteTone:'bad' as const}:{})}:{})});
  }
  return panels;
 }
@@ -251,7 +255,7 @@ function digestFlow(kit:Kit,extras:DigestExtras):CardChart[]{
 const optional=<K extends string,V>(key:K,value:V|undefined)=>(value===undefined?{}:{[key]:value}) as Partial<Record<K,V>>;
 /** The digest as a picture: the greeting and the day in the header with this month's spending against last month and a
  * bar for each day, the month's figures, yesterday's transactions, the budget and what it leaves a day, where the money
- * went as a Sankey, the savings goal and how the portfolio is doing, then the next payments as they were entered. The
+ * went as a Sankey, the savings goal and the cash on hand, then the next payments as they were entered. The
  * caption is the greeting, so the chat list shows who it is for. */
 export function digestCard(items:DueItem[],language:Language,today:string,extras:DigestExtras={}):{card:ReportCard;caption:string}{
  const kit=messageKit(language),{locale,t}=kit;
