@@ -55,11 +55,49 @@ test('the start date, the kind and the cadence stay; the amount and the currency
   await assert.rejects(d.query("UPDATE finance_records SET date='2026-08-05' WHERE id=$1",[id(10)]),refused,'another month is another start date');
   await assert.rejects(d.query("UPDATE finance_records SET date='2026-10-05' WHERE id=$1",[id(10)]),refused);
   await assert.rejects(d.query("UPDATE finance_records SET frequency='Weekly' WHERE id=$1",[id(10)]),refused);
-  await assert.rejects(d.query("UPDATE finance_records SET kind='Salary' WHERE id=$1",[id(10)]),refused);
+  await assert.rejects(d.query("UPDATE finance_records SET kind='Salary' WHERE id=$1",[id(10)]),refused,'a bill never becomes an income');
   // A weekly schedule keeps its start date: its weekday is its cadence.
   await insert(d,50,{name:'Cleaner',kind:'Living expense',currency:'USD',amount:20,date:'2026-09-07',frequency:'Weekly'});
   await insert(d,51,{name:'Cleaner',kind:'Living expense',currency:'USD',amount:20,date:'2026-09-07',frequency:'Once',occurrence_record_id:id(50)});
   await assert.rejects(d.query("UPDATE finance_records SET date='2026-09-08' WHERE id=$1",[id(50)]),refused);
+ }finally{await d.close();}
+});
+
+// Migration 175: changing only the category of a bill with payments ("Dildora Wife" from Living expense to Family) was
+// refused as a change of cadence. The kind is only its category, so it changes within the same type.
+test('a schedule with payments changes its category, built-in or added, but never between a bill and an income',async()=>{
+ const d=await db(setup);
+ try{
+  await workspace(d);
+  await d.query("INSERT INTO transaction_categories(id,user_id,name,direction) VALUES($1,$2,'Family','expense')",[id(5),id(1)]);
+  await d.query("UPDATE finance_records SET kind='Other expense',custom_category_id=$2 WHERE id=$1",[id(10),id(5)]);
+  assert.deepEqual([await column(d,10,'kind'),await column(d,10,'custom_category_id')],['Other expense',id(5)]);
+  await d.query("UPDATE finance_records SET kind='Charity',custom_category_id=NULL WHERE id=$1",[id(10)]);
+  assert.equal(await column(d,10,'kind'),'Charity');
+  assert.equal((await occurrences(d)).length,3,'every paid and skipped month stays');
+  assert.deepEqual([await column(d,20,'kind'),await column(d,21,'kind')],['Living expense','Living expense'],'its payments keep their own category');
+  await assert.rejects(d.query("UPDATE finance_records SET kind='Other income' WHERE id=$1",[id(10)]),refused);
+  await assert.rejects(d.query("UPDATE finance_records SET kind='Rent expense',frequency='Weekly' WHERE id=$1",[id(10)]),refused,'the cadence still stays');
+  await insert(d,60,{name:'EPAM Systems',kind:'Salary',currency:'USD',amount:3450,date:'2026-09-05',frequency:'Monthly'});
+  await insert(d,61,{name:'EPAM Systems',kind:'Salary',currency:'USD',amount:3450,date:'2026-09-05',frequency:'Once',occurrence_record_id:id(60)});
+  await d.query("UPDATE finance_records SET kind='Other income' WHERE id=$1",[id(60)]);
+  assert.equal(await column(d,60,'kind'),'Other income');
+  await assert.rejects(d.query("UPDATE finance_records SET kind='Living expense' WHERE id=$1",[id(60)]),refused,'an income never becomes a bill');
+ }finally{await d.close();}
+});
+
+test('migration 175 is in setup.sql, moves the schema version and is safe to re-run',async()=>{
+ const latest=fs.readFileSync('migrations/175_schedule_category_change.sql','utf8');
+ assert.ok(setup.includes(latest),'setup.sql includes migration 175');
+ const d=await db(setup.slice(0,setup.indexOf(latest)));
+ try{
+  await d.exec(latest);await d.exec(latest);
+  assert.equal((await d.query('SELECT finance_capabilities() AS c')).rows[0].c.schema_version,175);
+  // 138 patches this function by text; applied again it finds its marker and leaves it alone.
+  const definition=async()=>(await d.query("SELECT pg_get_functiondef('public.protect_settled_schedule()'::regprocedure) AS f")).rows[0].f;
+  const before=await definition();
+  await d.exec(fs.readFileSync('migrations/138_delete_category_into_built_in.sql','utf8'));
+  assert.equal(await definition(),before);
  }finally{await d.close();}
 });
 

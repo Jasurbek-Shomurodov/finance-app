@@ -16,7 +16,7 @@ const functions=db=>one(db,`SELECT md5(string_agg(pg_get_functiondef(p.oid),'' O
 
 test('migration 174 is in setup.sql, moves the schema version and is safe to re-run',async()=>{
  assert.ok(setup.includes(migration),'setup.sql includes migration 174');
- assert.match(fs.readFileSync('lib/database-capabilities.ts','utf8'),/requiredSchemaVersion = 174/);
+ assert.match(fs.readFileSync('lib/database-capabilities.ts','utf8'),/requiredSchemaVersion = 175/);
  const db=await database(setup.slice(0,setup.indexOf(migration)));
  try{
   await db.exec('RESET ROLE');

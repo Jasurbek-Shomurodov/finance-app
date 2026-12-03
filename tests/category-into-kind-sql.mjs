@@ -109,11 +109,15 @@ test('a category whose bill would meet another active bill is refused with the r
  }finally{await d.close();}
 });
 
-test('outside a category move a bill with paid months still keeps its kind',async()=>{
+// Since migration 175 a bill with paid months changes its category any time (the user's ask, 3 December 2026), but
+// never becomes an income.
+test('outside a category move a bill with paid months changes its category but stays a bill',async()=>{
  const d=await db();
  try{
   await workspace(d);
   assert.equal((await d.query('SELECT count(*)::int AS n FROM payment_occurrences WHERE record_id=$1',[id(22)])).rows[0].n,1,'the payment settled the bill (migration 137)');
-  await assert.rejects(d.query("UPDATE finance_records SET kind='Charity' WHERE id=$1",[id(22)]),/Keep the schedule compatible/);
+  await d.query("UPDATE finance_records SET kind='Charity' WHERE id=$1",[id(22)]);
+  assert.equal((await d.query('SELECT kind FROM finance_records WHERE id=$1',[id(22)])).rows[0].kind,'Charity');
+  await assert.rejects(d.query("UPDATE finance_records SET kind='Other income' WHERE id=$1",[id(22)]),/Keep the schedule compatible/);
  }finally{await d.close();}
 });

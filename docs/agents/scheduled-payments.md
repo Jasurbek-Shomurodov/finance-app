@@ -52,8 +52,10 @@ name, amount or date that happens to match (migration 119).
   its month, and `move_schedule_day` (migration 141) moves every recorded or skipped
   occurrence, and the payments naming it, to that day of its own month; the sample
   workspace does the same through `onScheduleDays`. The amount and the currency may
-  change after payments (they count at the day's rate, migration 120); the kind and
-  the cadence may not. `tests/schedule-day-sql.mjs` covers this.
+  change after payments (they count at the day's rate, migration 120), and so may the
+  category, within bills or within incomes (migration 175; its payments keep their own);
+  a bill never becomes an income, and the cadence may not change.
+  `tests/schedule-day-sql.mjs` covers this.
 - A fixed income source follows the same rule (migration 171): its dialog locks a saved source's start date and
   offers Day of the month for a monthly one; `save_income_source` lets a source with payments move to another day
   of its start month and change its end date, and `move_schedule_day` moves its receipts' `earning_due_on` too.
