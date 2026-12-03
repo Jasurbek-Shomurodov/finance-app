@@ -72,13 +72,11 @@ export function InvestmentsSkeleton({ label, heading = false, hint }: { label: s
   </Loading>;
 }
 
-/** A loans table row: icon and name, rate, start and due dates, the paid-off bar, monthly payment, balance and actions. */
+/** A loans table row: icon and name, the due date over the start, the paid-off bar, monthly payment, balance and actions. */
 function LoanRow({ row }: { row: number }) {
   return <tr className="loan-row">
     <td><div className="record-name"><Skeleton className="size-11 shrink-0 rounded-xl"/><div className="grid gap-1.5"><Bar width={110 + (row % 3) * 30}/><Skeleton className="h-3 w-20"/></div></div></td>
-    <td data-label=""><Skeleton className="h-4 w-12"/></td>
-    <td data-label=""><Skeleton className="h-4 w-28"/></td>
-    <td data-label=""><Skeleton className="h-4 w-28"/></td>
+    <td data-label="" className="loan-due"><Skeleton className="h-4 w-28"/><Skeleton className="mt-1.5 h-3 w-32"/></td>
     <td data-label="" className="loan-progress"><Track/><Skeleton className="mt-1.5 h-3 w-32"/></td>
     <td data-label="" className="num"><Skeleton className="ms-auto h-4 w-20"/></td>
     <td className="num loan-balance"><Skeleton className="ms-auto h-5 w-20"/></td>
@@ -103,9 +101,9 @@ export function LoansSkeleton({ label, side = true, plan = side, heading = false
         <Heading width={220} aside={142}/>
         <div className="record-filters"><div className="grid flex-1 gap-2"><Skeleton className="h-4 w-24"/><Skeleton className="h-11 w-full rounded-xl"/></div><Skeleton className="h-11 w-24 rounded-xl"/></div>
         <div className="table-scroll"><table className="loans-table">
-          <thead><tr>{[48, 40, 72, 64, 56, 112, 56].map((width, column) => <th key={column} className={column > 4 ? 'num' : undefined}><Skeleton className={column > 4 ? 'ms-auto h-3' : 'h-3'} style={{ width }}/></th>)}<th/></tr></thead>
+          <thead><tr>{[48, 64, 56, 112, 56].map((width, column) => <th key={column} className={column > 2 ? 'num' : undefined}><Skeleton className={column > 2 ? 'ms-auto h-3' : 'h-3'} style={{ width }}/></th>)}<th/></tr></thead>
           <tbody>{[3, 2].flatMap((rows, group) => [
-            <tr className="table-group-row loan-group" key={'g' + group}><th colSpan={6}><Skeleton className="h-5 w-36"/></th><th className="num"><Skeleton className="ms-auto h-5 w-16"/></th><th/></tr>,
+            <tr className="table-group-row loan-group" key={'g' + group}><th colSpan={4}><Skeleton className="h-5 w-36"/></th><th className="num"><Skeleton className="ms-auto h-5 w-16"/></th><th/></tr>,
             ...times(rows).map(row => <LoanRow key={group + '-' + row} row={row}/>),
           ])}</tbody>
         </table></div>

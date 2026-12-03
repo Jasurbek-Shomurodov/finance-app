@@ -1,6 +1,6 @@
 "use client";
 import { Fragment, useState } from 'react';
-import { Plus, Wallet } from 'lucide-react';
+import { ChevronDown, Plus, Wallet } from 'lucide-react';
 import { useDisplayMoney } from '@/components/display-money';
 import { useLanguage } from '@/components/language-provider';
 import { LoanRow, loanColumns } from '@/components/loans/loan-row';
@@ -20,21 +20,25 @@ import { lendingRecordKinds, liabilities, value, type Entry } from '@/lib/financ
 import { formatMonthYear } from '@/lib/format';
 import type { HistoryEvent } from '@/lib/investment-history';
 import { trackedKinds } from '@/lib/investment-history';
-import { lendingMonths, lendingSequence, type LendingItem } from '@/lib/lending-groups';
+import { lendingMonths, lendingSequence, settled, type LendingItem } from '@/lib/lending-groups';
 import { shownName } from '@/lib/record-names';
 
 type Grouping = 'side' | 'month';
 const total = (rows: readonly Entry[], signed = false) => rows.map(row => ({ amount: signed && liabilities.includes(row.kind) ? -value(row) : value(row), currency: row.currency }));
 
-/** Loans & debts as one list: what you owe and what you are owed, each with its total, or the same records by the
- * month they began. `events` is the Tracker history a paid-off bar is worked out from; without it rows show none. */
+/** Loans & debts as one list: the open records by the month they began, or as what you owe and what you are owed, each
+ * group with its total; what is paid off waits in a last group that opens on a press (and for a search, so it is found).
+ * `events` is the Tracker history a paid-off bar is worked out from; without it rows show none. */
 export function LoansList({ events }: { events: readonly HistoryEvent[] }) {
  const { t, locale } = useLanguage();
  const { showSum } = useDisplayMoney();
- const [grouping, setGrouping] = useState<Grouping>('month');
+ const [grouping, setGrouping] = useState<Grouping>('month'), [paidOpen, setPaidOpen] = useState(false);
  const { filters, setFilters, filtersActive, visible, totalRecords, tableLoading, planning, demo, currency, money, storedRecord, refreshRecords,
   addRecord, editRecord, requestDelete, setTracking, openPayment } = useWorkspace();
  const today = depositToday();
+ const open = visible.filter(entry => !settled(entry)), paid = visible.filter(settled);
+ // With nothing else to show, or while searching, the paid-off records are simply listed.
+ const paidPinned = filtersActive || !open.length;
  const row = (shown: Entry) => {
   const saved = storedRecord(shown), name = shownName(shown, t);
   // What you owe is paid in the one Record payment dialog; money lent is collected from its Tracker.
@@ -50,16 +54,23 @@ export function LoansList({ events }: { events: readonly HistoryEvent[] }) {
  // A group's heading spans the columns up to Balance, where its total sits.
  const heading = (key: string, label: string, rows: readonly Entry[], level: 'group' | 'borrower', signed = false) => <tr key={key} className="table-group-row loan-group" data-level={level}>
   <th scope="colgroup" colSpan={loanColumns.length - 1}><span>{label}<Count value={rows.length}/></span></th>
-  <th className="num"><RollingText text={showSum(total(rows, signed))}/></th><th/>
+  {/* One row's balance is beside it already. */}
+  <th className="num">{(rows.length > 1 || level === 'borrower') && <RollingText text={showSum(total(rows, signed))}/>}</th><th/>
  </tr>;
  // Loans to the same borrower group sit under one heading with what they owe together.
  const items = (sequence: LendingItem<Entry>[]) => sequence.map(item => 'row' in item ? row(item.row) : <Fragment key={'borrower:' + item.borrower}>{heading('borrower:' + item.borrower, item.borrower, item.rows, 'borrower')}{item.rows.map(row)}</Fragment>);
- const sides = () => [['You owe', visible.filter(entry => liabilities.includes(entry.kind))] as const, ['Owed to you', visible.filter(entry => entry.kind === 'Money lent')] as const]
+ const sides = () => [['You owe', open.filter(entry => liabilities.includes(entry.kind))] as const, ['Owed to you', open.filter(entry => entry.kind === 'Money lent')] as const]
   .filter(([, rows]) => rows.length).map(([label, rows]) => <Fragment key={label}>{heading(label, t(label), rows, 'group')}{items(lendingSequence(rows, entry => entry))}</Fragment>);
  // One section per month, its total what is lent less what is owed, as Net lending position counts them. Sorted by name, months would break the order.
- const months = () => filters.order === 'name' ? items(lendingSequence(visible, entry => entry)) : lendingMonths(visible, entry => entry).map(section => <Fragment key={'month:' + section.month}>
+ const months = () => filters.order === 'name' ? items(lendingSequence(open, entry => entry)) : lendingMonths(open, entry => entry).map(section => <Fragment key={'month:' + section.month}>
   {heading('month:' + section.month, formatMonthYear(section.month, locale), section.rows, 'group', true)}{items(section.items)}
  </Fragment>);
+ const paidGroup = () => paid.length > 0 && <Fragment key="paid">
+  <tr className="table-group-row loan-group loan-paid-group" data-level="group"><th scope="colgroup" colSpan={loanColumns.length}>
+   {paidPinned ? <span>{t('Paid off')}<Count value={paid.length}/></span> : <button type="button" className="loan-group-toggle" aria-expanded={paidOpen} onClick={() => setPaidOpen(!paidOpen)}><ChevronDown size={16} aria-hidden="true"/>{t('Paid off')}<Count value={paid.length}/></button>}
+  </th><th/></tr>
+  {(paidPinned || paidOpen) && items(lendingSequence(paid, entry => entry))}
+ </Fragment>;
  return <section id="workspace-records" className="panel loans-list">
   <PanelTitle title={t('Loans and debts')} count={<Count value={totalRecords} loading={tableLoading}/>} hint={<p>{t("Paid off compares today's balance with the first balance recorded, plus anything borrowed since.")}</p>}>
    <Segmented label={t('Group by')} options={[{ value: 'month', label: t('Month') }, { value: 'side', label: t('Type') }] as const} value={grouping} onChange={setGrouping}/>
@@ -68,7 +79,7 @@ export function LoansList({ events }: { events: readonly HistoryEvent[] }) {
   {planning.error && <InlineError message={t(planning.error)} onRetry={refreshRecords}/>}
   {tableLoading ? <LoadingPlaceholder label={t('Loading records…')}/> : visible.length ? <div className="table-scroll"><table className="loans-table">
    <thead><tr>{loanColumns.map(column => <th key={column} scope="col" className={column === 'Monthly payment' || column === 'Balance' ? 'num' : undefined}>{t(column)}</th>)}<th scope="col"><span className="sr-only">{t('Actions')}</span></th></tr></thead>
-   <tbody>{grouping === 'side' ? sides() : months()}</tbody>
+   <tbody>{grouping === 'side' ? sides() : months()}{paidGroup()}</tbody>
   </table></div> : planning.error ? null : <EmptyState icon={<Wallet/>} title={t(filtersActive ? 'No matching records' : 'A fresh start')} description={t(filtersActive ? 'Try another search or clear the filters.' : 'Add a record in {currency} to start building your overview.', { currency })}>
    {filtersActive && <Button variant="outline" onClick={() => setFilters(emptyRecordFilters)}>{t('Clear filters')}</Button>}<Button variant="outline" onClick={addRecord}><Plus/>{t('Add your first record')}</Button>
   </EmptyState>}

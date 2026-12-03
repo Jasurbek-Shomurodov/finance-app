@@ -57,10 +57,11 @@ test('grouped by type, what you owe and what you are owed are two groups with th
  assert.ok(words.includes(`You owe2${usd(12300)}`), words);
  assert.ok(words.includes(`Owed to you2${usd(1000)}`), words);
  assert.ok(words.includes(`Family2${usd(1000)}`), words);
- // A table: sentence-case column headings in order, the kind under the name, then each figure in its column.
- assert.ok(ascending(order(words, 'Name', 'Rate', 'Start date', 'Due date', 'Paid off', 'Monthly payment', 'Balance')) && !words.includes('Category'), words);
- assert.ok(words.includes('FlatMortgage12%10 March 20251 January 2030'), words);
- assert.ok(words.includes('AliMoney lent—5 February 2026No due date'), words);
+ // A table of five columns, so the balance is in view on a laptop: the kind and rate under the name, the day it began
+ // under its due date, then each figure in its column.
+ assert.ok(ascending(order(words, 'Name', 'Due date', 'Paid off', 'Monthly payment', 'Balance')) && !words.includes('Category') && !words.includes('Start date') && !words.includes('Rate'), words);
+ assert.ok(words.includes('FlatMortgage · 12%1 January 2030From 10 March 2025'), words);
+ assert.ok(words.includes('AliMoney lentNo due dateFrom 5 February 2026'), words);
 });
 
 test('a row keeps its balance in the display currency and its monthly payment as entered', () => {
@@ -71,11 +72,18 @@ test('a row keeps its balance in the display currency and its monthly payment as
 
 test('a due date within two weeks is marked with the days left, and a past one as overdue', () => {
  const { html } = list();
- assert.match(html(), /<td data-label="Due date" class="loan-due"><span class="caution">20 November 2026<\/span><small class="caution">in 6 days<\/small><\/td>/);
+ assert.match(html(), /<td data-label="Due date" class="loan-due"><span class="caution">20 November 2026<\/span><small class="caution">in 6 days<\/small><small class="loan-began">From 1 February 2026<\/small><\/td>/);
  assert.match(html(), /<span class="negative">1 October 2026<\/span><small class="negative">Overdue<\/small>/);
- assert.match(html(), /<span>1 January 2030<\/span><\/td>/, 'a far due date carries no countdown');
+ assert.match(html(), /<span>1 January 2030<\/span><small class="loan-began">From 10 March 2025<\/small><\/td>/, 'a far due date carries no countdown');
  // A figure a record does not have is a dash in the table and left out of its phone card.
- assert.match(html(), /<td data-label="Rate" data-empty="true"><span class="muted" aria-hidden="true">—<\/span><\/td>/);
+ assert.match(html(), /<td data-label="Monthly payment" data-empty="true" class="num"><span class="muted" aria-hidden="true">—<\/span><\/td>/);
+ // A debt with neither date has nothing to say there; with only a start date it says when it began.
+ const undated = { ...card, id: 'undated', name: 'Old debt', date: '', opened_on: null }, begun = { ...undated, id: 'begun', name: 'Begun debt', opened_on: '2026-01-05' };
+ stored.set('undated', undated); stored.set('begun', begun);
+ const dates = list({ visible: [undated, begun] }).html();
+ assert.match(dates, /<td data-label="Due date" data-empty="true" class="loan-due"><span class="muted" aria-hidden="true">—<\/span><\/td>/);
+ assert.match(dates, /<td data-label="Due date" class="loan-due"><small class="loan-began">From 5 January 2026<\/small><\/td>/);
+ stored.delete('undated'); stored.delete('begun');
 });
 
 test('a paid-off bar appears only for a record with a recorded starting balance, in the record\'s own currency', () => {
@@ -104,18 +112,42 @@ test('Record payment is the row\'s one button and the rest sits in the menu; the
  assert.ok(!sample.words().includes('Tracker'));
 });
 
-test('a settled record is marked Paid off, sits after the open ones and has nothing to pay', () => {
+test('paid-off records wait in a last group that opens on a press; a search, or nothing else to show, lists them', () => {
  const paid = { ...card, id: 'paid', name: 'Car debt', amount: 0 };
  stored.set('paid', paid);
  const { r, html, words } = list({ visible: [paid, shownFlat, card, ali, vali] }, [event('paid', 5000)]);
- const shown = words();
- assert.ok(ascending(order(shown, 'February 2026', 'Card', 'Ali', 'Car debt', 'March 2025')), shown);
+ const toggle = () => r.find(element => element.props?.className === 'loan-group-toggle');
+ assert.ok(ascending(order(words(), 'March 2025', 'February 2026', 'Card', 'Ali', 'Paid off1')), words());
+ assert.ok(!words().includes('Car debt'), 'closed until asked for');
+ assert.equal(toggle().props['aria-expanded'], false);
+ assert.ok(words().includes(`February 20262${usd(700 - 2300)}`), 'a paid-off record is not counted in its month');
+ toggle().props.onClick(); r.update();
+ assert.equal(toggle().props['aria-expanded'], true);
+ assert.ok(ascending(order(words(), 'March 2026', 'Paid off1', 'Car debt')), words());
  assert.match(html(), /<tr class="loan-row" data-settled="true"[^>]*aria-label="Open Car debt"/);
- assert.match(html(), /<small>Debt<span class="status-badge is-paid">Paid off<\/span><\/small>/);
+ assert.match(html(), /<small>Debt · 21\.9%<span class="status-badge is-paid">Paid off<\/span><\/small>/);
  assert.equal((html().match(/status-badge is-paid/g) ?? []).length, 1, 'only the settled record is marked');
  assert.match(html(), /<span class="progress-track" role="img" aria-label="Paid off: 100%">/, 'its full bar takes the positive tone');
  assert.ok(!r.all(element => element.props?.className === 'loan-row-pay').some(button => button.props['aria-label'].includes('Car debt')));
+ // By type the group stays last, after both sides.
+ r.find(element => element.props?.['data-group'] === 'side').props.onClick(); r.update();
+ assert.ok(ascending(order(words(), 'You owe', 'Owed to you', 'Paid off1', 'Car debt')), words());
+ // A search finds paid-off records too, and a list of nothing else simply shows them: no toggle to press.
+ for (const pinned of [list({ visible: [paid, card], filtersActive: true }), list({ visible: [paid] })]) {
+  assert.ok(pinned.words().includes('Car debt'), pinned.words());
+  assert.equal(pinned.r.all(element => element.props?.className === 'loan-group-toggle').length, 0);
+ }
+ assert.doesNotMatch(list().html(), /loan-paid-group/, 'no group without a paid-off record');
  stored.delete('paid');
+});
+
+test('a group of one row does not repeat its balance, and money lent with nothing repaid has no empty bar', () => {
+ const { html, words } = list({}, [event('ali', 700), event('vali', 1000)]);
+ assert.ok(words().includes('March 20251Flat'), 'the flat is alone in its month: no total beside the heading');
+ assert.ok(words().includes(`February 20262${usd(700 - 2300)}`), words());
+ assert.equal(html().match(/progress-track/g).length, 1, 'only the loan with a repayment draws a bar');
+ assert.match(html(), /<td data-label="Paid off" class="loan-progress"><small>0% repaid<\/small><\/td>/);
+ assert.ok(words().includes('70% repaid'), words());
 });
 
 test('grouped by month, each month nets what is lent against what is owed, newest list order kept', () => {

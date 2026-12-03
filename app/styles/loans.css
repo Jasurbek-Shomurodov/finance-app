@@ -2,7 +2,9 @@
 .loans-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,330px);gap:16px;align-items:start;width:100%}
 .loans-layout>:only-child{grid-column:1/-1}
 .loans-main,.loans-side{display:flex;flex-direction:column;gap:16px;min-width:0}
-@container content (max-width:980px){.loans-layout{grid-template-columns:minmax(0,1fr)}}
+/* The list needs the width for its balance column: what is owed and the plan stand beside it only on a wide screen,
+ * and under it, side by side, on a laptop (one under the other where there is no room for two). */
+@container content (max-width:1380px){.loans-layout{grid-template-columns:minmax(0,1fr)}.loans-side{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));align-items:start}}
 
 /* Loans & debts as a table: the name column stays in view while a wide table scrolls sideways (at least 13rem),
  * groups head their rows with the total under Balance, and on a phone each record is a card. */
@@ -17,11 +19,23 @@
 .loans-table .table-group-row th>span{display:inline-flex;align-items:center;gap:8px}
 .loan-group .count{margin:0}
 .loan-group[data-level=borrower] th{padding-block:10px 4px;font-size:var(--type-small)}
+/* What is paid off waits behind its heading: a quiet toggle the width of its words, the chevron turned aside while closed. */
+.loan-group-toggle{display:inline-flex;align-items:center;gap:8px;min-height:32px;margin-inline-start:-8px;padding:0 8px;border:0;border-radius:var(--radius-control);background:none;color:var(--muted-foreground);font:inherit;transition:background var(--motion-fast),color var(--motion-fast)}
+.loan-group-toggle:is(:hover,[aria-expanded=true]){color:var(--foreground)}
+.loan-group-toggle:hover{background:var(--row-hover)}
+.loan-group-toggle>svg{transition:transform var(--motion-fast) var(--ease-out)}
+.loan-group-toggle[aria-expanded=false]>svg{transform:rotate(-90deg)}
+[dir=rtl] .loan-group-toggle[aria-expanded=false]>svg{transform:rotate(90deg)}
+.loan-paid-group>th>span{color:var(--muted-foreground)}
+@media(pointer:coarse){.loan-group-toggle{min-height:44px}}
 .loan-row{cursor:pointer}
 .loan-row .caution{color:var(--pill-caution);font-weight:600}
 .loan-row .negative{font-weight:600}
 .loan-due small{display:block;margin-top:2px;font-size:var(--type-caption)}
-.loan-progress{min-width:10rem}
+.loan-due .loan-began{color:var(--muted-foreground)}
+.loan-progress{min-width:9rem}
+/* A long column name (Monthly payment) may take two lines, so the table fits a 1280px laptop without scrolling sideways. */
+.loans-table thead th.num{white-space:normal;min-width:5.5rem}
 .loan-progress .progress-track{display:block}
 .loan-progress .progress-track>*{display:block;height:100%}
 .loan-progress small{display:block;margin-top:6px;color:var(--muted-foreground);font-size:var(--type-caption);font-variant-numeric:tabular-nums}
@@ -41,7 +55,7 @@
 .loan-row[data-settled] .status-badge{line-height:1.4}
 /* On a phone each record is a card: name and balance on the first line, then each figure beside its column label;
  * a figure it does not have is left out. */
-@container content (max-width:560px){
+@container content (max-width:800px){
  .loans-table thead{position:absolute;display:block;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
  .loans-table thead :is(th,td):nth-child(n){position:static;background:none}
  .loans-table,.loans-table tbody{display:block;white-space:normal}
@@ -58,7 +72,7 @@
  .loans-table td[data-label].loan-progress{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center}
  .loans-table td.loan-progress small{grid-column:1/-1;margin-top:0;text-align:end}
  .loans-table td[data-empty]{display:none}
- .loans-table td:last-child{flex:1 0 100%}
+ .loans-table td:last-child{flex:1 1 100%;min-width:0}
  /* The figures and actions line up under the name, on its text column past the icon, as on every other phone row. */
  .loans-table tbody tr.loan-row>td:not(:first-child,.loan-balance){margin-inline-start:56px}
  .loans-table td:last-child .row-actions{justify-content:flex-end}
