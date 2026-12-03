@@ -22,6 +22,7 @@ import { cashFlowReport, partialBar, sankeyFlows, trendBarsBy, trendMonths, tren
 import { depositToday } from '@/lib/deposit-interest';
 import type { Entry } from '@/lib/finance';
 import { formatMoney, formatMonthYear, formatSignedMoney } from '@/lib/format';
+import { leftOverParts, type LeftOverPart } from '@/lib/left-over';
 import { marketRates, type MarketData } from '@/lib/market';
 import type { PlanningData } from '@/lib/planning';
 import type { TransactionSplit } from '@/lib/transaction-tools';
@@ -92,10 +93,10 @@ type Grouping = 'category' | 'merchant';
 const barTarget = (grouping: Grouping, side: 'income' | 'expense' | 'left', key: string): DrillTarget => side === 'left' ? { side: 'savings' }
  : grouping === 'merchant' ? { side: 'merchant', key, income: side === 'income' } : { side, key };
 
-type WhereProps = { report: ReturnType<typeof cashFlowReport>; flows: ReturnType<typeof sankeyFlows>; periodName: string; view: FlowView; onView: (view: FlowView) => void; currency: string; categories: PlanningData['categories']; onDrill: (target: DrillTarget, title: string) => void };
+type WhereProps = { report: ReturnType<typeof cashFlowReport>; /** Where the left over went (`leftOverParts`). */parts: LeftOverPart[] | null; flows: ReturnType<typeof sankeyFlows>; periodName: string; view: FlowView; onView: (view: FlowView) => void; currency: string; categories: PlanningData['categories']; onDrill: (target: DrillTarget, title: string) => void };
 /** Where the month's money went: ranked bars by category or merchant, or the Sankey. Every row and node opens its own
  * Sankey in a dialog: a category, Savings, the merged "Other" (its categories) and the Income total (every income source). */
-function WherePanel({ report, flows, periodName, view, onView, currency, categories, onDrill }: WhereProps) {
+function WherePanel({ report, parts, flows, periodName, view, onView, currency, categories, onDrill }: WhereProps) {
  const { t } = useLanguage();
  const [grouping, setGrouping] = useState<Grouping>('category');
  const category = (key: string) => categories.find(item => item.id === key);
@@ -109,7 +110,7 @@ function WherePanel({ report, flows, periodName, view, onView, currency, categor
     <Segmented label={t('Chart type')} options={[{ value: 'bars', label: t('Bars') }, { value: 'sankey', label: t('Sankey') }] as const} value={view} onChange={onView}/>
    </div>
   </PanelTitle>
-  {view === 'bars' ? <FlowBars income={shares.income} expense={shares.expense} left={report.missing ? null : report.savings} label={label} currency={currency}
+  {view === 'bars' ? <FlowBars income={shares.income} expense={shares.expense} left={report.missing ? null : report.savings} parts={parts} label={label} currency={currency}
    icon={byCategory ? key => <CategoryIcon kind={category(key)?.name ?? key} size="sm"/> : undefined}
    onOpen={(side, key) => onDrill(barTarget(grouping, side, key), side === 'left' ? t('Savings') : label(key))}/>
   : flows.links.length ? <FlowSankey flows={flows} currency={currency} canOpen={index => !!drillOf(index)} onOpen={index => { const target = drillOf(index); if (target) onDrill(target, flows.nodes[index].name); }}/> : <p className="budget-left-empty">{t('Nothing recorded in this period.')}</p>}
@@ -130,6 +131,8 @@ export function CashFlowReport({ onOpenRecord, owner, demo, revision, data: prov
  const category = (key: string) => data.categories.find(item => item.id === key);
  const categoryName = (key: string) => category(key)?.name ?? t(key);
  const flows = sankeyFlows(report, categoryName);
+ // Where the left over went, from the same flows as the Savings drill-down; only with the month's totals all converted.
+ const parts = useMemo(() => report.missing ? null : leftOverParts(report.savings, { data, splits, months: [month], currency, today, rates, t }), [report, data, splits, month, currency, today, rates, t]);
  const periodName = formatMonthYear(month, locale);
  const { drill, setDrill, drillTitle, drillMonths, drillPeriod } = useDrill(data, t, search, { months: [month], label: periodName, locale });
  if (live && remote.initialLoading) return <CashFlowReportSkeleton label={t('Loading records…')}/>;
@@ -139,7 +142,7 @@ export function CashFlowReport({ onOpenRecord, owner, demo, revision, data: prov
   {unknown && !monthReviewAbove && <p className="partial-total" role="status">{t('Some transactions could not be converted. Current or previous month totals are incomplete.')}</p>}
   <div className="cash-flow-report-grid" data-view={view}>
    <TrendPanel trend={trend} month={month} currency={currency} expected={expected}/>
-   <WherePanel report={report} flows={flows} periodName={periodName} view={view} onView={onView} currency={currency} categories={data.categories} onDrill={(target, title) => setDrill({ target, title })}/>
+   <WherePanel report={report} parts={parts} flows={flows} periodName={periodName} view={view} onView={onView} currency={currency} categories={data.categories} onDrill={(target, title) => setDrill({ target, title })}/>
   </div>
   {drill && <CashFlowDrillDialog target={drill.target} title={drillTitle} period={drillPeriod} savings={report.savings} context={{ data, splits, months: drillMonths, currency, today, rates, t, label: categoryName, locale, throughToday, goalEvents }} onClose={() => setDrill(null)} onOpenRecord={onOpenRecord}/>}
  </section>;

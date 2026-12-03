@@ -218,6 +218,10 @@ button.flow-bar-row:focus-visible{outline:2px solid var(--ring);outline-offset:-
 .flow-bars>li[data-side=income] :is(.flow-bar-dot,.flow-bar-track>i){background:var(--positive)}
 .flow-bars>li[data-side=income] strong,.flow-bars>li[data-side=left] strong{color:var(--positive)}
 .flow-bars>li[data-side=left] .flow-bar-track>i{background:var(--primary)}
+/* Where the left over went, under it: indented, quieter, its bars in the left over's colour. */
+.flow-bars>li[data-side=part] .flow-bar-name{padding-inline-start:16px;color:var(--muted-foreground)}
+.flow-bars>li[data-side=part] .flow-bar-track>i{background:color-mix(in srgb,var(--primary) 55%,transparent)}
+.flow-bars>li[data-side=part] .flow-bar-row{min-height:30px}
 .flow-bars>li[data-short] .flow-bar-track>i{background:var(--negative)}
 .flow-bars>li[data-short] strong{color:var(--negative)}
 @container flow-where (max-width:380px){

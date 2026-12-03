@@ -129,7 +129,8 @@ test('Cash flow shows the month only, with no tiles of its own (a quarter or a y
  assert.deepEqual(tooltip.props.formatter(750, 'net'), ['+$750', 'Net'], 'the net line is signed');
  // The 2026 redesign: ranked bars first (income, spending, then what was left over), whole amounts, the Sankey one tap away.
  const rows = () => r.all(node => node.type === 'li' && node.props['data-side']).map(node => [node.props['data-side'], text(node)]);
- assert.deepEqual(rows(), [['income', 'Salary+$1,000'], ['expense', 'Living expense$250'], ['left', 'Left over+$750']]);
+ // 3 December 2026: where the left over went is listed under it (here nothing was booked to an account).
+ assert.deepEqual(rows(), [['income', 'Salary+$1,000'], ['expense', 'Living expense$250'], ['left', 'Left over+$750'], ['part', 'No account+$750']]);
  assert.equal(r.all(node => node.type === 'FlowSankey' || node.type === 'Sankey').length, 0);
  // The screen keeps the chart type, so a link (#flow) can open the diagram.
  r.find(node => node.type === 'Segmented' && node.props.label === 'Chart type').props.onChange('sankey');

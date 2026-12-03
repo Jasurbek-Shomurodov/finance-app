@@ -3,10 +3,11 @@ import type { ReactNode } from 'react';
 import { useLanguage } from '@/components/language-provider';
 import { DrawerLink } from '@/components/presentation-foundation/drawer-link';
 import { otherShareKey, topShares, type Share } from '@/lib/cash-flow-report';
+import type { LeftOverPart } from '@/lib/left-over';
 import { formatMoney, formatPercent, formatSignedMoney } from '@/lib/format';
 
 type Side = 'income' | 'expense';
-type Row = { side: Side | 'left' | 'share'; key?: string; name: string; mark?: ReactNode; amount: string; /** Its share of the total, beside the amount. */note?: string;
+type Row = { side: Side | 'left' | 'part' | 'share'; key?: string; name: string; mark?: ReactNode; amount: string; /** Its share of the total, beside the amount. */note?: string;
  /** A second line under the name (a badge, the share and change). */under?: ReactNode;
  /** The bar's length, 0 to 1 of the longest. */share: number; /** A colour of its own for the bar. */color?: string; /** What was left over is short. */short?: boolean;
  /** With it the row is a button, named by `openLabel`; with `href` a link instead, to another page. */onOpen?: () => void; href?: string; openLabel?: string };
@@ -23,12 +24,14 @@ export function rankedBar({ side, key = '', name, mark = null, amount, note, und
 
 type Props = { income: Share[]; expense: Share[]; /** Income less spending; null when an amount could not be converted. */left: number | null; label: (key: string) => string;
  /** The mark before an expense's name (a category's icon); income rows carry a green dot. */icon?: (key: string) => ReactNode; currency: string;
- /** With it, a named row is a button that opens what is behind it; Left over opens where the surplus went. */onOpen?: (side: Side | 'left', key: string) => void };
+ /** Where the left over went, by kind of place, drawn under it; null or empty draws nothing. */parts?: LeftOverPart[] | null;
+ /** With it, a named row is a button that opens what is behind it; Left over and its parts open where the surplus went. */onOpen?: (side: Side | 'left', key: string) => void };
 
 /** Where a period's money went, as one ranked list: income on top in green, then spending from the largest down (the
- * smallest share one "Other" row, so the rows add up), and what was left over at the foot. Bars are sized within their
+ * smallest share one "Other" row, so the rows add up), and what was left over at the foot, with where it went under it
+ * (cash, deposits, investments, debts paid down), signed, so a part drawn on reads as taken out. Bars are sized within their
  * own side, so the largest income and the largest expense are both full width. */
-export function FlowBars({ income, expense, left, label, icon, currency, onOpen }: Props) {
+export function FlowBars({ income, expense, left, parts, label, icon, currency, onOpen }: Props) {
  const { t, locale } = useLanguage();
  if (!income.length && !expense.length) return <p className="budget-left-empty">{t('Nothing recorded in this period.')}</p>;
  const total = income.reduce((sum, item) => sum + item.amount, 0);
@@ -41,11 +44,16 @@ export function FlowBars({ income, expense, left, label, icon, currency, onOpen 
    return rankedBar({ side, key: item.key, name, mark, amount: side === 'income' ? formatSignedMoney(item.amount, currency, locale) : formatMoney(item.amount, currency, locale), share: item.amount / peak, ...opening(side, item.key, name, !other) });
   });
  };
+ const partRows = (items: LeftOverPart[]) => {
+  const peak = Math.max(...items.map(item => Math.abs(item.amount)));
+  return items.map(item => rankedBar({ side: 'part', key: item.group, name: t(item.group), mark: <i className="flow-bar-dot" aria-hidden="true"/>, amount: formatSignedMoney(item.amount, currency, locale), share: Math.abs(item.amount) / peak, short: item.amount < 0, ...opening('left', '', t(item.group), left !== null && left > 0) }));
+ };
  const leftShare = left !== null && total > 0 ? Math.abs(left) / total : 0;
  return <ul className="flow-bars">
   {rows('income', income)}
   {rows('expense', expense)}
   {rankedBar({ side: 'left', name: t('Left over'), amount: left === null ? '—' : formatSignedMoney(left, currency, locale), share: leftShare, short: left !== null && left < 0, ...opening('left', '', t('Left over'), left !== null && left > 0) })}
+  {left !== null && parts && partRows(parts)}
  </ul>;
 }
 
