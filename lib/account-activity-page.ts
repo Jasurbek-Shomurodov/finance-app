@@ -17,5 +17,7 @@ export function accountActivityPage(data:PlanningData,requestedPage:number){
   movements:visible.filter(item=>item.kind==='movements').map(item=>item.row),
   records:visible.filter(item=>item.kind==='records').map(item=>item.row),
   investmentLinks:visible.filter(item=>item.kind==='investmentLinks').map(item=>item.row),
+  /** Income, spending and cash moved for investments as one newest-first list, so the two sources interleave by date. */
+  cashFlow:visible.filter((item):item is Extract<typeof item,{kind:'records'|'investmentLinks'}>=>item.kind==='records'||item.kind==='investmentLinks'),
  };
 }

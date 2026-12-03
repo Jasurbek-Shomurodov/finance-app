@@ -19,3 +19,8 @@ test('empty and shrinking datasets clamp pages and unrelated owners cannot retai
  const other=accountActivityPage({activity:[{id:'other',occurred_on:'2026-09-26'}],records:[{id:'unlinked'}]},3);
  assert.deepEqual(ids(other),['other']);assert.equal(other.page,1);
 });
+test('income, spending and investment cash read as one newest-first list',()=>{
+ const page=accountActivityPage({activity:[],records:[{id:'nov1',account_id:'cash',date:'2026-11-01'},{id:'nov5',account_id:'cash',date:'2026-11-05'}],investmentLinks:[{id:'nov3',investment_history:{occurred_on:'2026-11-03'}}]},1);
+ assert.deepEqual(page.cashFlow.map(item=>item.row.id),['nov5','nov3','nov1']);
+ assert.deepEqual(page.cashFlow.map(item=>item.kind),['records','investmentLinks','records']);
+});

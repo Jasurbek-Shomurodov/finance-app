@@ -1,0 +1,30 @@
+/* Recent activity on Accounts: operations, movements and income & expenses share one table, so every figure sits
+ * under its heading. Names wrap; dates and figures stay on one line, figures end-aligned in tabular digits. */
+.account-activity-table :is(th,td){vertical-align:top;text-align:start}
+.account-activity-table td:is(:nth-child(2),:nth-child(3)){min-width:9rem;white-space:normal;overflow-wrap:break-word}
+.account-activity-table :is(th,td).amount{text-align:end;font-variant-numeric:tabular-nums}
+.account-activity-table td.amount.muted{font-weight:400;color:var(--muted-foreground)}
+.account-activity-table td.amount small{font-weight:400;color:var(--muted-foreground)}
+.account-activity-table td small{color:var(--muted-foreground);font-size:var(--type-caption)}
+.account-activity-table .activity-group th{padding-block:24px 8px;color:var(--muted-foreground);font-size:var(--type-small);font-weight:600;letter-spacing:0;text-align:start;text-transform:none}
+.account-activity-table tbody .activity-group:first-child th{padding-block-start:12px}
+.workspace .content .account-activity-table tbody tr.activity-group:is(:hover,:focus-within){background:none}
+.activity-arrow{display:inline;margin-inline:4px;vertical-align:-2px;color:var(--muted-foreground)}
+[dir=rtl] .activity-arrow{transform:scaleX(-1)}
+/* Narrow columns: each row becomes a card. What happened and its amount on the first line, the account and the balance
+ * after beneath, then the date; the header stays for screen readers only. */
+@container content (max-width:560px){
+ .account-activity-table thead{position:absolute;display:block;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .account-activity-table,.account-activity-table tbody{display:block;white-space:normal}
+ .account-activity-table tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:12px 0;border-bottom:1px solid var(--hairline)}
+ .account-activity-table tbody tr:last-child{border-bottom:0}
+ .account-activity-table tbody td{display:block;min-width:0;padding:0;border:0}
+ .account-activity-table td:nth-child(3){grid-area:1/1;min-width:0;font-weight:600}
+ .account-activity-table td:nth-child(4){grid-area:1/2}
+ .account-activity-table td:nth-child(2){grid-area:2/1;min-width:0;color:var(--muted-foreground);font-size:var(--type-caption)}
+ .account-activity-table td:nth-child(5){grid-area:2/2;font-size:var(--type-caption)}
+ .account-activity-table td:nth-child(1){grid-area:3/1;color:var(--muted-foreground);font-size:var(--type-caption)}
+ .account-activity-table td.amount.muted{display:none}
+ .account-activity-table tbody tr.activity-group{display:block;padding:16px 0 4px}
+ .account-activity-table tbody tr.activity-group th{display:block;padding:0}
+}
