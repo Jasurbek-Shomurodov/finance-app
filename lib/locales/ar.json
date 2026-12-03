@@ -3167,5 +3167,6 @@
   "Received into an account": "استُلم في حساب",
   "Lent from an account": "أُقرض من حساب",
   "Choose whether the money moved through an account.": "اختر ما إذا كان المال قد مرّ عبر حساب.",
-  "Choose an account.": "اختر حسابًا."
+  "Choose an account.": "اختر حسابًا.",
+  "Search recurring payments": "البحث في المدفوعات المتكررة"
 }

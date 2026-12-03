@@ -3167,5 +3167,6 @@
   "Received into an account": "存入某个账户",
   "Lent from an account": "从某个账户借出",
   "Choose whether the money moved through an account.": "请选择这笔钱是否经过某个账户。",
-  "Choose an account.": "请选择一个账户。"
+  "Choose an account.": "请选择一个账户。",
+  "Search recurring payments": "搜索定期付款"
 }

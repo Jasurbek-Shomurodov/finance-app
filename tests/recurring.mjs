@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadTS } from './helpers/load-ts.mjs';
-const { monthOccurrences, scheduleHistory, onlyDirection, groupRecurring, archivedSchedules, recurringSummary, recurringNet, daysFrom, calendarWeeks } = loadTS('lib/recurring.ts');
+const { monthOccurrences, scheduleHistory, onlyDirection, groupRecurring, searchRecurring, archivedSchedules, recurringSummary, recurringNet, daysFrom, calendarWeeks } = loadTS('lib/recurring.ts');
 const { monthly } = loadTS('lib/finance.ts');
 const { planningSchemas } = loadTS('lib/planning-schemas.ts');
 const { upcomingPayments, debtPaymentsFrom, debtPaymentsInLoanCurrency, withExtraPayments, paymentSchedules, chooseSchedule } = loadTS('lib/planning.ts');
@@ -276,4 +276,17 @@ test('a paid occurrence keeps the day its payment was made, early or late, besid
  assert.deepEqual([november.date, november.paidOn], ['2026-11-05', '2026-11-02'], 'paid early: due on the 5th, paid on the 2nd');
  assert.equal(monthOccurrences(records, occurrences, '2026-10', '2026-11-03')[0].paidOn, '2026-10-09', 'paid late');
  assert.equal(monthOccurrences(records, [], '2026-12', '2026-11-03')[0].paidOn, undefined, 'an open occurrence has no payment day');
+});
+
+test('searchRecurring keeps the items whose name, category or notes hold the search, ignoring case and outer spaces', () => {
+ const item = (id, name, kind, notes = '') => ({ key: id, record: record(id, name, kind, 10, '2026-10-01', { notes }), date: '2026-10-01', status: 'due', direction: 'expense', amount: 10 });
+ const items = [item('a', 'Flat rent', 'Rent expense'), item('b', 'Gym', 'Living expense', 'Downtown club'), item('c', 'Salary', 'Salary')];
+ const ids = search => searchRecurring(items, search, entry => entry.record.kind).map(entry => entry.key);
+ assert.deepEqual(ids(''), ['a', 'b', 'c']);
+ assert.deepEqual(ids('   '), ['a', 'b', 'c'], 'spaces alone search nothing');
+ assert.deepEqual(ids(' RENT '), ['a']);
+ assert.deepEqual(ids('living'), ['b'], 'by category');
+ assert.deepEqual(ids('downtown'), ['b'], 'by notes');
+ assert.deepEqual(ids('tax'), []);
+ assert.equal(searchRecurring(items, '', () => '').length, 3);
 });

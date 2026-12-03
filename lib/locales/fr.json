@@ -3167,5 +3167,6 @@
   "Received into an account": "Reçu sur un compte",
   "Lent from an account": "Prêté depuis un compte",
   "Choose whether the money moved through an account.": "Indiquez si l’argent est passé par un compte.",
-  "Choose an account.": "Choisissez un compte."
+  "Choose an account.": "Choisissez un compte.",
+  "Search recurring payments": "Rechercher des paiements récurrents"
 }

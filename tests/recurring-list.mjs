@@ -106,3 +106,20 @@ test('a day with money in and bills splits into Income and Bills, each with its 
  assert.equal(groupBy(view, 'Type').all(node => node.props?.id === 'all').length, 0, 'and only when the list is grouped by day');
  assert.ok(outline(view).every(group => group.subs.length === 0));
 });
+
+test('the search narrows every grouping to the schedules whose name, category or notes hold it, and says when none does', () => {
+ const view = mount({ today: '2026-10-01', dayAction: React.createElement('button', { id: 'all' }, 'Record all due today'), children: React.createElement('li', { className: 'row' }, 'card') });
+ const search = () => view.find(byLabel('Search recurring payments'));
+ const type = value => view.fire(search(), 'onChange', { currentTarget: { value } });
+ type('  RENT ');
+ assert.deepEqual(outline(view).map(group => [group.heading, group.rows.map(row => row[0])]), [['Open from earlier months', ['rent']], ['Today · ' + formatDate('2026-10-01', 'en-US'), ['rent']]], 'case and outer spaces are ignored; the debt repayments after the month wait for the search to clear');
+ assert.equal(view.all(node => node.props?.id === 'all').length, 0, 'Record all due today would record more than the search shows');
+ type('groceries');
+ assert.deepEqual(outline(groupBy(view, 'Category')).map(group => [group.heading, group.rows.map(row => row[0])]), [['Groceries', ['groceries']]], 'a custom category is found by its name');
+ type('nothing like this');
+ assert.equal(view.all(byType('ul')).length, 1, 'the list stays mounted, so the page keeps measuring its rows');
+ assert.match(text(view.find(byType('ul'))), /No matching records/);
+ assert.equal(search().props.value, 'nothing like this', 'the search stays to be changed');
+ type('');
+ assert.deepEqual(outline(groupBy(view, 'Date')).at(-1).rows.map(row => row[0]), ['gym', 'card']);
+});

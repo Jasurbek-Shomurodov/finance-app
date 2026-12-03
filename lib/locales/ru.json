@@ -3167,5 +3167,6 @@
   "Received into an account": "Поступили на счёт",
   "Lent from an account": "Выданы со счёта",
   "Choose whether the money moved through an account.": "Выберите, прошли ли деньги через счёт.",
-  "Choose an account.": "Выберите счёт."
+  "Choose an account.": "Выберите счёт.",
+  "Search recurring payments": "Поиск регулярных платежей"
 }

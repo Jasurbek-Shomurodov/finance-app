@@ -148,6 +148,14 @@ export function groupRecurring(items: RecurringItem[], by: RecurringGrouping, ca
  return [...groups].map(([key, rows]) => ({ key, items: rows })).sort((a, b) => rank(a.key) - rank(b.key) || (by === 'date' || by === 'category' ? a.key.localeCompare(b.key) : 0));
 }
 
+/** The items whose name, category or notes hold the search, ignoring case and the spaces around it; an empty search keeps
+ * every item. `categoryOf` names an item's category as its group heading does. */
+export function searchRecurring(items: RecurringItem[], search: string, categoryOf: (item: RecurringItem) => string): RecurringItem[] {
+ const term = search.trim().toLocaleLowerCase();
+ if (!term) return items;
+ return items.filter(item => [item.record.name, categoryOf(item), item.record.notes ?? ''].some(text => text.toLocaleLowerCase().includes(term)));
+}
+
 /** Summary bars: how much came in or went out, and how much is still to come. Skipped items count as neither. Each side
  * counts what no rate converts (`missing`): its figures are then unknown, shown as —, never a smaller total. */
 export function recurringSummary(items: RecurringItem[], convert: (amount: number, currency: string) => number | null) {

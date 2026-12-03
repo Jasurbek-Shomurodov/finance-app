@@ -3167,5 +3167,6 @@
   "Received into an account": "Hisobga tushdi",
   "Lent from an account": "Hisobdan qarz berildi",
   "Choose whether the money moved through an account.": "Pul hisob orqali o‘tganini yoki o‘tmaganini tanlang.",
-  "Choose an account.": "Hisobni tanlang."
+  "Choose an account.": "Hisobni tanlang.",
+  "Search recurring payments": "Takroriy to‘lovlarni qidirish"
 }

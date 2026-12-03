@@ -3167,5 +3167,6 @@
   "Received into an account": "口座に入金",
   "Lent from an account": "口座から貸した",
   "Choose whether the money moved through an account.": "お金が口座を通ったかどうかを選んでください。",
-  "Choose an account.": "口座を選んでください。"
+  "Choose an account.": "口座を選んでください。",
+  "Search recurring payments": "定期的な支払いを検索"
 }

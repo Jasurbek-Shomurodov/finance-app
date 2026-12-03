@@ -3167,5 +3167,6 @@
   "Received into an account": "একটি অ্যাকাউন্টে এসেছে",
   "Lent from an account": "একটি অ্যাকাউন্ট থেকে ধার দেওয়া",
   "Choose whether the money moved through an account.": "টাকা কোনো অ্যাকাউন্টের মাধ্যমে গেছে কি না বেছে নিন।",
-  "Choose an account.": "একটি অ্যাকাউন্ট বেছে নিন।"
+  "Choose an account.": "একটি অ্যাকাউন্ট বেছে নিন।",
+  "Search recurring payments": "পুনরাবৃত্ত পেমেন্ট খুঁজুন"
 }

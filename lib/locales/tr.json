@@ -3167,5 +3167,6 @@
   "Received into an account": "Bir hesaba alındı",
   "Lent from an account": "Bir hesaptan borç verildi",
   "Choose whether the money moved through an account.": "Paranın bir hesaptan geçip geçmediğini seçin.",
-  "Choose an account.": "Bir hesap seçin."
+  "Choose an account.": "Bir hesap seçin.",
+  "Search recurring payments": "Yinelenen ödemelerde ara"
 }

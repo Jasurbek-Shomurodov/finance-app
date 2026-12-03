@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-type Props = { icon: ReactNode; title?: ReactNode; description?: ReactNode; className?: string; id?: string; as?: 'div' | 'section'; children?: ReactNode };
+type Props = { icon: ReactNode; title?: ReactNode; description?: ReactNode; className?: string; id?: string; as?: 'div' | 'section' | 'li'; children?: ReactNode };
 
 /** A list or panel with nothing to show yet: an icon, an optional heading, one line of guidance and any actions. `id` lets a disabled control point to it as its reason. */
 export function EmptyState({ icon, title, description, className, id, as: Tag = 'div', children }: Props) {

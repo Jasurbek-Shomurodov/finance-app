@@ -104,7 +104,10 @@
 @container content (max-width:980px){.recurring-layout{grid-template-columns:minmax(0,1fr)}.recurring-layout:has(.recurring-calendar)>.recurring-main{display:contents}.recurring-layout:has(.recurring-calendar)>.recurring-side{order:1}.recurring-layout:has(.recurring-calendar) .recurring-main>.recurring-list{order:2}}
 .recurring-list{width:100%;padding:0;overflow:hidden}
 .recurring-list>ul{margin:0;padding:0;list-style:none}
-.recurring-list-tools{display:flex;justify-content:flex-end;padding:10px 16px;border-bottom:1px solid var(--hairline)}
+/* The list's toolbar: the search at its start, the grouping at its end; narrow, the search takes a line of its own. */
+.recurring-list-tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;padding:10px 16px;border-bottom:1px solid var(--hairline)}
+.recurring-list-tools>.recurring-search{flex:1 1 200px;max-inline-size:340px}
+@container recurring (max-width:560px){.recurring-list-tools>.recurring-search{flex-basis:100%;max-inline-size:none}}
 /* A group heading: its name, its count as a pill of its own, the total at the far edge, then any action for the whole group. Income and Bills inside a day are the quieter sub-headings. */
 .recurring-list .transaction-day-heading{flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:6px 10px;padding:16px 16px 6px;background:none;color:var(--foreground);font-size:var(--type-small);font-weight:600}
 .recurring-list .transaction-day-heading :is(h3,h4){margin:0;font-size:inherit;font-weight:600}

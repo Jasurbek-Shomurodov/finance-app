@@ -3167,5 +3167,6 @@
   "Received into an account": "รับเข้าบัญชี",
   "Lent from an account": "ให้ยืมจากบัญชี",
   "Choose whether the money moved through an account.": "เลือกว่าเงินผ่านบัญชีหรือไม่",
-  "Choose an account.": "เลือกบัญชี"
+  "Choose an account.": "เลือกบัญชี",
+  "Search recurring payments": "ค้นหารายการชำระประจำ"
 }

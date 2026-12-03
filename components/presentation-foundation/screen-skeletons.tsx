@@ -139,7 +139,7 @@ export function RecurringSkeleton({ label, view = 'list' }: { label: string; vie
     </section>}
     {scheduled && <div className="recurring-layout">
       <div className="recurring-main">{view === 'calendar' ? <CalendarSkeleton/> : <section className="panel recurring-list">
-        <div className="recurring-list-tools"><Skeleton className="ms-auto h-11 w-72 rounded-xl"/></div>
+        <div className="recurring-list-tools"><Skeleton className="recurring-search h-11 rounded-xl"/><Skeleton className="h-11 w-72 rounded-xl"/></div>
         <RecurringListSkeleton/>
       </section>}</div>
       <aside className="recurring-side"><section className="panel recurring-coming"><Heading width={170} aside={92}/><ul>{times(3).map(row => <li key={row}><div className="recurring-coming-row"><Skeleton className="h-11 w-11 rounded-xl"/><Skeleton className="h-4 w-28"/><Skeleton className="h-4 w-12"/></div></li>)}</ul></section></aside>

@@ -3167,5 +3167,6 @@
   "Received into an account": "계좌로 받음",
   "Lent from an account": "계좌에서 빌려줌",
   "Choose whether the money moved through an account.": "돈이 계좌를 거쳤는지 선택하세요.",
-  "Choose an account.": "계좌를 선택하세요."
+  "Choose an account.": "계좌를 선택하세요.",
+  "Search recurring payments": "반복 결제 검색"
 }
