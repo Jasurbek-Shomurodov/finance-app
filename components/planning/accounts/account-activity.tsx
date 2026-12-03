@@ -7,7 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { PanelTitle } from '@/components/presentation-foundation/panel-title';
 import { useLanguage } from '@/components/language-provider';
 import { Pagination } from '@/components/presentation-foundation/pagination';
-import { accountActivityPage } from '@/lib/account-activity-page';
+import { accountActivityPage, enteredCashMove } from '@/lib/account-activity-page';
 import { formatDate, formatMoney, formatNumber, formatSignedMoney } from '@/lib/format';
 import type { Entry } from '@/lib/finance';
 import { signedAmount } from '@/lib/transaction-list';
@@ -47,8 +47,8 @@ function cashFlowRows(activity: Activity, { data, cash, fallback, t, locale, onO
  return <><tr className="activity-group"><th scope="colgroup" colSpan={5}>{t('Income & expenses')}</th></tr>
   {activity.cashFlow.map(item=>{
    if(item.kind==='records'){const record=item.row;return <tr key={record.id} {...open(record)}><td>{formatDate(record.date,locale)}</td><td>{cash.find(account=>account.id===record.account_id)?.name}</td><td>{record.name}</td><td className={signedAmount(record)>0?'amount positive':'amount'}>{formatSignedMoney(signedAmount(record),record.currency,locale)}</td><td className="amount muted">—</td></tr>;}
-   const moved=item.row,account=cash.find(a=>a.id===moved.account_id);
-   return <tr key={moved.id}><td>{formatDate(moved.investment_history.occurred_on,locale)}</td><td>{account?.name}</td><td>{data.records.find(record=>record.id===moved.investment_history.record_id)?.name}</td><td className="amount">{formatMoney(moved.amount,account?.currency??fallback,locale)}</td><td className="amount muted">—</td></tr>;})}</>;
+   const moved=item.row,account=cash.find(a=>a.id===moved.account_id),entered=enteredCashMove(moved,account?.currency??fallback);
+   return <tr key={moved.id}><td>{formatDate(moved.investment_history.occurred_on,locale)}</td><td>{account?.name}</td><td>{data.records.find(record=>record.id===moved.investment_history.record_id)?.name}</td><td className="amount">{formatMoney(entered.amount,entered.currency,locale)}</td><td className="amount muted">—</td></tr>;})}</>;
 }
 
 /** Every section of a page in one table under one header row. */
