@@ -11,6 +11,7 @@ import { assignOwner, demoHousehold, moveAccountToOwner } from '@/lib/household'
 import { applyRecordChange } from '@/lib/record-balance';
 import { freshEntry as fresh } from '@/lib/record-save';
 import { recategorize, type CategoryChoice } from '@/lib/transaction-rules';
+import { cleanNote, withNote } from '@/lib/transaction-notes';
 import type { TransactionSplit } from '@/lib/transaction-tools';
 
 type Change = { changed: number; records: Entry[] };
@@ -113,6 +114,11 @@ export function useRecordActions({ demo, rows, setRows, refreshRecords, splits, 
         }
         return sendChange('business', { ids, business_id: business });
     }
+    /** Writes one transaction's comment, or clears it with an empty one; resolves to 1 when it changed. */
+    async function setTransactionNote(id: string, notes: string) {
+        if (demo) return changeRows(records => withNote(records, id, notes));
+        return sendChange('note', { id, notes: cleanNote(notes) });
+    }
     /** Puts an account in a business (or the household); its transactions that followed it move too. */
     async function setAccountBusiness(accountId: string, business: string | null) {
         if (demo) return changeRows(records => moveAccountToBusiness(records, accountId, business));
@@ -143,5 +149,5 @@ export function useRecordActions({ demo, rows, setRows, refreshRecords, splits, 
         if (demo) setRows(previous => applyRecordChange(previous, previous.find(row => row.id === record.id), record));
         else { await requestJson('/api/records', { body: record }); refreshRecords(); }
     }
-    return { stopRecord, recordMortgagePayment, recordRepayment, editMortgagePayment, mortgagePaymentSource, saveHoldingAccount, assignHolding, categorize, assignTransactionsBusiness, setAccountBusiness, assignRecordOwner, setAccountOwner, saveBusiness };
+    return { stopRecord, recordMortgagePayment, recordRepayment, editMortgagePayment, mortgagePaymentSource, saveHoldingAccount, assignHolding, categorize, assignTransactionsBusiness, setTransactionNote, setAccountBusiness, assignRecordOwner, setAccountOwner, saveBusiness };
 }

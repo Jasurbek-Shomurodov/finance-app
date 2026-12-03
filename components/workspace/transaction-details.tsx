@@ -15,12 +15,17 @@ import { trackedKinds } from '@/lib/investment-history';
 import { transactionsHref } from '@/lib/transaction-list';
 import { isTransactionHistory } from '@/lib/transaction-history';
 import { canRecategorize } from '@/lib/transaction-rules';
+import { canComment } from '@/lib/transaction-notes';
 import { planPayment } from '@/lib/payment-plan';
 import { depositToday } from '@/lib/deposit-interest';
 import { useEffect } from 'react';
 
 /** What Split takes, as the records table offers it: a recorded transaction that no other action wrote. */
 const splittable = (record: Entry) => isTransactionHistory(record) && !isLinkedTransaction(record);
+
+/** How the details save the comment, where it can change: never in a view-only workspace, nor on a mortgage payment. */
+const commentSaver = (record: Entry, readOnly: boolean, save: (id: string, notes: string) => Promise<number>) =>
+ !readOnly && canComment(record) ? (notes: string) => save(record.id, notes) : undefined;
 
 /** Where a transaction's details lead: its account, property and business each open their Tracker where they have one
  * (never in the sample workspace), its category and tags open Transactions with them in view, and a payment of a
@@ -41,7 +46,7 @@ function detailLinks(viewing: Entry, accountId: string | null | undefined, works
  * opens its mortgage and its own Edit. */
 export function WorkspaceTransactionDetails() {
  const { t } = useLanguage();
- const { viewing, setViewing, setSplitting, setTracking, planning, businessList, tags, attachments, assignTransactionsBusiness, categorize, transactionTools, household, readOnly, removedCategories, demo,
+ const { viewing, setViewing, setSplitting, setTracking, planning, businessList, tags, attachments, assignTransactionsBusiness, setTransactionNote, categorize, transactionTools, household, readOnly, removedCategories, demo,
   editRecord, requestDelete, mortgagePaymentSource } = useWorkspace();
  const payment = useMortgagePaymentSource(viewing, mortgagePaymentSource);
  if (!viewing) return null;
@@ -60,7 +65,7 @@ export function WorkspaceTransactionDetails() {
  return <TransactionDetailsDialog key={viewing.id} record={viewing} incoming={income.includes(viewing.kind)} categoryName={planning.data.categories.find(c => c.id === viewing.custom_category_id)?.name}
   businesses={businessList} onBusiness={business => assignTransactionsBusiness([viewing.id], business)}
   categoryEditing={!readOnly && canRecategorize(viewing, transactionTools.data.splits) ? { categories: planning.data.categories, removed: removedCategories.kinds, onChange: choice => categorize([viewing.id], choice) } : undefined}
-  origin={origin} schedule={links.schedule}
+  origin={origin} schedule={links.schedule} onNote={commentSaver(viewing, readOnly, setTransactionNote)}
   tagging={{ tags: tags.data.tags, tagIds: tags.data.links.filter(link => link.record_id === viewing.id).map(link => link.tag_id), onTags: (add, remove) => tags.change([viewing.id], add, remove),
    onCreateTag: async name => { const id = crypto.randomUUID(); await tags.save({ id, name, color: nextPaletteColor(tags.data.tags.map(tag => tag.color)) }); return id; } }}
   accountName={links.account?.name} propertyName={links.property?.name} opens={links.opens}

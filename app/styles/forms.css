@@ -308,3 +308,11 @@ label.hinted-label>.info-hint{grid-row:1;grid-column:2;justify-self:start}
 .co-owner-row>.ownership-swatch{margin:0}
 .co-owner-share{display:flex;align-items:center;gap:4px}
 .co-owner-add{justify-self:start}
+.transaction-comment{display:flex;align-items:flex-start;gap:6px;min-width:0}
+.transaction-comment>span{min-width:0;flex:1}
+.transaction-comment-add{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:4px 10px;border:1px dashed var(--border);border-radius:8px;background:none;color:var(--muted-foreground);font:inherit;cursor:pointer;transition:color var(--motion-quick) var(--ease-out),border-color var(--motion-quick) var(--ease-out)}
+.transaction-comment-add:focus-visible{outline:2px solid var(--ring);outline-offset:1px}
+@media(hover:hover){.transaction-comment-add:hover{border-color:var(--ring);color:var(--foreground)}}
+.transaction-comment-editor{display:flex;flex-direction:column;gap:8px}
+.transaction-comment-editor textarea{width:100%;min-height:72px;max-height:180px;padding:8px 10px;border:1px solid var(--input);border-radius:var(--radius-control);background:var(--card);color:var(--foreground);font:inherit;resize:vertical}
+.transaction-comment-editor>div{display:flex;justify-content:flex-end;gap:8px}

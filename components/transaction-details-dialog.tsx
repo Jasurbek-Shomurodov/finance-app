@@ -6,6 +6,7 @@ import { BusinessPicker, CategoryPicker } from '@/components/transactions/picker
 import type { Category } from '@/lib/planning';
 import type { CategoryChoice } from '@/lib/transaction-rules';
 import { TagSelector } from '@/components/transactions/tags';
+import { commentEditorClass, TransactionComment } from '@/components/transactions/transaction-comment';
 import { showError, showNotice, showSaved } from '@/lib/feedback';
 import { canAssignBusiness } from '@/lib/business';
 import { canTag, type Tag } from '@/lib/tags';
@@ -36,7 +37,7 @@ function Opens({name,onOpen,href,children}:{name:string;onOpen?:()=>void;href?:s
  return <span className="transaction-details-open">{children}{href?<DrawerLink href={href} {...props}>{body}</DrawerLink>:<button type="button" {...props}>{body}</button>}</span>;
 }
 /** A transaction at a glance: the amount first, then its fields in two columns, with attachments and Split as cards. Its category, business, tags and receipts change right here; Edit opens its form and the bin, at the footer's start, moves it to Recently deleted after a confirmation; the dialog's own × closes it. The account, business, property and category each open their own page (`opens`). */
-export function TransactionDetailsDialog({record:initial,incoming,categoryName,businesses,onBusiness,tagging,accountName,propertyName,ownerName,attachments,editable,onEdit,onSplit,onDelete,onClose,categoryEditing,origin,schedule,opens={}}:{/** The recurring income or bill this payment belongs to, and its own form where it has one. */schedule?:{name:string;onOpen?:()=>void};categoryEditing?:CategoryEditing;opens?:TransactionOpens;origin?:TransactionOrigin;record:Entry;incoming:boolean;categoryName?:string;businesses:readonly BusinessOption[];onBusiness:(business:string|null)=>Promise<number>;tagging:TagProps;accountName?:string;/** The property it was paid for or received from. */propertyName?:string;/** Who it belongs to, in a shared household. */ownerName?:string;attachments?:ReactNode;editable:boolean;onEdit:()=>void;/** Opens Split transaction, when this one can be split. */onSplit?:()=>void;onDelete?:()=>void;onClose:()=>void}) {
+export function TransactionDetailsDialog({record:initial,incoming,categoryName,businesses,onBusiness,tagging,accountName,propertyName,ownerName,attachments,editable,onEdit,onSplit,onDelete,onClose,categoryEditing,origin,schedule,onNote,opens={}}:{/** Writes the comment right in the details, where it can change. */onNote?:(notes:string)=>Promise<number>;/** The recurring income or bill this payment belongs to, and its own form where it has one. */schedule?:{name:string;onOpen?:()=>void};categoryEditing?:CategoryEditing;opens?:TransactionOpens;origin?:TransactionOrigin;record:Entry;incoming:boolean;categoryName?:string;businesses:readonly BusinessOption[];onBusiness:(business:string|null)=>Promise<number>;tagging:TagProps;accountName?:string;/** The property it was paid for or received from. */propertyName?:string;/** Who it belongs to, in a shared household. */ownerName?:string;attachments?:ReactNode;editable:boolean;onEdit:()=>void;/** Opens Split transaction, when this one can be split. */onSplit?:()=>void;onDelete?:()=>void;onClose:()=>void}) {
  const {t,locale}=useLanguage();
  const [record,setRecord]=useState(initial),[tagIds,setTagIds]=useState<readonly string[]>(tagging.tagIds);
  const business=businesses.find(item=>item.id===record.business_id);
@@ -45,7 +46,7 @@ export function TransactionDetailsDialog({record:initial,incoming,categoryName,b
  async function toggleTag(id:string){const has=tagIds.includes(id);try{await tagging.onTags(has?[]:[id],has?[id]:[]);setTagIds(has?tagIds.filter(item=>item!==id):[...tagIds,id]);showSaved();}catch(reason){showError((reason as Error).message||'Could not save changes.');}}
  const money=(value:number)=>formatMoney(value,record.currency,locale);
  const name=shownName(record,t,categoryName);
- // A field is [label, value, wide?]: short facts pair up in two columns, the amount, tags and notes take the whole row.
+ // A field is [label, value, wide?]: short facts pair up in two columns, the amount, tags and the comment take the whole row.
  const rows:[string,ReactNode,boolean?][]=[
   [t('Amount'),<strong key="a" className={incoming?'transaction-details-amount positive':'transaction-details-amount'}>{formatSignedMoney(incoming?record.amount:-record.amount,record.currency,locale)}</strong>,true],
   [t('Date'),formatDate(record.date,locale)],
@@ -70,8 +71,9 @@ export function TransactionDetailsDialog({record:initial,incoming,categoryName,b
  if(propertyName)rows.push([t('Property'),<Opens key="po" name={propertyName} onOpen={opens.property}/>]);
  if(record.account_currency&&record.account_currency!==record.currency&&record.account_exchange_rate)rows.push([t('Exchange rate'),`1 ${record.account_currency} = ${formatRate(record.account_exchange_rate,locale)} ${record.currency}`]);
  if(canTag(record))rows.push([t('Tags'),<TagSelector key="t" tags={tagging.tags} selected={tagIds} onToggle={id=>void toggleTag(id)} onCreate={tagging.onCreateTag} hrefFor={opens.tagHref} onOpen={onClose}/>,true]);
- if(record.notes)rows.push([t('Notes'),<span key="n" className="whitespace-pre-wrap break-words">{record.notes}</span>,true]);
- return <Dialog open onOpenChange={open=>{if(!open)onClose();}}><DialogContent className="transaction-details" onOpenAutoFocus={event=>{/* Reading comes first: focus the dialog, not its tag field. */event.preventDefault();(event.currentTarget as HTMLElement).focus();}}>
+ // The comment always has its row: its text, or a way to add one.
+ rows.push([t('Comment'),<TransactionComment key="n" notes={record.notes??''} onSave={onNote}/>,true]);
+ return <Dialog open onOpenChange={open=>{if(!open)onClose();}}><DialogContent className="transaction-details" onEscapeKeyDown={event=>{/* Escape in the comment closes its editor only. */if((event.target as Element|null)?.closest?.('.'+commentEditorClass))event.preventDefault();}} onOpenAutoFocus={event=>{/* Reading comes first: focus the dialog, not its tag field. */event.preventDefault();(event.currentTarget as HTMLElement).focus();}}>
   <div className="transaction-details-head"><CategoryIcon kind={record.custom_category_id&&customName?customName:record.kind}/><DialogTitle>{shownName(record, t)}</DialogTitle></div>
   <DialogDescription className="sr-only">{t('Transaction details')}</DialogDescription>
   <dl className="transaction-details-fields">{rows.map(([label,value,wide])=><div key={label} data-wide={wide||undefined}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>

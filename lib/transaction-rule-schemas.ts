@@ -14,6 +14,8 @@ export const transactionRuleSchemas = {
  business: z.object({ ids, business_id: uuid.nullable() }),
  account_business: z.object({ account_id: uuid, business_id: uuid.nullable() }),
  tags: z.object({ ids, add: tags, remove: tags }),
+ // One transaction's comment, from its details.
+ note: z.object({ id: uuid, notes: z.string().max(2000) }),
  // A rule sets a category, a business, tags, or any of them; without a category it may match income and expenses alike.
  // Its criteria are a name (contained or exact) and, optionally, an account, a business, a category and an amount range.
  save_rule: z.object({

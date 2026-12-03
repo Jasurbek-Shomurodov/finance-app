@@ -186,6 +186,9 @@ test('the sample workspace starts from the backend and changes only its own copy
  assert.equal(ws().rows.find(row => row.id === expense.id).kind, 'Charity');
  const business = ws().rows.find(row => row.kind === 'Business');
  assert.equal(typeof await ws().assignTransactionsBusiness([expense.id], business.id), 'number');
+ assert.equal(await ws().setTransactionNote(expense.id, '  Lunch with the team '), 1);r.update();
+ assert.equal(ws().rows.find(row => row.id === expense.id).notes, 'Lunch with the team');
+ assert.equal(await ws().setTransactionNote(expense.id, 'Lunch with the team'), 0);
  assert.equal(typeof await ws().setAccountBusiness(cash.id, null), 'number');
  assert.equal(typeof await ws().assignRecordOwner([expense.id], 'shared'), 'number');
  assert.equal(typeof await ws().setAccountOwner(cash.id, 'shared'), 'number');
@@ -285,6 +288,8 @@ test('signed in, settings and records are read, and every change is sent and rea
  assert.deepEqual(requests.filter(request => request.method === 'DELETE' && request.url === '/api/records').at(-1).body, { id: 'r1' });
  assert.equal(await ws().categorize(['r1'], { kind: 'Charity', category_id: null }), 2);
  assert.equal(await ws().assignTransactionsBusiness(['r1'], null), 2);
+ assert.equal(await ws().setTransactionNote('r1', ' Paid early '), 2);
+ assert.deepEqual(requests.filter(request => request.url === '/api/transaction-rules').at(-1).body, { action: 'note', data: { id: 'r1', notes: 'Paid early' } });
  assert.equal(await ws().setAccountBusiness('c1', null), 2);
  assert.equal(await ws().assignRecordOwner(['r1'], 'shared'), 3);
  assert.equal(await ws().setAccountOwner('c1', 'shared'), 4);

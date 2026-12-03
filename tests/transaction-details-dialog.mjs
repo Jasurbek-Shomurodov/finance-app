@@ -16,6 +16,7 @@ function open(props={}){
   '@/components/presentation-foundation/category-badge':{CategoryBadge:host('CategoryBadge')},
   '@/components/transactions/pickers':{BusinessPicker:host('BusinessPicker'),CategoryPicker:host('CategoryPicker')},
   '@/components/transactions/tags':{TagSelector:host('TagSelector')},
+  '@/components/transactions/transaction-comment':{TransactionComment:host('TransactionComment'),commentEditorClass:'transaction-comment-editor'},
   '@/lib/feedback':{showSaved:()=>feedback.push('saved'),showNotice:message=>feedback.push(message),showError:message=>feedback.push('error: '+message)},
  });
  const calls={tags:[],closed:0,edited:0,deleted:0};
@@ -30,13 +31,16 @@ function open(props={}){
 test('the details lead with the amount, then list what a transaction is, and only the rows it has',()=>{
  const plain=open();
  // A one-time transaction has no Frequency row; a schedule names its own.
- assert.deepEqual(plain.rows(),['Amount','Date','Category','Tags']);
- assert.deepEqual(plain.r.all(node=>node.props?.['data-wide']).map(node=>text(node.children[0])),['Amount','Tags'],'the amount and the tags take the whole row; short facts pair up');
+ assert.deepEqual(plain.rows(),['Amount','Date','Category','Tags','Comment']);
+ assert.deepEqual(plain.r.all(node=>node.props?.['data-wide']).map(node=>text(node.children[0])),['Amount','Tags','Comment'],'the amount, the tags and the comment take the whole row; short facts pair up');
+ // The comment always has its row: empty, it is offered for writing only where it can change.
+ assert.deepEqual(plain.value('Comment').children[0].props,{notes:'',onSave:undefined});
  assert.equal(plain.r.find(node=>node.type==='CategoryIcon').props.kind,'Living expense');
  assert.equal(plain.r.all(node=>node.props?.className==='transaction-details-cards').length,0,'no cards without attachments or Split');
  assert.equal(text(plain.value('Amount')),'−$42');
  const full=open({incoming:true,categoryName:'Cafés',accountName:'Everyday checking',propertyName:'Lakeside condo',ownerName:'Sam',attachments:'receipt.pdf',record:{kind:'Other income',amount:1200,custom_category_id:'c1',end_date:'2026-12-31',notes:'Paid early',account_currency:'EUR',account_exchange_rate:1.08,payment_type:'bonus'}});
- assert.deepEqual(full.rows(),['Amount','Date','Account','Category','Owner','Last active date','Property','Exchange rate','Tags','Notes']);
+ assert.deepEqual(full.rows(),['Amount','Date','Account','Category','Owner','Last active date','Property','Exchange rate','Tags','Comment']);
+ assert.equal(full.value('Comment').children[0].props.notes,'Paid early');
  assert.equal(text(full.value('Owner')),'Sam');
  assert.equal(full.r.find(node=>node.type==='CategoryIcon').props.kind,'Cafés','a custom category shows its own icon');
  assert.equal(text(full.r.find(node=>node.type==='section'&&node.props['aria-label']==='Attachments')),'Attachmentsreceipt.pdf','attachments are a card under the fields');
@@ -102,7 +106,7 @@ test('the category changes right in the details, and a transaction written by a 
  const categories=[{id:'c1',name:'Housing',direction:'expense'}],record={kind:'Other expense',mortgage_payment_id:'m',payment_principal:5,payment_interest:6,amount:11};
  const calls=[];
  const view=open({record,categoryEditing:{categories,onChange:async choice=>{calls.push(choice);return 1;}},origin:{label:'Payment on Home',openLabel:'Open mortgage',onOpen:()=>calls.push('opened')}});
- assert.deepEqual(view.rows(),['Amount','Date','Category','Source','Principal','Interest','Tags']);
+ assert.deepEqual(view.rows(),['Amount','Date','Category','Source','Principal','Interest','Tags','Comment']);
  const picker=()=>view.r.find(node=>node.type==='CategoryPicker');
  assert.deepEqual(view.r.all(node=>node.type==='CategoryBadge').map(badge=>badge.props.label),['Other expense']);
  await view.r.fireAsync(picker(),'onChange',{kind:'Other expense',category_id:'c1'});
@@ -155,11 +159,72 @@ test('the account, property, business and category open their own pages, each on
 test('a payment of a schedule names it and opens it, and tags link through the selector',()=>{
  let opened=0;
  const view=open({schedule:{name:'Rent',onOpen:()=>opened++},opens:{tagHref:id=>'/transactions?tag='+id}});
- assert.deepEqual(view.rows(),['Amount','Date','Category','Recurring','Tags']);
+ assert.deepEqual(view.rows(),['Amount','Date','Category','Recurring','Tags','Comment']);
  view.r.fire(view.r.find(node=>node.props?.['aria-label']==='Open Rent'),'onClick');
  assert.equal(opened,1);
  const selector=view.r.find(node=>node.type==='TagSelector');
  assert.equal(selector.props.hrefFor('keep'),'/transactions?tag=keep');
  selector.props.onOpen();assert.equal(view.calls.closed,1);
  assert.equal(text(open({schedule:{name:'Rent'}}).value('Recurring')),'Rent','with nothing to open the schedule is still named');
+});
+
+test('the comment saves through the details, and Escape in its editor leaves the details open',()=>{
+ const saved=[];
+ const view=open({onNote:async notes=>{saved.push(notes);return 1;}});
+ const comment=view.value('Comment').children[0];
+ comment.props.onSave('Weekly shop');
+ assert.deepEqual(saved,['Weekly shop']);
+ const content=view.r.find(node=>node.type==='content');
+ const escape=inside=>{let prevented=false;content.props.onEscapeKeyDown({target:{closest:selector=>inside&&selector==='.transaction-comment-editor'?{}:null},preventDefault:()=>{prevented=true;}});return prevented;};
+ assert.equal(escape(true),true,'Escape in the comment closes its editor only');
+ assert.equal(escape(false),false,'Escape elsewhere closes the details');
+});
+
+function comment(props){
+ const r=createRenderer(),feedback=[];
+ const {TransactionComment}=r.load('components/transactions/transaction-comment.tsx',{
+  '@/components/language-provider':{useLanguage:()=>({locale:'en-US',t})},
+  '@/components/ui/button':{Button:host('button')},'@/components/ui/textarea':{Textarea:host('textarea')},
+  'lucide-react':{Pencil:host('pencil'),Plus:host('plus')},
+  '@/lib/feedback':{showSaved:()=>feedback.push('saved'),showError:message=>feedback.push('error: '+message)},
+ });
+ r.mount(r.react.createElement(TransactionComment,props));
+ return {r,feedback};
+}
+
+test('an empty comment is added in place, saved trimmed, and a failed save keeps the editor with its text',async()=>{
+ const saved=[];
+ const {r,feedback}=comment({notes:'',onSave:async notes=>{saved.push(notes);return 1;}});
+ const add=r.find(node=>node.type==='button'&&text(node)==='Add a comment');
+ assert.equal(add.props.className,'transaction-comment-add');
+ r.fire(add,'onClick');
+ const box=()=>r.find(node=>node.type==='textarea');
+ assert.equal(box().props.maxLength,2000);
+ r.fire(box(),'onChange',{target:{value:'  Weekly shop  '}});
+ await r.fireAsync(r.find(node=>node.type==='form'),'onSubmit',{preventDefault(){}});
+ assert.deepEqual(saved,['Weekly shop']);
+ assert.deepEqual(feedback,['saved']);
+ assert.equal(text(r.find(node=>node.props?.className==='transaction-comment')),'Weekly shop');
+ // The pencil opens it again with its text; Escape leaves it as it was.
+ r.fire(r.find(node=>node.props?.['aria-label']==='Edit comment'),'onClick');
+ assert.equal(box().props.value,'Weekly shop');
+ r.fire(box(),'onKeyDown',{key:'Escape'});
+ assert.equal(r.all(node=>node.type==='textarea').length,0);
+ // The same text again saves nothing.
+ r.fire(r.find(node=>node.props?.['aria-label']==='Edit comment'),'onClick');
+ await r.fireAsync(r.find(node=>node.type==='form'),'onSubmit',{preventDefault(){}});
+ assert.deepEqual(saved,['Weekly shop']);
+ const failing=comment({notes:'Old',onSave:async()=>{throw Error('Notes are too long.');}});
+ failing.r.fire(failing.r.find(node=>node.props?.['aria-label']==='Edit comment'),'onClick');
+ failing.r.fire(failing.r.find(node=>node.type==='textarea'),'onChange',{target:{value:'New'}});
+ await failing.r.fireAsync(failing.r.find(node=>node.type==='form'),'onSubmit',{preventDefault(){}});
+ assert.deepEqual(failing.feedback,['error: Notes are too long.']);
+ assert.equal(failing.r.find(node=>node.type==='textarea').props.value,'New');
+});
+
+test('a comment that cannot change here reads as it is, or No comment',()=>{
+ assert.equal(text(comment({notes:'November'}).r.find(node=>node.props?.className==='transaction-comment')),'November');
+ const empty=comment({notes:''});
+ assert.equal(empty.r.all(node=>node.type==='button').length,0);
+ assert.equal(text(empty.r.find(node=>node.type==='span')),'No comment');
 });

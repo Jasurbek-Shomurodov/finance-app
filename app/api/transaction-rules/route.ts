@@ -30,6 +30,7 @@ export async function POST(req: Request) {
   if (input.action === 'business') { const { data } = input; return rpc('set_transaction_business', { p_ids: data.ids, p_business: data.business_id }); }
   if (input.action === 'account_business') { const { data } = input; return rpc('set_account_business', { p_account: data.account_id, p_business: data.business_id }); }
   if (input.action === 'tags') { const { data } = input; return rpc('set_transaction_tags', { p_ids: data.ids, p_add: data.add, p_remove: data.remove }); }
+  if (input.action === 'note') { const { data } = input; return rpc('set_transaction_note', { p_id: data.id, p_note: data.notes.trim() }); }
   if (input.action === 'delete_rule') {
    const response = await supa('/rest/v1/transaction_rules?id=eq.' + input.data.id, { method: 'DELETE' }, auth.token);
    return response.ok ? Response.json({ ok: true }) : failure(response);

@@ -82,6 +82,7 @@ test('transaction rules: POST sends each bulk change to its function and reports
  const cases=[
   [{action:'categorize',data:{ids:[RECORD],kind:'Living expense',category_id:CATEGORY}},'set_transaction_category',{p_ids:[RECORD],p_kind:'Living expense',p_category:CATEGORY}],
   [{action:'business',data:{ids:[RECORD],business_id:null}},'set_transaction_business',{p_ids:[RECORD],p_business:null}],
+  [{action:'note',data:{id:RECORD,notes:'  Paid early '}},'set_transaction_note',{p_id:RECORD,p_note:'Paid early'}],
   [{action:'account_business',data:{account_id:ACCOUNT,business_id:BUSINESS}},'set_account_business',{p_account:ACCOUNT,p_business:BUSINESS}],
   [{action:'tags',data:{ids:[RECORD],add:[TAG],remove:[]}},'set_transaction_tags',{p_ids:[RECORD],p_add:[TAG],p_remove:[]}],
  ];
