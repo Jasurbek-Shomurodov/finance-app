@@ -34,7 +34,7 @@ import { useRecordDue } from './record-due-dialog';
 /** The Recurring page's views, switched from tabs beside its title: the month as a list or a calendar, subscriptions and reminders. */
 export type RecurringView = 'list' | 'calendar' | 'subscriptions' | 'reminders';
 type Save = (action: string, data: unknown) => Promise<void>;
-type Props = { data: PlanningData; save: Save; /** Opens the workspace's Record payment dialog for a row of the month, or for a debt itself. */ onPay: (request: PaymentRequest) => void; currency: string; rates?: number | Record<string, number>; view: RecurringView; onView: (view: RecurringView) => void; onEdit?: (record: RecurringItem['record']) => void; onAddRecurring?: (kind: RecurringKind) => void;
+type Props = { data: PlanningData; save: Save; /** Opens the workspace's Record payment dialog for a row of the month, or for a debt itself. */ onPay: (request: PaymentRequest) => void; currency: string; rates?: number | Record<string, number>; view: RecurringView; onView: (view: RecurringView) => void; onEdit?: (record: RecurringItem['record']) => void; /** Opens the transaction a schedule's payment was recorded as, from its details. */ onOpenPayment?: (transaction: { id: string; date: string }) => void; onAddRecurring?: (kind: RecurringKind) => void;
  /** Archiving moves a schedule out of the month and back. */
  onArchive?: (target: ArchiveTarget, archived: boolean) => Promise<void>;
  /** Moves a schedule to Recently deleted, keeping its recorded payments in history or deleting them too. */
@@ -88,7 +88,7 @@ function RecurringFolds({ data, busy, onRestoreSkipped, onRestoreArchived }: { d
 }
 
 /** The month's incomes and bills, as a list or a calendar, with what came in and went out, and what is coming up beside it. */
-export function UpcomingPage({ data, save, onPay, currency, rates, view, onView, onEdit, onAddRecurring, onArchive, onDelete, suggestions, onFlow }: Props) {
+export function UpcomingPage({ data, save, onPay, currency, rates, view, onView, onEdit, onOpenPayment, onAddRecurring, onArchive, onDelete, suggestions, onFlow }: Props) {
  const { t } = useLanguage(), today = depositToday();
  const [error, setError] = useState(''), [busy, setBusy] = useState(false);
  const [month, setMonth] = useState(today.slice(0, 7));
@@ -105,7 +105,7 @@ export function UpcomingPage({ data, save, onPay, currency, rates, view, onView,
  async function run(action: () => Promise<void>) { setBusy(true); setError(''); try { await action(); } catch (e) { setError((e as Error).message); } finally { setBusy(false); } }
  const pay = (item: RecurringItem) => onPay({ item });
  // Tapping a row shows its history and totals; Edit is in its ⋯ menu and Record payment on the row.
- const details = useRecurringDetails(data, today);
+ const details = useRecurringDetails(data, today, { onOpenPayment, onEdit });
  const archive = onArchive && ((target: ArchiveTarget, archived = true) => run(() => onArchive(target, archived)));
  const deletion = useScheduleDeletion(data, onDelete);
  const recordDue = useRecordDue(data, shown, today, save);

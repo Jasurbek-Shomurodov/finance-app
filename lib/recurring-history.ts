@@ -72,6 +72,12 @@ function unscheduledPayments(schedule: RecurringItem, data: ScheduleData, from: 
  return [...firsts].map(([month, date]) => ({ key: record.id + ':installment:' + date, record, date, status: 'paid', direction: 'expense', amount: Number(record.estimated_monthly_payment), recorded: amounts.get(record.id + ':' + month), installment: true }));
 }
 
+/** The transaction that settled each paid due date, by its occurrence's key (`schedule id:due date`), so a payment in a
+ * schedule's history opens the transaction it was recorded as. A loan's monthly payments have none here. */
+export function settlingTransactions(occurrences: ScheduleData['occurrences']): Map<string, string> {
+ return new Map(occurrences.flatMap(item => item.status === 'paid' && item.transaction_id ? [[item.record_id + ':' + item.due_on, item.transaction_id] as const] : []));
+}
+
 /** The next occurrence still to come or still open: the oldest overdue one, otherwise the first one due. */
 export function nextOccurrence(schedule: RecurringItem, data: ScheduleData, today: string) {
  return sameSchedule(schedule, data, ['', monthEnd(shiftMonth(today.slice(0, 7), 12))], today).find(item => item.status === 'due' || item.status === 'overdue');

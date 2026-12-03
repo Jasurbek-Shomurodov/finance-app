@@ -4,7 +4,7 @@ import React from 'react';
 import { loadTS } from './helpers/load-ts.mjs';
 import { byType, createRenderer, stubs, text } from './helpers/component-tree.mjs';
 
-const { scheduleTrack, nextOccurrence } = loadTS('lib/recurring-history.ts');
+const { scheduleTrack, nextOccurrence, settlingTransactions } = loadTS('lib/recurring-history.ts');
 const { formatMoney } = loadTS('lib/format.ts');
 const usd = value => formatMoney(value, 'USD', 'en-US');
 const record = (id, kind, amount, date, extra = {}) => ({ id, name: id, kind, currency: 'USD', amount, quantity: 1, cost: 0, rate: 0, date, frequency: 'Monthly', notes: '', ...extra });
@@ -84,6 +84,30 @@ test('tapping a schedule shows its totals, next payment, history chart and payme
  const rows = loan.all(node => node.type === 'li' && node.props['data-status']).map(text);
  assert.ok(rows.find(row => row.startsWith('17 September 2026')).includes('Paid—of ' + usd(1600)), rows.join(' | '));
  assert.ok(text(loan.tree).includes('Paid in this period' + usd(1600)) && text(loan.tree).includes('Exchange rate unavailable.'), text(loan.tree));
+});
+
+test('a paid payment opens the transaction it was recorded as; open, skipped and loan payments do not open anything', () => {
+ assert.deepEqual([...settlingTransactions(data.occurrences)], [['pay:2026-07-15', 'a'], ['pay:2026-08-15', 'b']], 'a skipped due date settles nothing');
+ const opened = [];
+ const view = mount({ item, data, today: '2026-10-20', onClose() {}, onOpenPayment: transaction => opened.push(transaction) });
+ const rows = view.all(node => node.type === 'li' && node.props['data-status']);
+ const buttons = rows.map(row => row.children.find(child => child?.type === 'button'));
+ assert.deepEqual(rows.map(row => row.props['data-status']), ['overdue', 'skipped', 'paid', 'paid']);
+ assert.deepEqual(buttons.map(Boolean), [false, false, true, true], 'only paid rows open');
+ assert.equal(buttons[2].props['aria-label'], 'View details for pay, 15 August 2026');
+ buttons[2].props.onClick(); buttons[3].props.onClick();
+ assert.deepEqual(opened, [{ id: 'b', date: '2026-08-15' }, { id: 'a', date: '2026-07-15' }]);
+ const still = mount({ item, data, today: '2026-10-20', onClose() {} });
+ assert.equal(still.all(node => node.type === 'button' && node.props['aria-label']?.startsWith('View details')).length, 0, 'without onOpenPayment the rows only read');
+});
+
+test('Edit in the header closes the details and opens the schedule’s own form, where its category changes', () => {
+ const calls = [];
+ const view = mount({ item, data, today: '2026-10-20', onClose: () => calls.push('close'), onEdit: record => calls.push('edit:' + record.id) });
+ const edit = view.find(node => node.type === ui.Button && node.props['aria-label'] === 'Edit pay');
+ assert.equal(text(edit), 'Edit');
+ edit.props.onClick();
+ assert.deepEqual(calls, ['close', 'edit:pay']);
 });
 
 test('the list opens the details on a tap and its close dismisses them', () => {

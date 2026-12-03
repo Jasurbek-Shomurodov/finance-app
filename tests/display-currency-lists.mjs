@@ -226,7 +226,7 @@ test('Recently deleted names an unnamed transaction as Transactions does, and sh
  assert.ok(shown.startsWith('Coffee beans'), shown);
 });
 
-test('a schedule’s details show its totals, payments and chart in the currency it was entered in, even with another display currency', () => {
+test('a schedule’s details show each payment as entered, and its totals and chart in the display currency picked in the top bar', () => {
  const pay = entry('Pay', 'Salary', 'USD', 1000, { date: '2026-08-15', frequency: 'Monthly' });
  const data = currency => ({ records: [{ ...pay, currency }, entry('a', 'Salary', currency, 800, { date: '2026-08-15' })], occurrences: [{ id: 'o', record_id: 'Pay', due_on: '2026-08-15', status: 'paid', transaction_id: 'a' }], debtPayments: [] });
  const item = currency => ({ key: 'Pay:2026-10-15', record: { ...pay, currency }, date: '2026-10-15', status: 'due', direction: 'income', amount: 1000 });
@@ -236,13 +236,20 @@ test('a schedule’s details show its totals, payments and chart in the currency
  const { RecurringDetails } = r.load('components/planning/recurring-details.tsx', { ...stubs().modules, ...inEuros, recharts, '@/components/presentation-foundation/rolling-text': { RollingText: ({ text: value }) => value } });
  const usd = value => formatMoney(value, 'USD', 'en');
  r.mount(React.createElement(RecurringDetails, { item: item('USD'), data: data('USD'), today: '2026-10-20', onClose() {} }));
- const shown = text(r.tree);
- assert.ok(shown.includes(usd(1000)) && shown.includes(usd(800)) && !shown.includes('€'), shown);
+ const shown = text(r.tree), eur = value => formatMoney(value, 'EUR', 'en');
+ // The schedule and the payment as entered; what adds payments up (received, scheduled, the average) in euros.
+ assert.ok(shown.includes('Salary · ' + usd(1000)) && shown.includes('Received' + usd(800) + 'of ' + usd(1000)), shown);
+ assert.ok(shown.includes('Received in this period' + eur(720)) && shown.includes('Average a month' + eur(720)), shown);
+ assert.ok(!shown.includes('Received in this period' + usd(800)) && !shown.includes('Exchange rate unavailable.'), shown);
  const points = JSON.parse(r.find(node => node.props?.['data-part'] === 'BarChart').props['data-points']);
- assert.deepEqual(points.find(point => point.month === '2026-08'), { month: '2026-08', scheduled: 1000, recorded: 800 });
- // A schedule in a currency no rate converts still shows its own figures and chart.
+ assert.deepEqual(points.find(point => point.month === '2026-08'), { month: '2026-08', scheduled: 900, recorded: 720 });
+ // A schedule in a currency no rate converts: its totals read — with the note, never pounds under a euro label; the
+ // payments still read as entered and the chart keeps the schedule's own currency.
  r.mount(React.createElement(RecurringDetails, { item: item('GBP'), data: data('GBP'), today: '2026-10-20', onClose() {} }));
- assert.ok(text(r.tree).includes(formatMoney(800, 'GBP', 'en')));
+ const missing = text(r.tree);
+ assert.ok(missing.includes('Received in this period—') && missing.includes('Exchange rate unavailable.'), missing);
+ assert.ok(missing.includes(formatMoney(800, 'GBP', 'en')));
+ assert.deepEqual(JSON.parse(r.find(node => node.props?.['data-part'] === 'BarChart').props['data-points']).find(point => point.month === '2026-08'), { month: '2026-08', scheduled: 1000, recorded: 800 });
  assert.ok(r.all(node => node.props?.['data-bar']).length > 0);
 });
 
