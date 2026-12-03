@@ -42,7 +42,8 @@ test('Transactions shows the newest income and spending with formatted dates and
  assert.match(html,/href="\/transactions"/);
  assert.deepEqual(resources[0],{url:'/api/planning?scope=review&month=2026-10',owner:null,enabled:false,revision:0});
  assert.match(plain(render(cards.RecentTransactionsCard,{data:planning()})),/No transactions recorded this month or last\./);
- // Same-day records keep a stable order, by id.
+ // A day's latest-added record leads, like the Transactions list; without saved times the order is by id.
+ assert.deepEqual(cards.recentTransactions([{...entry('z','Salary',1,'2026-10-01'),created_at:'2026-10-01T08:00:00+00:00'},{...entry('a','Living expense',1,'2026-10-01'),created_at:'2026-10-01T09:00:00+00:00'}],today).map(row=>row.id),['a','z']);
  assert.deepEqual(cards.recentTransactions([entry('a','Living expense',1,'2026-10-01'),entry('c','Salary',1,'2026-10-01'),entry('b','Charity',1,'2026-10-01')],today).map(row=>row.id),['c','b','a']);
 });
 

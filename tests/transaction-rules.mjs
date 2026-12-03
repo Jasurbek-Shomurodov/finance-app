@@ -92,21 +92,21 @@ test('the list keeps the period, search and filters, newest first, grouped by da
  const name = row => row.kind;
  const range = periodRange('this_month', '2026-10-02');
  const list = transactionsIn(rows, range, '2026-10-02', emptyTransactionFilter, name);
- assert.deepEqual(list.map(row => row.id), ['h', 'c', 'a', 'b']);
+ assert.deepEqual(list.map(row => row.id), ['h', 'c', 'b', 'a'], 'a day without saved times falls back to id order');
  assert.deepEqual(transactionsIn(rows, range, '2026-10-02', { ...emptyTransactionFilter, direction: 'income' }, name).map(row => row.id), ['b']);
  assert.deepEqual(transactionsIn(rows, range, '2026-10-02', { ...emptyTransactionFilter, query: 'rent EXP' }, name).map(row => row.id), ['c'], 'search covers the category name');
  assert.deepEqual(transactionsIn(rows, range, '2026-10-02', { ...emptyTransactionFilter, category: 'Living expense' }, name).map(row => row.id), ['a']);
  const owned = rows.map(row => row.id === 'c' ? { ...row, business_id: 'biz' } : row);
  assert.deepEqual(transactionsIn(owned, range, '2026-10-02', { ...emptyTransactionFilter, businesses: ['biz'] }, name).map(row => row.id), ['c']);
- assert.deepEqual(transactionsIn(owned, range, '2026-10-02', { ...emptyTransactionFilter, businesses: ['household'] }, name).map(row => row.id), ['h', 'a', 'b'], 'the household is everything without a business');
+ assert.deepEqual(transactionsIn(owned, range, '2026-10-02', { ...emptyTransactionFilter, businesses: ['household'] }, name).map(row => row.id), ['h', 'b', 'a'], 'the household is everything without a business');
  assert.deepEqual(transactionsIn(owned, range, '2026-10-02', { ...emptyTransactionFilter, tags: ['t'] }, name, id => id === 'a' ? ['t'] : []).map(row => row.id), ['a']);
  // Several tags: any of them by default, or only rows carrying all of them.
  const tagged = { a: ['trip', 'tax'], b: ['trip'], c: ['tax'] };
  const tagsOf = id => tagged[id] ?? [];
- assert.deepEqual(transactionsIn(owned, range, '2026-10-02', { ...emptyTransactionFilter, tags: ['trip', 'tax'] }, name, tagsOf).map(row => row.id), ['c', 'a', 'b']);
+ assert.deepEqual(transactionsIn(owned, range, '2026-10-02', { ...emptyTransactionFilter, tags: ['trip', 'tax'] }, name, tagsOf).map(row => row.id), ['c', 'b', 'a']);
  assert.deepEqual(transactionsIn(owned, range, '2026-10-02', { ...emptyTransactionFilter, tags: ['trip', 'tax'], tagMatch: 'all' }, name, tagsOf).map(row => row.id), ['a']);
  assert.deepEqual(transactionsIn(owned, range, '2026-10-02', { ...emptyTransactionFilter, tags: ['tax'], tagMatch: 'all', businesses: ['household'] }, name, tagsOf).map(row => row.id), ['a'], 'tags combine with the other filters');
- assert.deepEqual(transactionsIn(owned, range, '2026-10-02', { ...emptyTransactionFilter, tagMatch: 'all' }, name, tagsOf).map(row => row.id), ['h', 'c', 'a', 'b'], 'no chosen tags shows everything');
+ assert.deepEqual(transactionsIn(owned, range, '2026-10-02', { ...emptyTransactionFilter, tagMatch: 'all' }, name, tagsOf).map(row => row.id), ['h', 'c', 'b', 'a'], 'no chosen tags shows everything');
  const convert = (amount, unit) => unit === 'USD' ? amount : unit === 'UZS' ? amount / 12500 : null;
  const days = groupByDay(list, convert);
  assert.deepEqual(days.map(day => [day.date, day.total]), [['2026-10-02', null], ['2026-10-01', 996]]);
@@ -307,4 +307,19 @@ test('a business stays off planned spending, as the database refuses it; a row t
  assert.equal(businessMovable(planned), true);
  assert.equal(businessMovable(record('b', 'Pay', 'Salary', 10, '2026-10-03', { income_source_id: 'plan' })), false);
  assert.equal(businessMovable(record('c', 'Rent', 'Rent expense', 10, '2026-10-03', { frequency: 'Monthly' })), false);
+});
+
+test('a day lists the transaction added last first, whatever its name, edits or id', () => {
+ // Salary was added first and edited later (updated_at), then Groceries: Groceries leads the day.
+ const salary = record('f2', 'EPAM Systems', 'Salary', 2500, '2026-12-03', { created_at: '2026-12-03T08:00:00.000001+00:00', updated_at: '2026-12-03T09:30:00+00:00' });
+ const groceries = record('0a', 'Groceries', 'Living expense', 40, '2026-12-03', { created_at: '2026-12-03T08:05:00+00:00' });
+ const yesterday = record('zz', 'Bus', 'Living expense', 2, '2026-12-02', { created_at: '2026-12-03T09:59:00+00:00' });
+ const sameTime = [record('b1', 'Tea', 'Living expense', 3, '2026-12-01', { created_at: '2026-12-01T10:00:00+00:00' }), record('b2', 'Tea', 'Living expense', 3, '2026-12-01', { created_at: '2026-12-01T10:00:00+00:00' })];
+ const rows = [salary, yesterday, ...sameTime, groceries];
+ const range = { from: '2026-12-01', to: '2026-12-03' }, name = row => row.name;
+ const ids = list => list.map(row => row.id);
+ assert.deepEqual(ids(transactionsIn(rows, range, '2026-12-03', emptyTransactionFilter, name)), ['0a', 'f2', 'zz', 'b2', 'b1'], 'a later day first even when added earlier; equal times by id, newest first');
+ assert.deepEqual(ids(transactionsIn([...rows].reverse(), range, '2026-12-03', emptyTransactionFilter, name)), ['0a', 'f2', 'zz', 'b2', 'b1'], 'the input order never changes the result');
+ const days = groupByDay(transactionsIn(rows, range, '2026-12-03', emptyTransactionFilter, name), amount => amount);
+ assert.deepEqual(days[0].records.map(row => row.name), ['Groceries', 'EPAM Systems'], 'the Today group');
 });

@@ -4,6 +4,7 @@ import { spendingAmount, transferAmount } from './spending';
 import { canAssignBusiness, inBusinessFilter } from './business';
 import { matchesTags, type TagMatch } from './tags';
 import { isTransactionHistory } from './transaction-history';
+import { newestRecordFirst } from './record-dates';
 import { canTakeCategory, type CategoryChoice } from './transaction-rules';
 import type { TransactionSplit } from './transaction-tools';
 
@@ -59,7 +60,7 @@ export function transactionsQuery(search: string, list: (key: string) => string[
 
 export const filtersTransactions =(filter: TransactionFilter) => !!filter.query || filter.category !== 'all' || filter.direction !== 'all' || filter.businesses.length > 0 || filter.tags.length > 0;
 
-/** Recorded income and spending in the period, newest first, matching the search and filters. The range is months (`2026-10`) or days (`2026-10-05`). */
+/** Recorded income and spending in the period, newest first (a day's latest-added first), matching the search and filters. The range is months (`2026-10`) or days (`2026-10-05`). */
 export function transactionsIn(records: readonly Entry[], range: { from: string; to: string }, today: string, filter: TransactionFilter, categoryName: (record: Entry) => string, tagsOf: (id: string) => readonly string[] = () => []) {
  const query = filter.query.trim().toLowerCase();
  const from = range.from.length === 7 ? range.from + '-01' : range.from, to = range.to.length === 7 ? monthEnd(range.to) : range.to;
@@ -68,7 +69,7 @@ export function transactionsIn(records: readonly Entry[], range: { from: string;
   && (filter.category === 'all' || (record.custom_category_id ?? record.kind) === filter.category)
   && inBusinessFilter(filter.businesses, record.business_id) && matchesTags(tagsOf(record.id), filter.tags, filter.tagMatch)
   && (!query || `${record.name} ${record.notes} ${categoryName(record)}`.toLowerCase().includes(query)))
-  .sort((a, b) => b.date.localeCompare(a.date) || a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+  .sort(newestRecordFirst);
 }
 
 /** Converts a record's amount; the record names the day whose rates it converts at (lib/transaction-rates.ts). */

@@ -26,12 +26,13 @@ import { orderedGoals } from '@/lib/goal-order';
 import { goalCurrency, goalCurrentValue } from '@/lib/goal-projection';
 import { investmentGoalCompletion } from '@/lib/investment-goals';
 import { emptyPlanning, type Goal, type PlanningData } from '@/lib/planning';
+import { newestRecordFirst } from '@/lib/record-dates';
 import { shownName } from '@/lib/record-names';
 
 /** The most recent income and spending, newest first: the "Transactions · Most recent" card. */
 export function recentTransactions(records: Entry[], today: string, limit = 5) {
  return records.filter(record => record.frequency === 'Once' && record.date <= today && (income.includes(record.kind) || expenses.includes(record.kind)))
-  .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id)).slice(0, limit);
+  .sort(newestRecordFirst).slice(0, limit);
 }
 
 /** With `onOpen`, a row opens its transaction's details (by click, Enter or Space). */
