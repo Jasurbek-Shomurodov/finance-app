@@ -69,8 +69,9 @@ export function useRepayment(form: FormContext): Repayment {
  return { terms, unit: kept.unit, setUnit: unit => setKept(previous => ({ ...previous, unit })), change };
 }
 
-/** How a loan, debt or mortgage is repaid: rate and start, then the term and the monthly payment, each worked out from
- * the other, and the final payment day that follows. */
+/** How a loan, debt or mortgage is repaid, in three pairs: when it began and at what rate; how long, as the term beside
+ * the final payment day; and each month, as the payment beside the day it falls on. Term and payment are each worked
+ * out from the other. */
 export function RepaymentFields({ form, repayment }: { form: FormContext; repayment: Repayment }) {
  const { t } = useLanguage();
  const { editing, existing } = form;
@@ -80,23 +81,25 @@ export function RepaymentFields({ form, repayment }: { form: FormContext; repaym
  return <section className="loan-terms" aria-label={t('Repayment')}>
   <h3 className="loan-terms-title">{t('Repayment')}</h3>
   <div className="form-grid">
-   <label>{t('Annual interest rate (%)')}<FormattedNumberInput key={editing.id + ':rate'} value={editing.rate} required={false} max={1000} onValueChange={value => change({ field: 'rate', value })}/></label>
    <HintedLabel label={t('Start date')} hint={t(existing ? 'Monthly payments fall on this day of each month. It cannot be after a recorded payment.' : 'When this debt or loan began. Enter the principal outstanding on that date, then record later repayments in Tracker.')}>
     <DatePicker value={existing ? editing.opened_on ?? '' : terms.start} max={editing.date && editing.date < today() ? editing.date : today()} onChange={date => existing ? form.field('opened_on', date) : change({ field: 'start', value: date })}/>
    </HintedLabel>
+   <label>{t('Annual interest rate (%)')}<FormattedNumberInput key={editing.id + ':rate'} value={editing.rate} required={false} max={1000} onValueChange={value => change({ field: 'rate', value })}/></label>
   </div>
+  {/* How long: the term beside the day it ends. */}
   <div className="form-grid">
    <label>{t(existing ? 'Remaining term' : 'Term')}<span className="loan-term-input">
     <FormattedNumberInput key={editing.id + ':term:' + unit} value={terms.months ? (years ? terms.months / 12 : terms.months) : 0} required={false} max={years ? 100 : 1200} displayFractionDigits={years ? 2 : 0} onValueChange={(value, blank) => change({ field: 'months', value: blank || !value ? null : years ? value * 12 : value })}/>
     <NativeSelect aria-label={t('Term unit')} value={unit} onChange={event => setUnit(event.target.value as Unit)}><option value="months">{t('Months')}</option><option value="years">{t('Years')}</option></NativeSelect>
    </span></label>
+   <label>{t('Final payment date')}<DatePicker value={editing.date} required={false} min={terms.start} onChange={date => change({ field: 'end', value: date })}/></label>
+  </div>
+  {/* Each month: the payment beside the day it falls on. */}
+  <div className="form-grid">
    <HintedLabel label={<>{t('Monthly payment')}{auto && <span className="status-badge">{t('Calculated')}</span>}</>} hint={t('Worked out from the amount, rate and term. Type the figure from your bank schedule to use it instead; the term then follows it.')}>
     <FormattedNumberInput key={editing.id + ':payment'} value={terms.payment} required={false} invalid={tooSmall} describedBy={tooSmall ? paymentError : undefined} onValueChange={value => change({ field: 'payment', value })}/>
     <FieldError id={paymentError} message={tooSmall ? 'This payment does not cover the monthly interest.' : undefined}/>
    </HintedLabel>
-  </div>
-  <div className="form-grid">
-   <label>{t('Final payment date')}<DatePicker value={editing.date} required={false} min={terms.start} onChange={date => change({ field: 'end', value: date })}/></label>
    {existing && <PaymentDayField record={editing} onChange={date => form.field('opened_on', date)}/>}
   </div>
   <LoanSummary terms={terms} currency={editing.currency} existing={existing}/>

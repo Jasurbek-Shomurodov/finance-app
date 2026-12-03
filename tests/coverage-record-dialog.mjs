@@ -416,6 +416,9 @@ test('a saved loan is not asked its direction again: amount beside currency, its
  assert.deepEqual(kind.children.map(text),['Mortgage','Loan','Debt']);
  d.r.fire(kind,'onChange',{target:{value:'Debt'}});
  assert.deepEqual([d.state.editing.kind,d.state.editing.date,d.state.editing.estimated_monthly_payment],['Debt','2028-09-30',400],'a saved loan keeps its terms under another kind');
+ // Repayment reads in three pairs: when and at what rate, how long, and each month.
+ const pairs=d.r.all(node=>node.props?.className==='form-grid',d.r.find(byType('section'),form)).map(grid=>grid.children.filter(Boolean).map(field=>field.type==='label'?text(field.children[0]):field.type.name==='HintedLabel'?text(field.props.label):field.type.name));
+ assert.deepEqual(pairs,[['Start date','Annual interest rate (%)'],['Remaining term','Final payment date'],['Monthly payment','PaymentDayField']]);
  // The change history sits inside the form, above the buttons that stay in view.
  assert.ok(d.r.find(byType('RecordEditHistory'),form));
  assert.equal(d.r.all(byType('RecordEditHistory')).length,1);
