@@ -1,73 +1,78 @@
 "use client";
 import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
 import { useState } from 'react';
 import { ResourceState } from '@/components/presentation-foundation/resource-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PanelTitle } from '@/components/presentation-foundation/panel-title';
 import { useLanguage } from '@/components/language-provider';
 import { Pagination } from '@/components/presentation-foundation/pagination';
-import { accountActivityPage, enteredCashMove } from '@/lib/account-activity-page';
+import { CategoryIcon } from '@/components/presentation-foundation/category-icon';
+import { accountActivityPage } from '@/lib/account-activity-page';
+import { activityRows, type ActivityRow } from '@/lib/account-activity-rows';
 import { formatDate, formatMoney, formatNumber, formatSignedMoney } from '@/lib/format';
 import type { Entry } from '@/lib/finance';
-import { signedAmount } from '@/lib/transaction-list';
-import { decimalSum } from '@/lib/decimal-amounts';
-import { holdingQuantity, isHolding } from '@/lib/asset-movements';
+import { holdingQuantity } from '@/lib/asset-movements';
 import type { PlanningData } from '@/lib/planning';
-import { movementLabels, operationLabels } from '@/lib/account-story';
+import { shownName } from '@/lib/record-names';
+import { depositToday } from '@/lib/deposit-interest';
+import { shiftDay } from '@/lib/calendar-days';
 import { openProps } from '@/lib/row-open';
 
-type Activity = ReturnType<typeof accountActivityPage>;
 type Labels = { t: ReturnType<typeof useLanguage>['t']; locale: string };
-/** What every row needs: the page's records, its cash accounts, the currency for rows whose account is gone, and the labels. */
-type RowContext = Labels & { data: PlanningData; cash: Entry[]; fallback: string; onOpen?: (record: Entry) => void };
 
-/** The one column grid every section of Recent activity shares, so each figure sits under its heading. */
+/** The columns of Recent activity: what happened with its category, the account it went through, and by how much. */
 function ActivityHead({ t }: Pick<Labels, 't'>) {
- return <thead><tr><th scope="col">{t('Date')}</th><th scope="col">{t('Account')}</th><th scope="col">{t('Activity')}</th><th scope="col" className="amount">{t('Amount')}</th><th scope="col" className="amount">{t('Balance after')}</th></tr></thead>;
+ return <thead><tr><th scope="col">{t('Activity')}</th><th scope="col">{t('Account')}</th><th scope="col" className="amount">{t('Amount')}</th></tr></thead>;
 }
 
-/** Balance operations: transfers, reconciliations, repayments and mortgage payments, with the balance after each. */
-function operationRows(activity: Activity, { data, cash, fallback, t, locale }: RowContext) {
- return activity.activity.map(item=>{const account=cash.find(a=>a.id===item.account_id);return <tr key={item.id}><td>{formatDate(item.occurred_on,locale)}</td><td>{account?.name??'—'}</td><td>{t(operationLabels[item.action]??item.action)}{item.target_id&&<small className="block">{data.records.find(record=>record.id===item.target_id)?.name}</small>}{item.notes&&<small className="block">{item.notes}</small>}</td><td className="amount">{formatMoney(item.action==='mortgage'?decimalSum([item.amount,item.fee]):item.amount,account?.currency??fallback,locale)}</td><td className="amount">{formatMoney(item.after_balance,account?.currency??fallback,locale)}</td></tr>;});
+/** A row's amount as it was entered, signed for its account (money out with a minus, money in green with a plus), or a
+ * holding's units; the account's balance right after under it, where the records keep it. */
+function RowAmount({ row, t, locale }: Labels & { row: ActivityRow }) {
+ const shown = row.amount === null ? '—' : row.units ? holdingQuantity(t, row.units, Math.abs(row.amount), locale) : formatSignedMoney(row.amount, row.currency, locale);
+ return <td className={row.amount !== null && row.amount > 0 && !row.units ? 'amount positive' : 'amount'}>
+  <strong>{shown}</strong>
+  {row.balance && <small>{t('Balance after')} {formatMoney(row.balance.amount, row.balance.currency, locale)}</small>}
+ </td>;
 }
 
-/** Money and holdings moved between accounts: from one account to the other, what arrived, and what left when it differs. */
-function movementRows(activity: Activity, { data, fallback, t, locale }: RowContext) {
- const amount=(record:Entry|undefined,n:number)=>record&&isHolding(record)?holdingQuantity(t,record,n,locale):formatMoney(n,record?.currency??fallback,locale);
- return activity.movements.map(item=>{const source=item.kind==='interest'?undefined:data.records.find(record=>record.id===item.source_id),target=data.records.find(record=>record.id===item.target_id);const sent=source&&amount(source,item.sent),received=amount(target,item.received);
-  return <tr key={item.id}><td>{formatDate(item.occurred_on,locale)}</td><td>{source&&<>{source.name}<ArrowRight className="activity-arrow" size={14} aria-label={t('To')}/></>}{target?.name}</td><td>{t(movementLabels[item.kind])}{item.notes&&<small className="block">{item.notes}</small>}</td><td className="amount">{received}{sent&&sent!==received&&<small className="block">{sent}</small>}</td><td className="amount muted">—</td></tr>;});
-}
-
-/** Income and expenses booked to the cash accounts, spending as money out, and cash moved for investments, newest first. */
-function cashFlowRows(activity: Activity, { data, cash, fallback, t, locale, onOpen }: RowContext) {
+/** One line: the category's icon, what it was, and its category (with any note) beneath, as a transaction reads. */
+function Row({ row, labels, onOpen }: { row: ActivityRow; labels: Labels; onOpen?: (record: Entry) => void }) {
+ const { t } = labels, record = row.record;
+ const name = record ? shownName(record, t, row.category.named ? row.category.label : undefined) : row.name || t(row.nameKey ?? row.category.label);
+ const category = row.category.named ? row.category.label : t(row.category.label);
  // A transaction opens its details: what was entered, its account, category and notes.
- const open = (record: Entry) => onOpen ? { className: 'clickable-row', ...openProps(() => onOpen(record), t('View details for {name}', { name: record.name.trim() || t(record.kind) })) } : {};
- if(!activity.cashFlow.length)return null;
- return <><tr className="activity-group"><th scope="colgroup" colSpan={5}>{t('Income & expenses')}</th></tr>
-  {activity.cashFlow.map(item=>{
-   if(item.kind==='records'){const record=item.row;return <tr key={record.id} {...open(record)}><td>{formatDate(record.date,locale)}</td><td>{cash.find(account=>account.id===record.account_id)?.name}</td><td>{record.name}</td><td className={signedAmount(record)>0?'amount positive':'amount'}>{formatSignedMoney(signedAmount(record),record.currency,locale)}</td><td className="amount muted">—</td></tr>;}
-   const moved=item.row,account=cash.find(a=>a.id===moved.account_id),entered=enteredCashMove(moved,account?.currency??fallback);
-   return <tr key={moved.id}><td>{formatDate(moved.investment_history.occurred_on,locale)}</td><td>{account?.name}</td><td>{data.records.find(record=>record.id===moved.investment_history.record_id)?.name}</td><td className="amount">{formatMoney(entered.amount,entered.currency,locale)}</td><td className="amount muted">—</td></tr>;})}</>;
+ const open = record && onOpen ? { className: 'clickable-row', ...openProps(() => onOpen(record), t('View details for {name}', { name })) } : {};
+ return <tr {...open}>
+  <td><span className="activity-merchant"><CategoryIcon kind={row.category.icon} size="sm"/><span><strong>{name}</strong><small>{[category, row.notes].filter(Boolean).join(' · ')}</small></span></span></td>
+  <td className="activity-account">{row.account || '—'}</td>
+  <RowAmount row={row} {...labels}/>
+ </tr>;
 }
 
-/** Every section of a page in one table under one header row. */
-function ActivityTable({ activity, data, fallback, onOpen }: { activity: Activity; data: PlanningData; fallback: string; onOpen?: (record: Entry) => void }) {
+/** The page's rows under one header, newest first, a heading row for each day. */
+function ActivityTable({ rows, onOpen }: { rows: ActivityRow[]; onOpen?: (record: Entry) => void }) {
  const { t, locale } = useLanguage();
- const cash = [...data.records,...(data.closed??[])].filter(record=>record.kind==='Cash');
- if(!activity.activity.length&&!activity.movements.length&&!activity.cashFlow.length)return null;
- const context={data,cash,fallback,t,locale,onOpen};
- return <div className="table-scroll"><table className="account-activity-table"><ActivityHead t={t}/><tbody>
-  {operationRows(activity,context)}{movementRows(activity,context)}{cashFlowRows(activity,context)}
- </tbody></table></div>;
+ if (!rows.length) return null;
+ const today = depositToday(), yesterday = shiftDay(today, -1);
+ const days = rows.reduce<Array<{ date: string; rows: ActivityRow[] }>>((list, row) => {
+  const last = list.at(-1);
+  if (last?.date === row.date) last.rows.push(row); else list.push({ date: row.date, rows: [row] });
+  return list;
+ }, []);
+ return <div className="table-scroll"><table className="account-activity-table"><ActivityHead t={t}/>
+  {days.map(day => { const label = day.date === today ? t('Today') : day.date === yesterday ? t('Yesterday') : formatDate(day.date, locale);
+   return <tbody key={day.date} aria-label={label}><tr className="activity-day"><th scope="rowgroup" colSpan={3}>{label}</th></tr>
+    {day.rows.map(row => <Row key={row.id} row={row} labels={{ t, locale }} onOpen={onOpen}/>)}</tbody>; })}
+ </table></div>;
 }
 
-/** The loading Recent activity: the same header and columns, with placeholder rows. */
+/** The loading Recent activity: the same header, a day heading and rows shaped like the loaded ones. */
 function ActivityTableSkeleton({ label }: { label: string }) {
  const { t } = useLanguage();
- return <div role="status" aria-busy="true" className="table-scroll"><span className="sr-only">{label}</span><table aria-hidden="true" className="account-activity-table"><ActivityHead t={t}/><tbody>
-  {[0,1,2,3,4,5].map(row=><tr key={row}><td><Skeleton className="h-4 w-28"/></td><td><Skeleton className="h-4 w-32 max-w-full"/></td><td><Skeleton className="h-4 w-24 max-w-full"/></td><td><Skeleton className="ms-auto h-4 w-16"/></td><td><Skeleton className="ms-auto h-4 w-16"/></td></tr>)}
- </tbody></table></div>;
+ return <div role="status" aria-busy="true" className="table-scroll"><span className="sr-only">{label}</span><table aria-hidden="true" className="account-activity-table"><ActivityHead t={t}/>
+  {[3,3].map((count,day)=><tbody key={day}><tr className="activity-day"><th colSpan={3}><Skeleton className="h-4 w-32"/></th></tr>
+   {Array.from({length:count},(_,row)=><tr key={row}><td><span className="activity-merchant"><Skeleton className="size-7 shrink-0 rounded-lg"/><span><Skeleton className="h-4 w-36 max-w-full"/><Skeleton className="mt-1 h-3 w-24"/></span></span></td><td className="activity-account"><Skeleton className="h-4 w-24 max-w-full"/></td><td className="amount"><Skeleton className="ms-auto h-4 w-20"/></td></tr>)}</tbody>)}
+ </table></div>;
 }
 
 /** Every record booked to an account, the loaded ones first: the Accounts read leaves income and spending out. */
@@ -84,7 +89,7 @@ export function AccountActivity({ data, owner, booked, currency, onOpen }: { dat
  const activity=accountActivityPage(data,activityPage.owner===owner?activityPage.page:1);
  return <section className="panel account-activity"><PanelTitle title={t('Recent activity')} hint={t('Account totals use current quotes where available and saved prices otherwise. Holdings are counted once in your assets.')}><Link className="panel-link" href="/assets">{t('View all assets')}</Link></PanelTitle>
   {booked.loading?<ActivityTableSkeleton label={t('Loading records…')}/>:<ResourceState loading={false} error={booked.error} onRetry={booked.retry}>
-  <ActivityTable activity={activity} data={data} fallback={currency} onOpen={onOpen}/>{!activity.total&&<p className="muted">{t('No account operations yet.')}</p>}
+  <ActivityTable rows={activityRows(activity,data,currency)} onOpen={onOpen}/>{!activity.total&&<p className="muted">{t('No account operations yet.')}</p>}
   <Pagination label={t('Account activity')} summary={t('Page {page} of {pages} · {count} records',{page:formatNumber(activity.page,locale,0),pages:formatNumber(activity.pages,locale,0),count:formatNumber(activity.total,locale,0)})} page={activity.page} pageCount={activity.pages} hasNext={activity.page<activity.pages} onPage={page=>setActivityPage({owner,page})}/>
   </ResourceState>}
  </section>;

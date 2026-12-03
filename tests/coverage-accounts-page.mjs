@@ -304,9 +304,9 @@ test('Recent activity lists operations, movements and income and expenses a page
  open();
  showActivity();
  const page = html();
- assert.ok(page.includes('Reconcile balance') && page.includes('Counted') && page.includes(usd(40)));
- assert.ok(page.includes('Buy holding') && page.includes('10 units') && page.includes(usd(2000)));
- assert.ok(page.includes('Income &amp; expenses') && page.includes(usd(-25)), 'spending is money out');
+ assert.ok(page.includes('Reconcile balance') && page.includes('Balance correction · Counted') && page.includes(usd(40)));
+ assert.ok(page.includes('Buy') && page.includes('AAPL') && page.includes(usd(-2000)), 'a purchase is money out of the wallet');
+ assert.ok(!page.includes('Income &amp; expenses') && page.includes(usd(-25)), 'spending is money out, in the same list');
  const pages = r.find(byType('Pagination')).props;
  assert.deepEqual([pages.summary, pages.page, pages.pageCount, pages.hasNext], ['Page 1 of 1 · 3 records', 1, 1, false]);
  open({ data: { ...data, activity: [], movements: [], records: [wallet] } });
@@ -327,7 +327,7 @@ test('signed in, Recent activity reads the income and spending booked to account
  open({ demo: false, data: lunchless, revision: 4 });
  showActivity();
  const page = html();
- assert.ok(page.includes('Income &amp; expenses') && page.includes(usd(-25)), 'booked spending is listed');
+ assert.ok(page.includes('Lunch') && page.includes(usd(-25)), 'booked spending is listed');
  assert.ok(page.includes('Page 1 of 1 · 3 records'), 'a record already loaded is listed once');
  booked.data = { records: [] }; resources.length = 0;
  open({ demo: true, data: lunchless });

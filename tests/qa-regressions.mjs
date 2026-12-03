@@ -133,7 +133,9 @@ test('money lent is filtered and sorted by the day it was lent, with or without 
 test('account activity shows spending as money out and income as money in',()=>{
  const page=fs.readFileSync('components/planning/accounts/account-activity.tsx','utf8');
  // Signed by the shared formatter, income with its plus and green, like Transactions (MONEY-006).
- assert.match(page,/<td className=\{signedAmount\(record\)>0\?'amount positive':'amount'\}>\{formatSignedMoney\(signedAmount\(record\),record\.currency,locale\)\}<\/td>/);
+ assert.match(page,/<td className=\{row\.amount !== null && row\.amount > 0 && !row\.units \? 'amount positive' : 'amount'\}>/);
+ assert.match(page,/formatSignedMoney\(row\.amount, row\.currency, locale\)/);
+ assert.match(fs.readFileSync('lib/account-activity-rows.ts','utf8'),/amount: signedAmount\(record\), currency: record\.currency/);
 });
 
 test('deleting an account that still has savings goals explains what blocks it',async()=>{
