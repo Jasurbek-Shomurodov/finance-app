@@ -13,10 +13,12 @@
 .portfolio-summary-metrics span{font-size:var(--type-caption);color:var(--muted-foreground);white-space:nowrap}
 .portfolio-summary-metrics strong{font-size:var(--type-heading);font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .portfolio-summary-pnl small{justify-self:start;font-size:var(--type-caption)}
-.portfolio-summary-pnl .panel-link{justify-self:start;min-height:0;padding:0;font-size:var(--type-caption);font-weight:500;color:var(--primary)}
+.portfolio-summary-metrics>.portfolio-summary-pnl{flex:1 1 10rem;min-width:0}
+.portfolio-summary-pnl-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-width:0}
+.portfolio-summary-pnl .panel-link{margin-inline-start:auto;min-height:0;padding:0;font-size:var(--type-caption);font-weight:500;color:var(--primary)}
 .portfolio-summary-allocation{min-width:0;padding:24px 28px 28px;border-top:1px solid var(--border)}
 /* A wide page sets the figures beside the allocation, stacked under the total, so neither side is mostly blank. */
-@container content (min-width:1000px){.portfolio-summary{grid-template-columns:minmax(max-content,1fr) minmax(0,3fr)}.portfolio-summary-value{white-space:nowrap}.portfolio-summary-metrics{flex-direction:column;align-self:stretch}.portfolio-summary-metrics>div,.portfolio-summary-metrics>div:first-child{padding:16px 0 0;border-inline-start:0;border-top:1px solid var(--border)}.portfolio-summary-main{flex-direction:column;flex-wrap:nowrap;justify-content:flex-start;gap:24px;border-inline-end:1px solid var(--border)}.portfolio-summary-allocation{border-top:0}}
+@container content (min-width:1000px){.portfolio-summary{grid-template-columns:minmax(max-content,1fr) minmax(0,3fr)}.portfolio-summary-value{white-space:nowrap}.portfolio-summary-metrics{flex-direction:column;align-self:stretch}.portfolio-summary-metrics{gap:12px}.portfolio-summary-metrics>div,.portfolio-summary-metrics>div:first-child{padding:12px 0 0;border-inline-start:0;border-top:1px solid var(--border)}.portfolio-summary-metrics>div:not(.portfolio-summary-pnl){display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 16px}.portfolio-summary-metrics>div>small{flex-basis:100%}.portfolio-summary-main{flex-direction:column;flex-wrap:nowrap;justify-content:flex-start;gap:20px;border-inline-end:1px solid var(--border)}.portfolio-summary-allocation{border-top:0}}
 .portfolio-summary-allocation h3{margin-bottom:16px;font-size:var(--type-body);font-weight:600;letter-spacing:-.01em}
 /* The donut sits beside the list on a wide page and above it on a narrow one. */
 .portfolio-allocation-body{display:grid;grid-template-columns:200px minmax(0,1fr);align-items:center;gap:16px 32px}
@@ -52,7 +54,7 @@
 .allocation-other>summary small{color:var(--muted-foreground)}
 .allocation-share{grid-column:1/-1;display:block;height:4px;border-radius:999px;background:var(--muted);overflow:hidden}
 .allocation-share>span{display:block;height:100%;border-radius:inherit}
-@container content (max-width:520px){.portfolio-summary-main,.portfolio-summary-allocation{padding:20px 16px}.portfolio-summary-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.portfolio-summary-metrics>div{min-width:0}.portfolio-summary-metrics>div:nth-child(odd){padding-inline-start:0;border-inline-start:0}}
+@container content (max-width:520px){.portfolio-summary-main,.portfolio-summary-allocation{padding:20px 16px}.portfolio-summary-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.portfolio-summary-metrics>div{min-width:0}.portfolio-summary-metrics>div:nth-child(odd),.portfolio-summary-metrics>.portfolio-summary-pnl{padding-inline-start:0;border-inline-start:0}.portfolio-summary-pnl{grid-column:1/-1}}
 
 .asset-holdings{scroll-margin-top:72px}
 .asset-holdings-heading{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:16px}

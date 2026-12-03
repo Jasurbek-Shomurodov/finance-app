@@ -18,8 +18,8 @@ export function pnlFact(totals: PnlTotals, currency: string, locale: string, t: 
  return { label: t('Profit & loss'), value: pnlText(totals, currency, locale), tone: signTone(totals.total) };
 }
 
-/** The portfolio's profit or loss beside its value: a tap opens the Profit & loss tab. While the history loads the
- * figure and its return badge shimmer in their own places, so nothing moves when it arrives; "—" when there is nothing
+/** The portfolio's profit or loss beside its value, on one row with its return badge and View all (which opens the
+ * Profit & loss tab). While the history loads the figure and its return badge shimmer in their own places, so nothing moves when it arrives; "—" when there is nothing
  * to show, with a note when it could not be read or some holdings have no rate. */
 export function PortfolioPnl({ pnl, error, currency, onOpen }: { pnl: Pick<InvestmentPnl, 'holdings' | 'totals' | 'missing'> | null; error: boolean; currency: string; onOpen: () => void }) {
  const { t, locale } = useLanguage();
@@ -28,11 +28,13 @@ export function PortfolioPnl({ pnl, error, currency, onOpen }: { pnl: Pick<Inves
  const loading = !pnl && !error;
  return <div className="portfolio-summary-pnl" aria-busy={loading || undefined}>
   <span>{t('Profit & loss')}</span>
-  <strong className={signTone(totals?.total)}>{totals ? <RollingText text={formatSignedMoney(totals.total, currency, locale)}/> : loading ? <Skeleton className="h-7 w-28 max-w-full"/> : '—'}</strong>
-  {totals && totals.returnPercent !== null && <small className={'overview-delta ' + (signTone(totals.total) ?? '')}><Trend size={14} aria-hidden="true"/>{formatSignedPercent(totals.returnPercent, locale)}</small>}
-  {loading && <Skeleton className="h-6 w-20 rounded-full"/>}
+  <div className="portfolio-summary-pnl-row">
+   <strong className={signTone(totals?.total)}>{totals ? <RollingText text={formatSignedMoney(totals.total, currency, locale)}/> : loading ? <Skeleton className="h-7 w-28 max-w-full"/> : '—'}</strong>
+   {totals && totals.returnPercent !== null && <small className={'overview-delta ' + (signTone(totals.total) ?? '')}><Trend size={14} aria-hidden="true"/>{formatSignedPercent(totals.returnPercent, locale)}</small>}
+   {loading && <Skeleton className="h-6 w-20 rounded-full"/>}
+   <button type="button" className="panel-link" aria-label={`${t('Profit & loss')}: ${t('View all')}`} onClick={onOpen}>{t('View all')}</button>
+  </div>
   {error && <small>{t('Could not load portfolio history.')}</small>}
   {!error && !!pnl?.missing && <small>{t('Exchange rate unavailable.')}</small>}
-  <button type="button" className="panel-link" aria-label={`${t('Profit & loss')}: ${t('View all')}`} onClick={onOpen}>{t('View all')}</button>
  </div>;
 }
