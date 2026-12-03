@@ -20,14 +20,14 @@ import { openProps } from '@/lib/row-open';
 import { useState } from 'react';
 import { ErrorPopup } from '@/components/presentation-foundation/error-popup';
 import { AccountMenu } from './account-menu';
-import type { HoldingActions } from './holding-rows';
+import { HoldingEndItems, type HoldingActions } from './holding-rows';
 
 /** One holding as a table row: its units, price, value, weight in the account and result, with its actions behind ⋯
- * (moving it to another investment account is one of them, so the row stays readable). */
+ * (moving it to another investment account, closing or deleting it are among them, so the row stays readable). */
 function HoldingRow({ account, record, accountTotal, actions }: { account: HoldingAccount; record: Entry; accountTotal: number | null; actions: HoldingActions }) {
  const { t, locale } = useLanguage();
  const { show } = useDisplayMoney();
- const { accounts, market, pnl = null, pnlCurrency, onEdit, onTrack, assignHolding, onMove, onCorporate, onOpen } = actions;
+ const { accounts, market, pnl = null, pnlCurrency, onEdit, onTrack, assignHolding, onMove, onCorporate, onOpen, onClose, onDelete } = actions;
  const [error, setError] = useState('');
  const priced = marketEntry(record, record.currency, market) ?? record;
  const inAccount = marketEntry(record, account.currency, market);
@@ -35,7 +35,7 @@ function HoldingRow({ account, record, accountTotal, actions }: { account: Holdi
  const earned = pnlOf(pnl, [record.id]);
  const unit = isHolding(record);
  const others = accounts.filter(other => other.id !== account.id && (record.kind === 'Cash' || other.kind === record.kind));
- const move = (accountId: string | null) => { setError(''); assignHolding(record, accountId).catch(reason => setError((reason as Error).message)); };
+ const move = (accountId: string) => { setError(''); assignHolding(record, accountId).catch(reason => setError((reason as Error).message)); };
  return <tr {...openProps(onOpen && (() => onOpen(record)), t('Open {name}', { name: record.name }))}>
   <th scope="row"><CategoryIcon kind={record.kind}/><span><strong>{record.name}</strong><small>{unit ? t(record.kind) : t('Available cash')}</small></span></th>
   <td data-label={t('Quantity')}>{unit ? holdingQuantity(t, record, record.quantity, locale) : '—'}</td>
@@ -48,7 +48,7 @@ function HoldingRow({ account, record, accountTotal, actions }: { account: Holdi
    {onTrack && <DropdownMenuItem onSelect={() => onTrack(record)}>{t('Tracker')}</DropdownMenuItem>}
    <DropdownMenuItem onSelect={() => onEdit(record)}>{t('Edit')}</DropdownMenuItem>
    {others.map(other => <DropdownMenuItem key={other.id} onSelect={() => move(other.id)}>{t('Move to {name}', { name: other.name })}</DropdownMenuItem>)}
-   <DropdownMenuItem onSelect={() => move(null)}>{t('Take out of this account')}</DropdownMenuItem>
+   <HoldingEndItems record={record} onClose={onClose} onDelete={onDelete}/>
   </AccountMenu><ErrorPopup message={error}/></td>
  </tr>;
 }

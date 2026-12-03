@@ -3132,6 +3132,5 @@
   "Nothing was recorded yesterday.": "Учора нічого не записано.",
   "{amount} a day to stay on budget": "{amount} на день, щоб укластися в бюджет",
   "Yesterday: spent {spent}, income {income}.": "Учора: витрати {spent}, доходи {income}.",
-  "Move to {name}": "Перенести до {name}",
-  "Take out of this account": "Вилучити з цього рахунку"
+  "Move to {name}": "Перенести до {name}"
 }

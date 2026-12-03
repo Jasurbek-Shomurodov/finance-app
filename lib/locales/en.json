@@ -3132,6 +3132,5 @@
   "Nothing was recorded yesterday.": "Nothing was recorded yesterday.",
   "{amount} a day to stay on budget": "{amount} a day to stay on budget",
   "Yesterday: spent {spent}, income {income}.": "Yesterday: spent {spent}, income {income}.",
-  "Move to {name}": "Move to {name}",
-  "Take out of this account": "Take out of this account"
+  "Move to {name}": "Move to {name}"
 }

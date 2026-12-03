@@ -3132,6 +3132,5 @@
   "Nothing was recorded yesterday.": "Gisteren is er niets vastgelegd.",
   "{amount} a day to stay on budget": "{amount} per dag om binnen het budget te blijven",
   "Yesterday: spent {spent}, income {income}.": "Gisteren: uitgaven {spent}, inkomsten {income}.",
-  "Move to {name}": "Verplaatsen naar {name}",
-  "Take out of this account": "Uit deze rekening halen"
+  "Move to {name}": "Verplaatsen naar {name}"
 }

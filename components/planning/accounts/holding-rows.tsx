@@ -1,5 +1,6 @@
 "use client";
 import { useState } from 'react';
+import { Trash2 } from 'lucide-react';
 import { ErrorPopup } from '@/components/presentation-foundation/error-popup';
 import { CategoryIcon } from '@/components/presentation-foundation/category-icon';
 import { useLanguage } from '@/components/language-provider';
@@ -26,9 +27,17 @@ export type HoldingActions = {
  assignHolding: (record: Entry, accountId: string|null) => Promise<void>;
  onMove: (draft: MovementDraft) => void; onCorporate: (record: Entry) => void;
  /** Opens the holding's details; never from its account picker or actions. */ onOpen?: (record: Entry) => void;
+ /** Retires the holding with its history, or deletes it as a mistake (the shared Close and delete dialogs). */
+ onClose?: (record: Entry) => void; onDelete?: (record: Entry) => void;
 };
 
-function HoldingRow({ record, accounts, market, pnl = null, pnlCurrency, onEdit, onTrack, assignHolding, onMove, onCorporate, onOpen }: HoldingActions & { record: Entry }) {
+/** A holding's Close and Delete, last in its ⋯ menu. */
+export function HoldingEndItems({ record, onClose, onDelete }: { record: Entry; onClose?: (record: Entry) => void; onDelete?: (record: Entry) => void }) {
+ const { t } = useLanguage();
+ return <>{onClose&&<DropdownMenuItem onSelect={()=>onClose(record)}>{t('Close {name}',{name:record.name})}</DropdownMenuItem>}{onDelete&&<DropdownMenuItem variant="destructive" onSelect={()=>onDelete(record)}><Trash2 aria-hidden="true"/>{t('Delete')}</DropdownMenuItem>}</>;
+}
+
+function HoldingRow({ record, accounts, market, pnl = null, pnlCurrency, onEdit, onTrack, assignHolding, onMove, onCorporate, onOpen, onClose, onDelete }: HoldingActions & { record: Entry }) {
  const { t, locale } = useLanguage();
  const { show } = useDisplayMoney();
  const earned = pnlOf(pnl, [record.id]);
@@ -39,7 +48,7 @@ function HoldingRow({ record, accounts, market, pnl = null, pnlCurrency, onEdit,
   try{await assignHolding(record,accountId);}catch(reason){setError((reason as Error).message);}finally{setBusy(false);}
  }
  return <li className="account-holding-row" {...openProps(onOpen && (() => onOpen(record)), t('Open {name}', { name: record.name }))}><CategoryIcon kind={record.kind}/><div><strong>{record.name}</strong><p className="muted">{isHolding(record)?<>{holdingQuantity(t, record, record.quantity, locale)} · {show(priced.amount, record.currency, true)} {t('per unit')}</>:t('Available cash')}</p>{earned && pnlCurrency && <p className={'account-holding-pnl ' + (signTone(earned.total) ?? '')}><span className="sr-only">{t('Profit & loss')}: </span>{pnlText(earned, pnlCurrency, locale)}</p>}</div><strong className="account-holding-value">{show(value(priced), record.currency)}</strong>
-  <div className="account-holding-actions"><label><span className="sr-only">{t('Investment account')}</span><NativeSelect value={record.holding_account_id??''} disabled={busy} onChange={event=>void assign(event.target.value||null)}><option value="">{t('No investment account')}</option>{accounts.filter(account=>record.kind==='Cash'||account.kind===record.kind).map(account=><option key={account.id} value={account.id}>{account.name}</option>)}</NativeSelect></label><AccountMenu name={record.name}>{isHolding(record)&&<><DropdownMenuItem onSelect={()=>onMove({kind:'buy',target_id:record.id})}>{t('Buy')}</DropdownMenuItem><DropdownMenuItem onSelect={()=>onMove({kind:'sell',source_id:record.id})}>{t('Sell / convert')}</DropdownMenuItem>{corporateKinds.includes(record.kind)&&<DropdownMenuItem onSelect={()=>onCorporate(record)}>{t('Investment events')}</DropdownMenuItem>}</>}{onTrack&&<DropdownMenuItem onSelect={()=>onTrack(record)}>{t('Tracker')}</DropdownMenuItem>}<DropdownMenuItem onSelect={()=>onEdit(record)}>{t('Edit')}</DropdownMenuItem></AccountMenu></div>
+  <div className="account-holding-actions"><label><span className="sr-only">{t('Investment account')}</span><NativeSelect value={record.holding_account_id??''} disabled={busy} onChange={event=>void assign(event.target.value||null)}><option value="">{t('No investment account')}</option>{accounts.filter(account=>record.kind==='Cash'||account.kind===record.kind).map(account=><option key={account.id} value={account.id}>{account.name}</option>)}</NativeSelect></label><AccountMenu name={record.name}>{isHolding(record)&&<><DropdownMenuItem onSelect={()=>onMove({kind:'buy',target_id:record.id})}>{t('Buy')}</DropdownMenuItem><DropdownMenuItem onSelect={()=>onMove({kind:'sell',source_id:record.id})}>{t('Sell / convert')}</DropdownMenuItem>{corporateKinds.includes(record.kind)&&<DropdownMenuItem onSelect={()=>onCorporate(record)}>{t('Investment events')}</DropdownMenuItem>}</>}{onTrack&&<DropdownMenuItem onSelect={()=>onTrack(record)}>{t('Tracker')}</DropdownMenuItem>}<DropdownMenuItem onSelect={()=>onEdit(record)}>{t('Edit')}</DropdownMenuItem><HoldingEndItems record={record} onClose={onClose} onDelete={onDelete}/></AccountMenu></div>
   <ErrorPopup message={error}/>
  </li>;
 }

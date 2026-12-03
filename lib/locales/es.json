@@ -3132,6 +3132,5 @@
   "Nothing was recorded yesterday.": "Ayer no se registró nada.",
   "{amount} a day to stay on budget": "{amount} al día para no pasarte del presupuesto",
   "Yesterday: spent {spent}, income {income}.": "Ayer: gastos {spent}, ingresos {income}.",
-  "Move to {name}": "Mover a {name}",
-  "Take out of this account": "Sacar de esta cuenta"
+  "Move to {name}": "Mover a {name}"
 }

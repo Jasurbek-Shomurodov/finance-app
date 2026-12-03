@@ -77,7 +77,7 @@ export function AccountsPage({ owner,loadFailed,onSaved,revision=0,data, save, o
  // opens its details.
  // What each holding earned, from the history the Investments screen reads (one shared request).
  const earned=useInvestmentPnl({owner,demo,revision,records:data.records,currency,market});
- const holdingActions:HoldingActions={accounts:investmentAccounts,market,pnl:earned.pnl,pnlCurrency:currency,onEdit,onTrack,assignHolding,onMove:setMovement,onCorporate:setCorporate,onOpen:onEdit};
+ const holdingActions:HoldingActions={accounts:investmentAccounts,market,pnl:earned.pnl,pnlCurrency:currency,onEdit,onTrack,assignHolding,onMove:setMovement,onCorporate:setCorporate,onOpen:onEdit,onClose:closing.onClose,onDelete};
  const choose=(kind:AccountType)=>{if(kind==='Cash'||kind==='Deposit')onAdd(kind);else setDraft({id:crypto.randomUUID(),kind:kind==='CashInvestment'?'Cash':kind,name:'',currency});};
  const owners=filters.owners;
  // Transfer money starts from the account shown beside the directory, when money can leave it, to where it last sent money.

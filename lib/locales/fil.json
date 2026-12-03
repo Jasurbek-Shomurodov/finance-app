@@ -3132,6 +3132,5 @@
   "Nothing was recorded yesterday.": "Walang naitala kahapon.",
   "{amount} a day to stay on budget": "{amount} bawat araw para manatili sa budget",
   "Yesterday: spent {spent}, income {income}.": "Kahapon: gastos {spent}, kita {income}.",
-  "Move to {name}": "Ilipat sa {name}",
-  "Take out of this account": "Alisin sa account na ito"
+  "Move to {name}": "Ilipat sa {name}"
 }

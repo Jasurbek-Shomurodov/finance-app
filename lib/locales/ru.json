@@ -3132,6 +3132,5 @@
   "Nothing was recorded yesterday.": "Вчера ничего не записано.",
   "{amount} a day to stay on budget": "{amount} в день, чтобы уложиться в бюджет",
   "Yesterday: spent {spent}, income {income}.": "Вчера: расходы {spent}, доходы {income}.",
-  "Move to {name}": "Перенести в {name}",
-  "Take out of this account": "Убрать из этого счёта"
+  "Move to {name}": "Перенести в {name}"
 }

@@ -3132,6 +3132,5 @@
   "Nothing was recorded yesterday.": "গতকাল কিছু রেকর্ড করা হয়নি।",
   "{amount} a day to stay on budget": "বাজেটের মধ্যে থাকতে দিনে {amount}",
   "Yesterday: spent {spent}, income {income}.": "গতকাল: খরচ {spent}, আয় {income}।",
-  "Move to {name}": "{name}-এ সরান",
-  "Take out of this account": "এই অ্যাকাউন্ট থেকে সরিয়ে নিন"
+  "Move to {name}": "{name}-এ সরান"
 }

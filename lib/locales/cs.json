@@ -3132,6 +3132,5 @@
   "Nothing was recorded yesterday.": "Včera nebylo nic zaznamenáno.",
   "{amount} a day to stay on budget": "{amount} denně, abyste dodrželi rozpočet",
   "Yesterday: spent {spent}, income {income}.": "Včera: utraceno {spent}, příjem {income}.",
-  "Move to {name}": "Přesunout do {name}",
-  "Take out of this account": "Vyjmout z tohoto účtu"
+  "Move to {name}": "Přesunout do {name}"
 }

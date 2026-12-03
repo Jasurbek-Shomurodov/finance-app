@@ -3132,6 +3132,5 @@
   "Nothing was recorded yesterday.": "Kecha hech narsa kiritilmadi.",
   "{amount} a day to stay on budget": "Byudjetdan chiqmaslik uchun kuniga {amount}",
   "Yesterday: spent {spent}, income {income}.": "Kecha: xarajatlar {spent}, daromad {income}.",
-  "Move to {name}": "{name} ga koʻchirish",
-  "Take out of this account": "Bu hisobdan chiqarish"
+  "Move to {name}": "{name} ga koʻchirish"
 }
