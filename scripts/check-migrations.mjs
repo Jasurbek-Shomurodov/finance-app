@@ -7,6 +7,9 @@
 // instead. Without SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in .env / .env.local
 // (or the environment) it says so and lets the commit through, so a fresh clone
 // still commits. Also runs on its own: npm run migrations:check.
+// The pre-push hook passes `--pushed <file>...`: only the migration files in the commits being pushed are checked, so
+// another session's untracked migration in the same folder never holds up this push. With `--pushed` and no files the
+// database is not asked at all.
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -66,6 +69,16 @@ export async function check({ env = readEnv(['.env', '.env.local']), names = fs.
  return 0;
 }
 
+/** The migration file names after `--pushed` (paths or bare names), or null when the flag is absent. */
+export function pushedNames(argv) {
+ const at = argv.indexOf('--pushed');
+ if (at < 0) return null;
+ return argv.slice(at + 1).filter(arg => !arg.startsWith('--')).map(arg => path.basename(arg));
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
- process.exitCode = await check({ strict: process.env.MIGRATIONS_CHECK === 'strict' || process.argv.includes('--strict') });
+ const args = process.argv.slice(2), pushed = pushedNames(args);
+ const strict = process.env.MIGRATIONS_CHECK === 'strict' || args.includes('--strict');
+ if (pushed && !migrationNumbers(pushed).length) console.log('migrations: no migration in the commits being pushed; skipped the database check.');
+ else process.exitCode = await check({ strict, ...(pushed ? { names: pushed } : {}) });
 }

@@ -4,9 +4,10 @@
 
 Keep all incremental SQL migrations in the root `migrations/` folder. Name them with sequential three-digit prefixes and descriptive snake_case names: `001_lending_dates.sql`, `002_charity.sql`, `003_record_pagination.sql`. Use the next available number for new migrations, in execution order. Do not use date prefixes or create another migrations folder. `database/setup.sql` is the fresh-database setup script, not an incremental migration. Every migration bumps
 `finance_capabilities()`'s `schema_version` to its own number and `requiredSchemaVersion` in
-`lib/database-capabilities.ts` follows it; the pre-commit hook runs `scripts/check-migrations.mjs`
-(`npm run migrations:check`), which reads that version from the database named in `.env` / `.env.local` and
-lists the migration files not yet applied (a warning; `MIGRATIONS_CHECK=strict` refuses the commit instead).
+`lib/database-capabilities.ts` follows it; `npm run migrations:check` (`scripts/check-migrations.mjs`) reads that
+version from the database named in `.env` / `.env.local` and lists the migration files not yet applied. The pre-push
+hook runs it with `--strict --pushed <files>` for only the migrations in the commits being pushed, and refuses the push
+until they are applied.
 
 **Apply a new migration to the live database before pushing it (the user's rule, 26 November 2026).** Main deploys
 straight away, so a migration reaches Supabase first (the connector's `apply_migration`, named after the file, or the

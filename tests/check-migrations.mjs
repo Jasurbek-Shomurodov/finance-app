@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { check, fetchSchemaVersion, migrationNumbers, pendingMigrations, readEnv, report, requiredVersion } from '../scripts/check-migrations.mjs';
+import { check, fetchSchemaVersion, migrationNumbers, pendingMigrations, pushedNames, readEnv, report, requiredVersion } from '../scripts/check-migrations.mjs';
 
 const names = ['001_lending_dates.sql', '137_category_bills.sql', '138_delete_category_into_built_in.sql', '139_budget_amount_once.sql', 'README.md'];
 const reply = (status, body) => ({ ok: status < 300, status, json: async () => body });
@@ -57,4 +57,18 @@ test('check warns by default, refuses only in strict mode, and lets a commit thr
  io = capture();
  assert.equal(await check({ env, names, source, fetcher: async () => { throw Error('fetch failed'); }, strict: true, ...io }), 0);
  assert.match(io.err[0], /could not read the database schema version \(fetch failed\)/);
+});
+
+test('pushedNames reads the migration files after --pushed, and null without the flag', () => {
+ assert.equal(pushedNames(['--strict']), null);
+ assert.deepEqual(pushedNames(['--strict', '--pushed']), []);
+ assert.deepEqual(pushedNames(['--strict', '--pushed', 'migrations/177_loan_account.sql', 'migrations/178_x.sql']), ['177_loan_account.sql', '178_x.sql']);
+});
+
+test('a push only waits on its own migrations, not on other files in the folder', async () => {
+ const fetcher = async () => ({ ok: true, json: async () => ({ schema_version: 176 }) });
+ const env = { SUPABASE_URL: 'https://db.example', SUPABASE_SERVICE_ROLE_KEY: 'k' };
+ const quiet = { log() {}, warn() {}, source: 'requiredSchemaVersion = 176' };
+ assert.equal(await check({ ...quiet, env, fetcher, strict: true, names: ['175_a.sql', '176_b.sql'] }), 0);
+ assert.equal(await check({ ...quiet, env, fetcher, strict: true, names: ['177_c.sql'] }), 1);
 });

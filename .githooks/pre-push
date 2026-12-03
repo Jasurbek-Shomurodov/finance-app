@@ -1,38 +1,69 @@
 #!/bin/sh
-# Before a push: say when CI is already red, refuse a push to any branch but main (work goes straight to main, the
-# user's rule of 26 November 2026), refuse the push when the type check fails, then watch the CI run of what is pushed and raise a desktop notification if it fails
-# (scripts/ci-guard.mjs). The full test suite and the browser tests stay in CI (four jobs).
+# Before a push: refuse a push to any branch but main (work goes straight to main, the user's rule of 26 November 2026),
+# refuse it while a migration in the pushed commits is not applied to the live database, refuse it when the type check
+# fails in a committed file, say when CI is already red, then watch the CI run of what is pushed and raise a desktop
+# notification if it fails (scripts/ci-guard.mjs). Lint, the full test suite, the production build and the browser tests
+# stay in CI (four jobs). Kept fast: the CI status is read while the type check runs, the database is asked only when
+# a pushed commit carries a migration, and the type check is incremental (scripts/hook-typecheck.mjs).
 # A post-commit hook could not help here: CI runs on push, so there is nothing to check yet after a commit.
 branch=$(git rev-parse --abbrev-ref HEAD)
-node scripts/ci-guard.mjs status "$branch"
+ci_status=$(mktemp "${TMPDIR:-/tmp}/ci-guard.XXXXXX")
+node scripts/ci-guard.mjs status "$branch" >"$ci_status" 2>&1 &
+ci_pid=$!
+# The CI status is advice, not a gate: it gets three more seconds after the checks, then the push goes on (the watch
+# started at the end still raises a notification if this push's own run fails).
+finish() {
+  tries=0
+  while kill -0 "$ci_pid" 2>/dev/null && [ "$tries" -lt 30 ]; do sleep 0.1; tries=$((tries + 1)); done
+  if kill -0 "$ci_pid" 2>/dev/null; then kill "$ci_pid" 2>/dev/null; echo "ci-guard: GitHub was slow to answer; skipped the CI status."
+  else cat "$ci_status"; fi
+  rm -f "$ci_status"
+}
 
 # The commits being pushed arrive on stdin as "<local ref> <local sha> <remote ref> <remote sha>".
 pushed=$(cat)
+zero=0000000000000000000000000000000000000000
 
 # No branches: only main (and tags) take commits. Deleting a branch (an all-zero local sha) is allowed.
 echo "$pushed" | while read -r _ local_sha remote_ref _; do
-  case "$local_sha" in 0000000000000000000000000000000000000000|"") continue ;; esac
+  case "$local_sha" in "$zero"|"") continue ;; esac
   case "$remote_ref" in refs/heads/main|refs/tags/*) ;; *)
     echo "pre-push: $remote_ref refused. Work goes straight to main, never to a branch: git push origin HEAD:main" >&2
     exit 1 ;;
   esac
-done || exit 1
+done || { finish; exit 1; }
 
-# Main deploys at once, so every migration is applied to the live database before the push (the user's rule,
-# 26 November 2026). Skipped when .env names no database or it cannot be reached.
-echo "pre-push: checking the live database has every migration"
-if ! node scripts/check-migrations.mjs --strict; then
+# Main deploys at once, so every migration in the pushed commits is applied to the live database first (the user's
+# rule, 26 November 2026). Only migrations these commits add or change count: another session's untracked or unpushed
+# migration in this folder is not this push's business. Skipped when .env names no database or it cannot be reached.
+pushed_migrations() {
+  echo "$pushed" | while read -r _ local_sha _ remote_sha; do
+    case "$local_sha" in "$zero"|"") continue ;; esac
+    if [ "$remote_sha" != "$zero" ] && git cat-file -e "$remote_sha^{commit}" 2>/dev/null; then
+      git diff --name-only --diff-filter=AMR "$remote_sha" "$local_sha" -- migrations/
+    else
+      git log --format= --name-only --diff-filter=AMR "$local_sha" --not --remotes=origin -- migrations/
+    fi
+  done | sort -u
+}
+migrations=$(pushed_migrations)
+if [ -n "$migrations" ]; then
+  echo "pre-push: checking the live database has the pushed migrations:" $migrations
+fi
+# shellcheck disable=SC2086 # migration file names never hold spaces (NNN_snake_case.sql)
+if ! node scripts/check-migrations.mjs --strict --pushed $migrations; then
   echo "pre-push: push aborted. Apply the migrations above to Supabase first (docs/agents/database-and-tests.md)." >&2
-  exit 1
+  finish; exit 1
 fi
 
-echo "pre-push: running npm run typecheck"
-if ! npm run typecheck --silent; then
+echo "pre-push: type check (incremental)"
+if ! node scripts/hook-typecheck.mjs; then
   echo "pre-push: type check failed, push aborted. Fix the errors above and push again." >&2
-  exit 1
+  finish; exit 1
 fi
+finish
 
 echo "$pushed" | while read -r _ local_sha _ _; do
-  case "$local_sha" in 0000000000000000000000000000000000000000|"") ;; *) node scripts/ci-guard.mjs spawn-watch "$local_sha" ;; esac
+  case "$local_sha" in "$zero"|"") ;; *) node scripts/ci-guard.mjs spawn-watch "$local_sha" ;; esac
 done
 exit 0

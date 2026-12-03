@@ -107,10 +107,11 @@ Size limits (`eslint.config.mjs`, the SwiftLint equivalent here): a file stays u
 function under 150 lines, 40 statements, complexity 20, nesting depth 4, 5 parameters and 4 nested
 callbacks. Older breaches are listed in `eslint-suppressions.json`, which only shrinks: never add to
 it by hand; after fixing a listed spot run `npm run lint:prune`. The pre-commit hook
-(`.githooks/pre-commit`, enabled by `npm install` through the `prepare` script) runs `npm run lint`
-and refuses the commit when it fails; fix the code rather than skipping it with `--no-verify`.
-The pre-push hook (`.githooks/pre-push`, `scripts/ci-guard.mjs`) prints a warning when the last CI run on the branch
-failed, refuses the push when `npm run typecheck` fails, and then watches the pushed commit's CI run in the background,
+(`.githooks/pre-commit`, enabled by `npm install` through the `prepare` script) lints the staged files
+(cached, about a second) and refuses the commit when they fail; fix the code rather than skipping it with `--no-verify`.
+CI lints the whole tree. The pre-push hook (`.githooks/pre-push`, `scripts/ci-guard.mjs`, `scripts/hook-typecheck.mjs`)
+prints a warning when the last CI run on the branch failed, refuses the push when an incremental type check fails in a
+committed file (errors in another session's uncommitted files only warn; CI type-checks everything), and then watches the pushed commit's CI run in the background,
 raising a desktop notification if it fails. **A red CI is yours to fix:** when the hook says CI is red, read
 `gh run view <id> --log-failed`, fix it and push the fix, even when the failure predates your change. A test that
 asserts on markup or page text (`e2e/`, source-matching tests) is updated in the same change that redesigns that screen. Split a large screen into a folder of
@@ -151,7 +152,8 @@ and a red run on main is yours to fix straight away (`docs/agents/database-and-t
 `migrations/` applies it to the live Supabase database first (the Supabase connector's `apply_migration`, or the SQL
 editor), in number order, and checks `finance_capabilities()` reports its `schema_version`; only then push. The app
 needs the new schema the moment main deploys; the pre-push hook refuses a push while the database named in `.env` is
-behind (`scripts/check-migrations.mjs --strict`). Never run `database/setup.sql` on an existing database. If it cannot be
+behind on a migration the pushed commits add or change (`scripts/check-migrations.mjs --strict --pushed …`; untracked
+or unpushed migrations of other sessions in this folder are not checked). Never run `database/setup.sql` on an existing database. If it cannot be
 applied (no access, an error), do not push: say so to the user.
 
 Search with `.claude/worktrees` excluded: it holds old agent checkouts that duplicate the whole repository.

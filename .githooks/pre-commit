@@ -1,15 +1,18 @@
 #!/bin/sh
-# Refuse the commit when ESLint (the size limits in eslint.config.mjs, this
-# project's SwiftLint equivalent) reports a problem.
-echo "pre-commit: running npm run lint"
-if ! npm run lint --silent; then
-  echo "pre-commit: lint failed, commit aborted. Fix the problems above and commit again." >&2
-  exit 1
+# Refuse the commit when ESLint (the size limits in eslint.config.mjs, this project's SwiftLint equivalent) reports a
+# problem in a file this commit adds or changes. Only the staged files are linted, with a cache, so the hook takes about
+# a second and another session's unfinished files in the same folder never block this commit. CI still lints the whole
+# tree (npm run lint). The live-database migration check runs at push time (.githooks/pre-push), not here.
+# Note: the working copy of each staged file is linted; stage the whole file if you split it with git add -p.
+files=$(git diff --cached --name-only --diff-filter=ACMR -z -- '*.js' '*.jsx' '*.mjs' '*.cjs' '*.ts' '*.tsx' '*.mts' | tr '\0' '\n')
+if [ -z "$files" ]; then
+  echo "pre-commit: no staged JavaScript or TypeScript files to lint"
+  exit 0
 fi
-# Say which migrations the database has not applied yet (scripts/check-migrations.mjs).
-# A warning by default; MIGRATIONS_CHECK=strict refuses the commit while the database is behind.
-echo "pre-commit: checking applied migrations"
-if ! node scripts/check-migrations.mjs; then
-  echo "pre-commit: commit aborted until the migrations above are applied (or unset MIGRATIONS_CHECK)." >&2
+count=$(printf '%s\n' "$files" | wc -l | tr -d ' ')
+echo "pre-commit: linting $count staged file(s)"
+if ! git diff --cached --name-only --diff-filter=ACMR -z -- '*.js' '*.jsx' '*.mjs' '*.cjs' '*.ts' '*.tsx' '*.mts' \
+  | xargs -0 ./node_modules/.bin/eslint --cache --cache-location node_modules/.cache/eslint-hook/ --no-warn-ignored; then
+  echo "pre-commit: lint failed, commit aborted. Fix the problems above and commit again." >&2
   exit 1
 fi
