@@ -35,10 +35,12 @@ test('gh answers parsed JSON, and a missing, signed-out or offline gh reads as u
 test('the pre-push hook warns about a red CI, refuses any branch but main and a failing type check, and watches the pushed commit', () => {
  const hook = fs.readFileSync('.githooks/pre-push', 'utf8');
  assert.match(hook, /ci-guard\.mjs status/);
- assert.match(hook, /npm run typecheck[\s\S]*exit 1/);
+ // The type check is the incremental one (scripts/hook-typecheck.mjs); a failure in a committed file stops the push.
+ assert.match(hook, /node scripts\/hook-typecheck\.mjs[\s\S]*exit 1/);
  assert.match(hook, /ci-guard\.mjs spawn-watch "\$local_sha"/);
  // Work goes straight to main (the user's rule, 26 November 2026): any other branch is refused, deleting one is not.
- assert.match(hook, /0{40}\|""\) continue ;;[\s\S]*refs\/heads\/main\|refs\/tags\/\*\) ;; \*\)[\s\S]*exit 1 ;;[\s\S]*done \|\| exit 1/);
+ assert.match(hook, /zero=0{40}\n/);
+ assert.match(hook, /"\$zero"\|""\) continue ;;[\s\S]*refs\/heads\/main\|refs\/tags\/\*\) ;; \*\)[\s\S]*exit 1 ;;[\s\S]*done \|\| \{ finish; exit 1; \}/);
  assert.doesNotMatch(hook, /main-ready/);
  // Every migration is on the live database before a push (the user's rule, 26 November 2026).
  assert.match(hook, /check-migrations\.mjs --strict[\s\S]*exit 1/);
