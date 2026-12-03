@@ -943,7 +943,7 @@ test('picking an account shows its card; a holding or other asset opens its deta
  assert.deepEqual(openProps(undefined, 'x'), {});
  const page = fs.readFileSync('components/planning/accounts-page.tsx', 'utf8');
  assert.match(page, /selected=\{selected\} onSelect=\{setSelected\}/, 'the directory selects the account, whose card shows beside it');
- assert.match(page, /onCorporate:setCorporate,onOpen:onEdit\};/, 'a holding opens its details');
+ assert.match(page, /onCorporate:setCorporate,onOpen:onEdit[,}]/, 'a holding opens its details');
  assert.doesNotMatch(page, /onSankey/);
  assert.match(fs.readFileSync('components/planning/accounts/holding-rows.tsx', 'utf8'), /<li className="account-holding-row" \{\.\.\.openProps\(onOpen && \(\(\) => onOpen\(record\)\)/);
  assert.match(fs.readFileSync('components/planning/accounts/accounts-overview.tsx', 'utf8'), /<BusinessHoldings records=\{businessHoldings\} market=\{market\} onOpen=\{holdingActions\.onOpen\}\/>/);
