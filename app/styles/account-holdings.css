@@ -1,0 +1,42 @@
+/* An investment account's holdings (Accounts › an investment account's card › Holdings): the account's figures on top,
+ * then one row per holding. On a phone each row is a card: name and value first, the other figures under them. */
+.account-holdings-dialog{gap:20px}
+/* The dialog body scrolls; the table never shrinks into a scroll box of its own. */
+.account-holdings-dialog .table-scroll{min-height:min-content}
+.account-holdings-head{display:flex;align-items:center;gap:12px;padding-inline-end:36px}
+.account-holdings-head>div{display:grid;gap:2px;min-width:0}
+.account-holdings-head [data-slot=dialog-description]{font-size:var(--type-small)}
+.account-holdings-dialog .stat-tiles{grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}
+.account-holdings-dialog .stat-tile{padding:14px;box-shadow:none}
+.account-holdings-dialog .stat-tile>strong{font-size:var(--type-title)}
+.account-holdings-table :is(th,td){padding-inline:10px;text-align:end;font-variant-numeric:tabular-nums}
+.account-holdings-table :is(th,td):first-child{padding-inline-start:0;text-align:start}
+.account-holdings-table :is(th,td):last-child{width:1%;padding-inline-end:0}
+.account-holdings-table tbody th{display:flex;align-items:center;gap:12px;min-width:12rem;padding-block:12px;border-bottom:1px solid var(--hairline);color:var(--foreground);font-size:var(--type-small);font-weight:400;letter-spacing:0;text-transform:none}
+.account-holdings-table tbody tr:last-child th{border-bottom:0}
+.account-holdings-table tbody th>span{display:grid;gap:2px;min-width:0}
+.account-holdings-table tbody th strong{font-weight:600;white-space:normal;overflow-wrap:break-word}
+.account-holdings-table tbody th small{color:var(--muted-foreground);font-size:var(--type-caption)}
+.account-holdings-table td strong{font-weight:600}
+.account-holdings-table tbody tr[data-clickable]{cursor:pointer}
+.account-holdings-table tbody tr[data-clickable]:hover{background:var(--row-hover)}
+.account-holdings-table tbody tr[data-clickable]:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
+.account-holdings-table .account-card-menu{width:36px;height:36px;min-height:36px;padding:0;color:var(--muted-foreground)}
+.account-card .account-details-trigger .count{margin-inline-start:8px}
+@media (max-width:640px){
+ .account-holdings-table thead{position:absolute;display:block;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .account-holdings-table,.account-holdings-table tbody{display:block;white-space:normal}
+ .account-holdings-table tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:6px 12px;padding:12px 0;border-bottom:1px solid var(--hairline)}
+ .account-holdings-table tbody tr:last-child{border-bottom:0}
+ .account-holdings-table tbody :is(th,td){display:block;width:auto;min-width:0;padding:0;border:0}
+ .account-holdings-table tbody th{display:flex;grid-row:1;grid-column:1}
+ .account-holdings-table tbody td:nth-child(4){grid-row:1;grid-column:2;font-size:var(--type-body)}
+ .account-holdings-table tbody td:last-child{grid-row:1;grid-column:3}
+ /* Quantity, price, weight and result as labelled pairs under the name. */
+ .account-holdings-table tbody td:is(:nth-child(2),:nth-child(3),:nth-child(5),:nth-child(6)){display:flex;justify-content:space-between;gap:12px;grid-column:1/-1;font-size:var(--type-caption)}
+ .account-holdings-table tbody td:is(:nth-child(2),:nth-child(3),:nth-child(5),:nth-child(6))::before{content:attr(data-label);color:var(--muted-foreground)}
+ .account-holdings-dialog .stat-tiles{grid-template-columns:minmax(0,1fr);gap:0;border:1px solid var(--hairline);border-radius:var(--radius-card)}
+ .account-holdings-dialog .stat-tile{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 12px;border:0;border-radius:0;background:none}
+ .account-holdings-dialog .stat-tile+.stat-tile{border-top:1px solid var(--hairline)}
+ .account-holdings-dialog .stat-tile>strong{font-size:var(--type-body);text-align:end}
+}

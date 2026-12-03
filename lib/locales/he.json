@@ -3131,5 +3131,7 @@
   "Add transactions from a bank statement file.": "הוסף תנועות מקובץ דף חשבון בנק.",
   "Nothing was recorded yesterday.": "אתמול לא נרשם דבר.",
   "{amount} a day to stay on budget": "{amount} ליום כדי לעמוד בתקציב",
-  "Yesterday: spent {spent}, income {income}.": "אתמול: הוצאות {spent}, הכנסות {income}."
+  "Yesterday: spent {spent}, income {income}.": "אתמול: הוצאות {spent}, הכנסות {income}.",
+  "Move to {name}": "העבר אל {name}",
+  "Take out of this account": "הוצא מחשבון זה"
 }

@@ -3131,5 +3131,7 @@
   "Add transactions from a bank statement file.": "تراکنش‌ها را از فایل صورت‌حساب بانکی اضافه کنید.",
   "Nothing was recorded yesterday.": "دیروز چیزی ثبت نشد.",
   "{amount} a day to stay on budget": "روزانه {amount} برای ماندن در بودجه",
-  "Yesterday: spent {spent}, income {income}.": "دیروز: هزینه {spent}، درآمد {income}."
+  "Yesterday: spent {spent}, income {income}.": "دیروز: هزینه {spent}، درآمد {income}.",
+  "Move to {name}": "انتقال به {name}",
+  "Take out of this account": "خارج کردن از این حساب"
 }

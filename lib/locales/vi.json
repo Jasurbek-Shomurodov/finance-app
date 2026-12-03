@@ -3131,5 +3131,7 @@
   "Add transactions from a bank statement file.": "Thêm giao dịch từ tệp sao kê ngân hàng.",
   "Nothing was recorded yesterday.": "Hôm qua không có ghi nhận nào.",
   "{amount} a day to stay on budget": "{amount} mỗi ngày để giữ đúng ngân sách",
-  "Yesterday: spent {spent}, income {income}.": "Hôm qua: chi tiêu {spent}, thu nhập {income}."
+  "Yesterday: spent {spent}, income {income}.": "Hôm qua: chi tiêu {spent}, thu nhập {income}.",
+  "Move to {name}": "Chuyển sang {name}",
+  "Take out of this account": "Đưa ra khỏi tài khoản này"
 }

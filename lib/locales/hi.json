@@ -3131,5 +3131,7 @@
   "Add transactions from a bank statement file.": "बैंक स्टेटमेंट फ़ाइल से लेन-देन जोड़ें।",
   "Nothing was recorded yesterday.": "कल कुछ दर्ज नहीं किया गया।",
   "{amount} a day to stay on budget": "बजट में रहने के लिए प्रतिदिन {amount}",
-  "Yesterday: spent {spent}, income {income}.": "कल: खर्च {spent}, आय {income}।"
+  "Yesterday: spent {spent}, income {income}.": "कल: खर्च {spent}, आय {income}।",
+  "Move to {name}": "{name} में ले जाएँ",
+  "Take out of this account": "इस खाते से निकालें"
 }

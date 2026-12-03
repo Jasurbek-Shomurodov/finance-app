@@ -3131,5 +3131,7 @@
   "Add transactions from a bank statement file.": "Přidejte transakce ze souboru bankovního výpisu.",
   "Nothing was recorded yesterday.": "Včera nebylo nic zaznamenáno.",
   "{amount} a day to stay on budget": "{amount} denně, abyste dodrželi rozpočet",
-  "Yesterday: spent {spent}, income {income}.": "Včera: utraceno {spent}, příjem {income}."
+  "Yesterday: spent {spent}, income {income}.": "Včera: utraceno {spent}, příjem {income}.",
+  "Move to {name}": "Přesunout do {name}",
+  "Take out of this account": "Vyjmout z tohoto účtu"
 }

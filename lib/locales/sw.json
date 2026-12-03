@@ -3131,5 +3131,7 @@
   "Add transactions from a bank statement file.": "Ongeza miamala kutoka faili ya taarifa ya benki.",
   "Nothing was recorded yesterday.": "Hakuna kilichorekodiwa jana.",
   "{amount} a day to stay on budget": "{amount} kwa siku ili kubaki ndani ya bajeti",
-  "Yesterday: spent {spent}, income {income}.": "Jana: matumizi {spent}, mapato {income}."
+  "Yesterday: spent {spent}, income {income}.": "Jana: matumizi {spent}, mapato {income}.",
+  "Move to {name}": "Hamishia {name}",
+  "Take out of this account": "Ondoa kwenye akaunti hii"
 }

@@ -3131,5 +3131,7 @@
   "Add transactions from a bank statement file.": "بینک اسٹیٹمنٹ فائل سے لین دین شامل کریں۔",
   "Nothing was recorded yesterday.": "کل کچھ درج نہیں کیا گیا۔",
   "{amount} a day to stay on budget": "بجٹ میں رہنے کے لیے روزانہ {amount}",
-  "Yesterday: spent {spent}, income {income}.": "کل: خرچ {spent}، آمدنی {income}۔"
+  "Yesterday: spent {spent}, income {income}.": "کل: خرچ {spent}، آمدنی {income}۔",
+  "Move to {name}": "{name} میں منتقل کریں",
+  "Take out of this account": "اس اکاؤنٹ سے نکالیں"
 }

@@ -7,7 +7,6 @@ import { useDisplayMoney } from '@/components/display-money';
 import { useLanguage } from '@/components/language-provider';
 import { Button } from '@/components/ui/button';
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
-import { Dialog, DialogTrigger, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { formatDate, formatMoney, formatNumber, formatPercent } from '@/lib/format';
 import { holdingAccountLabel, holdingAccountValue, type HoldingAccount } from '@/lib/holding-accounts';
 import type { Entry } from '@/lib/finance';
@@ -17,7 +16,8 @@ import type { PlanningData } from '@/lib/planning';
 import type { MovementDraft } from '../asset-movement-dialog';
 import type { Operation } from '../account-operation';
 import { AccountMenu } from './account-menu';
-import { HoldingRows, type HoldingActions } from './holding-rows';
+import type { HoldingActions } from './holding-rows';
+import { AccountHoldingsDialog } from './account-holdings-dialog';
 import { AccountStoryView, type StoryState } from './account-story';
 import { pnlOf } from '@/lib/investment-pnl';
 import { signTone } from '@/components/presentation-foundation/tone';
@@ -63,7 +63,7 @@ export function BalanceAccountCard({ account, goals, story, onEdit, onTrack, onD
  </article>;
 }
 
-/** The selected investment account: its value, holdings count and a dialog listing the holdings. */
+/** The selected investment account: its value, holdings count and the Holdings dialog listing them. */
 export function InvestmentAccountCard({ account, records, onEditAccount, onCloseAccount, onDeleteAccount, onAdd, holdingActions }: { account: HoldingAccount; records: Entry[]; onEditAccount: (account: HoldingAccount) => void; /** Closes the account with its holdings, or deletes it once it is empty. */ onCloseAccount: (account: HoldingAccount) => void; onDeleteAccount: (account: HoldingAccount) => void; onAdd: (kind: HoldingAccount['kind'], accountId: string) => void; holdingActions: HoldingActions }) {
  const { t, locale } = useLanguage();
  const display=useDisplayMoney();
@@ -78,6 +78,6 @@ export function InvestmentAccountCard({ account, records, onEditAccount, onClose
   {earned&&holdingActions.pnlCurrency&&<p className="account-card-pnl"><span>{t('Profit & loss')}</span><strong className={signTone(earned.total)}>{pnlText(earned,holdingActions.pnlCurrency,locale)}</strong></p>}
   {shown===null&&<p className="muted">{t('Exchange rates are missing. The account total is unavailable.')}</p>}
   <div className="account-card-actions"><Button onClick={()=>onAdd(account.kind,account.id)}><Plus size={16} aria-hidden="true" />{t(account.kind==='Cash'?'Add cash balance':'Add holding')}</Button></div>
-  {holdings.length>0&&<Dialog><DialogTrigger asChild><Button variant="ghost" className="account-details-trigger">{t('Holdings')}</Button></DialogTrigger><DialogContent className="record-dialog" aria-describedby={undefined}><DialogTitle>{account.name} · {t('Holdings')}</DialogTitle><HoldingRows records={holdings} {...holdingActions}/></DialogContent></Dialog>}
+  {holdings.length>0&&<AccountHoldingsDialog account={account} records={records} actions={holdingActions}/>}
  </article>;
 }

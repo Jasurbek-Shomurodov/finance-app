@@ -3131,5 +3131,7 @@
   "Add transactions from a bank statement file.": "銀行明細ファイルから取引を追加します。",
   "Nothing was recorded yesterday.": "昨日の記録はありません。",
   "{amount} a day to stay on budget": "予算内に収めるには1日あたり {amount}",
-  "Yesterday: spent {spent}, income {income}.": "昨日：支出 {spent}、収入 {income}。"
+  "Yesterday: spent {spent}, income {income}.": "昨日：支出 {spent}、収入 {income}。",
+  "Move to {name}": "{name} に移動",
+  "Take out of this account": "この口座から外す"
 }

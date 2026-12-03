@@ -3131,5 +3131,7 @@
   "Add transactions from a bank statement file.": "Tambah transaksi daripada fail penyata bank.",
   "Nothing was recorded yesterday.": "Tiada apa-apa direkodkan semalam.",
   "{amount} a day to stay on budget": "{amount} sehari untuk kekal dalam bajet",
-  "Yesterday: spent {spent}, income {income}.": "Semalam: perbelanjaan {spent}, pendapatan {income}."
+  "Yesterday: spent {spent}, income {income}.": "Semalam: perbelanjaan {spent}, pendapatan {income}.",
+  "Move to {name}": "Pindah ke {name}",
+  "Take out of this account": "Keluarkan daripada akaun ini"
 }

@@ -3131,5 +3131,7 @@
   "Add transactions from a bank statement file.": "Dodaj transakcje z pliku wyciągu bankowego.",
   "Nothing was recorded yesterday.": "Wczoraj nic nie zapisano.",
   "{amount} a day to stay on budget": "{amount} dziennie, aby zmieścić się w budżecie",
-  "Yesterday: spent {spent}, income {income}.": "Wczoraj: wydatki {spent}, przychody {income}."
+  "Yesterday: spent {spent}, income {income}.": "Wczoraj: wydatki {spent}, przychody {income}.",
+  "Move to {name}": "Przenieś do {name}",
+  "Take out of this account": "Wyjmij z tego konta"
 }

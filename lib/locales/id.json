@@ -3131,5 +3131,7 @@
   "Add transactions from a bank statement file.": "Tambahkan transaksi dari file mutasi bank.",
   "Nothing was recorded yesterday.": "Tidak ada yang dicatat kemarin.",
   "{amount} a day to stay on budget": "{amount} per hari agar tetap sesuai anggaran",
-  "Yesterday: spent {spent}, income {income}.": "Kemarin: pengeluaran {spent}, pemasukan {income}."
+  "Yesterday: spent {spent}, income {income}.": "Kemarin: pengeluaran {spent}, pemasukan {income}.",
+  "Move to {name}": "Pindahkan ke {name}",
+  "Take out of this account": "Keluarkan dari akun ini"
 }

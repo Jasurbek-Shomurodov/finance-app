@@ -3131,5 +3131,7 @@
   "Add transactions from a bank statement file.": "เพิ่มธุรกรรมจากไฟล์รายการเดินบัญชีธนาคาร",
   "Nothing was recorded yesterday.": "เมื่อวานไม่มีการบันทึก",
   "{amount} a day to stay on budget": "{amount} ต่อวันเพื่อให้อยู่ในงบประมาณ",
-  "Yesterday: spent {spent}, income {income}.": "เมื่อวาน: รายจ่าย {spent}, รายรับ {income}"
+  "Yesterday: spent {spent}, income {income}.": "เมื่อวาน: รายจ่าย {spent}, รายรับ {income}",
+  "Move to {name}": "ย้ายไปที่ {name}",
+  "Take out of this account": "นำออกจากบัญชีนี้"
 }

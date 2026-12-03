@@ -3131,5 +3131,7 @@
   "Add transactions from a bank statement file.": "Додайте операції з файлу банківської виписки.",
   "Nothing was recorded yesterday.": "Учора нічого не записано.",
   "{amount} a day to stay on budget": "{amount} на день, щоб укластися в бюджет",
-  "Yesterday: spent {spent}, income {income}.": "Учора: витрати {spent}, доходи {income}."
+  "Yesterday: spent {spent}, income {income}.": "Учора: витрати {spent}, доходи {income}.",
+  "Move to {name}": "Перенести до {name}",
+  "Take out of this account": "Вилучити з цього рахунку"
 }

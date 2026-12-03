@@ -3131,5 +3131,7 @@
   "Add transactions from a bank statement file.": "Adaugă tranzacții dintr-un fișier de extras bancar.",
   "Nothing was recorded yesterday.": "Ieri nu s-a înregistrat nimic.",
   "{amount} a day to stay on budget": "{amount} pe zi pentru a rămâne în buget",
-  "Yesterday: spent {spent}, income {income}.": "Ieri: cheltuieli {spent}, venituri {income}."
+  "Yesterday: spent {spent}, income {income}.": "Ieri: cheltuieli {spent}, venituri {income}.",
+  "Move to {name}": "Mută în {name}",
+  "Take out of this account": "Scoate din acest cont"
 }

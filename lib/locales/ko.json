@@ -3131,5 +3131,7 @@
   "Add transactions from a bank statement file.": "은행 내역 파일에서 거래를 추가하세요.",
   "Nothing was recorded yesterday.": "어제 기록된 내역이 없습니다.",
   "{amount} a day to stay on budget": "예산을 지키려면 하루 {amount}",
-  "Yesterday: spent {spent}, income {income}.": "어제: 지출 {spent}, 수입 {income}."
+  "Yesterday: spent {spent}, income {income}.": "어제: 지출 {spent}, 수입 {income}.",
+  "Move to {name}": "{name}(으)로 이동",
+  "Take out of this account": "이 계좌에서 빼기"
 }

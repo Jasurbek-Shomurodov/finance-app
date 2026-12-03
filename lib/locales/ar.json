@@ -3131,5 +3131,7 @@
   "Add transactions from a bank statement file.": "أضف معاملات من ملف كشف حساب مصرفي.",
   "Nothing was recorded yesterday.": "لم يُسجَّل شيء أمس.",
   "{amount} a day to stay on budget": "{amount} يوميًا للبقاء ضمن الميزانية",
-  "Yesterday: spent {spent}, income {income}.": "أمس: المصروفات {spent}، الدخل {income}."
+  "Yesterday: spent {spent}, income {income}.": "أمس: المصروفات {spent}، الدخل {income}.",
+  "Move to {name}": "نقل إلى {name}",
+  "Take out of this account": "إخراج من هذا الحساب"
 }
