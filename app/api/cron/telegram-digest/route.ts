@@ -4,7 +4,7 @@ import { reportError } from '@/lib/monitoring';
 import { dueReminders, type ReminderSettings } from '@/lib/daily-finance';
 import { depositToday } from '@/lib/deposit-interest';
 import { digestCard, digestMessage, digestPeriods, digestSnapshots } from '@/lib/digest-message';
-import { debtPaymentsFrom, type Category, type DebtPayment, type Occurrence } from '@/lib/planning';
+import { debtPaymentsFrom, type Category, type Occurrence } from '@/lib/planning';
 import { ownerRows } from '@/lib/owner-rows';
 import { categoryKey, periodTotals, shiftDay } from '@/lib/period-summary';
 import { snapshotPoints } from '@/lib/portfolio-snapshots';
@@ -13,27 +13,27 @@ import { telegramConfig } from '@/lib/telegram';
 import { deliverReport } from '@/lib/telegram-report';
 import { deliverToSubscribers, namedCategories, ownerBudget, ownerCategories, ownerDebtPayments, ownerGoals, ownerOperations, ownerProfile, ownerRecordsSince, ownerSpendingExtras, recentSnapshots } from '@/lib/telegram-owner';
 import { monthMoves } from '@/lib/digest-flow';
-import { digestBudget, digestForecast, digestGoal } from '@/lib/digest-plan';
+import { digestBudget, digestGoal } from '@/lib/digest-plan';
 import { digestDays } from '@/lib/digest-day';
 import type { Entry } from '@/lib/finance';
 import type { ServiceDatabase } from '@/lib/service-role';
 import { withDayRates } from '@/lib/day-rate-tables';
-import { keptMarket, markReached, monthInvestmentPnl, ownerHistory, ownerInterest, ownerPriceAlerts, ownerQuotes, priceAlertMessage, reachedAlerts, savePriceAlerts } from '@/lib/digest-investments';
+import { digestPortfolio, keptMarket, markReached, ownerHistory, ownerInterest, ownerPriceAlerts, ownerQuotes, priceAlertMessage, reachedAlerts, savePriceAlerts } from '@/lib/digest-investments';
 import { deliverTelegramMessage, type TelegramConfig } from '@/lib/telegram';
 import type { Language } from '@/lib/i18n';
 export const maxDuration=60;
 const defaultReminders:ReminderSettings={enabled:true,days_ahead:7,snoozed:[]};
-type PlanInput={records:Entry[];occurrences:Occurrence[];debtPayments:DebtPayment[];categories:Category[];spending:Record<string,number>;today:string;currency:string;rates:Record<string,number>};
-/** The month ahead as the Budget, Goals and Forecast screens see it. It only adds to the digest, so a failed read
+type PlanInput={records:Entry[];categories:Category[];spending:Record<string,number>;today:string;currency:string;rates:Record<string,number>};
+/** The month ahead as the Budget and Goals screens see it. It only adds to the digest, so a failed read
  * leaves it out and is reported rather than holding the digest back. */
 async function planOf(db:ServiceDatabase,owner:string,input:PlanInput){
  try{
   const [source,goals]=await Promise.all([ownerBudget(db,owner,input.categories),ownerGoals(db,owner)]);
-  return {budget:digestBudget(source,input.today.slice(0,7),input.currency,input.rates,input.spending),goal:digestGoal(goals,input.records,input.currency),forecast:digestForecast({...input,source})};
+  return {budget:digestBudget(source,input.today.slice(0,7),input.currency,input.rates,input.spending),goal:digestGoal(goals,input.records,input.currency)};
  }catch(error){await reportError('cron:telegram-digest',error,{route:'/api/cron/telegram-digest',status:200});return {};}
 }
 type InvestmentInput={records:Entry[];today:string;currency:string;rates:Record<string,number>;language:Language;chat_id:number};
-/** This month's investment profit and loss for the digest, and the price alerts reached since the last one, sent as
+/** What the portfolio is worth and has earned for the digest, and the price alerts reached since the last one, sent as
  * their own message and marked so each is announced once. Like the plan, it only adds: a failed read is reported. */
 async function investmentsOf(db:ServiceDatabase,owner:string,config:TelegramConfig,input:InvestmentInput){
  try{
@@ -41,8 +41,7 @@ async function investmentsOf(db:ServiceDatabase,owner:string,config:TelegramConf
   const market=keptMarket(quotes,input.rates);
   const reached=reachedAlerts(alerts,input.records,market);
   if(reached.length&&await deliverTelegramMessage({chat_id:input.chat_id,text:priceAlertMessage(reached,input.language,input.today)},config)==='sent')await savePriceAlerts(db,owner,markReached(alerts,reached,input.today));
-  const monthPnl=monthInvestmentPnl({records:input.records,events,movements,market,currency:input.currency,today:input.today});
-  return monthPnl===null?undefined:{monthPnl};
+  return digestPortfolio({records:input.records,events,movements,market,currency:input.currency,today:input.today})??undefined;
  }catch(error){await reportError('cron:telegram-digest',error,{route:'/api/cron/telegram-digest',status:200});return undefined;}
 }
 /** Sends each linked owner their digest as a picture: a greeting, this month's income and expenses against the same days of last month, net worth, where the money went, and what is due. One owner's failure never blocks the others; the response says how many were reached. */
@@ -90,7 +89,7 @@ export async function GET(req:Request){
     const moved=moves.missing?{}:{sources:namedCategories(moves.income,categories,profile.language,'Other income'),moved:moves.moved};
     const cashflow={income:current.income,spending:current.spending,missing:current.missing>0,categories:namedCategories(current.byCategory,categories,profile.language),...(previous.missing?{}:{previous:{income:previous.income,spending:previous.spending,categories:namedCategories(previous.byCategory,categories,profile.language)}}),...moved};
     const debtPayments=debtPaymentsFrom(activity,mortgagePayments),due=dueReminders({records,occurrences,categories:[],goals:[],activity:[],debtPayments},settings,today);
-    const plan=await planOf(db,user_id,{records,occurrences,debtPayments,categories,spending:current.byCategory,today,currency:profile.currency,rates});
+    const plan=await planOf(db,user_id,{records,categories,spending:current.byCategory,today,currency:profile.currency,rates});
     const investments=await investmentsOf(db,user_id,config,{records,today,currency:profile.currency,rates,language:profile.language,chat_id});
     // Yesterday's transactions and each day's spending, with categories named as in the rest of the digest.
     const days=digestDays(flows,{from,today,currency:profile.currency,rates},(category,incoming)=>namedCategories({[categoryKey(category)]:1},categories,profile.language,incoming?'Other income':'Other expense')[0].label);

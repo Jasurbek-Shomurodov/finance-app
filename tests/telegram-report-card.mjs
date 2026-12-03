@@ -19,7 +19,7 @@ const extras={name:'HOGGISH',currency:'USD',netWorth:{amount:314690,start:309460
  {key:'Charity',label:'Charity',amount:300},{key:'c-car',label:'Car',amount:210},{key:'Other expense',label:'Other expense',amount:120},{key:'c-x',label:'Phone',amount:80}],
  previous:{income:3900,spending:3810,categories:[{key:'Living expense',amount:1500},{key:'c-feed',amount:400},{key:'Other expense',amount:50},{key:'c-x',amount:30}]}}};
 
-test('the digest card shows this month against last month, the budget, where the money went as a Sankey, the goal and forecast, and the next payments',()=>{
+test('the digest card shows this month against last month, the budget, where the money went as a Sankey, the goal and the portfolio, and the next payments',()=>{
  const {categoryColor}=loadTS('lib/category-colors.ts');
  const {card,caption}=digestCard(items,'en',today,extras);
  assert.equal(caption,'☀️ <b>Good morning, HOGGISH</b>');
@@ -56,19 +56,25 @@ test('the digest card shows this month against last month, the budget, where the
  ]}]);
  assert.equal(digestCard([{...items[1],date:today}],'en',today).card.list.sections[0].rows[0].detail,'Today');
  assert.equal(card.footer,'Totals are in USD');
- // Without a budget, a goal or a forecast, those cards are left out.
+ // Without a budget, a goal or investments, those cards are left out.
  assert.equal(card.meter,undefined);assert.deepEqual(card.panels,[]);
- const planned=digestCard(items,'en',today,{...extras,plan:{budget:{total:4000,spent:3270},goal:{name:'Emergency fund',saved:8400,target:10000,currency:'UZS'},forecast:{balance:2140,belowZero:null}}}).card;
+ const planned=digestCard(items,'en',today,{...extras,plan:{budget:{total:4000,spent:3270},goal:{name:'Emergency fund',saved:8400,target:10000,currency:'UZS'}},investments:{value:48200,total:6300,returnPercent:15.02,monthPnl:1840}}).card;
  // $730 over the 13 days left, today included, in whole amounts rounded down.
  assert.deepEqual(planned.meter,{title:'Monthly budget',total:'$4,000 total',remaining:'$730 left',share:3270/4000,tone:'good',note:'$56 a day to stay on budget'});
  // A goal reads in its own currency.
  assert.deepEqual(planned.panels,[
   {title:'Emergency fund',icon:'shield',value:'UZS\u00a08,400',detail:'of UZS\u00a010,000',share:0.84,note:'84% funded',noteTone:'good'},
-  {title:'Month-end forecast',icon:'trendingUp',lead:'On track',leadTone:'good',label:'Projected balance',value:'$2,140'},
+  // The portfolio in the display currency: its value, what it earned in all, and this month's result on its own.
+  {title:'Investments',icon:'trendingUp',value:'$48,200',detail:'Total return: +$6,300 · 15%',note:'+$1,840 this month',noteTone:'good'},
  ]);
- const short=digestCard(items,'en',today,{...extras,plan:{budget:{total:3000,spent:3270},forecast:{balance:-320,belowZero:'2026-10-28'}}}).card;
+ // The portfolio has its own card, so it is not also a figure at the top.
+ assert.deepEqual(planned.figures.map(tile=>tile.label),['Income','Net cash flow','Net worth']);
+ const panelOf=investments=>digestCard(items,'en',today,{...extras,investments}).card.panels;
+ assert.deepEqual(panelOf({value:900,total:-100,returnPercent:null,monthPnl:-40}),[{title:'Investments',icon:'trendingUp',value:'$900',detail:'Total return: −$100',note:'−$40 this month',noteTone:'bad'}]);
+ assert.deepEqual(panelOf({value:900,total:0,returnPercent:0,monthPnl:0.2}),[{title:'Investments',icon:'trendingUp',value:'$900',detail:'Total return: +$0 · 0%'}]);
+ assert.deepEqual(panelOf({monthPnl:5}),[],'without a value there is nothing to draw');
+ const short=digestCard(items,'en',today,{...extras,plan:{budget:{total:3000,spent:3270}}}).card;
  assert.deepEqual([short.meter.remaining,short.meter.tone,short.meter.note],['$270 over','bad',undefined]);
- assert.deepEqual([short.panels[0].lead,short.panels[0].leadTone,short.panels[0].value],['Below zero on 28 October 2026','bad','−$320']);
 });
 
 test('a digest card with nothing due says so, a name is escaped only in the HTML caption, and a long list says what it left out',()=>{

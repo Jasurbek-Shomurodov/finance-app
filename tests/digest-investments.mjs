@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {loadTS} from './helpers/load-ts.mjs';
-const {ownerInterest,keptMarket,monthInvestmentPnl,reachedAlerts,priceAlertMessage,markReached,ownerHistory,ownerQuotes,ownerPriceAlerts,savePriceAlerts}=loadTS('lib/digest-investments.ts');
+const {ownerInterest,keptMarket,digestPortfolio,reachedAlerts,priceAlertMessage,markReached,ownerHistory,ownerQuotes,ownerPriceAlerts,savePriceAlerts}=loadTS('lib/digest-investments.ts');
 const {digestMessage,digestCard}=loadTS('lib/digest-message.ts');
 const {cashForecast}=loadTS('lib/cash-forecast.ts');
 
@@ -10,12 +10,15 @@ const record=(id,kind,amount,extra={})=>({id,name:id,kind,amount,currency:'USD',
 const event=(id,record_id,event_type,amount,occurred_on,balance=null)=>({id,record_id,event_type,amount,occurred_on,created_at:occurred_on+'T10:00:00Z',balance,ownership_percentage:100,principal:0,interest:0,notes:''});
 const btc=record('btc','Crypto',60000,{name:'BTC',quantity:2,cost:30000});
 
-test('the month\'s investment result leaves out money added and counts income, at kept prices',()=>{
+test('the month\'s investment result leaves out money added and counts income, at kept prices, beside what the portfolio is worth and earned in all',()=>{
+ const monthInvestmentPnl=input=>digestPortfolio(input)?.monthPnl??null;
  const market=keptMarket({'Crypto:BTC':{usd:50000,source:'test',fetchedAt:today}},{EUR:.8});
  const records=[record('fund','Retirement account',2300)];
  const events=[event('buy','fund','contribution',1000,'2026-09-01',1000),event('oct','fund','valuation',0,'2026-10-31',1100),event('add','fund','contribution',1000,'2026-11-03',2100),event('pay','fund','income',25,'2026-11-10')];
  // November: 2,300 today − 1,100 at the end of October − 1,000 added + 25 paid.
  assert.equal(monthInvestmentPnl({records,events,market,currency:'USD',today}),225);
+ // Worth 2,300 on 2,000 put in: 300 of gain and 25 paid out, 16.25% of the money invested.
+ assert.deepEqual(digestPortfolio({records,events,market,currency:'USD',today}),{value:2300,total:325,returnPercent:16.25,monthPnl:225});
  assert.equal(Math.round(monthInvestmentPnl({records,events,market,currency:'EUR',today})),180);
  assert.equal(monthInvestmentPnl({records:[],events:[],market,currency:'USD',today}),null);
  assert.equal(monthInvestmentPnl({records,events,market,currency:'UZS',today}),null,'no rate: unknown, never a partial figure');
@@ -36,12 +39,15 @@ test('a reached price alert is announced once, as the holding\'s own price',()=>
  assert.deepEqual(markReached(alerts,reached,today).map(alert=>alert.reached_on??null),[today,null,'2026-11-01',null]);
 });
 
-test('the digest names the investments\' result in its text and as a card figure, and stays silent at zero',()=>{
+test('the digest names the investments\' value and result in its text and as a card, and stays silent at zero',()=>{
  const text=digestMessage([],'en',today,{currency:'USD',investments:{monthPnl:-1234.4}});
  assert.match(text,/💼 Investments: −\$1,234 this month/);
  assert.doesNotMatch(digestMessage([],'en',today,{currency:'USD',investments:{monthPnl:.2}}),/💼/);
- const figure=digestCard([],'en',today,{currency:'USD',investments:{monthPnl:500}}).card.figures.find(item=>item.label==='Investments');
- assert.deepEqual([figure.value,figure.tone,figure.detail],['+$500','good','Profit and loss this month']);
+ // With its value known, the text leads with it and the card draws it; the month's result alone has no card.
+ assert.match(digestMessage([],'en',today,{currency:'USD',investments:{value:48200,total:6300,returnPercent:15,monthPnl:1840}}),/💼 Investments: \$48,200 · \+\$1,840 this month/);
+ assert.match(digestMessage([],'en',today,{currency:'USD',investments:{value:48200,total:0,returnPercent:null,monthPnl:0}}),/💼 Investments: \$48,200\n/);
+ assert.deepEqual(digestCard([],'en',today,{currency:'USD',investments:{monthPnl:500}}).card.panels,[]);
+ assert.equal(digestCard([],'en',today,{currency:'USD',investments:{value:48200,total:6300,returnPercent:15,monthPnl:500}}).card.panels[0].note,'+$500 this month');
  assert.equal(digestCard([],'en',today,{currency:'USD'}).card.figures.length,0);
 });
 
