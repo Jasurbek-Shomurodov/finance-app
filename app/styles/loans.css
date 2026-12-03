@@ -108,6 +108,8 @@
 .payoff-plan-facts dt{color:var(--muted-foreground)}
 .payoff-plan-facts dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .payoff-chart{width:100%;min-width:0}
+/* Its shimmer stands in the chart's own room, without the margin a chart skeleton has elsewhere. */
+.payoff-plan-card .chart-skeleton{margin:0}
 .payoff-chart-ends{display:flex;justify-content:space-between;gap:12px;margin:6px 0 0;color:var(--muted-foreground);font-size:var(--type-caption)}
 .payoff-today{display:flex;align-items:baseline;gap:8px;margin:0 0 12px}
 .payoff-today strong{font-size:var(--type-stat);font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
