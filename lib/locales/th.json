@@ -3058,7 +3058,6 @@
   "Total paid": "ยอดที่จ่ายทั้งหมด",
   "What": "รายการ",
   "What are you adding?": "คุณกำลังเพิ่มอะไร",
-  "Worth today: {amount}": "มูลค่าวันนี้: {amount}",
   "The current price could not be fetched. You can type it yourself.": "ไม่สามารถดึงราคาปัจจุบันได้ คุณสามารถพิมพ์เองได้",
   "paid from {account} on {date}": "จ่ายจาก {account} เมื่อ {date}",
   "{account} after this: {amount}": "{account} หลังรายการนี้: {amount}",
@@ -3132,5 +3131,8 @@
   "Nothing was recorded yesterday.": "เมื่อวานไม่มีการบันทึก",
   "{amount} a day to stay on budget": "{amount} ต่อวันเพื่อให้อยู่ในงบประมาณ",
   "Yesterday: spent {spent}, income {income}.": "เมื่อวาน: รายจ่าย {spent}, รายรับ {income}",
-  "Move to {name}": "ย้ายไปที่ {name}"
+  "Move to {name}": "ย้ายไปที่ {name}",
+  "Purchase": "การซื้อ",
+  "Calculated": "คำนวณแล้ว",
+  "Fill in any two. The third is worked out.": "กรอกช่องใดก็ได้สองช่อง ช่องที่สามจะคำนวณให้"
 }

@@ -3058,7 +3058,6 @@
   "Total paid": "Jami to‘langan",
   "What": "Nima",
   "What are you adding?": "Nima qo‘shyapsiz?",
-  "Worth today: {amount}": "Bugungi qiymati: {amount}",
   "The current price could not be fetched. You can type it yourself.": "Joriy narxni olib bo‘lmadi. Uni o‘zingiz kiritishingiz mumkin.",
   "paid from {account} on {date}": "{date} kuni {account} hisobidan to‘langan",
   "{account} after this: {amount}": "Bundan keyin {account}: {amount}",
@@ -3132,5 +3131,8 @@
   "Nothing was recorded yesterday.": "Kecha hech narsa kiritilmadi.",
   "{amount} a day to stay on budget": "Byudjetdan chiqmaslik uchun kuniga {amount}",
   "Yesterday: spent {spent}, income {income}.": "Kecha: xarajatlar {spent}, daromad {income}.",
-  "Move to {name}": "{name} ga koʻchirish"
+  "Move to {name}": "{name} ga koʻchirish",
+  "Purchase": "Xarid",
+  "Calculated": "Hisoblangan",
+  "Fill in any two. The third is worked out.": "Istalgan ikkitasini kiriting. Uchinchisi hisoblanadi."
 }

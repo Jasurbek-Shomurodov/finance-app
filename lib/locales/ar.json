@@ -3058,7 +3058,6 @@
   "Total paid": "إجمالي المدفوع",
   "What": "الأصل",
   "What are you adding?": "ماذا تريد أن تضيف؟",
-  "Worth today: {amount}": "القيمة اليوم: {amount}",
   "The current price could not be fetched. You can type it yourself.": "تعذّر جلب السعر الحالي. يمكنك كتابته بنفسك.",
   "paid from {account} on {date}": "مدفوع من {account} في {date}",
   "{account} after this: {amount}": "{account} بعد هذه العملية: {amount}",
@@ -3132,5 +3131,8 @@
   "Nothing was recorded yesterday.": "لم يُسجَّل شيء أمس.",
   "{amount} a day to stay on budget": "{amount} يوميًا للبقاء ضمن الميزانية",
   "Yesterday: spent {spent}, income {income}.": "أمس: المصروفات {spent}، الدخل {income}.",
-  "Move to {name}": "نقل إلى {name}"
+  "Move to {name}": "نقل إلى {name}",
+  "Purchase": "الشراء",
+  "Calculated": "محسوب",
+  "Fill in any two. The third is worked out.": "املأ أي حقلين، ويُحسب الثالث تلقائيًا."
 }

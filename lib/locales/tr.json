@@ -3058,7 +3058,6 @@
   "Total paid": "Toplam ödenen",
   "What": "Ne",
   "What are you adding?": "Ne ekliyorsunuz?",
-  "Worth today: {amount}": "Bugünkü değer: {amount}",
   "The current price could not be fetched. You can type it yourself.": "Güncel fiyat alınamadı. Kendiniz yazabilirsiniz.",
   "paid from {account} on {date}": "{date} tarihinde {account} hesabından ödendi",
   "{account} after this: {amount}": "Bu işlemden sonra {account}: {amount}",
@@ -3132,5 +3131,8 @@
   "Nothing was recorded yesterday.": "Dün hiçbir şey kaydedilmedi.",
   "{amount} a day to stay on budget": "Bütçede kalmak için günde {amount}",
   "Yesterday: spent {spent}, income {income}.": "Dün: harcama {spent}, gelir {income}.",
-  "Move to {name}": "{name} hesabına taşı"
+  "Move to {name}": "{name} hesabına taşı",
+  "Purchase": "Alış",
+  "Calculated": "Hesaplandı",
+  "Fill in any two. The third is worked out.": "Herhangi ikisini doldurun. Üçüncüsü hesaplanır."
 }

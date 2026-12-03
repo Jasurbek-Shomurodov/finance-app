@@ -3058,7 +3058,6 @@
   "Total paid": "Total pagado",
   "What": "Qué",
   "What are you adding?": "¿Qué vas a añadir?",
-  "Worth today: {amount}": "Valor hoy: {amount}",
   "The current price could not be fetched. You can type it yourself.": "No se pudo obtener el precio actual. Puedes escribirlo tú.",
   "paid from {account} on {date}": "pagado desde {account} el {date}",
   "{account} after this: {amount}": "{account} después de esto: {amount}",
@@ -3132,5 +3131,8 @@
   "Nothing was recorded yesterday.": "Ayer no se registró nada.",
   "{amount} a day to stay on budget": "{amount} al día para no pasarte del presupuesto",
   "Yesterday: spent {spent}, income {income}.": "Ayer: gastos {spent}, ingresos {income}.",
-  "Move to {name}": "Mover a {name}"
+  "Move to {name}": "Mover a {name}",
+  "Purchase": "Compra",
+  "Calculated": "Calculado",
+  "Fill in any two. The third is worked out.": "Rellena dos campos cualesquiera. El tercero se calcula."
 }

@@ -3058,7 +3058,6 @@
   "Total paid": "Total dibayar",
   "What": "Apa",
   "What are you adding?": "Apa yang Anda tambahkan?",
-  "Worth today: {amount}": "Nilai hari ini: {amount}",
   "The current price could not be fetched. You can type it yourself.": "Harga saat ini tidak dapat diambil. Anda dapat mengetiknya sendiri.",
   "paid from {account} on {date}": "dibayar dari {account} pada {date}",
   "{account} after this: {amount}": "{account} setelah ini: {amount}",
@@ -3132,5 +3131,8 @@
   "Nothing was recorded yesterday.": "Tidak ada yang dicatat kemarin.",
   "{amount} a day to stay on budget": "{amount} per hari agar tetap sesuai anggaran",
   "Yesterday: spent {spent}, income {income}.": "Kemarin: pengeluaran {spent}, pemasukan {income}.",
-  "Move to {name}": "Pindahkan ke {name}"
+  "Move to {name}": "Pindahkan ke {name}",
+  "Purchase": "Pembelian",
+  "Calculated": "Dihitung",
+  "Fill in any two. The third is worked out.": "Isi dua mana saja. Yang ketiga dihitung otomatis."
 }

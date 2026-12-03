@@ -3058,7 +3058,6 @@
   "Total paid": "کل مبلغ پرداختی",
   "What": "چه چیزی",
   "What are you adding?": "چه چیزی اضافه می‌کنید؟",
-  "Worth today: {amount}": "ارزش امروز: {amount}",
   "The current price could not be fetched. You can type it yourself.": "دریافت قیمت فعلی ممکن نشد. می‌توانید خودتان آن را وارد کنید.",
   "paid from {account} on {date}": "پرداخت از {account} در {date}",
   "{account} after this: {amount}": "{account} پس از این: {amount}",
@@ -3132,5 +3131,8 @@
   "Nothing was recorded yesterday.": "دیروز چیزی ثبت نشد.",
   "{amount} a day to stay on budget": "روزانه {amount} برای ماندن در بودجه",
   "Yesterday: spent {spent}, income {income}.": "دیروز: هزینه {spent}، درآمد {income}.",
-  "Move to {name}": "انتقال به {name}"
+  "Move to {name}": "انتقال به {name}",
+  "Purchase": "خرید",
+  "Calculated": "محاسبه‌شده",
+  "Fill in any two. The third is worked out.": "هر دو مورد را پر کنید. سومی محاسبه می‌شود."
 }

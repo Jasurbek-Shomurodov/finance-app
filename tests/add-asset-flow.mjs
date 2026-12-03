@@ -21,7 +21,7 @@ function open(props = {}) {
  const fx = { rate: null }, guard = { dirty: false };
  const { AddAssetFlow } = r.load('components/add-asset/add-asset-flow.tsx', {
   ...ui.modules,
-  'lucide-react': { ArrowLeft: host('svg'), Check: host('svg'), X: host('svg') },
+  'lucide-react': { ArrowLeft: host('svg'), Check: host('svg'), Calculator: host('svg'), RefreshCw: host('svg'), X: host('svg') },
   '@/components/instrument-picker': { InstrumentPicker },
   '@/components/presentation-foundation/record-icon': { RecordIcon: host('i') },
   '@/components/presentation-foundation/hinted-label': { HintedLabel },
@@ -115,7 +115,7 @@ test('a stock owned already: the price is fetched on the pick, each step says wh
  await view.submit();
  assert.equal(view.heading(), 'How much?');
  assert.equal(view.number('Current price per unit').props.value, 200);
- assert.equal(view.number('Purchase price per unit').props.value, 200, 'until typed, the price paid follows the quote');
+ assert.equal(view.number('Price per unit').props.value, 200, 'until typed, the price paid follows the quote');
  assert.equal(view.number('Quantity').props.value, 0, 'the quantity is typed, never assumed');
  await view.submit();
  assert.deepEqual(view.errors(), ['Enter a quantity greater than zero.']);
@@ -126,9 +126,15 @@ test('a stock owned already: the price is fetched on the pick, each step says wh
  // Quantity and price give the total as they are typed; typing the total gives the price.
  view.type('Quantity', 10);
  assert.equal(view.number('Total paid').props.value, 2000);
- assert.match(view.html(), new RegExp('Worth today: ' + usd(2000).replace('$', '\\$')));
+ // The worked-out field is marked, and the result sums up paid, worth and the difference.
+ assert.match(text(view.field('Total paid')), /Calculated/);
+ assert.doesNotMatch(text(view.field('Quantity')), /Calculated/);
+ assert.match(view.html(), new RegExp('<dt>Paid</dt><dd>' + usd(2000).replace('$', '\\$')));
+ assert.match(view.html(), new RegExp('<dt>Value today</dt><dd>' + usd(2000).replace('$', '\\$')));
  view.type('Total paid', 1900);
- assert.equal(view.number('Purchase price per unit').props.value, 190);
+ assert.equal(view.number('Price per unit').props.value, 190);
+ assert.match(text(view.field('Price per unit')), /Calculated/, 'the mark moves to the field now worked out');
+ assert.match(view.html(), /data-tone="positive"><dt>Gain\/loss<\/dt><dd>\+\$100<small>\+5\.3%<\/small>/);
  view.type('Current price per unit', 0); await view.submit();
  assert.deepEqual(view.errors(), ['Enter the current price per unit.']);
  view.type('Current price per unit', 210);
@@ -259,7 +265,8 @@ test('a price that cannot be fetched says so with Retry, and can be typed instea
  view.replies.quote = async () => 61000;
  view.press('Retry'); await view.r.flush(3);
  assert.equal(view.number('Current price per unit').props.value, 61000);
- view.press('Fetch current price'); await view.r.flush(3);
+ // The fetch button is an icon beside the price, named for a screen reader.
+ view.r.fire(view.r.find(node => node.props?.['aria-label'] === 'Fetch current price'), 'onClick'); await view.r.flush(3);
  assert.equal(view.calls.quotes.length, 5);
  // An answer for something no longer picked is dropped.
  const late = open();

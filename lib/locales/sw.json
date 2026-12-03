@@ -3058,7 +3058,6 @@
   "Total paid": "Jumla iliyolipwa",
   "What": "Nini",
   "What are you adding?": "Unaongeza nini?",
-  "Worth today: {amount}": "Thamani ya leo: {amount}",
   "The current price could not be fetched. You can type it yourself.": "Bei ya sasa haikuweza kupatikana. Unaweza kuiandika mwenyewe.",
   "paid from {account} on {date}": "imelipwa kutoka {account} tarehe {date}",
   "{account} after this: {amount}": "{account} baada ya hili: {amount}",
@@ -3132,5 +3131,8 @@
   "Nothing was recorded yesterday.": "Hakuna kilichorekodiwa jana.",
   "{amount} a day to stay on budget": "{amount} kwa siku ili kubaki ndani ya bajeti",
   "Yesterday: spent {spent}, income {income}.": "Jana: matumizi {spent}, mapato {income}.",
-  "Move to {name}": "Hamishia {name}"
+  "Move to {name}": "Hamishia {name}",
+  "Purchase": "Ununuzi",
+  "Calculated": "Imekokotolewa",
+  "Fill in any two. The third is worked out.": "Jaza viwili vyovyote. Cha tatu kitakokotolewa."
 }

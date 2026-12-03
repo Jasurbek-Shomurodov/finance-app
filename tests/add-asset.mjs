@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadTS } from './helpers/load-ts.mjs';
 
-const { choosableAssetKinds, assetSteps, purchaseKind, instrumentKind, newAssetDraft, withKind, withCost, withQuote, totalPaid, draftWorth, amountPaid, debitOf, assetProblems, firstProblem, assetSavePlan, demoPurchase } = loadTS('lib/add-asset.ts');
+const { choosableAssetKinds, assetSteps, purchaseKind, instrumentKind, newAssetDraft, withKind, withCost, withQuote, totalPaid, calculatedCost, holdingResult, draftWorth, amountPaid, debitOf, assetProblems, firstProblem, assetSavePlan, demoPurchase } = loadTS('lib/add-asset.ts');
 const { unitQuote, quoteKey } = loadTS('lib/unit-quote.ts');
 const { namePlaceholder } = loadTS('lib/record-names.ts');
 
@@ -75,6 +75,26 @@ test('quantity, unit price and total: the two typed last decide the third, and a
  draft = withCost(draft, 'cost', 125);
  assert.equal(draft.entry.quantity, 8);
  assert.equal(withCost(start('Crypto'), 'total', 100).entry.cost, 0, 'a total without a quantity divides nothing');
+ // A total typed first with a quoted price gives the quantity, and the mark says which one was worked out.
+ const coin = withCost(withQuote(start('Crypto', { name: 'BTC' }), 80000), 'total', 4000);
+ assert.deepEqual([coin.entry.quantity, coin.entry.cost, totalPaid(coin), calculatedCost(coin)], [0.05, 80000, 4000, 'quantity']);
+ // Emptying the total leaves it empty, not worked out again while being typed, and the quantity worked out from it goes too.
+ const emptied = withCost(coin, 'total', 0);
+ assert.deepEqual([totalPaid(emptied), emptied.entry.quantity, emptied.entry.cost, emptied.costs.typed], [0, 0, 80000, true]);
+});
+
+test('the result: paid, worth today and the gain or loss with its share, at full precision', () => {
+ assert.equal(holdingResult(start('Crypto')), null, 'nothing until a quantity and a current price are in');
+ let coin = withCost(withQuote(start('Crypto', { name: 'BTC' }), 90000), 'quantity', 0.03);
+ coin = withCost(coin, 'total', 2400);
+ const result = holdingResult(coin);
+ assert.deepEqual([result.paid, result.worth, result.gain], [2400, 2700, 300]);
+ assert.equal(result.percent, 12.5);
+ const loss = holdingResult(withCost(coin, 'total', 3000));
+ assert.deepEqual([loss.gain, loss.percent], [-300, -10]);
+ // Nothing paid (granted shares): no share of nothing.
+ const granted = withCost(withQuote(start('Equity compensation', { name: 'AAPL' }), 200), 'quantity', 5);
+ assert.deepEqual(holdingResult(withCost(granted, 'cost', 0)), { paid: 0, worth: 1000, gain: 1000, percent: null });
 });
 
 test('What: a holding needs its instrument, anything else a name, and a metal may be left unnamed', () => {

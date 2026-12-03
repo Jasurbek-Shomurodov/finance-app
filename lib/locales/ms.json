@@ -3058,7 +3058,6 @@
   "Total paid": "Jumlah dibayar keseluruhan",
   "What": "Apa",
   "What are you adding?": "Apakah yang anda tambah?",
-  "Worth today: {amount}": "Nilai hari ini: {amount}",
   "The current price could not be fetched. You can type it yourself.": "Harga semasa tidak dapat diambil. Anda boleh menaipnya sendiri.",
   "paid from {account} on {date}": "dibayar daripada {account} pada {date}",
   "{account} after this: {amount}": "{account} selepas ini: {amount}",
@@ -3132,5 +3131,8 @@
   "Nothing was recorded yesterday.": "Tiada apa-apa direkodkan semalam.",
   "{amount} a day to stay on budget": "{amount} sehari untuk kekal dalam bajet",
   "Yesterday: spent {spent}, income {income}.": "Semalam: perbelanjaan {spent}, pendapatan {income}.",
-  "Move to {name}": "Pindah ke {name}"
+  "Move to {name}": "Pindah ke {name}",
+  "Purchase": "Pembelian",
+  "Calculated": "Dikira",
+  "Fill in any two. The third is worked out.": "Isi mana-mana dua. Yang ketiga akan dikira."
 }

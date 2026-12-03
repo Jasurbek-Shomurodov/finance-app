@@ -3058,7 +3058,6 @@
   "Total paid": "Kabuuang binayaran",
   "What": "Ano",
   "What are you adding?": "Ano ang idinaragdag mo?",
-  "Worth today: {amount}": "Halaga ngayon: {amount}",
   "The current price could not be fetched. You can type it yourself.": "Hindi makuha ang kasalukuyang presyo. Puwede mo itong i-type.",
   "paid from {account} on {date}": "binayaran mula sa {account} noong {date}",
   "{account} after this: {amount}": "{account} pagkatapos nito: {amount}",
@@ -3132,5 +3131,8 @@
   "Nothing was recorded yesterday.": "Walang naitala kahapon.",
   "{amount} a day to stay on budget": "{amount} bawat araw para manatili sa budget",
   "Yesterday: spent {spent}, income {income}.": "Kahapon: gastos {spent}, kita {income}.",
-  "Move to {name}": "Ilipat sa {name}"
+  "Move to {name}": "Ilipat sa {name}",
+  "Purchase": "Pagbili",
+  "Calculated": "Kinalkula",
+  "Fill in any two. The third is worked out.": "Punan ang alinmang dalawa. Kakalkulahin ang ikatlo."
 }

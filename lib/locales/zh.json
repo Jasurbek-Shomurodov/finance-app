@@ -3058,7 +3058,6 @@
   "Total paid": "支付总额",
   "What": "标的",
   "What are you adding?": "你要添加什么？",
-  "Worth today: {amount}": "当前市值：{amount}",
   "The current price could not be fetched. You can type it yourself.": "无法获取当前价格，你可以自行输入。",
   "paid from {account} on {date}": "{date} 从 {account} 支付",
   "{account} after this: {amount}": "此后 {account}：{amount}",
@@ -3132,5 +3131,8 @@
   "Nothing was recorded yesterday.": "昨天没有任何记录。",
   "{amount} a day to stay on budget": "每天 {amount} 可保持在预算内",
   "Yesterday: spent {spent}, income {income}.": "昨天：支出 {spent}，收入 {income}。",
-  "Move to {name}": "移至 {name}"
+  "Move to {name}": "移至 {name}",
+  "Purchase": "购买",
+  "Calculated": "已计算",
+  "Fill in any two. The third is worked out.": "填写任意两项，第三项会自动计算。"
 }

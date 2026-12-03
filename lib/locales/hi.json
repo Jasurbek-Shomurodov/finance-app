@@ -3058,7 +3058,6 @@
   "Total paid": "कुल भुगतान",
   "What": "क्या",
   "What are you adding?": "आप क्या जोड़ रहे हैं?",
-  "Worth today: {amount}": "आज का मूल्य: {amount}",
   "The current price could not be fetched. You can type it yourself.": "मौजूदा कीमत नहीं लाई जा सकी। आप इसे खुद दर्ज कर सकते हैं।",
   "paid from {account} on {date}": "{date} को {account} से भुगतान",
   "{account} after this: {amount}": "इसके बाद {account}: {amount}",
@@ -3132,5 +3131,8 @@
   "Nothing was recorded yesterday.": "कल कुछ दर्ज नहीं किया गया।",
   "{amount} a day to stay on budget": "बजट में रहने के लिए प्रतिदिन {amount}",
   "Yesterday: spent {spent}, income {income}.": "कल: खर्च {spent}, आय {income}।",
-  "Move to {name}": "{name} में ले जाएँ"
+  "Move to {name}": "{name} में ले जाएँ",
+  "Purchase": "खरीद",
+  "Calculated": "गणना की गई",
+  "Fill in any two. The third is worked out.": "कोई भी दो भरें। तीसरा अपने-आप निकल आएगा।"
 }

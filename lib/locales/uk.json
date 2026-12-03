@@ -3058,7 +3058,6 @@
   "Total paid": "Усього сплачено",
   "What": "Що",
   "What are you adding?": "Що ви додаєте?",
-  "Worth today: {amount}": "Вартість сьогодні: {amount}",
   "The current price could not be fetched. You can type it yourself.": "Не вдалося отримати поточну ціну. Ви можете ввести її самостійно.",
   "paid from {account} on {date}": "сплачено з рахунку {account} {date}",
   "{account} after this: {amount}": "{account} після цього: {amount}",
@@ -3132,5 +3131,8 @@
   "Nothing was recorded yesterday.": "Учора нічого не записано.",
   "{amount} a day to stay on budget": "{amount} на день, щоб укластися в бюджет",
   "Yesterday: spent {spent}, income {income}.": "Учора: витрати {spent}, доходи {income}.",
-  "Move to {name}": "Перенести до {name}"
+  "Move to {name}": "Перенести до {name}",
+  "Purchase": "Купівля",
+  "Calculated": "Розраховано",
+  "Fill in any two. The third is worked out.": "Заповніть будь-які два поля — третє розрахується."
 }

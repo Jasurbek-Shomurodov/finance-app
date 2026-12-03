@@ -3058,7 +3058,6 @@
   "Total paid": "মোট পরিশোধ",
   "What": "কী",
   "What are you adding?": "আপনি কী যোগ করছেন?",
-  "Worth today: {amount}": "আজকের মূল্য: {amount}",
   "The current price could not be fetched. You can type it yourself.": "বর্তমান দাম আনা যায়নি। আপনি নিজেই লিখতে পারেন।",
   "paid from {account} on {date}": "{date} তারিখে {account} থেকে পরিশোধিত",
   "{account} after this: {amount}": "এর পরে {account}: {amount}",
@@ -3132,5 +3131,8 @@
   "Nothing was recorded yesterday.": "গতকাল কিছু রেকর্ড করা হয়নি।",
   "{amount} a day to stay on budget": "বাজেটের মধ্যে থাকতে দিনে {amount}",
   "Yesterday: spent {spent}, income {income}.": "গতকাল: খরচ {spent}, আয় {income}।",
-  "Move to {name}": "{name}-এ সরান"
+  "Move to {name}": "{name}-এ সরান",
+  "Purchase": "ক্রয়",
+  "Calculated": "হিসাব করা",
+  "Fill in any two. The third is worked out.": "যেকোনো দুটি পূরণ করুন। তৃতীয়টি হিসাব করে নেওয়া হবে।"
 }

@@ -1,7 +1,7 @@
 import type { AssetMovement } from './asset-movements';
 import { assetRecordKinds, fullValue, ownedPercent, shareOf, simpleInterestKinds, unitPricedKinds, valuedKinds, type Entry } from './finance';
 import { coOwnersProblem } from './co-owners';
-import { changeHoldingCost, holdingCostStart, shownHoldingTotal, type HoldingCost, type HoldingCostField } from './holding-cost';
+import { changeHoldingCost, derivedHoldingField, fillHoldingCost, shownHoldingTotal, type HoldingCost, type HoldingCostField } from './holding-cost';
 import { instrumentFor } from './market';
 import { changeRecordKind } from './record-kind';
 import { freshEntry } from './record-save';
@@ -22,7 +22,7 @@ export type AssetDraft = {
  entry: Entry;
  /** A kind was chosen: the tiles are behind, and the kind shows as a chip. */
  chosen: boolean;
- /** A quoted holding's total paid, and which two of quantity, unit price and total were typed last. */
+ /** A quoted holding's total paid, and which of quantity, unit price and total were typed last (at most two). */
  costs: { recent: HoldingCostField[]; total: number; /** The person typed a price or a total; a quote no longer fills it in. */ typed: boolean };
  /** Where the money came from: nowhere (it was owned already) or a cash account on a day. */
  pay: { from: 'owned' | 'account'; account_id: string; date: string; /** What left the account, in its own currency, when that differs from the asset's. */ debited: number; /** What was paid for a valued asset; null follows its owned value. */ paid: number | null; /** The purchase's id, so a retry never records it twice. */ id: string };
@@ -37,10 +37,13 @@ export const instrumentKind = (kind: string): 'Stock' | 'Crypto' | null => kind 
 
 export const assetSteps = (kind: string): AssetStep[] => purchaseKind(kind) ? ['kind', 'what', 'amount', 'paid'] : ['kind', 'what', 'amount'];
 
+/** Nothing typed yet: the first two values typed, or one and a quoted price, decide the third. */
+const noCosts: AssetDraft['costs'] = { recent: [], total: 0, typed: false };
+
 /** A blank flow in the workspace currency, dated today; `preset` starts it on a kind (Add holding inside an account). */
 export function newAssetDraft(currency: string, today: string, ids: () => string, preset?: { kind: Entry['kind']; holdingAccountId?: string; currency?: string }): AssetDraft {
  const entry: Entry = { ...freshEntry(), id: ids(), currency, date: today, lent_date: today, opened_on: today };
- const blank: AssetDraft = { entry, chosen: false, costs: { recent: ['quantity', 'cost'], total: 0, typed: false }, pay: { from: 'owned', account_id: '', date: today, debited: 0, paid: null, id: ids() } };
+ const blank: AssetDraft = { entry, chosen: false, costs: noCosts, pay: { from: 'owned', account_id: '', date: today, debited: 0, paid: null, id: ids() } };
  if (!preset) return blank;
  const started = withKind(blank, preset.kind, today);
  return { ...started, entry: { ...started.entry, currency: preset.currency ?? currency, holding_account_id: preset.holdingAccountId ?? null } };
@@ -54,31 +57,39 @@ export function withKind(draft: AssetDraft, kind: Entry['kind'], today: string):
  const changed = changeRecordKind(before, kind, today), kept = same && quoted(kind) && quoted(before.kind);
  // A holding's quantity starts empty, so it is typed rather than assumed; anything else is one thing unless counted.
  const entry = { ...changed, name: same ? before.name : '', amount: kept ? before.amount : changed.amount, quantity: kept ? before.quantity : quoted(kind) ? 0 : changed.quantity, cost: kept ? before.cost : 0, date: before.date || today };
- return { ...draft, chosen: true, entry, costs: same ? draft.costs : { recent: ['quantity', 'cost'], total: 0, typed: false }, pay: { ...draft.pay, from: purchaseKind(kind) ? draft.pay.from : 'owned', paid: null } };
+ return { ...draft, chosen: true, entry, costs: same ? draft.costs : noCosts, pay: { ...draft.pay, from: purchaseKind(kind) ? draft.pay.from : 'owned', paid: null } };
 }
 
-/** The quantity, unit price and total as the three linked fields read them. */
-export const draftCosts = (draft: AssetDraft): HoldingCost => draft.costs.recent.includes('total')
- ? { quantity: draft.entry.quantity, cost: draft.entry.cost, total: draft.costs.total, recent: draft.costs.recent }
- : { ...holdingCostStart(draft.entry.quantity, draft.entry.cost), recent: draft.costs.recent };
-/** One of the three typed: the one not among the last two typed is worked out from them. */
-export function withCost(draft: AssetDraft, field: HoldingCostField, amount: number): AssetDraft {
- const next = changeHoldingCost(draftCosts(draft), field, amount);
- return { ...draft, entry: { ...draft.entry, quantity: next.quantity, cost: next.cost }, costs: { recent: next.recent, total: next.total, typed: draft.costs.typed || field !== 'quantity' } };
-}
+/** The quantity, unit price and total as the three linked fields read them. Only `withCost` and `withQuote` change
+ * them, so the stored total always matches: an emptied total stays empty rather than refilling under the cursor. */
+export const draftCosts = (draft: AssetDraft): HoldingCost => ({ quantity: draft.entry.quantity, cost: draft.entry.cost, total: draft.costs.total, recent: draft.costs.recent });
+const withCosts = (draft: AssetDraft, next: HoldingCost, typed: boolean): AssetDraft =>
+ ({ ...draft, entry: { ...draft.entry, quantity: next.quantity, cost: next.cost }, costs: { recent: next.recent, total: next.total, typed } });
+/** One of the three typed: the third is worked out from the two typed last. */
+export const withCost = (draft: AssetDraft, field: HoldingCostField, amount: number): AssetDraft =>
+ withCosts(draft, changeHoldingCost(draftCosts(draft), field, amount), draft.costs.typed || (field !== 'quantity' && amount > 0));
 /** What was paid in total, as the field and the review line show it. */
 export const totalPaid = (draft: AssetDraft) => shownHoldingTotal(draftCosts(draft));
+/** The one of quantity, unit price and total that is being worked out, for the field's "Calculated" mark. */
+export const calculatedCost = (draft: AssetDraft) => derivedHoldingField(draftCosts(draft));
 
 /** A quote arrived: it is the current price and, until the person types what they paid, the purchase price too. */
 export function withQuote(draft: AssetDraft, price: number): AssetDraft {
  const priced = { ...draft, entry: { ...draft.entry, amount: price } };
- if (draft.costs.typed) return priced;
- const next = changeHoldingCost({ ...holdingCostStart(priced.entry.quantity, priced.entry.cost), recent: ['quantity', 'cost'] }, 'cost', price);
- return { ...priced, entry: { ...priced.entry, cost: next.cost }, costs: { recent: ['quantity', 'cost'], total: next.total, typed: false } };
+ return draft.costs.typed ? priced : withCosts(priced, fillHoldingCost(draftCosts(priced), 'cost', price), false);
 }
 
 /** The whole asset's value and the part the person owns, in the asset's currency. */
 export const draftWorth = (draft: AssetDraft) => { const full = fullValue(draft.entry); return { full, owned: shareOf(full, ownedPercent(draft.entry)) }; };
+/** A holding's result as the amount step sums it up: what was paid, what it is worth at the current price, and the
+ * gain or loss between them with its share of what was paid (null when nothing was paid, as for granted shares).
+ * Null until a quantity and a current price are both entered. Full precision; the screen rounds through `formatMoney`. */
+export function holdingResult(draft: AssetDraft): { paid: number; worth: number; gain: number; percent: number | null } | null {
+ const { entry } = draft;
+ if (!positive(entry.quantity) || !positive(entry.amount)) return null;
+ const paid = Math.max(0, draftCosts(draft).total), worth = draftWorth(draft).full;
+ return { paid, worth, gain: worth - paid, percent: paid > 0 ? (worth - paid) / paid * 100 : null };
+}
 /** What a valued asset cost when paid from an account: as typed, or its owned value in whole units. */
 export const amountPaid = (draft: AssetDraft) => draft.pay.paid ?? Math.round(draftWorth(draft).owned);
 

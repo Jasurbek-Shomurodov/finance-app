@@ -3058,7 +3058,6 @@
   "Total paid": "Total plătit",
   "What": "Ce",
   "What are you adding?": "Ce adaugi?",
-  "Worth today: {amount}": "Valoare azi: {amount}",
   "The current price could not be fetched. You can type it yourself.": "Prețul curent nu a putut fi preluat. Îl poți introduce chiar tu.",
   "paid from {account} on {date}": "plătit din {account} pe {date}",
   "{account} after this: {amount}": "{account} după aceasta: {amount}",
@@ -3132,5 +3131,8 @@
   "Nothing was recorded yesterday.": "Ieri nu s-a înregistrat nimic.",
   "{amount} a day to stay on budget": "{amount} pe zi pentru a rămâne în buget",
   "Yesterday: spent {spent}, income {income}.": "Ieri: cheltuieli {spent}, venituri {income}.",
-  "Move to {name}": "Mută în {name}"
+  "Move to {name}": "Mută în {name}",
+  "Purchase": "Achiziție",
+  "Calculated": "Calculat",
+  "Fill in any two. The third is worked out.": "Completați oricare două câmpuri. Al treilea se calculează."
 }

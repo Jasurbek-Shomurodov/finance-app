@@ -171,4 +171,30 @@
 .asset-review{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 10px;max-width:760px;margin:0;font-size:var(--type-small);font-variant-numeric:tabular-nums;text-align:center}
 .asset-review>strong{font-weight:600}
 .asset-save-error{max-width:760px;margin:0;text-align:center}
+/* How much, for a holding: the purchase as quantity × price per unit = total, the current price with its fetch button,
+   and the result. The field being worked out is marked and sits on the panel colour, so typing goes to the other two. */
+.asset-group{display:flex;flex-direction:column;gap:10px;min-width:0;margin:0;padding:0;border:0}
+.asset-group-title{display:flex;align-items:center;gap:8px;width:100%;padding:0;font-size:var(--type-label);font-weight:600;letter-spacing:var(--tracking-label);text-transform:uppercase;color:var(--muted-foreground)}
+.asset-group-currency{margin-inline-start:auto;letter-spacing:0;font-variant-numeric:tabular-nums}
+.asset-group-title>.info-hint{order:1}
+.asset-cost-row{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);align-items:end;gap:8px}
+.asset-cost-operator{display:grid;place-items:center;height:44px;color:var(--muted-foreground);font-size:var(--type-body)}
+.asset-cost-label{display:flex;align-items:center;gap:6px;min-width:0;min-height:20px}
+.asset-calculated{display:inline-grid;flex:none;place-items:center;width:20px;height:20px;border-radius:var(--radius-chip);background:var(--accent);color:var(--muted-foreground);animation:asset-calculated-in var(--motion-base) var(--ease-spring)}
+.asset-cost-row .asset-field:has(.asset-calculated) input{--field:var(--muted)}
+@keyframes asset-calculated-in{from{opacity:0;transform:scale(.9)}}
+.asset-price{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.asset-price-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px}
+.asset-price-fetch{width:44px;height:44px}
+.asset-price-spin{animation:asset-price-spin 900ms linear infinite}
+@keyframes asset-price-spin{to{transform:rotate(360deg)}}
+.asset-result{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin:4px 0 0;padding:14px 16px;border:1px solid var(--border);border-radius:var(--radius-card);background:var(--card);box-shadow:var(--shadow-card)}
+.asset-result>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.asset-result dt{font-size:var(--type-label);font-weight:600;letter-spacing:var(--tracking-label);text-transform:uppercase;color:var(--muted-foreground)}
+.asset-result dd{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;margin:0;font-size:var(--type-body);font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.asset-result dd>small{font-size:var(--type-caption);font-weight:600}
+.asset-result>[data-tone=positive] dd{color:var(--positive)}
+.asset-result>[data-tone=negative] dd{color:var(--negative)}
+@media(prefers-reduced-motion:reduce){.asset-calculated{animation:none}.asset-price-spin{animation:none}}
+@container goal-setup (max-width:520px){.asset-cost-row{grid-template-columns:minmax(0,1fr)}.asset-cost-operator{display:none}}
 @container goal-setup (max-width:520px){.asset-flow .form-grid{grid-template-columns:minmax(0,1fr)}}

@@ -3058,7 +3058,6 @@
   "Total paid": "Всего уплачено",
   "What": "Что",
   "What are you adding?": "Что вы добавляете?",
-  "Worth today: {amount}": "Стоимость сегодня: {amount}",
   "The current price could not be fetched. You can type it yourself.": "Не удалось получить текущую цену. Вы можете ввести её сами.",
   "paid from {account} on {date}": "оплачено со счёта {account} {date}",
   "{account} after this: {amount}": "{account} после этого: {amount}",
@@ -3132,5 +3131,8 @@
   "Nothing was recorded yesterday.": "Вчера ничего не записано.",
   "{amount} a day to stay on budget": "{amount} в день, чтобы уложиться в бюджет",
   "Yesterday: spent {spent}, income {income}.": "Вчера: расходы {spent}, доходы {income}.",
-  "Move to {name}": "Перенести в {name}"
+  "Move to {name}": "Перенести в {name}",
+  "Purchase": "Покупка",
+  "Calculated": "Рассчитано",
+  "Fill in any two. The third is worked out.": "Заполните любые два поля — третье рассчитается."
 }
