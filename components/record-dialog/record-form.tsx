@@ -18,15 +18,12 @@ import { holdingAccountLabel } from '@/lib/holding-accounts';
 import { lendingRecordKinds, interestKinds, liabilities, income, simpleInterestKinds, unitPricedKinds, valuedKinds, type Entry } from '@/lib/finance';
 import { MetalFields } from './metal-fields';
 import { OwnershipFields } from './ownership-fields';
-import { LoanAccountField } from './loan-account-field';
-import { loanAccountKinds } from '@/lib/loan-account';
-import { BorrowerField } from './borrower-field';
 import { depositToday as today } from '@/lib/deposit-interest';
 import { changeRecordKind } from '@/lib/record-kind';
 import { namePlaceholder } from '@/lib/record-names';
 import { instrumentKind } from '@/lib/add-asset';
 import { changeHoldingCost, holdingCostStart, shownHoldingTotal, type HoldingCost, type HoldingCostField } from '@/lib/holding-cost';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { HintedLabel } from '@/components/presentation-foundation/hinted-label';
 import { isBusinessAccount, withAccount } from '@/lib/business';
 import { accountOwnerChange, sharedWorkspace, type HouseholdState } from '@/lib/household';
@@ -39,17 +36,22 @@ export type FormContext=Omit<RecordDialogProps,'editing'>&{editing:Entry;existin
 export const withAccountAndOwner=(entry:Entry,accountId:string|null,records:Entry[],household?:HouseholdState|null):Entry=>({...withAccount(entry,accountId,records),...(household&&sharedWorkspace(household)?accountOwnerChange(entry,accountId,records,household):{})});
 
 /** What the record is called: its name, or for stocks and crypto the instrument; a new cash balance can be an investment. */
-function IdentityFields({form}:{form:FormContext}){
+export function IdentityFields({form}:{form:FormContext}){
  const {t}=useLanguage();
  const {editing,setEditing,busy,rows,editingCashFlow,demo,summary,field,existing}=form;
  return <>{editing.kind==='Cash'&&!existing&&!form.accountMode&&<CashInvestmentOption record={editing} disabled={busy} onChange={existing?undefined:enabled=>setEditing({...editing,is_investment:enabled})}/>}{editing.kind === 'Crypto'||editing.kind === 'Stock'||editing.kind === 'Equity compensation' ? <InstrumentPicker key={editing.id+editing.kind} kind={editing.kind === 'Crypto' ? 'Crypto' : 'Stock'} value={editing.name} disabled={busy} onChange={name=>{const same=instrumentFor({...editing,name})?.symbol===instrumentFor(editing)?.symbol,next={...editing,name,amount:same?editing.amount:0};setEditing(next);if(!same)form.fetchPrice(next);}}/> : <RecordNameInput label={editing.kind === 'Money lent' ? t("Borrower name") : undefined} entry={editing} original={rows.find(r => r.id === editing.id)} rows={demo ? rows : summary} onChange={name => field('name', name)} placeholder={t(namePlaceholder(editing.kind, editingCashFlow))}/>}</>;
 }
-/** The kind of record and its currency. */
-function KindFields({form}:{form:FormContext}){
+/** The kind of record and its currency. `kinds` narrows the categories offered; `lead` takes the category's place. */
+export function KindFields({form,kinds,lead}:{form:FormContext;kinds?:readonly string[];lead?:ReactNode}){
  const {t}=useLanguage();
- const {currencies,accountMode,editing,setEditing,busy,recordKinds,assetRecord,original,planning}=form;
+ const {accountMode,editing,setEditing,recordKinds,planning}=form;
  const removed=planning.data.removedKinds??[];
- return <><div className="form-grid"><label>{t(accountMode?(unitPricedKinds.includes(editing.kind)?"Holding type":"Account type"):"Category")}<NativeSelect leadingIcon={<RecordIcon record={editing} />} value={editing.kind} onChange={e => setEditing(changeRecordKind(editing, e.target.value as Entry['kind'], today()))}>{recordKinds.filter(k => k === editing.kind || !removed.includes(k)).map(k => <option key={k} value={k}>{t(accountMode&&k==='Deposit'?'Interest-bearing deposit':k)}</option>)}</NativeSelect></label>{(income.includes(editing.kind)||assetRecord||lendingRecordKinds.includes(editing.kind))?<CurrencySelect value={editing.currency} currencies={currencies} savedCurrency={original?.currency} disabled={busy} onChange={currency=>setEditing({...editing,currency,...(editing.lent_from?{lent_from:null}:{}),account_exchange_rate:null,account_rate_date:null,account_currency:null})}/>:<CurrencyValue currency={editing.currency}/>}</div></>;
+ return <><div className="form-grid">{lead??<label>{t(accountMode?(unitPricedKinds.includes(editing.kind)?"Holding type":"Account type"):"Category")}<NativeSelect leadingIcon={<RecordIcon record={editing} />} value={editing.kind} onChange={e => setEditing(changeRecordKind(editing, e.target.value as Entry['kind'], today()))}>{(kinds??recordKinds).filter(k => k === editing.kind || !removed.includes(k)).map(k => <option key={k} value={k}>{t(accountMode&&k==='Deposit'?'Interest-bearing deposit':k)}</option>)}</NativeSelect></label>}<RecordCurrency form={form}/></div></>;
+}
+/** The record's currency: chosen for income, assets and loans (a new one drops an account link made in the old one), shown for the rest. */
+export function RecordCurrency({form}:{form:FormContext}){
+ const {currencies,editing,setEditing,busy,assetRecord,original}=form;
+ return (income.includes(editing.kind)||assetRecord||lendingRecordKinds.includes(editing.kind))?<CurrencySelect value={editing.currency} currencies={currencies} savedCurrency={original?.currency} disabled={busy} onChange={currency=>setEditing({...editing,currency,...(editing.lent_from?{lent_from:null}:{}),account_exchange_rate:null,account_rate_date:null,account_currency:null})}/>:<CurrencyValue currency={editing.currency}/>;
 }
 /** What a cash flow or a business belongs to; an account's investment account and business are optional details. */
 function LinkFields({form}:{form:FormContext}){
@@ -57,12 +59,12 @@ function LinkFields({form}:{form:FormContext}){
  const {editing,setEditing,busy,editingCashFlow,availableBusinesses}=form;
  return <>{editingCashFlow && <label>{t(editing.kind==='Business income'?'Business':'Linked business (optional)')}<NativeSelect required={editing.kind==='Business income'} disabled={busy} value={editing.business_id || ''} onChange={event => setEditing({ ...editing, business_id: event.target.value || null })}><option value="">{t(editing.kind==='Business income'?'Choose a business':'No linked business')}</option>{availableBusinesses.map(business => <option key={business.id} value={business.id}>{business.name}</option>)}</NativeSelect></label>}{editing.kind === 'Business' && <BusinessProfileFields value={editing} disabled={busy} onChange={patch => setEditing({ ...editing, ...patch })}/>}</>;
 }
-/** How much it is worth: the amount, the estimates a mortgage, property or business plans with, and ownership. */
+/** How much it is worth: the amount, the estimate a property or business plans with, and ownership. */
 function AmountFields({form}:{form:FormContext}){
  const {t}=useLanguage();
  const {editing,editingCashFlow,field,existing}=form;
  // A unit price is one of the holding's inputs, sized like Quantity; the headline figure is a balance or value.
- return <><label className={unitPricedKinds.includes(editing.kind)?undefined:'record-amount'}>{unitPricedKinds.includes(editing.kind) ? t("Current price per unit") : valuedKinds.includes(editing.kind) && editing.unit_label != null ? t("Value per unit") : editingCashFlow ? t("Amount per occurrence") : editing.kind === 'Money lent' ? t("Amount still owed") : editing.kind === 'Business' ? t("Full business value") : ['Cash','Deposit'].includes(editing.kind) ? t(existing ? "Current balance" : "Opening balance") : editing.kind === 'Treasury bill' ? t(existing ? "Current value" : "Amount invested") : editing.kind === 'Bond' ? t("Face value") : valuedKinds.includes(editing.kind) ? t("Current value") : t("Amount / outstanding balance")}<FormattedNumberInput key={editing.id + ":amount"} value={editing.amount} max={1e15} displayFractionDigits={unitPricedKinds.includes(editing.kind) ? 8 : undefined} onValueChange={value => field('amount', value)}/></label>{editing.kind === 'Mortgage' && <HintedLabel label={t('Estimated monthly mortgage payment')} hint={t('Enter the expected total from your bank schedule, including principal and interest. Used for planning; recording payments is separate.')}><FormattedNumberInput key={editing.id + ':payment-estimate'} value={editing.estimated_monthly_payment ?? 0} required={false} onValueChange={amount => field('estimated_monthly_payment', amount)}/></HintedLabel>}{['Property', 'Business'].includes(editing.kind) && <HintedLabel label={t('Estimated monthly income (your share)')} hint={t('A positive estimate creates a monthly income plan. Saving the record date also updates linked fixed-income start dates. Recorded payments stay unchanged.')}><FormattedNumberInput key={editing.id + ':estimate'} value={editing.estimated_monthly_income ?? 0} required={false} max={1e15} onValueChange={amount => field('estimated_monthly_income', amount)}/></HintedLabel>}{valuedKinds.includes(editing.kind) && <OwnershipFields key={editing.id + ':owned'} editing={editing} setEditing={form.setEditing} disabled={form.busy}/>}</>;
+ return <><label className={unitPricedKinds.includes(editing.kind)?undefined:'record-amount'}>{unitPricedKinds.includes(editing.kind) ? t("Current price per unit") : valuedKinds.includes(editing.kind) && editing.unit_label != null ? t("Value per unit") : editingCashFlow ? t("Amount per occurrence") : editing.kind === 'Business' ? t("Full business value") : ['Cash','Deposit'].includes(editing.kind) ? t(existing ? "Current balance" : "Opening balance") : editing.kind === 'Treasury bill' ? t(existing ? "Current value" : "Amount invested") : editing.kind === 'Bond' ? t("Face value") : t("Current value")}<FormattedNumberInput key={editing.id + ":amount"} value={editing.amount} max={1e15} displayFractionDigits={unitPricedKinds.includes(editing.kind) ? 8 : undefined} onValueChange={value => field('amount', value)}/></label>{['Property', 'Business'].includes(editing.kind) && <HintedLabel label={t('Estimated monthly income (your share)')} hint={t('A positive estimate creates a monthly income plan. Saving the record date also updates linked fixed-income start dates. Recorded payments stay unchanged.')}><FormattedNumberInput key={editing.id + ':estimate'} value={editing.estimated_monthly_income ?? 0} required={false} max={1e15} onValueChange={amount => field('estimated_monthly_income', amount)}/></HintedLabel>}{valuedKinds.includes(editing.kind) && <OwnershipFields key={editing.id + ':owned'} editing={editing} setEditing={form.setEditing} disabled={form.busy}/>}</>;
 }
 /** A holding's current price from the market, its quantity and what it cost. */
 function HoldingFields({form}:{form:FormContext}){
@@ -75,7 +77,7 @@ function HoldingFields({form}:{form:FormContext}){
  return <>{unitPricedKinds.includes(editing.kind) && <><Button type="button" variant="outline" disabled={fetchingPrice || !instrumentFor(editing)} onClick={()=>fetchPrice()}>{t(fetchingPrice ? 'Fetching prices…' : 'Fetch current price')}</Button>{priceMessage && <p role="status" className="muted">{t(priceMessage)}</p>}</>}{unitPricedKinds.includes(editing.kind) && <div className="form-grid"><label>{t(editing.kind === 'Precious metals' ? "Weight" : editing.kind === 'Equity compensation' ? "Vested units" : "Quantity")}<FormattedNumberInput key={editing.id + ":quantity"} value={editing.quantity} max={1e12} onValueChange={value => change('quantity', value)}/></label><label>{t("Purchase price per unit")}<FormattedNumberInput key={editing.id + ":cost"} value={editing.cost} required={false} max={1e15} onValueChange={value => change('cost', value)}/></label></div>}{unitPricedKinds.includes(editing.kind) && <label>{t("Total purchase cost (including fees)")}<FormattedNumberInput key={editing.id + ":total"} value={shownHoldingTotal(costs)} required={false} max={1e15} onValueChange={value => change('total', value)}/></label>}</>;
 }
 /** What it earns: the interest rate or yield, how a deposit compounds, and the date an opening balance was held. */
-function InterestFields({form}:{form:FormContext}){
+export function InterestFields({form}:{form:FormContext}){
  const {t}=useLanguage();
  const {accountMode,editing,setEditing,rows,field}=form;
  // What the kind is for sits behind the rate's ⓘ, not as a paragraph under it.
@@ -84,14 +86,14 @@ function InterestFields({form}:{form:FormContext}){
 }
 /** The rarely used fields, folded away: the investment account that holds it, the business an account belongs to, and notes.
  * They open by themselves when one is filled in. */
-function OptionalRecordDetails({form}:{form:FormContext}){
+export function OptionalRecordDetails({form}:{form:FormContext}){
  const {t}=useLanguage();
  const {editing,setEditing,busy,availableBusinesses,planning,field}=form;
  const [open]=useState(()=>!!(editing.holding_account_id||editing.notes||(isBusinessAccount(editing)&&editing.business_id)));
  return <details className="record-optional-details" open={open}><summary>{t('Optional details')}</summary><div className="record-optional-fields">{['Cash','Stock','Crypto'].includes(editing.kind)&&<HintedLabel label={t('Investment account (optional)')} hint={t(editing.kind==='Cash'?'Link only cash held at a broker or crypto exchange. Leave unlinked for a bank account or wallet.':'Choose the account that holds this investment, or leave it unlinked.')}><NativeSelect disabled={busy||planning.loading||!!planning.error} value={editing.holding_account_id??''} onChange={event=>setEditing({...editing,holding_account_id:event.target.value||null})}><option value="">{t('No investment account')}</option>{(planning.data.holdingAccounts??[]).filter(account=>editing.kind==='Cash'||account.kind===editing.kind).map(account=><option key={account.id} value={account.id}>{account.name} · {t(holdingAccountLabel(account.kind))}</option>)}</NativeSelect></HintedLabel>}{isBusinessAccount(editing) && availableBusinesses.length > 0 && <HintedLabel label={t('Business (optional)')} hint={t('Its transactions count toward this business unless you assign them elsewhere.')}><NativeSelect disabled={busy} value={editing.business_id ?? ''} onChange={event => setEditing({ ...editing, business_id: event.target.value || null })}><option value="">{t('Household')}</option>{availableBusinesses.map(business => <option key={business.id} value={business.id}>{business.name}</option>)}</NativeSelect></HintedLabel>}<label>{t("Notes (optional)")}<Textarea value={editing.notes} maxLength={2000} rows={2} placeholder={t("Account, lender, borrower, or other details")} onChange={e => field('notes', e.target.value)}/></label></div></details>;
 }
 /** Where income and spending are booked, the notes, and saving. */
-function BookingFields({form}:{form:FormContext}){
+export function BookingFields({form}:{form:FormContext}){
  const {t}=useLanguage();
  const {household,editing,setEditing,busy,editingCashFlow,demo,error,planning,onCancel}=form;
  // A holding priced by the market needs its instrument; the footer says so beside the Save it switches off.
@@ -99,9 +101,9 @@ function BookingFields({form}:{form:FormContext}){
  return <>{editingCashFlow && <><CashAccountField entry={editing} records={planning.data.records} loading={planning.loading} error={planning.error} busy={busy} onChange={account_id=>setEditing(withAccountAndOwner(editing,account_id,planning.data.records,household))}/><label>{t('Category')}<NativeSelect value={editing.custom_category_id||''} onChange={e=>setEditing({...editing,custom_category_id:e.target.value||null})}><option value="">{t('None')}</option>{planning.data.categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</NativeSelect></label></>}<OptionalRecordDetails form={form}/><ErrorPopup message={error}/><div className="record-form-footer">{unnamed&&!busy&&<p className="form-blocked-reason" role="status">{t(editing.kind==='Crypto'?'Choose a coin.':'Choose a stock or ETF.')}</p>}<Button type="button" variant="outline" disabled={busy} onClick={onCancel}>{t("Cancel")}</Button><Button className="primary" disabled={busy||unnamed}>{busy ? t("Saving…") : demo ? t("Save in demo") : t("Save record")}</Button></div></>;
 }
 
-/** The form for every record that is not income or an expense: assets, accounts and holdings, debts and money lent. */
+/** The form for every record that is not income, an expense or a loan (loan-form.tsx): assets, accounts and holdings. */
 export function RecordForm({form}:{form:FormContext}){
- return <form className="record-form" onSubmit={form.save}><IdentityFields form={form}/><KindFields form={form}/>{form.editing.kind === 'Money lent' && <BorrowerField entry={form.editing} records={form.rows} disabled={form.busy} onChange={value => form.field('borrower_group', value)}/>}{form.editing.kind === 'Precious metals' && <MetalFields editing={form.editing} setEditing={form.setEditing} disabled={form.busy}/>}<LinkFields form={form}/><AmountFields form={form}/>{loanAccountKinds.includes(form.editing.kind) && <LoanAccountField key={form.editing.id} entry={form.editing} existing={form.existing} demo={form.demo} records={form.planning.data.records} loading={form.planning.loading} error={form.planning.error} busy={form.busy} onChange={lent_from => form.setEditing({ ...form.editing, lent_from })}/>}<HoldingFields form={form}/><InterestFields form={form}/><DateFields form={form}/><RecurrenceFields form={form}/><BookingFields form={form}/></form>;
+ return <form className="record-form" onSubmit={form.save}><IdentityFields form={form}/><KindFields form={form}/>{form.editing.kind === 'Precious metals' && <MetalFields editing={form.editing} setEditing={form.setEditing} disabled={form.busy}/>}<LinkFields form={form}/><AmountFields form={form}/><HoldingFields form={form}/><InterestFields form={form}/><DateFields form={form}/><RecurrenceFields form={form}/><BookingFields form={form}/></form>;
 }
 import type { RecordDialogProps } from '../record-dialog';
 import { Textarea } from '@/components/ui/textarea';

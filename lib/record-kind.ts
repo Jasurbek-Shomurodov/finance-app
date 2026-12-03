@@ -23,7 +23,8 @@ export function changeRecordKind(entry: Entry, kind: Entry['kind'], today: strin
   unit_label: valuedKinds.includes(kind) ? entry.unit_label : entry.unit_label == null ? undefined : null,
   co_owners: valuedKinds.includes(kind) ? entry.co_owners : entry.co_owners == null ? undefined : [],
   estimated_monthly_income: kind === 'Property' || kind === 'Business' ? entry.estimated_monthly_income : 0,
-  estimated_monthly_payment: kind === 'Mortgage' ? entry.estimated_monthly_payment : 0,
+  // Every loan, debt and mortgage has a monthly payment (lib/loan-terms.ts); other kinds carry none.
+  estimated_monthly_payment: liabilities.includes(kind) ? entry.estimated_monthly_payment : 0,
   is_investment: kind === 'Cash' ? entry.is_investment : false,
   opened_on: ['Cash', ...interestKinds, ...unitPricedKinds, ...liabilities].includes(kind) ? entry.opened_on ?? today : null,
   holding_account_id: null,

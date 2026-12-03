@@ -21,6 +21,9 @@ test('fields hidden by the new category are reset instead of being saved unseen'
  assert.equal(changeRecordKind(entry({kind:'Business',ownership_percentage:40}),'Cash','2026-09-29').ownership_percentage,100);
  const cash=changeRecordKind(entry({kind:'Mortgage',estimated_monthly_payment:450,rate:12}),'Cash','2026-09-29');
  assert.deepEqual([cash.estimated_monthly_payment,cash.rate,cash.is_investment??false],[0,0,false]);
+ // A loan, debt or mortgage keeps its monthly payment when it moves between them; money lent has none.
+ assert.equal(changeRecordKind(entry({kind:'Mortgage',estimated_monthly_payment:450}),'Loan','2026-09-29').estimated_monthly_payment,450);
+ assert.equal(changeRecordKind(entry({kind:'Debt',estimated_monthly_payment:450}),'Money lent','2026-09-29').estimated_monthly_payment,0);
  assert.equal(changeRecordKind(entry({kind:'Cash',is_investment:true,holding_account_id:'a'}),'Deposit','2026-09-29').is_investment,false);
  assert.equal(changeRecordKind(entry({kind:'Cash',holding_account_id:'a'}),'Deposit','2026-09-29').holding_account_id,null);
 });

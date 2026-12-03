@@ -41,7 +41,8 @@ export function recordForms({ editable, setError, setRecordKinds, setEditing, se
         if (section === 'Assets & investments') { startAsset(); return; }
         setError('');
         setRecordKinds(section === 'Loans & debts' ? lendingRecordKinds : kinds);
-        setEditing({ ...fresh(), currency, kind: section === 'Loans & debts' ? 'Mortgage' : 'Cash' });
+        // A new loan starts today with no final payment day: its term, or the day itself, sets that (lib/loan-terms.ts).
+        setEditing(section === 'Loans & debts' ? { ...fresh(), currency, kind: 'Loan', opened_on: depositToday(), date: '' } : { ...fresh(), currency, kind: 'Cash' });
     };
     const addAccountRecord = (kind: 'Cash'|'Deposit'|'Stock'|'Crypto', holdingAccountId?: string) => {
         if (!editable()) return;

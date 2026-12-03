@@ -69,7 +69,7 @@
 .record-dialog .record-form{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;margin:0}
 .record-dialog .record-form label{min-width:0;margin:0;gap:8px;font-size:var(--type-compact);font-weight:500}
 /* A field with its explanation behind an ⓘ on the label's line (HintedLabel); the control spans the row below. */
-label.hinted-label{grid-template-columns:minmax(0,max-content) auto;align-items:center;column-gap:6px}
+label.hinted-label{grid-template-columns:minmax(0,max-content) minmax(min-content,1fr);align-items:center;column-gap:6px}
 label.hinted-label>*{grid-column:1/-1}
 label.hinted-label>.hinted-label-text{grid-column:1}
 label.hinted-label>.info-hint{grid-row:1;grid-column:2;justify-self:start}

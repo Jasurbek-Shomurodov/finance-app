@@ -1,6 +1,8 @@
 "use client";
 import { RecordDialogHeading } from './record-dialog/heading';
-import { RecordForm } from './record-dialog/record-form';
+import { RecordForm, type FormContext } from './record-dialog/record-form';
+import { LoanRecordForm } from './record-dialog/loan-form';
+import { LoanFlow } from './record-dialog/loan-flow';
 import { ExpenseRecordForm } from './record-dialog/expense-form';
 import { RecordEditHistory } from '@/components/record-edit-history';
 import type { PaymentSaves } from '@/components/payments/use-payment-form';
@@ -12,7 +14,7 @@ import { X } from 'lucide-react';
 import { Dialog, DialogContent, DialogClose } from '@/components/ui/dialog';
 import { useLanguage } from '@/components/language-provider';
 import { formatDate as sharedFormatDate } from '@/lib/format';
-import { assetRecordKinds, liabilities, income, expenses, type Entry } from '@/lib/finance';
+import { assetRecordKinds, lendingRecordKinds, liabilities, income, expenses, type Entry } from '@/lib/finance';
 import { type HouseholdState } from '@/lib/household';
 import type { PlanningData } from '@/lib/planning';
 import { savedRecord } from '@/lib/record-table';
@@ -20,6 +22,12 @@ export type RecordDialogProps={navigate?:(path:string)=>void;/** Follows a link 
 type Props=RecordDialogProps;
 // A transaction moved to another account takes that account's business and, in a household, its owner.
 /** The record dialog: the expense form, the income form, or the record form for everything else, with the record's edit history. */
+/** A new loan, debt or money lent is added step by step, like an asset; a saved one is edited in the dialog. */
+const addedStepByStep=(editing:Entry|null,saved:boolean)=>!!editing&&!saved&&lendingRecordKinds.includes(editing.kind);
+
+/** Loans and money lent have a form of their own; every other record that is not income or an expense shares one. */
+function KindForm({form}:{form:FormContext}){return lendingRecordKinds.includes(form.editing.kind)?<LoanRecordForm key={form.editing.id} form={form}/>:<RecordForm form={form}/>;}
+
 export function RecordDialog(props:Props){
  const {accountMode=false,editing,setEditing,busy,rows,demo,planning}=props;
  const {t,locale}=useLanguage();const formatDate=(date:string)=>sharedFormatDate(date,locale);
@@ -36,6 +44,7 @@ export function RecordDialog(props:Props){
  const assetRecord=!!editing&&assetRecordKinds.includes(editing.kind);
  const liability=!!editing&&liabilities.includes(editing.kind);
  const leave=(event:{preventDefault:()=>void},path:string)=>{if(!dirty){setEditing(null);return;}event.preventDefault();guard.request(()=>{setEditing(null);props.navigate?.(path);});};
+ const formContext=(record:Entry)=>({...props,original,editing:record,accountMode,existing,assetRecord,liability,formatDate,onCancel:guard.close});
  return <><Dialog open={!!editing} onOpenChange={open => { if (!open && !busy)
-        guard.close(); }}><DialogContent className={editing&&expenses.includes(editing.kind)?"record-dialog expense-dialog":"record-dialog"} showCloseButton={false} onOpenAutoFocus={event=>{const dialog=event.currentTarget as HTMLElement;const field=dialog.querySelector<HTMLElement>(':is(.expense-form,.income-form) .amount-value-field input:not([disabled])')??dialog.querySelector<HTMLElement>('form :is(input:not([type=hidden]),select,textarea):not([disabled])');if(field){event.preventDefault();field.focus();}}}><DialogClose className="absolute top-4 right-4" aria-label={t('Close')} disabled={busy}><X size={18}/></DialogClose><RecordDialogHeading props={props} saved={saved} existing={existing} assetRecord={assetRecord} liability={liability}/>{editing && (expenses.includes(editing.kind)?<ExpenseRecordForm key={editing.id} {...props} original={original} onLeave={leave} onSuggest={suggest} busy={busy||paymentState.busy} onPaymentDone={()=>setEditing(null)} onPaymentDraftState={(dirty,paymentBusy)=>setPaymentState(previous=>previous.dirty===dirty&&previous.busy===paymentBusy?previous:{dirty,busy:paymentBusy})} requestPaymentSwitch={action=>{if(paymentState.dirty)guard.request(action);else action();}} setEditing={update=>update===null?guard.close():setEditing(update)}/>:income.includes(editing.kind)?<IncomeRecordForm key={editing.id} {...props} original={original} onLeave={leave} onSuggest={suggest} setEditing={update=>update===null?guard.close():setEditing(update)}/>:<RecordForm form={{...props,original,editing,accountMode,existing,assetRecord,liability,formatDate,onCancel:guard.close}}/>)}{existing&&!demo&&editing&&<RecordEditHistory key={'history:'+editing.id} record={editing}/>}</DialogContent></Dialog>{guard.confirmation}</>;
+        guard.close(); }}>{addedStepByStep(editing,saved)?<LoanFlow form={formContext(editing as Entry)}/>:<DialogContent className={editing&&expenses.includes(editing.kind)?"record-dialog expense-dialog":"record-dialog"} showCloseButton={false} onOpenAutoFocus={event=>{const dialog=event.currentTarget as HTMLElement;const field=dialog.querySelector<HTMLElement>(':is(.expense-form,.income-form) .amount-value-field input:not([disabled])')??dialog.querySelector<HTMLElement>('form :is(input:not([type=hidden]),select,textarea):not([disabled])');if(field){event.preventDefault();field.focus();}}}><DialogClose className="absolute top-4 right-4" aria-label={t('Close')} disabled={busy}><X size={18}/></DialogClose><RecordDialogHeading props={props} saved={saved} existing={existing} assetRecord={assetRecord} liability={liability}/>{editing && (expenses.includes(editing.kind)?<ExpenseRecordForm key={editing.id} {...props} original={original} onLeave={leave} onSuggest={suggest} busy={busy||paymentState.busy} onPaymentDone={()=>setEditing(null)} onPaymentDraftState={(dirty,paymentBusy)=>setPaymentState(previous=>previous.dirty===dirty&&previous.busy===paymentBusy?previous:{dirty,busy:paymentBusy})} requestPaymentSwitch={action=>{if(paymentState.dirty)guard.request(action);else action();}} setEditing={update=>update===null?guard.close():setEditing(update)}/>:income.includes(editing.kind)?<IncomeRecordForm key={editing.id} {...props} original={original} onLeave={leave} onSuggest={suggest} setEditing={update=>update===null?guard.close():setEditing(update)}/>:<KindForm form={formContext(editing)}/>)}{existing&&!demo&&editing&&<RecordEditHistory key={'history:'+editing.id} record={editing}/>}</DialogContent>}</Dialog>{guard.confirmation}</>;
 }

@@ -29,11 +29,11 @@ test('Add holding is the Add asset flow, started on the stock or coin inside its
  assert.ok(assetRecordKinds.includes('Stock'));
 });
 
-test('a record added from Investments opens the Add asset flow, from Loans & debts a mortgage, elsewhere cash',()=>{
+test('a record added from Investments opens the Add asset flow, from Loans & debts a loan with no final day yet, elsewhere cash',()=>{
  const assets=forms();assets.api.addRecord();
  assert.deepEqual([assets.calls.assets,assets.calls.editing],[[undefined],[]]);
  const loans=forms({section:'Loans & debts'});loans.api.addRecord();
- assert.equal(loans.calls.editing.at(-1).kind,'Mortgage');assert.deepEqual(loans.calls.kinds.at(-1),lendingRecordKinds);
+ assert.deepEqual([loans.calls.editing.at(-1).kind,loans.calls.editing.at(-1).date],['Loan','']);assert.deepEqual(loans.calls.kinds.at(-1),lendingRecordKinds);
  const other=forms({section:'Accounts'});other.api.addRecord();
  assert.equal(other.calls.editing.at(-1).kind,'Cash');
 });

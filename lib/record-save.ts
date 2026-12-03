@@ -38,7 +38,9 @@ export function entryFieldProblems(editing: Entry, needs: { source?: boolean; na
 /** The rule a record breaks before it is sent, named as the server would name it; empty when it may be saved. */
 export function recordSaveProblem(editing: Entry) {
  const dateProblem = editing.kind === 'Money lent' ? (!editing.lent_date ? 'Date lent is required.' : editing.date && editing.date < editing.lent_date ? 'Due date must not precede lending date.' : '')
-  : !editing.date ? 'Date is required.' : simpleInterestKinds.includes(editing.kind) && editing.opened_on && editing.date < editing.opened_on ? 'The maturity date cannot be before the purchase date.' : '';
+  : !editing.date ? (liabilities.includes(editing.kind) ? 'Enter the term or the final payment date.' : 'Date is required.')
+  : liabilities.includes(editing.kind) && editing.opened_on && editing.date < editing.opened_on ? 'The final payment date cannot be before the start date.'
+  : simpleInterestKinds.includes(editing.kind) && editing.opened_on && editing.date < editing.opened_on ? 'The maturity date cannot be before the purchase date.' : '';
  if (dateProblem) return dateProblem;
  if (cashFlowAmountMissing(editing)) return 'Enter an amount greater than zero.';
  const shares = coOwnersProblem(editing);

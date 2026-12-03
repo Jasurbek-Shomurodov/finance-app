@@ -30,7 +30,8 @@ function useOpening(entry: Entry, existing: boolean, demo: boolean): LoanOpening
  return opening;
 }
 
-type Props = { entry: Entry; existing: boolean; demo: boolean; records: Entry[]; loading: boolean; error: string; busy: boolean; onChange: (id: string | null) => void };
+type Props = { entry: Entry; existing: boolean; demo: boolean; records: Entry[]; loading: boolean; error: string; busy: boolean; onChange: (id: string | null) => void;
+ /** False where the person already said the money moved through an account (Add loan or debt's last step). */ allowNone?: boolean };
 
 /** The account a saved loan is already linked to, with the amount and day its money moved. */
 function LinkedAccount({ label, opening, records, currency }: { label: string; opening: LoanOpening; records: Entry[]; currency: string }) {
@@ -57,7 +58,7 @@ type Choose = Omit<Props, 'demo'> & { label: string; opening: LoanOpening };
 
 /** The account picker: a new loan must choose an account or say the money moved through none; a saved one may stay
  * unlinked. The choice and its preview read the opening amount and day. */
-function ChooseAccount({ entry, existing, records, loading, error, busy, onChange, label, opening }: Choose) {
+function ChooseAccount({ entry, existing, records, loading, error, busy, onChange, label, opening, allowNone = true }: Choose) {
  const { t, locale } = useLanguage();
  const [none, setNone] = useState(false);
  const lent = entry.kind === 'Money lent';
@@ -69,7 +70,7 @@ function ChooseAccount({ entry, existing, records, loading, error, busy, onChang
  const choose = (value: string) => { setNone(value === 'none'); onChange(value && value !== 'none' ? value : null); };
  return <div className="cash-account-field"><label>{label}<NativeSelect required={!existing} disabled={busy || loading || !!error} value={account?.id ?? (none ? 'none' : '')} onChange={event => choose(event.target.value)}>
    {!existing && <option value="" disabled>{t('Choose an account')}</option>}
-   <option value={existing ? '' : 'none'}>{t(lent ? 'Not from an account' : 'Not into an account')}</option>
+   {allowNone && <option value={existing ? '' : 'none'}>{t(lent ? 'Not from an account' : 'Not into an account')}</option>}
    {accounts.map(option => <option key={option.id} value={option.id}>{formatAccountOption(option, locale)} · {option.currency}</option>)}
   </NativeSelect></label>
   {error && <p className="error" role="alert">{t(error)}</p>}

@@ -125,3 +125,22 @@
 .payoff-payments>label:first-child{padding-bottom:16px;border-bottom:1px solid var(--hairline)}
 .payoff-payments>.payoff-payment{grid-template-columns:minmax(0,1fr) minmax(7rem,9rem);align-items:center;gap:12px}
 .payoff-payment>span{display:flex;align-items:center;gap:10px;min-width:0;overflow-wrap:anywhere}
+
+/* Add or edit a loan (components/record-dialog/loan-form.tsx, and the Add flow in loan-flow.tsx): which way the money is owed first, then the amount,
+ * then Repayment as one block whose term and payment work each other out, and the payoff summary under them. */
+:is(.record-dialog,.loan-flow) .loan-direction{display:grid;grid-template-columns:1fr 1fr;width:100%}
+:is(.record-dialog,.loan-flow) .loan-direction>button{justify-content:center}
+:is(.record-dialog,.loan-flow) .loan-terms{display:grid;gap:16px;min-width:0;padding-top:4px}
+:is(.record-dialog,.loan-flow) .loan-terms-title{margin:0;font-size:var(--type-label);font-weight:600;letter-spacing:var(--tracking-label);text-transform:uppercase;color:var(--muted-foreground)}
+:is(.record-dialog,.loan-flow) .loan-term-input{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,8.5rem);gap:8px}
+:is(.record-dialog,.loan-flow) .loan-terms .hinted-label-text{display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px}
+:is(.record-dialog,.loan-flow) .loan-terms .hinted-label-text .status-badge{font-size:var(--type-caption);font-weight:500}
+:is(.record-dialog,.loan-flow) .loan-summary{display:grid;gap:4px;margin:0;font-weight:400}
+:is(.record-dialog,.loan-flow) .loan-summary p{margin:0;font-variant-numeric:tabular-nums}
+:is(.record-dialog,.loan-flow) .loan-summary p+p{color:var(--muted-foreground);font-size:var(--type-small)}
+.loan-flow .record-amount{display:grid;gap:8px;padding:16px;border:1px solid var(--border);border-radius:12px;background:var(--accent)}
+.loan-flow .record-amount input{font-size:var(--type-stat);font-weight:600;min-height:54px;letter-spacing:-.4px}
+.loan-flow .loan-kind-group{display:grid;gap:10px}
+.loan-flow .loan-kind-group+.loan-kind-group{margin-top:20px}
+.loan-flow .loan-kind-group h2{margin:0;font-size:var(--type-label);font-weight:600;letter-spacing:var(--tracking-label);text-transform:uppercase;color:var(--muted-foreground)}
+.loan-flow .form-grid>:only-child{grid-column:1/-1}

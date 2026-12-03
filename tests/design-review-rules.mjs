@@ -432,8 +432,9 @@ test('phone goal rows, transaction labels, square icon buttons, dialog Close and
  assert.match(css,/\[data-slot=dialog-content\]>\[data-slot=dialog-close\]\{position:absolute;top:18px;inset-inline-end:18px;/);
  assert.match(css,/@media\(pointer:coarse\)\{\[data-slot=dialog-content\]>\[data-slot=dialog-close\]\{width:44px;height:44px;/);
  assert.match(css,/:has\(>\[data-slot=dialog-close\]\) \[data-slot=dialog-body\]>:is\(\[data-slot=dialog-title\],\[data-slot=dialog-header\]\):first-of-type\{padding-inline-end:36px\}/);
- // A label's ⓘ keeps its own track (it sat past the dialog edge at 320 px: Add loan or debt scrolled sideways).
- assert.match(css,/label\.hinted-label\{grid-template-columns:minmax\(0,max-content\) auto;/);
+ // A label's ⓘ keeps its own track, never narrower than the ⓘ (it sat past the dialog edge at 320 px: Add loan or debt
+ // scrolled sideways), and that track takes the rest of the row so the label's text wraps only when it has to.
+ assert.match(css,/label\.hinted-label\{grid-template-columns:minmax\(0,max-content\) minmax\(min-content,1fr\);/);
  assert.match(css,/\.business-filter-popover\{width:max-content;min-width:280px;max-width:min\(360px,calc\(100vw - 32px\)\);/);
  // No literal colours where a token exists.
  assert.doesNotMatch(css,/#c58b32|#79ac43/);

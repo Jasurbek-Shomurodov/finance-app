@@ -1,15 +1,14 @@
 "use client";
-import { ArrowLeft, Check, X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useDiscardChanges } from '@/components/discard-changes';
 import { useLanguage } from '@/components/language-provider';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { SetupFlowBar } from '@/components/setup-flow-bar';
 import { useDatedExchangeRate } from '@/hooks/use-dated-exchange-rate';
 import { useStepFocus } from '@/hooks/use-step-focus';
 import { assetProblems, assetSavePlan, assetSteps, firstProblem, newAssetDraft, purchaseKind, withKind, withQuote, type AssetStep } from '@/lib/add-asset';
 import type { Entry } from '@/lib/finance';
-import { formatNumber } from '@/lib/format';
 import type { HoldingAccount } from '@/lib/holding-accounts';
 import { metals } from '@/lib/precious-metals';
 import { quoteKey } from '@/lib/unit-quote';
@@ -76,23 +75,6 @@ function useAssetFlow({ preset, currency, accounts, today, quote, savers, onBusi
  return { draft, setDraft, step, steps, name, last, touched, problems: touched ? problems : {}, quotes, fx, saving, guard, savedOn, go, choose, next, close };
 }
 
-/** The bar across the top: Back, the numbered steps (a finished one is a way back to it) and Close. */
-function FlowBar({ flow, onClose }: { flow: ReturnType<typeof useAssetFlow>; onClose: () => void }) {
- const { t, locale } = useLanguage();
- const { step, steps, saving, go } = flow, fixed = saving.busy || saving.recorded;
- return <>
-  <header className="goal-setup-bar">
-   {step > 0 && !saving.recorded ? <Button type="button" variant="ghost" size="icon" disabled={saving.busy} aria-label={t('Back')} onClick={() => go(step - 1)}><ArrowLeft size={18} aria-hidden="true"/></Button> : <span className="goal-setup-spacer"/>}
-   <DialogTitle className="sr-only">{t('Add asset')}</DialogTitle><DialogDescription className="sr-only">{t(stepLabels[flow.name])}</DialogDescription>
-   <ol className="goal-setup-steps">{steps.map((each, index) => <li key={each} aria-current={index === step ? 'step' : undefined}>
-    {index < step ? <button type="button" disabled={fixed} onClick={() => go(index)}><span className="goal-setup-step-mark" aria-hidden="true"><Check size={13}/></span>{t(stepLabels[each])}</button> : <span><span className="goal-setup-step-mark" aria-hidden="true">{formatNumber(index + 1, locale, 0)}</span>{t(stepLabels[each])}</span>}
-   </li>)}</ol>
-   <Button type="button" variant="ghost" size="icon" disabled={saving.busy} aria-label={t('Close')} onClick={onClose}><X size={18} aria-hidden="true"/></Button>
-  </header>
-  <div className="goal-setup-progress" aria-hidden="true"><span style={{ width: `${(step + 1) / steps.length * 100}%` }}/></div>
- </>;
-}
-
 /** The step the flow is on, under the chosen kind's chip and, after a purchase failed, what was and was not saved. */
 function FlowStep({ flow, props }: { flow: ReturnType<typeof useAssetFlow>; props: AddAssetProps }) {
  const { draft, setDraft, name, problems, quotes, saving } = flow, { entry } = draft;
@@ -120,7 +102,7 @@ export function AddAssetFlow(props: AddAssetProps) {
  return <><Dialog open onOpenChange={open => { if (!open) flow.close(); }}>
   <DialogContent className="goal-setup asset-flow" size="full" showCloseButton={false} onOpenAutoFocus={focusStep}>
    <form className="asset-flow-form" noValidate onSubmit={flow.next}>
-    <FlowBar flow={flow} onClose={flow.close}/>
+    <SetupFlowBar title="Add asset" labels={flow.steps.map(each => stepLabels[each])} step={flow.step} onGo={flow.go} onClose={flow.close} busy={saving.busy} locked={saving.recorded}/>
     <div className="goal-setup-body" ref={stepRef}><FlowStep flow={flow} props={props}/></div>
     {(name !== 'kind' || draft.chosen) && <footer className="goal-setup-footer asset-flow-footer">
      {saves && <ReviewLine draft={draft} accounts={props.accounts}/>}
