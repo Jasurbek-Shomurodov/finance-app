@@ -28,6 +28,9 @@ export function planningReadPlan(scope:PlanningScope):{tables:Set<Table>;debtPay
  return {tables:new Set(all.filter(table=>!skipped.includes(table))),debtPayments:scope==='full'||scope==='workspace'||scope==='accounts'||scope==='review',historyOnly};
 }
 
+/** Every one-time transaction that moved an account: booked to it, or the copy of a mortgage payment made from it. */
+export const bookedRecords:Record<string,string>={frequency:'eq.Once',or:'(account_id.not.is.null,mortgage_payment_id.not.is.null)'};
+
 /** `review` reads the month and the one before it; `budget` reads from `first` (a month) through `month`. */
 export function planningReadFilters(scope:string,month:string,first?:string):Record<'records'|'activity'|'movements'|'investmentLinks'|'occurrences',Record<string,string>> {
  const from=(scope==='budget'&&first?first:shiftMonth(month,-1))+'-01';
@@ -39,8 +42,10 @@ export function planningReadFilters(scope:string,month:string,first?:string):Rec
  const records:Record<string,string>=scope==='full'?{}
   // Schedules (to leave out what is already planned) and the last two years of income and spending.
   :scope==='insights'?{select:insightColumns,kind:`in.(${cashflowKinds})`,or:`(frequency.neq.Once,date.gte.${shiftMonth(depositToday().slice(0,7),-insightMonths)}-01)`}
-  // Whole rows: a row of Accounts' Recent activity opens its details and its form, which keep its revision.
-  :scope==='account-activity'?{account_id:'not.is.null',frequency:'eq.Once'}
+  // Whole rows: a row of Accounts' Recent activity opens its details and its form, which keep its revision. A mortgage
+  // payment's transaction names no account (its operation does), and an account's month figures and balance line
+  // need it: without it the payment never left the account that paid it.
+  :scope==='account-activity'?bookedRecords
   :{or:`(${essential}${periods?`,and(date.gte.${from},date.lt.${to})`:''})`};
  return {
   records,

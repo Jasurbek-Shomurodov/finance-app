@@ -106,7 +106,7 @@ test('GET accounts reads holdings and every operation without the transaction hi
  ({api,state}=harness());
  state.rows.finance_records=[{id:'lunch',name:'Lunch',kind:'Living expense',amount:25,currency:'USD',date:'2026-10-02',account_id:'wallet',frequency:'Once',revision:4,notes:'Team'}];
  body=await (await api.GET(get('?scope=account-activity'))).json();
- assert.deepEqual(state.reads.map(read=>[read.table,read.extra]),[['finance_records',{account_id:'not.is.null',frequency:'eq.Once'}]],'whole rows of one-time transactions: a row opens its details and its form (ERR-006)');
+ assert.deepEqual(state.reads.map(read=>[read.table,read.extra]),[['finance_records',{frequency:'eq.Once',or:'(account_id.not.is.null,mortgage_payment_id.not.is.null)'}]],'whole rows of one-time transactions: a row opens its details and its form (ERR-006)');
  assert.equal(state.forecastCalls,0);assert.equal(body.debtPayments,undefined);assert.deepEqual(body.records.map(({id,frequency,revision,notes})=>[id,frequency,revision,notes]),[['lunch','Once',4,'Team']]);
 });
 

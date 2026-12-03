@@ -55,6 +55,25 @@ test('each account’s change this month is in the display currency, and no figu
  assert.equal(accountStory('card', 1000, unpriced), null);
 });
 
+test('a mortgage payment leaves the account that paid it: its transaction names no account, so the Accounts read must bring it', () => {
+ // 3 December 2026: the owner's Cash line stood 5,385 below zero before the account existed, the sum of five mortgage
+ // payments the read had left out (their copies carry `mortgage_payment_id` and no `account_id`).
+ const home = { ...base, id: 'home', name: 'Home loan', kind: 'Mortgage', currency: 'USD', amount: 90000, date: '2040-01-01' };
+ const copy = { ...base, id: 'mp', name: 'Home loan', kind: 'Other expense', currency: 'USD', amount: 1600, date: '2026-11-11', account_id: null, mortgage_payment_id: 'mp', payment_principal: 400, payment_interest: 1200 };
+ const paid = { id: 'mp', action: 'mortgage', account_id: 'card', target_id: 'home', amount: 400, received: 0, fee: 1200, occurred_on: '2026-11-11', notes: '', before_balance: 2600, after_balance: 1000 };
+ const withPayment = { ...context, data: { ...data, records: [...records, home, copy], activity: [...activity, paid] } };
+ const story = accountStory('card', 1000, withPayment);
+ assert.deepEqual([story.moneyIn, story.moneyOut], [3000, 2500], 'principal and interest both left the account');
+ assert.equal(story.points.at(-2).balance, 500, 'October ended 1,600 higher than without the payment');
+ assert.deepEqual(Object.fromEntries(monthChanges(withPayment)), { card: 500, save: 500, home: 400 });
+ // Without the copy the payment moves nothing, which is what the read's filter is there to prevent.
+ const without = { ...withPayment, data: { ...withPayment.data, records: [...records, home] } };
+ assert.equal(accountStory('card', 1000, without).moneyOut, 900);
+ const { planningReadFilters } = loadTS('lib/planning-reads.ts');
+ assert.match(planningReadFilters('account-activity', '2026-11').records.or, /mortgage_payment_id\.not\.is\.null/);
+ assert.equal(planningReadFilters('account-activity', '2026-11').records.frequency, 'eq.Once');
+});
+
 test('the latest activity of an account lists its transactions as entered and its operations signed for it, newest first', () => {
  const latest = latestActivity('card', data, 4);
  assert.deepEqual(latest.map(entry => [entry.id, entry.label, entry.name, entry.amount]), [['later', null, 'Next month', -50], ['t1', 'Transfer money', 'Savings', -500], ['food-nov', null, 'Market', -400], ['pay-nov', null, 'Employer', 3000]]);

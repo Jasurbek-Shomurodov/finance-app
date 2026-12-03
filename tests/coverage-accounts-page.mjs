@@ -342,7 +342,7 @@ test('a row of Recent activity opens as the whole stored record, and its form ke
  assert.deepEqual([opened.frequency, opened.notes, opened.custom_category_id, opened.revision], ['Once', 'Team', 'food', 7]);
  assert.equal(savedRecord(opened.id, [], [], opened)?.revision, 7, 'Edit saves against the revision it read');
  const { planningReadFilters } = loadTS('lib/planning-reads.ts');
- assert.deepEqual(planningReadFilters('account-activity', '2026-10').records, { account_id: 'not.is.null', frequency: 'eq.Once' }, 'no narrowed select: a missing frequency stopped the details dialog');
+ assert.deepEqual(planningReadFilters('account-activity', '2026-10').records, { frequency: 'eq.Once', or: '(account_id.not.is.null,mortgage_payment_id.not.is.null)' }, 'no narrowed select: a missing frequency stopped the details dialog');
 });
 
 test('the bar’s Add → Transfer arrives as #transfer and opens Transfer money once', () => {
