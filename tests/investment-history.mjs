@@ -137,6 +137,12 @@ test('a linked payment no rate converts has no amount: the tiles it adds to are 
  const known=historySeries([event('a','2026-01-01','income',100)]);
  assert.equal(known.missing,false);
 });
+test('the Profit view runs income minus expenses per day, unknown from an expense no rate converts on',()=>{
+ const series=historySeries([event('a','2026-01-01','income',100),event('b','2026-01-02','expense',30.5),event('c','2026-01-03','income',0.25),event('d','2026-01-04','expense',null),event('e','2026-01-05','income',10)]);
+ assert.deepEqual(series.points.map(p=>[p.costs,p.net]),[[0,100],[30.5,69.5],[30.5,69.75],[null,null],[null,null]]);
+ const unknownIncome=historySeries([event('a','2026-01-01','income',null),event('b','2026-01-02','expense',5)]);
+ assert.deepEqual(unknownIncome.points.map(p=>[p.costs,p.net]),[[0,null],[5,null]]);
+});
 test('the history read gives a payment saved without its day rates those rates, and follows rent that names only its schedule',async()=>{
  const flat='10000000-0000-4000-8000-000000000009';
  const asset=assetRow(flat,'Property',{currency:'USD'}),direct=assetRow('tax','Other expense',{amount:1200000,currency:'UZS',day_rates:null}),rent=assetRow('rent','Rent income',{amount:2400000,currency:'UZS',day_rates:null});

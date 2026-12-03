@@ -8,6 +8,7 @@ import { InfoHint } from '@/components/presentation-foundation/info-hint';
 import { StatTile, StatTiles } from '@/components/presentation-foundation/stat-tile';
 import { signTone } from '@/components/presentation-foundation/tone';
 import { SeriesLegend, toggleKey } from '@/components/presentation-foundation/series-legend';
+import { Segmented } from '@/components/presentation-foundation/segmented';
 import { ChartSkeleton } from '@/components/presentation-foundation/loading-placeholder';
 import { times } from '@/components/presentation-foundation/skeleton-kit';
 import { chartAxis, chartColors, chartDot, chartGrid, chartHeight, chartLine, chartMargin, chartTooltip, chartValueAxis, distinctMoneyTick, leadLine } from '@/components/presentation-foundation/chart';
@@ -23,7 +24,9 @@ import { OwnershipBreakdown } from '@/components/presentation-foundation/ownersh
 import type { MovementDraft } from '@/components/planning/asset-movement-dialog';
 
 type Point=ReturnType<typeof historySeries>['points'][number];
-type SeriesKey='balance'|'contributions'|'receipts';
+type SeriesKey='balance'|'contributions'|'receipts'|'costs'|'net';
+/** What the chart plots: the value with the money put in, or the running income, costs and net on an axis of their own. */
+type ChartView='value'|'profit';
 const day=86400000;
 /** Performance figures belong to what is owned and valued: not to money owed, and not to a cash balance. */
 const tracksReturn=(kind:string)=>!isLendingKind(kind)&&kind!=='Cash';
@@ -90,25 +93,41 @@ function DepositEstimate({record,events}:{record:Entry;events:TrackerEvent[]}){
  </div>;
 }
 
-/** The lines a chart draws: the value always; money put in and income only where the history has any. */
-function chartSeries(kind:string,points:readonly Point[]){
- const moved=(key:'contributions'|'receipts')=>tracksReturn(kind)&&points.some(point=>!!point[key]);
+/** Whether the history has income or costs to show: a Profit view is offered only then. */
+const earns=(kind:string,points:readonly Point[])=>tracksReturn(kind)&&points.some(point=>!!point.receipts||!!point.costs);
+
+/** The lines a view draws. Value: the value always, money put in where the history has any. Profit: the income
+ * received; once there are costs, the net (income received minus expenses paid) leads, with income and costs beside it. */
+function chartSeries(kind:string,points:readonly Point[],view:ChartView){
+ const moved=(key:'contributions'|'receipts'|'costs')=>tracksReturn(kind)&&points.some(point=>!!point[key]);
+ const income={key:'receipts' as SeriesKey,label:'Income received',type:'stepAfter' as const,look:{...chartLine,stroke:chartColors.income}};
+ // With no costs the net is the income itself: one line, not two drawn on top of each other.
+ if(view==='profit')return moved('costs')?[
+  {key:'net' as SeriesKey,label:'Net income',type:'stepAfter' as const,look:leadLine},
+  ...(moved('receipts')?[income]:[]),
+  {key:'costs' as SeriesKey,label:'Expense paid',type:'stepAfter' as const,look:{...chartLine,stroke:chartColors.loss,strokeDasharray:'5 4'}},
+ ]:[{...income,look:{...income.look,strokeWidth:leadLine.strokeWidth}}];
  return [
   {key:'balance' as SeriesKey,label:historyValueLabel(kind),type:'linear' as const,look:{...leadLine,dot:chartDot}},
   ...(moved('contributions')?[{key:'contributions' as SeriesKey,label:'Net contributions',type:'stepAfter' as const,look:{...chartLine,stroke:categoryColor('Property'),strokeDasharray:'5 4'}}]:[]),
-  ...(moved('receipts')?[{key:'receipts' as SeriesKey,label:'Income received',type:'stepAfter' as const,look:{...chartLine,stroke:chartColors.income}}]:[]),
  ];
 }
 
-/** The dated values as a line, with what was put in and received beside it. A lone value is a dot on a bounded axis. */
+/** The dated values as a line, with what was put in beside it; where the asset earns or costs, a switch above the
+ * chart turns it to the running income, costs and net, scaled to those amounts so they never sit flat under the value.
+ * A lone value is a dot on a bounded axis. */
 function TrackerChart({record,points}:{record:Entry;points:Point[]}){
  const {t,locale}=useLanguage();
  const [hidden,setHidden]=useState<string[]>([]);
- const series=chartSeries(record.kind,points),drawn=series.filter(item=>!hidden.includes(item.key));
- const axis=niceAxis(points.flatMap(point=>drawn.map(item=>point[item.key])).filter((value):value is number=>typeof value==='number'&&Number.isFinite(value)));
+ const [picked,setView]=useState<ChartView>('value');
+ const profitable=earns(record.kind,points),view=profitable?picked:'value';
+ const series=chartSeries(record.kind,points,view),drawn=series.filter(item=>!hidden.includes(item.key));
+ // The Profit axis always shows zero, so a gain reads above it and a loss below.
+ const axis=niceAxis([...(view==='profit'?[0]:[]),...points.flatMap(point=>drawn.map(item=>point[item.key])).filter((value):value is number=>typeof value==='number'&&Number.isFinite(value))]);
  const first=points[0].timestamp,last=points.at(-1)!.timestamp;
  const dateLabel=(date:unknown)=>formatDate(historyChartDate(Number(date)),locale);
  return <div className="tracker-chart" role="group" aria-label={t('Investment history chart')}>
+  {profitable&&<Segmented label={t('Chart view')} options={[{value:'value' as ChartView,label:t('Value')},{value:'profit' as ChartView,label:t('Profit')}]} value={view} onChange={setView}/>}
   <ResponsiveContainer width="100%" height={chartHeight.compact}><LineChart data={points} margin={chartMargin} accessibilityLayer>
    <CartesianGrid {...chartGrid}/>
    <XAxis dataKey="timestamp" type="number" scale="time" domain={[first,last===first?first+day:last]} ticks={last===first?[first]:undefined} tickFormatter={dateLabel} minTickGap={80} {...chartAxis}/>
@@ -142,11 +161,11 @@ function TrackerActions({record,busy,onMovement,onPayment,onAddEntry}:{record:En
 }
 
 /** The Overview while the history loads: the kind's tiles and the chart with its legend, in their loaded places. */
-function OverviewSkeleton({kind,label,owners}:{kind:string;label:string;/** Rows of the Owners table, 0 when the asset is not shared. */owners:number}){
+function OverviewSkeleton({kind,label,owners,views}:{kind:string;label:string;/** Rows of the Owners table, 0 when the asset is not shared. */owners:number;/** Whether the chart shows its Value / Profit switch. */views:boolean}){
  return <div role="status" aria-busy="true" className="tracker-overview"><span className="sr-only">{label}</span>
   <div className="stat-tiles" data-columns="auto" aria-hidden="true">{times(tileCount(kind)).map(tile=><article className="stat-tile" key={tile}><Skeleton className="h-[18px] w-24"/><Skeleton className={tile?'h-[18px] w-20 max-w-full':'h-[30px] w-40 max-w-full'}/></article>)}</div>
   {owners>0&&<div className="tracker-owners" aria-hidden="true"><Skeleton className="h-[18px] w-20"/><div className="ownership-breakdown"><Skeleton className="h-2 w-full rounded-full"/>{times(owners+1).map(row=><Skeleton key={row} className="h-[18px] w-full"/>)}</div></div>}
-  <div className="tracker-chart" aria-hidden="true"><ChartSkeleton height={chartHeight.compact}/><div className="comparison-legend"><Skeleton className="h-8 w-36 rounded-full"/></div></div>
+  <div className="tracker-chart" aria-hidden="true">{views&&<div className="segmented">{times(2).map(option=><span className="page-tab-skeleton" key={option}><Skeleton className="h-4 w-12"/></span>)}</div>}<ChartSkeleton height={chartHeight.compact}/><div className="comparison-legend"><Skeleton className="h-8 w-36 rounded-full"/></div></div>
  </div>;
 }
 
@@ -157,7 +176,7 @@ export function TrackerOverview({record,events,loading,busy,onMovement,onPayment
  const {t}=useLanguage();
  const stats=historySeries(events);
  return <>
-  {loading?<OverviewSkeleton kind={record.kind} label={t('Loading history…')} owners={isShared(record)?ownershipParts(record,null).length:0}/>:<div className="tracker-overview">
+  {loading?<OverviewSkeleton kind={record.kind} label={t('Loading history…')} owners={isShared(record)?ownershipParts(record,null).length:0} views={linkedPaymentKinds.includes(record.kind)}/>:<div className="tracker-overview">
    <TrackerTiles record={record} events={events}/>
    <TrackerOwners record={record} events={events}/>
    {interestKinds.includes(record.kind)&&<DepositEstimate record={record} events={events}/>}

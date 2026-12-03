@@ -247,6 +247,8 @@
   "Full value {amount} · you own {percent}": "Toplam değer {amount} · payınız {percent}",
   "{amount} at that day's rate": "O günün kuruyla {amount}",
   "Net contributions": "Net katkılar",
+  "Profit": "Kâr",
+  "Chart view": "Grafik görünümü",
   "History starts with a current snapshot. Add older values and contributions if known. Recorded contributions are not a complete purchase cost unless you enter them all.": "Geçmiş, güncel bir anlık görüntüyle başlar. Biliyorsanız daha eski değerleri ve katkıları ekleyin. Hepsini girmediğiniz sürece kaydedilen katkılar tam alış maliyeti değildir.",
   "Add update": "Güncelleme ekle",
   "Value change": "Değer değişimi",

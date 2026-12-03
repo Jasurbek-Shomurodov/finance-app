@@ -247,6 +247,8 @@
   "Full value {amount} · you own {percent}": "Повна вартість {amount} · ваша частка {percent}",
   "{amount} at that day's rate": "{amount} за курсом того дня",
   "Net contributions": "Чисті внески",
+  "Profit": "Прибуток",
+  "Chart view": "Вигляд графіка",
   "History starts with a current snapshot. Add older values and contributions if known. Recorded contributions are not a complete purchase cost unless you enter them all.": "Історія починається з поточного зрізу. Додайте старіші значення та внески, якщо вони відомі. Записані внески не є повною вартістю придбання, доки ви не внесете їх усі.",
   "Add update": "Додати оновлення",
   "Value change": "Зміна вартості",

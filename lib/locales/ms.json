@@ -247,6 +247,8 @@
   "Full value {amount} · you own {percent}": "Nilai penuh {amount} · anda memiliki {percent}",
   "{amount} at that day's rate": "{amount} pada kadar hari itu",
   "Net contributions": "Sumbangan bersih",
+  "Profit": "Untung",
+  "Chart view": "Paparan carta",
   "History starts with a current snapshot. Add older values and contributions if known. Recorded contributions are not a complete purchase cost unless you enter them all.": "Sejarah bermula dengan syot kilat semasa. Tambah nilai dan sumbangan lebih awal jika diketahui. Sumbangan yang direkodkan bukan kos belian lengkap melainkan anda memasukkan semuanya.",
   "Add update": "Tambah kemas kini",
   "Value change": "Perubahan nilai",

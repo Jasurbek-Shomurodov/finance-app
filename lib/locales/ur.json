@@ -247,6 +247,8 @@
   "Full value {amount} · you own {percent}": "مکمل قیمت {amount} · آپ کی ملکیت {percent}",
   "{amount} at that day's rate": "اس دن کی شرح پر {amount}",
   "Net contributions": "خالص شراکتیں",
+  "Profit": "منافع",
+  "Chart view": "چارٹ کا منظر",
   "History starts with a current snapshot. Add older values and contributions if known. Recorded contributions are not a complete purchase cost unless you enter them all.": "تاریخ موجودہ اسنیپ شاٹ سے شروع ہوتی ہے۔ اگر معلوم ہوں تو پرانی مالیتیں اور شراکتیں شامل کریں۔ درج شدہ شراکتیں مکمل خرید لاگت نہیں ہیں جب تک آپ سب درج نہ کریں۔",
   "Add update": "اپ ڈیٹ شامل کریں",
   "Value change": "مالیت میں تبدیلی",

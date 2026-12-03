@@ -168,6 +168,8 @@ label.hinted-label>.info-hint{grid-row:1;grid-column:2;justify-self:start}
 .tracker-overview .ownership-summary{margin-top:0}
 .tracker-chart{width:100%;min-width:0;margin-block:6px}
 .tracker-chart .chart-skeleton{margin:0}
+/* The Value / Profit switch sits above the chart it changes. */
+.tracker-chart>.segmented{margin-bottom:10px}
 /* One or two series stay on one line on a phone. */
 .tracker-chart .comparison-legend{gap:6px;margin-top:8px}
 .tracker-chart .comparison-legend button{padding:4px 9px;font-size:var(--type-caption)}

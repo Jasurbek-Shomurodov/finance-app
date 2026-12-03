@@ -247,6 +247,8 @@
   "Full value {amount} · you own {percent}": "Celková hodnota {amount} · vlastníte {percent}",
   "{amount} at that day's rate": "{amount} podle kurzu toho dne",
   "Net contributions": "Čisté vklady",
+  "Profit": "Zisk",
+  "Chart view": "Zobrazení grafu",
   "History starts with a current snapshot. Add older values and contributions if known. Recorded contributions are not a complete purchase cost unless you enter them all.": "Historie začíná aktuálním snímkem. Přidejte starší hodnoty a vklady, pokud je znáte. Zaznamenané vklady nejsou úplnou nákupní cenou, pokud nezadáte všechny.",
   "Add update": "Přidat aktualizaci",
   "Value change": "Změna hodnoty",

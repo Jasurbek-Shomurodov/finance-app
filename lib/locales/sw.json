@@ -247,6 +247,8 @@
   "Full value {amount} · you own {percent}": "Thamani kamili {amount} · unamiliki {percent}",
   "{amount} at that day's rate": "{amount} kwa kiwango cha siku hiyo",
   "Net contributions": "Michango halisi",
+  "Profit": "Faida",
+  "Chart view": "Mwonekano wa chati",
   "History starts with a current snapshot. Add older values and contributions if known. Recorded contributions are not a complete purchase cost unless you enter them all.": "Historia huanza na picha ya sasa. Ongeza thamani na michango ya zamani kama unazijua. Michango iliyorekodiwa si gharama kamili ya ununuzi isipokuwa uiweke yote.",
   "Add update": "Ongeza sasisho",
   "Value change": "Mabadiliko ya thamani",

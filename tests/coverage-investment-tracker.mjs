@@ -410,7 +410,7 @@ test('deposits show the interest estimate and open top-up, withdrawal and intere
  }
 });
 
-test('stocks plot value, contributions and income, and format chart axes through the shared formatters', async () => {
+test('stocks plot value and contributions, or switch to income, costs and net, and format chart axes through the shared formatters', async () => {
  const events = [
   event('b', 'baseline', '2026-01-10', { balance: 2000, ownership_percentage: 50 }),
   event('c', 'contribution', '2026-02-10', { amount: 300 }),
@@ -423,18 +423,30 @@ test('stocks plot value, contributions and income, and format chart axes through
  assert.ok(html.includes(`<h3>Income received</h3><strong>${money(40)}</strong>`));
  assert.ok(html.includes(`<h3>Expense paid</h3><strong>${money(15)}</strong>`));
  assert.doesNotMatch(html, /record-form|<fieldset/, 'the form has its own tab');
- assert.match(html, /data-line="balance">Value \(your share\)<\/span><span data-line="contributions">Net contributions<\/span><span data-line="receipts">Income received</);
+ assert.match(html, /data-line="balance">Value \(your share\)<\/span><span data-line="contributions">Net contributions</);
  const lines = () => view.all(byType(Line));
- assert.deepEqual(lines().map(line => [line.props.dataKey, line.props.stroke]), [['balance', 'var(--primary)'], ['contributions', lines()[1].props.stroke], ['receipts', 'var(--positive)']], 'income takes the income colour, not the value line\'s');
+ assert.deepEqual(lines().map(line => line.props.dataKey), ['balance', 'contributions'], 'the Value view keeps income off the value\'s scale');
  assert.notEqual(lines()[1].props.stroke, 'var(--primary)');
  // The legend is the shared clickable one: pressing an entry hides its line.
  const legend = () => view.all(byType('button'), view.find(element => element.props?.className === 'comparison-legend'));
- assert.deepEqual(legend().map(text), ['Value (your share)', 'Net contributions', 'Income received']);
- legend()[2].props.onClick();
+ assert.deepEqual(legend().map(text), ['Value (your share)', 'Net contributions']);
+ legend()[1].props.onClick();
  view.update();
- assert.deepEqual(lines().map(line => line.props.dataKey), ['balance', 'contributions']);
- assert.equal(legend()[2].props['aria-pressed'], false);
- legend()[2].props.onClick();
+ assert.deepEqual(lines().map(line => line.props.dataKey), ['balance']);
+ assert.equal(legend()[1].props['aria-pressed'], false);
+ legend()[1].props.onClick();
+ view.update();
+ // Profit: the net leads, income and costs beside it, on an axis of their own that always shows zero.
+ const switcher = () => view.find(element => element.props?.label === 'Chart view');
+ assert.deepEqual(switcher().props.options.map(option => option.value), ['value', 'profit']);
+ assert.equal(switcher().props.value, 'value');
+ switcher().props.onChange('profit');
+ view.update();
+ assert.deepEqual(lines().map(line => [line.props.dataKey, line.props.stroke]), [['net', 'var(--primary)'], ['receipts', 'var(--positive)'], ['costs', 'var(--negative)']], 'income takes the income colour, costs the loss colour');
+ assert.deepEqual(legend().map(text), ['Net income', 'Income received', 'Expense paid']);
+ const profitAxis = view.find(byType(chart.YAxis)).props;
+ assert.ok(profitAxis.domain[0] <= 0 && profitAxis.domain[1] >= 40 && profitAxis.domain[1] < 100, 'scaled to the income, not the value');
+ switcher().props.onChange('value');
  view.update();
  assert.match(html, /Dated values and actual cash movements. Estimates stay separate./);
  showTab('history');
@@ -551,8 +563,13 @@ test('a line that is zero for the whole history is not drawn or listed, and a lo
  assert.ok(axis.domain[0] < 40000000 && axis.domain[1] > 40000000 && axis.domain[0] >= 0);
  assert.ok(axis.ticks.every(tick => axis.tickFormatter(tick).length <= 'UZS 99.9M'.length), 'no whole amounts on the axis');
  // Income alone adds its line; money invested stays out until some is recorded.
+ // Income alone offers the Profit view, where it is one line: with no costs it is the net.
+ assert.equal(view.all(element => element.props?.label === 'Chart view').length, 0, 'nothing earned, nothing to switch to');
  const income = await open(record('Property'), [event('b', 'baseline', '2026-01-10', { balance: 5000 }), event('i', 'income', '2026-02-10', { amount: 70 })]);
- assert.deepEqual(income.view.all(byType(Line)).map(line => line.props.dataKey), ['balance', 'receipts']);
+ assert.deepEqual(income.view.all(byType(Line)).map(line => line.props.dataKey), ['balance']);
+ income.view.find(element => element.props?.label === 'Chart view').props.onChange('profit');
+ income.view.update();
+ assert.deepEqual(income.view.all(byType(Line)).map(line => [line.props.dataKey, line.props.strokeWidth]), [['receipts', 2.5]]);
  const invested = await open(record('Property'), [event('b', 'baseline', '2026-01-10', { balance: 5000 }), event('c', 'contribution', '2026-02-10', { amount: 70 }), event('i', 'income', '2026-02-11', { amount: 0 })]);
  assert.deepEqual(invested.view.all(byType(Line)).map(line => line.props.dataKey), ['balance', 'contributions']);
  assert.deepEqual(invested.view.find(byType(chart.XAxis)).props.ticks, undefined);

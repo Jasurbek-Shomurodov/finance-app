@@ -247,6 +247,8 @@
   "Full value {amount} · you own {percent}": "Valore totale {amount} · la tua quota {percent}",
   "{amount} at that day's rate": "{amount} al cambio di quel giorno",
   "Net contributions": "Contributi netti",
+  "Profit": "Profitto",
+  "Chart view": "Vista del grafico",
   "History starts with a current snapshot. Add older values and contributions if known. Recorded contributions are not a complete purchase cost unless you enter them all.": "La cronologia parte da un’istantanea attuale. Aggiungi valori e contributi precedenti, se li conosci. I contributi registrati non rappresentano il costo di acquisto completo, a meno che tu non li inserisca tutti.",
   "Add update": "Aggiungi aggiornamento",
   "Value change": "Variazione di valore",

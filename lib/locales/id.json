@@ -247,6 +247,8 @@
   "Full value {amount} · you own {percent}": "Nilai penuh {amount} · Anda memiliki {percent}",
   "{amount} at that day's rate": "{amount} dengan kurs hari itu",
   "Net contributions": "Kontribusi bersih",
+  "Profit": "Laba",
+  "Chart view": "Tampilan grafik",
   "History starts with a current snapshot. Add older values and contributions if known. Recorded contributions are not a complete purchase cost unless you enter them all.": "Riwayat dimulai dengan snapshot saat ini. Tambahkan nilai dan kontribusi lama jika diketahui. Kontribusi tercatat bukan biaya pembelian lengkap kecuali Anda memasukkan semuanya.",
   "Add update": "Tambah pembaruan",
   "Value change": "Perubahan nilai",

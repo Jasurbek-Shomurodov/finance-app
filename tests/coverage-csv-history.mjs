@@ -139,11 +139,11 @@ test('history series sorts events and accumulates balances, contributions and pa
   event('g','2026-03-03','valuation',{balance:0}),
  ]);
  assert.deepEqual(result.points,[
-  {date:'2026-01-01',timestamp:Date.UTC(2026,0,1),balance:1000,contributions:1000,receipts:0},
-  {date:'2026-02-01',timestamp:Date.UTC(2026,1,1),balance:1000,contributions:800,receipts:15},
-  {date:'2026-03-01',timestamp:Date.UTC(2026,2,1),balance:1000,contributions:800,receipts:15},
-  {date:'2026-03-02',timestamp:Date.UTC(2026,2,2),balance:900,contributions:800,receipts:15},
-  {date:'2026-03-03',timestamp:Date.UTC(2026,2,3),balance:0,contributions:800,receipts:15},
+  {date:'2026-01-01',timestamp:Date.UTC(2026,0,1),balance:1000,contributions:1000,receipts:0,costs:0,net:0},
+  {date:'2026-02-01',timestamp:Date.UTC(2026,1,1),balance:1000,contributions:800,receipts:15,costs:0,net:15},
+  {date:'2026-03-01',timestamp:Date.UTC(2026,2,1),balance:1000,contributions:800,receipts:15,costs:0,net:15},
+  {date:'2026-03-02',timestamp:Date.UTC(2026,2,2),balance:900,contributions:800,receipts:15,costs:5,net:10},
+  {date:'2026-03-03',timestamp:Date.UTC(2026,2,3),balance:0,contributions:800,receipts:15,costs:5,net:10},
  ]);
  assert.deepEqual({...result,points:undefined},{points:undefined,balance:0,fullBalance:0,ownership:100,quantity:null,unitValue:null,contributions:800,additions:1000,repayments:200,receipts:15,expenses:5,principal:70,interest:30,missing:false});
  assert.deepEqual(history.historySeries([]),{points:[],balance:null,fullBalance:null,ownership:100,quantity:null,unitValue:null,contributions:0,additions:0,repayments:0,receipts:0,expenses:0,principal:0,interest:0,missing:false});

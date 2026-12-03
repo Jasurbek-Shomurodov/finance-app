@@ -331,6 +331,26 @@ test('INV-053 tapping a property card records money invested from cash, and the 
   await expect.poll(() => accountBalance(page, 'E2E Checking')).toBe(dollars(expected.checking - 1200));
 });
 
+test('INV-055 an asset that earns switches its Tracker chart to Profit, where the income runs on an axis of its own', async ({ page, baseURL }) => {
+  const flat = { id: 'e2e00000-0000-4000-8000-000000000055', name: 'E2E Rental flat', kind: 'Property', currency: 'USD', amount: 60000, quantity: 1, cost: 0, rate: 0, frequency: 'Once', notes: '', ownership_percentage: 100, date: '2030-01-01' };
+  const rent = (id, date) => ({ id, name: 'E2E Rent', kind: 'Rent income', currency: 'USD', amount: 600, quantity: 1, cost: 0, rate: 0, frequency: 'Once', notes: '', date, account_id: ids.checking, income_source_id: flat.id });
+  for (const data of [flat, rent('e2e00000-0000-4000-8000-000000000056', '2030-01-15'), rent('e2e00000-0000-4000-8000-000000000057', '2030-02-15'), rent('e2e00000-0000-4000-8000-000000000058', today)]) expect((await page.request.post('/api/records', { data, headers: { origin: baseURL } })).ok()).toBe(true);
+  await page.goto('/assets');
+  await page.locator('.asset-card', { hasText: 'E2E Rental flat' }).locator('.asset-card-worth').click();
+  const chart = page.getByRole('dialog').locator('.tracker-chart');
+  const view = chart.getByRole('group', { name: 'Chart view' });
+  // Value: the value line on its own scale, the income kept off it.
+  await expect(view.getByRole('button', { name: 'Value' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(chart.locator('.comparison-legend')).toContainText('Value (your share)');
+  await expect(chart.locator('.comparison-legend')).not.toContainText('Income received');
+  await expect(chart).toContainText('$60K');
+  // Profit: the income alone (no costs, so it is the net), on an axis scaled to it.
+  await view.getByRole('button', { name: 'Profit' }).click();
+  await expect(chart.locator('.comparison-legend')).toHaveText('Income received');
+  await expect(chart).not.toContainText('$60K');
+  await expect(chart).toContainText('$2K');
+});
+
 test('SET-011 the financial report downloads as a multi-page PDF built from the owner\'s backup', async ({ page }, testInfo) => {
   await page.goto('/settings#data-tools');
   const button = page.getByRole('button', { name: 'Download financial report (PDF)' });

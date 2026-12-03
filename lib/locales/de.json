@@ -247,6 +247,8 @@
   "Full value {amount} · you own {percent}": "Gesamtwert {amount} · Ihr Anteil {percent}",
   "{amount} at that day's rate": "{amount} zum Kurs dieses Tages",
   "Net contributions": "Nettoeinzahlungen",
+  "Profit": "Gewinn",
+  "Chart view": "Diagrammansicht",
   "History starts with a current snapshot. Add older values and contributions if known. Recorded contributions are not a complete purchase cost unless you enter them all.": "Der Verlauf beginnt mit einer aktuellen Momentaufnahme. Fügen Sie ältere Werte und Einzahlungen hinzu, falls bekannt. Erfasste Einzahlungen sind kein vollständiger Kaufpreis, sofern Sie nicht alle eingeben.",
   "Add update": "Aktualisierung hinzufügen",
   "Value change": "Wertänderung",

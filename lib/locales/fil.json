@@ -247,6 +247,8 @@
   "Full value {amount} · you own {percent}": "Buong halaga {amount} · pag-aari mo ang {percent}",
   "{amount} at that day's rate": "{amount} sa palitan ng araw na iyon",
   "Net contributions": "Netong kontribusyon",
+  "Profit": "Kita",
+  "Chart view": "View ng chart",
   "History starts with a current snapshot. Add older values and contributions if known. Recorded contributions are not a complete purchase cost unless you enter them all.": "Nagsisimula ang kasaysayan sa kasalukuyang snapshot. Magdagdag ng mas lumang halaga at kontribusyon kung alam mo. Hindi buong halaga ng pagbili ang mga naitalang kontribusyon maliban kung ilalagay mo ang lahat.",
   "Add update": "Magdagdag ng update",
   "Value change": "Pagbabago ng halaga",
