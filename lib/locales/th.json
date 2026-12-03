@@ -3127,5 +3127,8 @@
   "Keep a side business, freelance work or a rental apart from household money.": "แยกงานเสริม งานฟรีแลนซ์ หรือการให้เช่า ออกจากเงินในครัวเรือน",
   "Simple alternatives your investments are compared with, such as gold or an index.": "ทางเลือกง่าย ๆ ที่ใช้เทียบกับการลงทุนของคุณ เช่น ทองคำหรือดัชนี",
   "Download your records or a complete backup.": "ดาวน์โหลดข้อมูลของคุณหรือข้อมูลสำรองฉบับสมบูรณ์",
-  "Add transactions from a bank statement file.": "เพิ่มธุรกรรมจากไฟล์รายการเดินบัญชีธนาคาร"
+  "Add transactions from a bank statement file.": "เพิ่มธุรกรรมจากไฟล์รายการเดินบัญชีธนาคาร",
+  "Nothing was recorded yesterday.": "เมื่อวานไม่มีการบันทึก",
+  "{amount} a day to stay on budget": "{amount} ต่อวันเพื่อให้อยู่ในงบประมาณ",
+  "Yesterday: spent {spent}, income {income}.": "เมื่อวาน: รายจ่าย {spent}, รายรับ {income}"
 }

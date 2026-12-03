@@ -3127,5 +3127,8 @@
   "Keep a side business, freelance work or a rental apart from household money.": "Držte vedlejší činnost, práci na volné noze nebo pronájem odděleně od peněz domácnosti.",
   "Simple alternatives your investments are compared with, such as gold or an index.": "Jednoduché alternativy, se kterými se porovnávají vaše investice, například zlato nebo index.",
   "Download your records or a complete backup.": "Stáhněte si své záznamy nebo úplnou zálohu.",
-  "Add transactions from a bank statement file.": "Přidejte transakce ze souboru bankovního výpisu."
+  "Add transactions from a bank statement file.": "Přidejte transakce ze souboru bankovního výpisu.",
+  "Nothing was recorded yesterday.": "Včera nebylo nic zaznamenáno.",
+  "{amount} a day to stay on budget": "{amount} denně, abyste dodrželi rozpočet",
+  "Yesterday: spent {spent}, income {income}.": "Včera: utraceno {spent}, příjem {income}."
 }

@@ -3127,5 +3127,8 @@
   "Keep a side business, freelance work or a rental apart from household money.": "Tenganisha kazi ya pembeni, kazi huru au upangishaji na pesa za kaya.",
   "Simple alternatives your investments are compared with, such as gold or an index.": "Mbadala rahisi ambazo uwekezaji wako unalinganishwa nazo, kama dhahabu au fahirisi.",
   "Download your records or a complete backup.": "Pakua rekodi zako au nakala kamili.",
-  "Add transactions from a bank statement file.": "Ongeza miamala kutoka faili ya taarifa ya benki."
+  "Add transactions from a bank statement file.": "Ongeza miamala kutoka faili ya taarifa ya benki.",
+  "Nothing was recorded yesterday.": "Hakuna kilichorekodiwa jana.",
+  "{amount} a day to stay on budget": "{amount} kwa siku ili kubaki ndani ya bajeti",
+  "Yesterday: spent {spent}, income {income}.": "Jana: matumizi {spent}, mapato {income}."
 }

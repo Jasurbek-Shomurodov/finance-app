@@ -3127,5 +3127,8 @@
   "Keep a side business, freelance work or a rental apart from household money.": "副業、フリーランス、賃貸のお金を家計と分けて管理します。",
   "Simple alternatives your investments are compared with, such as gold or an index.": "投資と比べるシンプルな選択肢です（例：金、株価指数）。",
   "Download your records or a complete backup.": "記録または完全なバックアップをダウンロードします。",
-  "Add transactions from a bank statement file.": "銀行明細ファイルから取引を追加します。"
+  "Add transactions from a bank statement file.": "銀行明細ファイルから取引を追加します。",
+  "Nothing was recorded yesterday.": "昨日の記録はありません。",
+  "{amount} a day to stay on budget": "予算内に収めるには1日あたり {amount}",
+  "Yesterday: spent {spent}, income {income}.": "昨日：支出 {spent}、収入 {income}。"
 }

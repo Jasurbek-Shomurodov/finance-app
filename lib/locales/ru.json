@@ -3127,5 +3127,8 @@
   "Keep a side business, freelance work or a rental apart from household money.": "Держите подработку, фриланс или сдачу жилья отдельно от домашних денег.",
   "Simple alternatives your investments are compared with, such as gold or an index.": "Простые альтернативы для сравнения ваших инвестиций, например золото или индекс.",
   "Download your records or a complete backup.": "Скачайте свои записи или полную резервную копию.",
-  "Add transactions from a bank statement file.": "Добавьте операции из файла банковской выписки."
+  "Add transactions from a bank statement file.": "Добавьте операции из файла банковской выписки.",
+  "Nothing was recorded yesterday.": "Вчера ничего не записано.",
+  "{amount} a day to stay on budget": "{amount} в день, чтобы уложиться в бюджет",
+  "Yesterday: spent {spent}, income {income}.": "Вчера: расходы {spent}, доходы {income}."
 }

@@ -1,18 +1,21 @@
 // The morning Telegram digest, in the owner's language: a greeting with one
-// line of encouragement, this month's income and expenses so far against the
-// same days of last month, how net worth moved, where the money went, and what
-// is overdue or due soon. Pure.
+// line of encouragement, what was spent and earned yesterday, this month's income
+// and expenses so far against the same days of last month, how net worth moved,
+// what the budget leaves for each day, where the money went, and what is overdue
+// or due soon. Pure.
 // It is sent as a picture (digestCard); the text is for languages the card's
 // font cannot draw.
 import {categoryColor} from './category-colors';
 import type {MoneyDestination} from './digest-flow';
 import {income} from './finance';
-import {shiftDay} from './calendar-days';
-import {formatDate,formatMonthYear,formatNumber,formatPercent} from './format';
+import {daysBetween,monthEnd,shiftDay} from './calendar-days';
+import type {DigestDays} from './digest-day';
+import {formatDate,formatNumber,formatPercent} from './format';
 import type {Language} from './i18n';
 import type {RateTable} from './money';
 import type {DueItem} from './planning';
-import type {CardChart,CardHero,CardMeter,CardPanel,CardRow,CardSection,CardTile,FlowNode,ReportCard} from './report-card';
+import type {CardChart,CardHero,CardList,CardMeter,CardPanel,CardRow,CardTile,FlowNode,ReportCard} from './report-card';
+import {color} from './report-card-kit';
 import {kindIcon,type CardIcon} from './report-card-icons';
 import {escapeHtml} from './telegram';
 import {messageKit} from './telegram-kit';
@@ -34,6 +37,8 @@ export type DigestExtras={
  /** The month ahead (lib/digest-plan.ts): the budget against what was spent in its categories, the savings goal funded
   * first, and the cash projected for the month's last day; each left out when it is not known. */
  plan?:{budget?:{total:number;spent:number};goal?:{name:string;saved:number;target:number;currency:string};forecast?:{balance:number;belowZero:string|null}};
+ /** Yesterday's spending, income and largest transactions, and each day's spending this month (lib/digest-day.ts). */
+ days?:DigestDays;
 };
 /** The days the digest covers: this month from the 1st to `today`, and the same days of last month, cut at its end. */
 export function digestPeriods(today:string){
@@ -100,6 +105,8 @@ export function digestMessage(items:DueItem[],language:Language,today:string,ext
  const greeting=`☀️ <b>${title}</b>\n<i>${note}</i>`;
  const payments=paymentsSection(items,language,today)??t('Nothing is due soon.');
  const facts:string[]=[];
+ const day=extras.days?.yesterday;
+ if(day?.count&&!day.missing)facts.push(`🗓 ${t('Yesterday: spent {spent}, income {income}.',{spent:money(day.spent),income:money(day.income)})}`);
  // An incomplete total is never shown as if it were the whole month.
  if(extras.cashflow?.missing)facts.push(`🧾 ${t('This month')}: ${t('Exchange rate unavailable.')}`);
  else if(extras.cashflow)facts.push(`🧾 ${t('This month: income {income}, expenses {expenses}.',{income:money(extras.cashflow.income),expenses:money(extras.cashflow.spending)})}`);
@@ -108,25 +115,27 @@ export function digestMessage(items:DueItem[],language:Language,today:string,ext
   facts.push(`📈 ${t('Net worth')}: ${money(extras.netWorth.amount)}${change!==null&&Math.round(change)!==0?' · '+t('{change} this month',{change:signed(change)}):''}`);
  }
  if(extras.investments&&Math.round(extras.investments.monthPnl)!==0)facts.push(`💼 ${t('Investments')}: ${t('{change} this month',{change:signed(extras.investments.monthPnl)})}`);
+ const budget=digestMeter(kit,extras,today);
+ if(budget)facts.push(`🎯 ${[t('Monthly budget')+': '+budget.remaining,budget.note].filter(Boolean).join(' · ')}`);
  return [greeting,facts.join('\n'),payments].filter(Boolean).join('\n\n');
 }
-/** This month so far: what was spent, large, against the same days of last month in plain words; then income, the net
- * cash flow and net worth in cards. */
 /** What was spent this month, against the same days of last month in plain words: spending more or less is never
- * coloured as good or bad news, and the arrow only says which way. */
-function spendingHero(kit:Kit,flow:NonNullable<DigestExtras['cashflow']>,currency:string):CardHero{
- const {t}=kit,money=(value:number)=>kit.money(value,currency);
- if(flow.missing)return {label:t('Total spending'),value:'—',detail:t('Exchange rate unavailable.')};
- const {spending,previous}=flow,difference=previous?Math.abs(spending-previous.spending):0;
- if(!previous?.spending)return {label:t('Total spending'),value:money(spending)};
- if(Math.round(difference)===0)return {label:t('Total spending'),value:money(spending),detail:t('Same as last month by this day')};
+ * coloured as good or bad news, and the arrow only says which way. Beside it, a bar for each day's spending with
+ * yesterday's drawn solid, and the average a day. */
+function spendingHero(kit:Kit,extras:DigestExtras,flow:NonNullable<DigestExtras['cashflow']>):CardHero{
+ const {t}=kit,money=(value:number)=>kit.money(value,extras.currency??'USD'),label=t('Spent this month');
+ if(flow.missing)return {label,value:'—',detail:t('Exchange rate unavailable.')};
+ const {spending,previous}=flow,difference=previous?Math.abs(spending-previous.spending):0,daily=extras.days?.daily;
+ const spark=daily?.length?{spark:{values:daily,...(daily.length>1?{highlight:daily.length-2}:{}),caption:`${t('Average a day')}: ${money(spending/daily.length)}`}}:{};
+ if(!previous?.spending)return {label,value:money(spending),...spark};
+ if(Math.round(difference)===0)return {label,value:money(spending),detail:t('Same as last month by this day'),...spark};
  const less=spending<previous.spending;
- return {label:t('Total spending'),value:money(spending),detail:t(less?'{amount} less than last month by this day':'{amount} more than last month by this day',{amount:money(difference)}),direction:less?'down':'up'};
+ return {label,value:money(spending),detail:t(less?'{amount} less than last month by this day':'{amount} more than last month by this day',{amount:money(difference)}),direction:less?'down':'up',...spark};
 }
 function digestFigures(kit:Kit,extras:DigestExtras):{hero?:CardHero;figures:CardTile[]}{
  const {t,locale}=kit,currency=extras.currency??'USD',money=(value:number)=>kit.money(value,currency);
  const signed=(value:number)=>(value<0?'−':'+')+money(Math.abs(value));
- const figures:CardTile[]=[],flow=extras.cashflow,hero=flow&&spendingHero(kit,flow,currency);
+ const figures:CardTile[]=[],flow=extras.cashflow,hero=flow&&spendingHero(kit,extras,flow);
  if(flow&&!flow.missing){
   const {spending,previous}=flow,net=flow.income-spending;
   figures.push(
@@ -143,12 +152,42 @@ function digestFigures(kit:Kit,extras:DigestExtras):{hero?:CardHero;figures:Card
  if(earned!==undefined&&Math.round(earned)!==0)figures.push({label:t('Investments'),value:signed(earned),icon:'trendingUp',detail:t('Profit and loss this month'),tone:earned<0?'bad' as const:'good' as const});
  return {...(hero?{hero}:{}),figures};
 }
-/** The month's budget as a bar: its total, and what is left of it or how far spending went over. */
-function digestMeter(kit:Kit,extras:DigestExtras):CardMeter|undefined{
+/** The month's budget as a bar: what is left of it or how far spending went over, its total, and what the rest allows
+ * for each day left in the month, today included, in whole amounts rounded down. */
+function digestMeter(kit:Kit,extras:DigestExtras,today:string):CardMeter|undefined{
  const budget=extras.plan?.budget,{t}=kit,money=(value:number)=>kit.money(value,extras.currency??'USD');
  if(!budget)return undefined;
- const left=budget.total-budget.spent;
- return {title:t('Monthly budget'),total:t('{amount} total',{amount:money(budget.total)}),remaining:t(left<0?'{amount} over':'{amount} left',{amount:money(Math.abs(left))}),share:budget.spent/budget.total,tone:left<0?'bad':'good'};
+ const left=budget.total-budget.spent,daily=Math.floor(left/(daysBetween(today,monthEnd(today.slice(0,7)))+1));
+ return {title:t('Monthly budget'),total:t('{amount} total',{amount:money(budget.total)}),remaining:t(left<0?'{amount} over':'{amount} left',{amount:money(Math.abs(left))}),share:budget.spent/budget.total,tone:left<0?'bad':'good',...(daily>0?{note:t('{amount} a day to stay on budget',{amount:money(daily)})}:{})};
+}
+/** Yesterday in one card: what was spent and earned beside the title, in the display currency, and the largest
+ * transactions as they were entered. */
+function digestActivity(kit:Kit,extras:DigestExtras):CardList|undefined{
+ const day=extras.days?.yesterday,{t}=kit,money=(value:number)=>kit.money(value,extras.currency??'USD');
+ if(!day)return undefined;
+ if(!day.count)return {title:t('Yesterday'),sections:[],empty:t('Nothing was recorded yesterday.')};
+ // A total with an amount no rate converts is not shown as if it were the whole day.
+ const aside=day.missing?t('Exchange rate unavailable.'):[`${t('Spent')}: ${money(day.spent)}`,...(day.income>0?[`${t('Income')}: ${money(day.income)}`]:[])].join(' · ');
+ const rows=day.items.map((item):CardRow=>({label:item.name,value:(item.income?'+':'')+kit.money(item.amount,item.currency),...(item.label!==item.name?{detail:item.label}:{}),icon:kindIcon(item.key),color:categoryColor(item.key),...(item.income?{tone:'good' as const}:{})}));
+ return {title:t('Yesterday'),aside,sections:[{rows}]};
+}
+/** The next payments in one list, each as it was entered with when it is due: at most three overdue ones, newest first,
+ * then the days ahead until the card holds `cardRows`. */
+function digestPayments(kit:Kit,items:DueItem[],today:string):{list:CardList;hidden:number}{
+ const {t,locale}=kit;
+ const groups=paymentGroups(items,today,kit,(item,overdue):CardRow=>{
+  const incoming=income.includes(item.record.kind),kind=paymentKind(item,t),date=formatDate(item.date,locale);
+  const when=overdue?`${t('Overdue')} · ${date}`:item.date===today?t('Today'):date;
+  const icon:CardIcon=incoming?'wallet':item.type==='repayment'||item.type==='installment'?'landmark':item.type==='maturity'?'coins':kindIcon(item.record.kind);
+  return {label:item.record.name,value:(incoming?'+':'')+kit.money(item.amount,item.record.currency),detail:[when,kind].filter(Boolean).join(' · '),icon,...(overdue?{detailTone:'bad' as const,color:color.bad}:incoming?{tone:'good' as const,color:color.good}:{})};
+ });
+ const rows:CardRow[]=[];
+ for(const group of groups){
+  const taken=group.lines.slice(0,Math.min(cardRows-rows.length,group.overdue?cardOverdue:cardRows));
+  if(!taken.length)break;
+  rows.push(...taken);
+ }
+ return {list:{title:t('Upcoming payments'),sections:[{rows}],empty:t('Nothing is due soon.')},hidden:items.length-rows.length};
 }
 /** The savings goal funded first, in its own currency, and the cash projected for the month's last day. */
 function digestPanels(kit:Kit,extras:DigestExtras):CardPanel[]{
@@ -199,27 +238,16 @@ function digestFlow(kit:Kit,extras:DigestExtras):CardChart[]{
 }
 /** A key only when its value is known, so the card leaves the block out. */
 const optional=<K extends string,V>(key:K,value:V|undefined)=>(value===undefined?{}:{[key]:value}) as Partial<Record<K,V>>;
-/** The digest as a picture: the greeting with the month, this month's figures against last month, the budget, where the
- * money went as a Sankey, the savings goal and the month-end forecast, then the next payments as they were entered, grouped as in the text. The caption is the greeting, so the chat list shows who it is for. */
+/** The digest as a picture: the greeting and the day in the header with this month's spending against last month and a
+ * bar for each day, the month's figures, yesterday's transactions, the budget and what it leaves a day, where the money
+ * went as a Sankey, the savings goal and the month-end forecast, then the next payments as they were entered. The
+ * caption is the greeting, so the chat list shows who it is for. */
 export function digestCard(items:DueItem[],language:Language,today:string,extras:DigestExtras={}):{card:ReportCard;caption:string}{
  const kit=messageKit(language),{locale,t}=kit;
- const name=extras.name?.trim(),{title}=greetingOf(kit,name,today);
- const groups=paymentGroups(items,today,kit,(item,overdue):CardRow=>{
-  const incoming=income.includes(item.record.kind),kind=paymentKind(item,t);
-  const detail=[kind,overdue?formatDate(item.date,locale):null].filter(Boolean).join(' · ');
-  return {label:item.record.name,value:(incoming?'+':'')+kit.money(item.amount,item.record.currency),...(detail?{detail}:{}),...(incoming?{tone:'good' as const}:{})};
- });
- const sections:CardSection[]=[];let shown=0;
- for(const group of groups){
-  const rows=group.lines.slice(0,Math.min(cardRows-shown,group.overdue?cardOverdue:cardRows));
-  if(!rows.length)break;
-  sections.push({title:group.title,...(group.overdue?{tone:'bad' as const}:{}),rows});shown+=rows.length;
- }
- const hidden=items.length-shown;
+ const name=extras.name?.trim(),{title}=greetingOf(kit,name,today),{list,hidden}=digestPayments(kit,items,today);
  const card:ReportCard={
-  title,period:formatMonthYear(today,locale),sectionsTitle:t('Upcoming payments'),
-  ...digestFigures(kit,extras),...optional('meter',digestMeter(kit,extras)),charts:digestFlow(kit,extras),panels:digestPanels(kit,extras),sections,
-  ...(items.length?{}:{lines:[t('Nothing is due soon.')]}),
+  title,period:formatDate(today,locale),
+  ...digestFigures(kit,extras),...optional('activity',digestActivity(kit,extras)),...optional('meter',digestMeter(kit,extras,today)),charts:digestFlow(kit,extras),panels:digestPanels(kit,extras),list,
   // Totals are in the display currency; a payment reads as it was entered.
   footer:[hidden>0?t('{count} more',{count:formatNumber(hidden,locale,0)}):null,t('Totals are in {currency}',{currency:extras.currency??'USD'})].filter(Boolean).join(' · '),
  };

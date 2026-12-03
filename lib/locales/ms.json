@@ -3127,5 +3127,8 @@
   "Keep a side business, freelance work or a rental apart from household money.": "Asingkan perniagaan sampingan, kerja bebas atau sewaan daripada wang isi rumah.",
   "Simple alternatives your investments are compared with, such as gold or an index.": "Alternatif mudah yang dibandingkan dengan pelaburan anda, seperti emas atau indeks.",
   "Download your records or a complete backup.": "Muat turun rekod anda atau sandaran lengkap.",
-  "Add transactions from a bank statement file.": "Tambah transaksi daripada fail penyata bank."
+  "Add transactions from a bank statement file.": "Tambah transaksi daripada fail penyata bank.",
+  "Nothing was recorded yesterday.": "Tiada apa-apa direkodkan semalam.",
+  "{amount} a day to stay on budget": "{amount} sehari untuk kekal dalam bajet",
+  "Yesterday: spent {spent}, income {income}.": "Semalam: perbelanjaan {spent}, pendapatan {income}."
 }

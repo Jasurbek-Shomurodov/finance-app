@@ -3127,5 +3127,8 @@
   "Keep a side business, freelance work or a rental apart from household money.": "הפרד עסק צדדי, עבודה כפרילנס או השכרה מהכסף של משק הבית.",
   "Simple alternatives your investments are compared with, such as gold or an index.": "חלופות פשוטות שאליהן משווים את ההשקעות שלך, כמו זהב או מדד.",
   "Download your records or a complete backup.": "הורד את הרשומות שלך או גיבוי מלא.",
-  "Add transactions from a bank statement file.": "הוסף תנועות מקובץ דף חשבון בנק."
+  "Add transactions from a bank statement file.": "הוסף תנועות מקובץ דף חשבון בנק.",
+  "Nothing was recorded yesterday.": "אתמול לא נרשם דבר.",
+  "{amount} a day to stay on budget": "{amount} ליום כדי לעמוד בתקציב",
+  "Yesterday: spent {spent}, income {income}.": "אתמול: הוצאות {spent}, הכנסות {income}."
 }

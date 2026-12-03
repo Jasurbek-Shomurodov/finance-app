@@ -1,9 +1,11 @@
 // The monthly Telegram report, sent on the 1st for the month that just ended: what was earned, spent and saved, the
 // spending set against the month before, where the most went, and how net worth moved. Pure. It is sent as a picture
 // (monthlyCard); the text is for languages the card's font cannot draw.
+import {categoryColor} from './category-colors';
 import {formatMonthYear,formatPercent} from './format';
 import type {Language} from './i18n';
-import type {CardTile,ReportCard} from './report-card';
+import type {CardRow,CardTile,ReportCard} from './report-card';
+import {kindIcon} from './report-card-icons';
 import {escapeHtml} from './telegram';
 import {messageKit} from './telegram-kit';
 export type MonthlyInput={
@@ -15,8 +17,9 @@ export type MonthlyInput={
  missing?:number;
  /** The month before, for the spending comparison; left out when it is incomplete too. */
  previous?:{spending:number;missing?:number};
- /** The largest spending categories, largest first, already named in the owner's language. */
- categories:{label:string;amount:number}[];
+ /** The largest spending categories, largest first, already named in the owner's language; `key` is the kind or the
+  * added category's id, which picks its icon and colour. */
+ categories:{label:string;amount:number;key?:string}[];
  /** Net worth at the month's last snapshot and its change since the month before ended, when both exist. */
  netWorth?:{amount:number;change:number|null};
 };
@@ -50,24 +53,23 @@ export function monthlyMessage(input:MonthlyInput,language:Language):string{
  if(worth)lines.push(`📈 ${t('Net worth')}: ${worth.value}${worth.change!==null?' · '+changed(worth.change):''}`);
  return `${title}\n\n${lines.join('\n')}`;
 }
-/** The report as a picture: saved, earned, spent and net worth as tiles, then the top categories with their share of
- * the month's spending. */
+/** The report as a picture, laid out like the digest: what was saved in the header with the month, then income,
+ * spending and net worth as figures, and the top categories with a bar for their share of the month's spending. */
 export function monthlyCard(input:MonthlyInput,language:Language):{card:ReportCard;caption:string}{
  const {kit,t,money,name,missing,net,quiet,compared,worth,changed}=parts(input,language);
- const tiles:CardTile[]=[];
- if(missing)tiles.push({label:t('Saved'),value:'—',detail:t('Exchange rate unavailable.')});
- else if(!quiet)tiles.push(
-  {label:t('Saved'),value:(net<0?'−':'')+money(Math.abs(net)),tone:net<0?'bad':'good'},
-  {label:t('Income'),value:money(input.income)},
-  {label:t('Spending'),value:money(input.spending),...(compared?{detail:compared}:{})},
- );
- if(worth)tiles.push({label:t('Net worth'),value:worth.value,...(worth.change!==null?{detail:changed(worth.change),tone:worth.change<0?'bad' as const:'good' as const}:{})});
+ const figures:CardTile[]=[];
+ if(!missing&&!quiet)figures.push({label:t('Income'),value:money(input.income),icon:'wallet'},{label:t('Spending'),value:money(input.spending),icon:'coins',...(compared?{detail:compared}:{})});
+ if(worth)figures.push({label:t('Net worth'),value:worth.value,icon:'chart',...(worth.change!==null?{detail:changed(worth.change),tone:worth.change<0?'bad' as const:'good' as const}:{})});
  const shown=missing?[]:input.categories.slice(0,monthlyCategories);
+ const rows=shown.map((category):CardRow=>({label:category.label,value:money(category.amount),
+  ...(input.spending>0?{detail:formatPercent(category.amount/input.spending*100,kit.locale,0),share:category.amount/input.spending}:{}),
+  ...(category.key?{icon:kindIcon(category.key),color:categoryColor(category.key)}:{})}));
  const card:ReportCard={
   title:name?t('Your month, {name}',{name}):t('Your month'),
-  subtitle:formatMonthYear(input.month,kit.locale),
-  tiles,
-  ...(shown.length?{sections:[{title:t('Top spending'),rows:shown.map(category=>({label:category.label,value:money(category.amount),...(input.spending>0?{detail:formatPercent(category.amount/input.spending*100,kit.locale,0)}:{})}))}]}:{}),
+  period:formatMonthYear(input.month,kit.locale),
+  ...(missing?{hero:{label:t('Saved'),value:'—',detail:t('Exchange rate unavailable.')}}:quiet?{}:{hero:{label:t('Saved'),value:(net<0?'−':'')+money(Math.abs(net))}}),
+  figures,
+  ...(rows.length?{list:{title:t('Top spending'),sections:[{rows}]}}:{}),
   ...(quiet?{lines:[t("A quiet month. Add this month's records to see your report.")]}:{}),
  };
  return {card,caption:`📅 <b>${name?t('Your month, {name}',{name:escapeHtml(name)}):t('Your month')}</b> · ${escapeHtml(formatMonthYear(input.month,kit.locale))}`};

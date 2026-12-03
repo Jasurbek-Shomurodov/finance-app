@@ -3127,5 +3127,8 @@
   "Keep a side business, freelance work or a rental apart from household money.": "Ține o activitate secundară, munca freelance sau o închiriere separat de banii casei.",
   "Simple alternatives your investments are compared with, such as gold or an index.": "Alternative simple cu care sunt comparate investițiile tale, cum ar fi aurul sau un indice.",
   "Download your records or a complete backup.": "Descarcă înregistrările tale sau un backup complet.",
-  "Add transactions from a bank statement file.": "Adaugă tranzacții dintr-un fișier de extras bancar."
+  "Add transactions from a bank statement file.": "Adaugă tranzacții dintr-un fișier de extras bancar.",
+  "Nothing was recorded yesterday.": "Ieri nu s-a înregistrat nimic.",
+  "{amount} a day to stay on budget": "{amount} pe zi pentru a rămâne în buget",
+  "Yesterday: spent {spent}, income {income}.": "Ieri: cheltuieli {spent}, venituri {income}."
 }

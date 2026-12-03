@@ -37,5 +37,8 @@
   `backButton`); typed amounts through `parseTypedAmount`. Scheduled reports
   (digest, recap, monthly) are pictures: a `ReportCard` (`lib/report-card.ts`)
   sent by `deliverReport` (`lib/telegram-report.ts`), which keeps the text for
-  languages the bundled font cannot draw. The bot answers private
+  languages the bundled font cannot draw. All three share one layout: the dark
+  header with the period, greeting and one large figure (`lib/report-card-header.ts`),
+  then the figures, lists and charts; add a block there rather than a new card.
+  The digest's yesterday and per-day spending come from `lib/digest-day.ts`. The bot answers private
   chats only, and only the Telegram user linked to the subscription.

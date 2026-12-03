@@ -3127,5 +3127,8 @@
   "Keep a side business, freelance work or a rental apart from household money.": "পার্শ্ব ব্যবসা, ফ্রিল্যান্স কাজ বা ভাড়া পরিবারের টাকা থেকে আলাদা রাখুন।",
   "Simple alternatives your investments are compared with, such as gold or an index.": "সহজ বিকল্প যার সাথে আপনার বিনিয়োগ তুলনা করা হয়, যেমন সোনা বা সূচক।",
   "Download your records or a complete backup.": "আপনার রেকর্ড বা সম্পূর্ণ ব্যাকআপ ডাউনলোড করুন।",
-  "Add transactions from a bank statement file.": "ব্যাংক স্টেটমেন্ট ফাইল থেকে লেনদেন যোগ করুন।"
+  "Add transactions from a bank statement file.": "ব্যাংক স্টেটমেন্ট ফাইল থেকে লেনদেন যোগ করুন।",
+  "Nothing was recorded yesterday.": "গতকাল কিছু রেকর্ড করা হয়নি।",
+  "{amount} a day to stay on budget": "বাজেটের মধ্যে থাকতে দিনে {amount}",
+  "Yesterday: spent {spent}, income {income}.": "গতকাল: খরচ {spent}, আয় {income}।"
 }

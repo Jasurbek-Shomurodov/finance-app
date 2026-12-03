@@ -7,7 +7,7 @@ export const estimateWidth:Measure=(text,size,bold)=>[...text].length*size*(bold
 export const cardWidth=1080;
 /** The page's margin around the card, the card's padding, and the width inside it. */
 export const margin=36,padding=40,left=margin+padding,content=cardWidth-margin*2-padding*2,right=left+content;
-export const color={page:'#e9ece3',header:'#1f3a2b',brand:'#d8b87c',profile:'#e9e4d2',card:'#fbfaf4',panel:'#fefdf9',border:'#e4e0d0',ink:'#1c2a20',muted:'#6d7468',rule:'#ebe8dc',track:'#ebe8dc',tint:'#e6ecdd',iconInk:'#4a6b45',good:'#3f7d3a',bad:'#c0392b'};
+export const color={page:'#e9ece3',header:'#1f3a2b',brand:'#d8b87c',profile:'#e9e4d2',card:'#fbfaf4',panel:'#fefdf9',border:'#e4e0d0',ink:'#1c2a20',muted:'#6d7468',rule:'#ebe8dc',track:'#ebe8dc',tint:'#e6ecdd',iconInk:'#4a6b45',good:'#3f7d3a',bad:'#c0392b',onDark:'#f8f5ea',mutedOnDark:'#a9b9a8',washOnDark:'#35503f'};
 /** good is money in or on track, bad is overdue or money out beyond plan; plain states a figure without judging it. */
 export type CardTone='good'|'bad'|'plain';
 export const tone=(value:CardTone|undefined,fallback:string)=>value==='good'?color.good:value==='bad'?color.bad:fallback;

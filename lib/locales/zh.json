@@ -3127,5 +3127,8 @@
   "Keep a side business, freelance work or a rental apart from household money.": "把副业、自由职业或出租的钱与家庭资金分开。",
   "Simple alternatives your investments are compared with, such as gold or an index.": "用来与你的投资比较的简单选择，例如黄金或指数。",
   "Download your records or a complete backup.": "下载你的记录或完整备份。",
-  "Add transactions from a bank statement file.": "从银行对账单文件添加交易。"
+  "Add transactions from a bank statement file.": "从银行对账单文件添加交易。",
+  "Nothing was recorded yesterday.": "昨天没有任何记录。",
+  "{amount} a day to stay on budget": "每天 {amount} 可保持在预算内",
+  "Yesterday: spent {spent}, income {income}.": "昨天：支出 {spent}，收入 {income}。"
 }

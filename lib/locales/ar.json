@@ -3127,5 +3127,8 @@
   "Keep a side business, freelance work or a rental apart from household money.": "افصل النشاط الجانبي أو العمل الحر أو الإيجار عن أموال الأسرة.",
   "Simple alternatives your investments are compared with, such as gold or an index.": "بدائل بسيطة تُقارن بها استثماراتك، مثل الذهب أو مؤشر.",
   "Download your records or a complete backup.": "نزّل سجلاتك أو نسخة احتياطية كاملة.",
-  "Add transactions from a bank statement file.": "أضف معاملات من ملف كشف حساب مصرفي."
+  "Add transactions from a bank statement file.": "أضف معاملات من ملف كشف حساب مصرفي.",
+  "Nothing was recorded yesterday.": "لم يُسجَّل شيء أمس.",
+  "{amount} a day to stay on budget": "{amount} يوميًا للبقاء ضمن الميزانية",
+  "Yesterday: spent {spent}, income {income}.": "أمس: المصروفات {spent}، الدخل {income}."
 }

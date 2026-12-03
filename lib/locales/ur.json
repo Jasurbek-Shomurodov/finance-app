@@ -3127,5 +3127,8 @@
   "Keep a side business, freelance work or a rental apart from household money.": "ضمنی کاروبار، فری لانس کام یا کرایہ گھر کے پیسے سے الگ رکھیں۔",
   "Simple alternatives your investments are compared with, such as gold or an index.": "سادہ متبادل جن سے آپ کی سرمایہ کاری کا موازنہ ہوتا ہے، جیسے سونا یا انڈیکس۔",
   "Download your records or a complete backup.": "اپنے ریکارڈ یا مکمل بیک اپ ڈاؤن لوڈ کریں۔",
-  "Add transactions from a bank statement file.": "بینک اسٹیٹمنٹ فائل سے لین دین شامل کریں۔"
+  "Add transactions from a bank statement file.": "بینک اسٹیٹمنٹ فائل سے لین دین شامل کریں۔",
+  "Nothing was recorded yesterday.": "کل کچھ درج نہیں کیا گیا۔",
+  "{amount} a day to stay on budget": "بجٹ میں رہنے کے لیے روزانہ {amount}",
+  "Yesterday: spent {spent}, income {income}.": "کل: خرچ {spent}، آمدنی {income}۔"
 }

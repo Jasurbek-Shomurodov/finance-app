@@ -3127,5 +3127,8 @@
   "Keep a side business, freelance work or a rental apart from household money.": "Mantenha um negócio paralelo, trabalho freelance ou aluguel separado do dinheiro da casa.",
   "Simple alternatives your investments are compared with, such as gold or an index.": "Alternativas simples com as quais seus investimentos são comparados, como ouro ou um índice.",
   "Download your records or a complete backup.": "Baixe seus registros ou um backup completo.",
-  "Add transactions from a bank statement file.": "Adicione transações de um arquivo de extrato bancário."
+  "Add transactions from a bank statement file.": "Adicione transações de um arquivo de extrato bancário.",
+  "Nothing was recorded yesterday.": "Nada foi registrado ontem.",
+  "{amount} a day to stay on budget": "{amount} por dia para ficar dentro do orçamento",
+  "Yesterday: spent {spent}, income {income}.": "Ontem: gastos {spent}, receitas {income}."
 }

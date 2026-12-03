@@ -6,7 +6,7 @@ import { depositToday } from '@/lib/deposit-interest';
 import { digestCard, digestMessage, digestPeriods, digestSnapshots } from '@/lib/digest-message';
 import { debtPaymentsFrom, type Category, type DebtPayment, type Occurrence } from '@/lib/planning';
 import { ownerRows } from '@/lib/owner-rows';
-import { periodTotals, shiftDay } from '@/lib/period-summary';
+import { categoryKey, periodTotals, shiftDay } from '@/lib/period-summary';
 import { snapshotPoints } from '@/lib/portfolio-snapshots';
 import { serviceDatabase } from '@/lib/service-role';
 import { telegramConfig } from '@/lib/telegram';
@@ -14,6 +14,7 @@ import { deliverReport } from '@/lib/telegram-report';
 import { deliverToSubscribers, namedCategories, ownerBudget, ownerCategories, ownerDebtPayments, ownerGoals, ownerOperations, ownerProfile, ownerRecordsSince, ownerSpendingExtras, recentSnapshots } from '@/lib/telegram-owner';
 import { monthMoves } from '@/lib/digest-flow';
 import { digestBudget, digestForecast, digestGoal } from '@/lib/digest-plan';
+import { digestDays } from '@/lib/digest-day';
 import type { Entry } from '@/lib/finance';
 import type { ServiceDatabase } from '@/lib/service-role';
 import { withDayRates } from '@/lib/day-rate-tables';
@@ -91,7 +92,9 @@ export async function GET(req:Request){
     const debtPayments=debtPaymentsFrom(activity,mortgagePayments),due=dueReminders({records,occurrences,categories:[],goals:[],activity:[],debtPayments},settings,today);
     const plan=await planOf(db,user_id,{records,occurrences,debtPayments,categories,spending:current.byCategory,today,currency:profile.currency,rates});
     const investments=await investmentsOf(db,user_id,config,{records,today,currency:profile.currency,rates,language:profile.language,chat_id});
-    const digest={name:profile.name,currency:profile.currency,rates,netWorth,cashflow,plan,...(investments?{investments}:{})};
+    // Yesterday's transactions and each day's spending, with categories named as in the rest of the digest.
+    const days=digestDays(flows,{from,today,currency:profile.currency,rates},(category,incoming)=>namedCategories({[categoryKey(category)]:1},categories,profile.language,incoming?'Other income':'Other expense')[0].label);
+    const digest={name:profile.name,currency:profile.currency,rates,netWorth,cashflow,plan,days,...(investments?{investments}:{})};
     // A picture, or the text where the picture's font cannot draw the language.
     return deliverReport({chat_id,language:profile.language,text:digestMessage(due,profile.language,today,digest),picture:{...digestCard(due,profile.language,today,digest),filename:`hoggish-${today}.png`}},config);
   });

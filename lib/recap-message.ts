@@ -34,23 +34,23 @@ export function recapMessage(input:RecapInput,language:Language):Omit<TelegramMe
  const keyboard=shareKeyboard(input,t);
  return keyboard?{text,keyboard}:{text};
 }
-/** The recap as a picture: what was saved, earned and spent as tiles, the top category, and the goals that moved. A
- * quiet week sends the plain text instead, with nothing to draw. */
+/** The recap as a picture, laid out like the digest: what was saved in the header with the week's dates, then income,
+ * spending and the top category as figures, and the goals that moved. A quiet week sends the plain text instead, with
+ * nothing to draw. */
 export function recapCard(input:RecapInput,language:Language):{card:ReportCard;caption:string;keyboard?:TelegramKeyboard}|null{
  const kit=messageKit(language),{locale,t}=kit;
  const money=(value:number)=>kit.money(value,input.currency),name=input.name?.trim();
  const missing=(input.missing??0)>0;
  if(!input.income&&!input.spending&&!input.goalsMoved&&!missing)return null;
  const net=input.income-input.spending;
- const tiles:CardTile[]=missing
-  ?[{label:t('Saved'),value:'—',detail:t('Exchange rate unavailable.')}]
-  :[{label:t('Saved'),value:(net<0?'−':'')+money(Math.abs(net)),tone:net<0?'bad':'good'},{label:t('Income'),value:money(input.income)},{label:t('Spending'),value:money(input.spending)}];
- // An incomplete week has no reliable top category either.
- if(input.top&&!missing)tiles.push({label:t('Top spending'),value:money(input.top.amount),detail:input.top.label});
+ // An incomplete week has no reliable totals or top category.
+ const figures:CardTile[]=missing?[]:[{label:t('Income'),value:money(input.income),icon:'wallet'},{label:t('Spending'),value:money(input.spending),icon:'coins'}];
+ if(input.top&&!missing)figures.push({label:t('Top spending'),value:money(input.top.amount),detail:input.top.label,icon:'tag'});
  const card:ReportCard={
   title:name?t('Your week, {name}',{name}):t('Your week'),
-  subtitle:`${formatDate(input.from,locale)} – ${formatDate(input.to,locale)}`,
-  tiles,
+  period:`${formatDate(input.from,locale)} – ${formatDate(input.to,locale)}`,
+  hero:missing?{label:t('Saved'),value:'—',detail:t('Exchange rate unavailable.')}:{label:t('Saved'),value:(net<0?'−':'')+money(Math.abs(net))},
+  figures,
   ...(input.goalsMoved>0?{lines:[t('Goals moved forward: {count}',{count:formatNumber(input.goalsMoved,locale,0)})]}:{}),
  };
  const keyboard=shareKeyboard(input,t);

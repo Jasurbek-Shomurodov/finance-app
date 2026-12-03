@@ -150,7 +150,7 @@ test('the digest never shows this month\'s totals when they left out amounts wit
  const text=digestMessage([],'en','2026-09-30',missing);
  assert.match(text,/🧾 This month: Exchange rate unavailable\./);assert.doesNotMatch(text,/income \$/);
  const card=digestCard([],'en','2026-09-30',missing).card;
- assert.deepEqual(card.hero,{label:'Total spending',value:'—',detail:'Exchange rate unavailable.'});assert.deepEqual(card.figures,[]);assert.deepEqual(card.charts,[]);
+ assert.deepEqual(card.hero,{label:'Spent this month',value:'—',detail:'Exchange rate unavailable.'});assert.deepEqual(card.figures,[]);assert.deepEqual(card.charts,[]);
 });
 
 test('the cron sends one digest per linked owner in their language and window, greeting them by the name saved in the app',async()=>{
@@ -438,7 +438,11 @@ test('the digest cron reads the budget and goals, and a failed read leaves those
   goals:{anna:[{id:'g',name:'Emergency fund',kind:'savings',target:1000,allocated:250,archived:false,account_id:'cash',currency:'USD'}]}});
  await cron.GET();
  const card=cron.sent[0].picture.card;
- assert.deepEqual(card.meter,{title:'Monthly budget',total:'$400 total',remaining:'$280 left',share:0.3,tone:'good'});
+ // On the month's last day, what is left of the budget is the day's own allowance.
+ assert.deepEqual(card.meter,{title:'Monthly budget',total:'$400 total',remaining:'$280 left',share:0.3,tone:'good',note:'$280 a day to stay on budget'});
+ // Each day's spending from the 1st is read from the same records, and a day without records says so.
+ assert.equal(card.hero.spark.values.length,30);assert.equal(card.hero.spark.values[9],120);assert.equal(card.hero.spark.highlight,28);assert.equal(card.hero.spark.caption,'Average a day: $4');
+ assert.deepEqual(card.activity,{title:'Yesterday',sections:[],empty:'Nothing was recorded yesterday.'});
  // The forecast spends what is left of the budget by month end, as the Forecast screen does: $500 less $280.
  assert.deepEqual(card.panels.map(panel=>[panel.title,panel.value]),[['Emergency fund','$250'],['Month-end forecast','$220']]);
  assert.ok(cron.reads.some(path=>path.startsWith('/rest/v1/budget_amounts')&&path.includes('user_id=eq.anna')));

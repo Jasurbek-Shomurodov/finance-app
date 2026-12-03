@@ -24,15 +24,14 @@ test('the digest card shows this month against last month, the budget, where the
  const {card,caption}=digestCard(items,'en',today,extras);
  assert.equal(caption,'☀️ <b>Good morning, HOGGISH</b>');
  assert.equal(card.title,'Good morning, HOGGISH');
- assert.equal(card.subtitle,undefined);assert.equal(card.note,undefined);assert.equal(card.period,'October 2026');assert.equal(card.sectionsTitle,'Upcoming payments');
+ assert.equal(card.period,'19 October 2026');assert.equal(card.list.title,'Upcoming payments');assert.equal(card.activity,undefined);
  // Spending is stated plainly either way, never coloured as good or bad news.
- assert.deepEqual(card.hero,{label:'Total spending',value:'$3,270',detail:'$540 less than last month by this day',direction:'down'});
+ assert.deepEqual(card.hero,{label:'Spent this month',value:'$3,270',detail:'$540 less than last month by this day',direction:'down'});
  assert.deepEqual(card.figures,[
   {label:'Income',value:'$4,200',icon:'wallet',detail:'Last month: $3,900'},
   {label:'Net cash flow',value:'$930',icon:'arrowUpDown',detail:'22% of income',tone:'good'},
   {label:'Net worth',value:'$314,690',icon:'chart',detail:'+$5,230 this month',tone:'good'},
  ]);
- assert.equal(card.tiles,undefined);
  const [flow]=card.charts;
  assert.equal(flow.kind,'flow');assert.equal(flow.title,'Where your money went');
  assert.deepEqual(flow.sources.map(node=>[node.label,node.value]),[['Income','$4,200']]);
@@ -49,50 +48,56 @@ test('the digest card shows this month against last month, the budget, where the
  const over=digestCard([],'en',today,{currency:'USD',cashflow:{income:100,spending:250,categories:[{key:'Charity',label:'Charity',amount:250}]}}).card.charts[0];
  assert.deepEqual(over.sources.map(node=>[node.label,node.value]),[['Income','$100'],['From savings','$150']]);
  assert.deepEqual(over.targets.map(node=>node.label),['Charity']);
- assert.deepEqual(card.sections,[
-  {title:'Overdue',tone:'bad',rows:[{label:'Debt for Tracker car',value:'UZS\u00a050,000,000',detail:'repayment · 5 October 2026'}]},
-  {title:'21 October 2026',rows:[{label:'Sheep feed',value:'UZS\u00a01,000,000'}]},
-  {title:'25 October 2026',rows:[{label:'Solar Panel',value:'+UZS\u00a05,000,000',detail:'income',tone:'good'}]},
- ]);
+ // One list, each payment as it was entered with when it is due: overdue in red, income in green.
+ assert.deepEqual(card.list.sections,[{rows:[
+  {label:'Debt for Tracker car',value:'UZS\u00a050,000,000',detail:'Overdue · 5 October 2026 · repayment',icon:'landmark',detailTone:'bad',color:'#c0392b'},
+  {label:'Sheep feed',value:'UZS\u00a01,000,000',detail:'21 October 2026',icon:'house'},
+  {label:'Solar Panel',value:'+UZS\u00a05,000,000',detail:'25 October 2026 · income',icon:'wallet',tone:'good',color:'#3f7d3a'},
+ ]}]);
+ assert.equal(digestCard([{...items[1],date:today}],'en',today).card.list.sections[0].rows[0].detail,'Today');
  assert.equal(card.footer,'Totals are in USD');
  // Without a budget, a goal or a forecast, those cards are left out.
  assert.equal(card.meter,undefined);assert.deepEqual(card.panels,[]);
  const planned=digestCard(items,'en',today,{...extras,plan:{budget:{total:4000,spent:3270},goal:{name:'Emergency fund',saved:8400,target:10000,currency:'UZS'},forecast:{balance:2140,belowZero:null}}}).card;
- assert.deepEqual(planned.meter,{title:'Monthly budget',total:'$4,000 total',remaining:'$730 left',share:3270/4000,tone:'good'});
+ // $730 over the 13 days left, today included, in whole amounts rounded down.
+ assert.deepEqual(planned.meter,{title:'Monthly budget',total:'$4,000 total',remaining:'$730 left',share:3270/4000,tone:'good',note:'$56 a day to stay on budget'});
  // A goal reads in its own currency.
  assert.deepEqual(planned.panels,[
   {title:'Emergency fund',icon:'shield',value:'UZS\u00a08,400',detail:'of UZS\u00a010,000',share:0.84,note:'84% funded',noteTone:'good'},
   {title:'Month-end forecast',icon:'trendingUp',lead:'On track',leadTone:'good',label:'Projected balance',value:'$2,140'},
  ]);
  const short=digestCard(items,'en',today,{...extras,plan:{budget:{total:3000,spent:3270},forecast:{balance:-320,belowZero:'2026-10-28'}}}).card;
- assert.deepEqual([short.meter.remaining,short.meter.tone],['$270 over','bad']);
+ assert.deepEqual([short.meter.remaining,short.meter.tone,short.meter.note],['$270 over','bad',undefined]);
  assert.deepEqual([short.panels[0].lead,short.panels[0].leadTone,short.panels[0].value],['Below zero on 28 October 2026','bad','−$320']);
 });
 
 test('a digest card with nothing due says so, a name is escaped only in the HTML caption, and a long list says what it left out',()=>{
  const empty=digestCard([],'en',today,{name:'<b>X</b>'});
- assert.deepEqual(empty.card.lines,['Nothing is due soon.']);assert.deepEqual(empty.card.figures,[]);assert.equal(empty.card.hero,undefined);assert.deepEqual(empty.card.charts,[]);assert.equal(empty.card.period,'October 2026');
+ assert.deepEqual(empty.card.list,{title:'Upcoming payments',sections:[{rows:[]}],empty:'Nothing is due soon.'});assert.equal(empty.card.lines,undefined);assert.deepEqual(empty.card.figures,[]);assert.equal(empty.card.hero,undefined);assert.deepEqual(empty.card.charts,[]);assert.equal(empty.card.period,'19 October 2026');
+ assert.match(reportCardSvg(empty.card),/>Nothing is due soon\.</);
  assert.equal(empty.card.title,'Good morning, <b>X</b>');assert.equal(empty.caption,'☀️ <b>Good morning, &lt;b&gt;X&lt;/b&gt;</b>');
  const many=Array.from({length:40},(_,index)=>({...items[1],key:'k'+index,record:record('Bill '+index,'Living expense',1000)}));
  const long=digestCard(many,'en',today).card;
- assert.equal(long.sections.flatMap(section=>section.rows).length,6);assert.equal(long.footer,'34 more · Totals are in USD');
+ assert.equal(long.list.sections[0].rows.length,6);assert.equal(long.footer,'34 more · Totals are in USD');
  assert.equal(digestCard([],'ru',today,{name:'Анна'}).card.title,'Доброе утро, Анна');
 });
 
-test('the recap card shows the week as tiles with the share button, and a quiet week keeps its text',()=>{
+test('the recap card shows the week as the saving and its figures with the share button, and a quiet week keeps its text',()=>{
  const input={name:'Aziz',currency:'USD',from:'2026-09-28',to:'2026-10-04',income:1000,spending:420,top:{label:'Living expense',amount:200},goalsMoved:2,shareOrigin:'https://hoggish.app'};
  const picture=recapCard(input,'en');
  assert.equal(picture.caption,'📊 <b>Your week, Aziz</b>');
- assert.equal(picture.card.subtitle,'28 September 2026 – 4 October 2026');
- assert.deepEqual(picture.card.tiles,[{label:'Saved',value:'$580',tone:'good'},{label:'Income',value:'$1,000'},{label:'Spending',value:'$420'},{label:'Top spending',value:'$200',detail:'Living expense'}]);
+ assert.equal(picture.card.period,'28 September 2026 – 4 October 2026');
+ assert.deepEqual(picture.card.hero,{label:'Saved',value:'$580'});
+ assert.deepEqual(picture.card.figures,[{label:'Income',value:'$1,000',icon:'wallet'},{label:'Spending',value:'$420',icon:'coins'},{label:'Top spending',value:'$200',detail:'Living expense',icon:'tag'}]);
  assert.deepEqual(picture.card.lines,['Goals moved forward: 2']);
  assert.deepEqual(picture.keyboard,recapMessage(input,'en').keyboard);
- assert.deepEqual(recapCard({...input,income:100,spending:400},'en').card.tiles[0],{label:'Saved',value:'−$300',tone:'bad'});
- assert.deepEqual(recapCard({...input,missing:1},'en').card.tiles,[{label:'Saved',value:'—',detail:'Exchange rate unavailable.'}]);
+ assert.deepEqual(recapCard({...input,income:100,spending:400},'en').card.hero,{label:'Saved',value:'−$300'});
+ const partial=recapCard({...input,missing:1},'en').card;
+ assert.deepEqual(partial.hero,{label:'Saved',value:'—',detail:'Exchange rate unavailable.'});assert.deepEqual(partial.figures,[]);
  assert.equal(recapCard({...input,income:0,spending:0,goalsMoved:0,top:null},'en'),null);
 });
 
-const month={name:'Aziz',currency:'USD',month:'2026-09-01',income:3000,spending:1800,previous:{spending:2000},categories:[{label:'Living expense',amount:900},{label:'Pets',amount:450}],netWorth:{amount:314690,change:5200}};
+const month={name:'Aziz',currency:'USD',month:'2026-09-01',income:3000,spending:1800,previous:{spending:2000},categories:[{key:'Living expense',label:'Living expense',amount:900},{label:'Pets',amount:450}],netWorth:{amount:314690,change:5200}};
 test('the monthly report states the month\'s saving, spending against the month before, the top categories and net worth',()=>{
  assert.equal(monthlyMessage(month,'en'),[
   '📅 <b>Your month, Aziz</b>','September 2026','',
@@ -104,27 +109,31 @@ test('the monthly report states the month\'s saving, spending against the month 
  ].join('\n'));
  const {card,caption}=monthlyCard(month,'en');
  assert.equal(caption,'📅 <b>Your month, Aziz</b> · September 2026');
- assert.equal(card.subtitle,'September 2026');
- assert.deepEqual(card.tiles,[
-  {label:'Saved',value:'$1,200',tone:'good'},{label:'Income',value:'$3,000'},
-  {label:'Spending',value:'$1,800',detail:'$200 less than the month before'},
-  {label:'Net worth',value:'$314,690',detail:'+$5,200 this month',tone:'good'},
+ assert.equal(card.period,'September 2026');
+ assert.deepEqual(card.hero,{label:'Saved',value:'$1,200'});
+ assert.deepEqual(card.figures,[
+  {label:'Income',value:'$3,000',icon:'wallet'},
+  {label:'Spending',value:'$1,800',icon:'coins',detail:'$200 less than the month before'},
+  {label:'Net worth',value:'$314,690',icon:'chart',detail:'+$5,200 this month',tone:'good'},
  ]);
- assert.deepEqual(card.sections,[{title:'Top spending',rows:[{label:'Living expense',value:'$900',detail:'50%'},{label:'Pets',value:'$450',detail:'25%'}]}]);
+ // Each category has a bar for its share of the month's spending, in its own colour when its key is known.
+ const {categoryColor}=loadTS('lib/category-colors.ts');
+ assert.deepEqual(card.list,{title:'Top spending',sections:[{rows:[{label:'Living expense',value:'$900',detail:'50%',share:0.5,icon:'house',color:categoryColor('Living expense')},{label:'Pets',value:'$450',detail:'25%',share:0.25}]}]});
+ assert.equal(monthlyCard({...month,income:1000},'en').card.hero.value,'−$800');
  assert.match(monthlyMessage({...month,income:1000,previous:{spending:1000}},'en'),/You spent \$800 more than you earned this month\.\n🧾 Spending: \$1,800 · \$800 more than the month before/);
  assert.ok(monthlyMessage({...month,name:'',netWorth:undefined},'ru').startsWith('📅 <b>Ваш месяц</b>\n'));
 });
 
 test('a quiet, incomplete or first month never shows a guessed total or comparison',()=>{
  const quiet=monthlyCard({...month,income:0,spending:0,categories:[],netWorth:undefined},'en').card;
- assert.deepEqual(quiet.lines,["A quiet month. Add this month's records to see your report."]);assert.deepEqual(quiet.tiles,[]);
+ assert.deepEqual(quiet.lines,["A quiet month. Add this month's records to see your report."]);assert.deepEqual(quiet.figures,[]);assert.equal(quiet.hero,undefined);
  const missing=monthlyCard({...month,missing:2},'en').card;
- assert.deepEqual(missing.tiles[0],{label:'Saved',value:'—',detail:'Exchange rate unavailable.'});assert.equal(missing.sections,undefined);
+ assert.deepEqual(missing.hero,{label:'Saved',value:'—',detail:'Exchange rate unavailable.'});assert.equal(missing.list,undefined);assert.deepEqual(missing.figures.map(tile=>tile.label),['Net worth']);
  assert.match(monthlyMessage({...month,missing:2},'en'),/💰 Saved: Exchange rate unavailable\.\n📈 Net worth/);
  // The month before was incomplete or empty: the spending stands alone.
- for(const previous of [{spending:2000,missing:1},{spending:0},undefined])assert.deepEqual(monthlyCard({...month,previous},'en').card.tiles[2],{label:'Spending',value:'$1,800'});
- assert.deepEqual(monthlyCard({...month,netWorth:{amount:100,change:null}},'en').card.tiles[3],{label:'Net worth',value:'$100'});
- assert.deepEqual(monthlyCard({...month,netWorth:{amount:100,change:-40}},'en').card.tiles[3],{label:'Net worth',value:'$100',detail:'−$40 this month',tone:'bad'});
+ for(const previous of [{spending:2000,missing:1},{spending:0},undefined])assert.deepEqual(monthlyCard({...month,previous},'en').card.figures[1],{label:'Spending',value:'$1,800',icon:'coins'});
+ assert.deepEqual(monthlyCard({...month,netWorth:{amount:100,change:null}},'en').card.figures[2],{label:'Net worth',value:'$100',icon:'chart'});
+ assert.deepEqual(monthlyCard({...month,netWorth:{amount:100,change:-40}},'en').card.figures[2],{label:'Net worth',value:'$100',icon:'chart',detail:'−$40 this month',tone:'bad'});
 });
 
 test('the card wraps long text, escapes names and draws what the bundled font has',()=>{
@@ -132,14 +141,22 @@ test('the card wraps long text, escapes names and draws what the bundled font ha
  assert.deepEqual(wrapText('a b c d e f',estimateWidth('a b',10)+1,10,estimateWidth,{limit:2}),['a b','c…']);
  assert.deepEqual(wrapText('abcdefgh',estimateWidth('abc',10)+1,10,estimateWidth),['abc','def','gh']);
  assert.equal(drawable('−$422'),'–$422');
- const svg=reportCardSvg({title:'Good morning, <Ann & Bob>',tiles:[{label:'Net worth',value:'−$5'}],sections:[{title:'Today',rows:[{label:'Rent "flat"',value:'$1'}]},{title:'Empty',rows:[]}],lines:['Nothing is due soon.'],footer:'3 more'});
+ const svg=reportCardSvg({title:'Good morning, <Ann & Bob>',figures:[{label:'Net worth',value:'−$5'}],list:{sections:[{title:'Today',rows:[{label:'Rent "flat"',value:'$1'}]},{title:'Empty',rows:[]}]},lines:['Goals moved forward: 2'],footer:'3 more'});
  assert.match(svg,/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="1080" height="\d+"/);
  assert.match(svg,/Good morning, &lt;Ann &amp; Bob&gt;/);assert.match(svg,/Rent &quot;flat&quot;/);assert.match(svg,/–\$5/);assert.doesNotMatch(svg,/−/);
- assert.match(svg,/NET WORTH/);assert.match(svg,/3 more/);assert.doesNotMatch(svg,/EMPTY/,'a section without rows is left out');
- // A tile alone on its row takes the whole width.
+ assert.match(svg,/>Net worth</);assert.match(svg,/>TODAY</);assert.match(svg,/3 more/);assert.doesNotMatch(svg,/EMPTY/,'a section without rows is left out');
+ // The figures share one card the width of the content.
  assert.match(svg,/<rect x="76" y="[\d.]+" width="928"/);
  const height=card=>Number(/height="(\d+)"/.exec(reportCardSvg(card))[1]);
- assert.ok(height({title:'T',sections:[{title:'S',rows:[{label:'a',value:'1'},{label:'b',value:'2'}]}]})>height({title:'T',sections:[{title:'S',rows:[{label:'a',value:'1'}]}]}));
+ const listOf=rows=>({title:'T',list:{sections:[{title:'S',rows}]}});
+ assert.ok(height(listOf([{label:'a',value:'1'},{label:'b',value:'2'}]))>height(listOf([{label:'a',value:'1'}])));
+ // Four figures sit two to a row, so none is left alone; a detail too long for its column takes a second line.
+ const tile=(label,detail)=>({label,value:'$1',...(detail?{detail}:{})});
+ assert.ok(height({title:'T',figures:[tile('a'),tile('b'),tile('c'),tile('d')]})>height({title:'T',figures:[tile('a'),tile('b'),tile('c')]}));
+ assert.ok(height({title:'T',figures:[tile('a','one two three four five six seven eight nine ten eleven twelve'),tile('b'),tile('c')]})>height({title:'T',figures:[tile('a','one'),tile('b'),tile('c')]}));
+ // A row with an icon draws it in its colour, a share draws a bar that long, and an empty list says so.
+ const rows=reportCardSvg({title:'T',activity:{title:'Yesterday',aside:'Spent: $5',sections:[],empty:'Nothing was recorded yesterday.'},list:{title:'Top spending',sections:[{rows:[{label:'Food',value:'$5',detail:'50%',share:0.5,icon:'house',color:'#123456'}]}]}});
+ assert.match(rows,/>Nothing was recorded yesterday\.</);assert.match(rows,/>Spent: \$5</);assert.match(rows,/fill="#123456" fill-opacity="0.16"/);assert.match(rows,/height="8" rx="4" fill="#123456"/);assert.match(rows,/text-anchor="end" fill="#6d7468">50%</);
 });
 
 test('the picture is drawn for languages the bundled font covers; the others keep the text',()=>{
@@ -249,12 +266,14 @@ test('the monthly cron reports the month that ended, in the owner\'s language an
  const [report]=cron.sent;
  assert.equal(report.chat_id,1);assert.equal(report.language,'en');assert.equal(report.picture.filename,'hoggish-2026-09.png');
  assert.equal(report.picture.caption,'📅 <b>Your month, Anna</b> · September 2026');
- assert.deepEqual(report.picture.card.tiles,[
-  {label:'Saved',value:'$1,650',tone:'good'},{label:'Income',value:'$3,000'},
-  {label:'Spending',value:'$1,350',detail:'$650 less than the month before'},
-  {label:'Net worth',value:'$12,500',detail:'+$2,500 this month',tone:'good'},
+ assert.deepEqual(report.picture.card.hero,{label:'Saved',value:'$1,650'});
+ assert.deepEqual(report.picture.card.figures,[
+  {label:'Income',value:'$3,000',icon:'wallet'},
+  {label:'Spending',value:'$1,350',icon:'coins',detail:'$650 less than the month before'},
+  {label:'Net worth',value:'$12,500',icon:'chart',detail:'+$2,500 this month',tone:'good'},
  ]);
- assert.deepEqual(report.picture.card.sections[0].rows.map(row=>[row.label,row.value]),[['Living expense','$900'],['Pets','$450']]);
+ // The route hands each category's key over, so a built-in one has its icon and an added one a tag.
+ assert.deepEqual(report.picture.card.list.sections[0].rows.map(row=>[row.label,row.value,row.icon]),[['Living expense','$900','house'],['Pets','$450','tag']]);
  assert.match(report.text,/You saved \$1,650 this month\./);
  // Cash flow is read from the month before on, and only up to it.
  assert.ok(cron.reads.some(path=>path.includes('finance_records')&&path.includes('date=gte.2026-08-01')));
@@ -270,10 +289,10 @@ test('the monthly cron leaves out a net worth from outside the month, refuses a 
  await stale.GET();
  const [report]=stale.sent;
  // The month's snapshot shows, but its change only against a snapshot from the month before.
- assert.deepEqual(report.picture.card.tiles,[{label:'Чистый капитал',value:report.picture.card.tiles[0].value}]);
+ assert.deepEqual(report.picture.card.figures,[{label:'Чистый капитал',value:report.picture.card.figures[0].value,icon:'chart'}]);
  assert.match(report.text,/Тихий месяц/);
  const old=monthlyRoute({subscriptions:[{user_id:'anna',chat_id:1}],prefs:{anna:{language:'en',display_name:'',currencies:['USD']}},snapshots:{anna:[snapshot('2026-07-31',5000)]}});
- await old.GET();assert.deepEqual(old.sent[0].picture.card.tiles,[]);
+ await old.GET();assert.deepEqual(old.sent[0].picture.card.figures,[]);
  const failing=monthlyRoute({subscriptions:[{user_id:'anna',chat_id:1}],prefs:{anna:{language:'en',display_name:'',currencies:['USD']}},sendResult:false});
  assert.equal((await failing.GET()).status,503);assert.deepEqual(failing.deliveries.rows,[],'a failed send gives its claim back for the retry');
  const route=loadTS('app/api/cron/telegram-monthly/route.ts',{'@/lib/service-role':{serviceDatabase:()=>{throw Error('must not be called');}}});
@@ -303,7 +322,7 @@ test('the edges of each card: unnamed owners, a list that fills the card across 
  const bills=(date,count,overdue=false)=>Array.from({length:count},(_,index)=>({...items[1],key:date+index,date,overdue,record:record(`Bill ${date} ${index}`,'Living expense',1000)}));
  const card=digestCard([...bills('2026-10-01',12,true),...bills('2026-10-20',10),...bills('2026-10-21',10)],'en',today).card;
  // Three overdue items at most, then the days ahead until the card holds six rows.
- assert.deepEqual(card.sections.map(section=>[section.title,section.rows.length]),[['Overdue',3],['20 October 2026',3]]);
+ assert.deepEqual(card.list.sections[0].rows.map(row=>row.detail),[...Array(3).fill('Overdue · 1 October 2026'),...Array(3).fill('20 October 2026')]);
  assert.equal(card.footer,'26 more · Totals are in USD');
  const week={currency:'USD',from:'2026-09-28',to:'2026-10-04',income:10,spending:5,top:null,goalsMoved:0,shareOrigin:null};
  const recap=recapCard(week,'en');
@@ -312,29 +331,35 @@ test('the edges of each card: unnamed owners, a list that fills the card across 
  assert.equal(monthlyMessage(quiet,'en'),"📅 <b>Your month</b>\nSeptember 2026\n\nA quiet month. Add this month's records to see your report.");
  assert.equal(monthlyCard(quiet,'en').caption,'📅 <b>Your month</b> · September 2026');
  // A category without spending to divide by shows no share.
- assert.deepEqual(monthlyCard({...quiet,income:5,categories:[{label:'Pets',amount:0}]},'en').card.sections[0].rows,[{label:'Pets',value:'$0'}]);
+ assert.deepEqual(monthlyCard({...quiet,income:5,categories:[{label:'Pets',amount:0}]},'en').card.list.sections[0].rows,[{label:'Pets',value:'$0'}]);
 });
 
 test('the monthly cron names a deleted category as Other expense and answers 503 when Telegram is not configured',async()=>{
  process.env.CRON_SECRET='test-secret';
  const cron=monthlyRoute({subscriptions:[{user_id:'anna',chat_id:1}],prefs:{anna:{language:'en',display_name:'',currencies:['USD']}},records:{anna:[once('gone','Other expense',70,'2026-09-03',{custom_category_id:'c-gone'})]}});
  await cron.GET();
- assert.deepEqual(cron.sent[0].picture.card.sections[0].rows,[{label:'Other expense',value:'$70',detail:'100%'}]);
+ assert.deepEqual(cron.sent[0].picture.card.list.sections[0].rows.map(row=>[row.label,row.value,row.detail,row.share]),[['Other expense','$70','100%',1]]);
  const unconfigured=loadTS('app/api/cron/telegram-monthly/route.ts',{'@/lib/service-role':{serviceDatabase:()=>null}});
  const response=await unconfigured.GET(new Request('https://local',{headers:{authorization:'Bearer test-secret'}}));
  assert.equal(response.status,503);assert.deepEqual(await response.json(),{error:'Telegram monthly report is not configured.'});
 });
 
-test('the card draws the month beside the greeting, a large figure, figure cards, a budget bar, a Sankey and small cards',()=>{
- const svg=reportCardSvg({title:'T',period:'October 2026',hero:{label:'Total spending',value:'$300',detail:'$20 less than last month by this day',direction:'down'},figures:[{label:'Income',value:'$400',icon:'wallet'},{label:'Saved',value:'$100'}],
-  meter:{title:'Monthly budget',total:'$500 total',remaining:'$200 left',share:0.6},sectionsTitle:'Upcoming payments',sections:[{title:'Today',rows:[{label:'Rent',value:'$1'}]}],charts:[
+test('the card draws the period and a large figure with daily bars in its header, then the figures, a budget bar, a Sankey and small cards',()=>{
+ const svg=reportCardSvg({title:'T',period:'October 2026',hero:{label:'Spent this month',value:'$300',detail:'$20 less than last month by this day',direction:'down',spark:{values:[10,0,40,20],highlight:2,caption:'Average a day: $75'}},figures:[{label:'Income',value:'$400',icon:'wallet'},{label:'Saved',value:'$100'}],
+  meter:{title:'Monthly budget',total:'$500 total',remaining:'$200 left',share:0.6,note:'$20 a day to stay on budget'},list:{title:'Upcoming payments',sections:[{rows:[{label:'Rent',value:'$1',detail:'Today',icon:'house'}]}]},charts:[
   {kind:'flow',title:'Where your money went',sources:[{label:'Income',value:'$400',amount:400,color:'#2f7d32'}],targets:[
    {label:'Food',value:'$300',amount:300,color:'hsl(48 60% 48%)',detail:'75%',icon:'house'},{label:'Saved',value:'$100',amount:100,color:'#4d7c0f'}]},
  ],panels:[{title:'Month-end forecast',icon:'trendingUp',lead:'On track',leadTone:'good',label:'Projected balance',value:'$2,140'}]});
- assert.match(svg,/OCTOBER 2026/);assert.match(svg,/>Upcoming payments</);assert.match(svg,/>Where your money went</);assert.match(svg,/>Total spending</);
- assert.match(svg,/font-size="96" font-weight="700" fill="#1c2a20">\$300</);
+ assert.match(svg,/OCTOBER 2026/);assert.match(svg,/>Upcoming payments</);assert.match(svg,/>Where your money went</);assert.match(svg,/>Spent this month</);
+ // The large figure reads light on the dark header, with a bar for each day: only the highlighted one is solid, and the tallest is the largest day.
+ assert.match(svg,/font-size="92" font-weight="700" fill="#f8f5ea">\$300</);assert.match(svg,/>Average a day: \$75</);assert.match(svg,/>\$20 a day to stay on budget</);
+ const bars=[...svg.matchAll(/<rect x="[\d.]+" y="[\d.]+" width="14" height="([\d.]+)" rx="3" fill="#d8b87c"( fill-opacity="0.38")?\/>/g)];
+ assert.deepEqual(bars.map(bar=>[Number(bar[1]),!bar[2]]),[[16.5,false],[3,false],[66,true],[33,false]]);
+ // Fewer than three days, or a figure that needs the room, leaves the bars out.
+ assert.doesNotMatch(reportCardSvg({title:'T',hero:{label:'L',value:'$1',spark:{values:[5,6]}}}),/fill="#d8b87c" fill-opacity="0.38"/);
+ assert.doesNotMatch(reportCardSvg({title:'T',hero:{label:'L',value:'UZS 150,000,000,000',spark:{values:[5,6,7]}}}),/fill="#d8b87c" fill-opacity="0.38"/);
  // Icons are the app's lucide shapes, stroked in their colour: the calendar, the arrow, the wallet and the category.
- assert.match(svg,/stroke="#4a6b45"[^>]*><path d="M8 2v3"/);assert.match(svg,/stroke="hsl\(48 60% 48%\)"/);
+ assert.match(svg,/stroke="#f8f5ea"[^>]*><path d="M8 2v3"/);assert.match(svg,/stroke="#4a6b45"/);assert.match(svg,/stroke="hsl\(48 60% 48%\)"/);
  // The budget bar fills 60% of its width.
  assert.match(svg,/width="872" height="16" rx="8" fill="#ebe8dc"\/>\n<rect x="104" y="[\d.]+" width="523.2" height="16"/);
  // The source flows into the total in its colour, and the total out to each target in the target's colour, as wide as its amount.
