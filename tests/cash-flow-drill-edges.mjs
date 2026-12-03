@@ -55,7 +55,7 @@ test('a goal without its own currency counts in its account’s, else the displa
 });
 
 test('a goal’s events in the period list newest first, each with its account’s name, its source name or nothing', () => {
- const events = [event('b', 10, '2026-08-03', { source_name: ' Gift ' }), event('a', 20, '2026-08-03', { source_id: 'card' }), event('c', 5, '2026-08-01'), event('d', 7, '2026-07-31')];
+ const events = [event('b', 10, '2026-08-03', { source_name: ' Gift ', created_at: '2026-08-03T09:00:00Z' }), event('a', 20, '2026-08-03', { source_id: 'card', created_at: '2026-08-03T10:00:00Z' }), event('c', 5, '2026-08-01'), event('d', 7, '2026-07-31')];
  const rows = goalEventsIn('g', context([], { data: { records: [card], goals: [goal()] }, goalEvents: events }));
  assert.deepEqual(rows.map(row => [row.event.id, row.source, row.currency]), [['a', 'Card', 'USD'], ['b', 'Gift', 'USD'], ['c', '', 'USD']]);
  assert.deepEqual(goalEventsIn('missing', context([])), [], 'an unknown goal without history lists nothing');
@@ -64,10 +64,10 @@ test('a goal’s events in the period list newest first, each with its account�
 
 test('a schedule’s Sankey counts a payment it cannot convert as missing, names an unnamed schedule by its kind, and an unknown one draws nothing', () => {
  const gym = record('gym', ' ', 'Living expense', 40, '2026-01-10', { frequency: 'Monthly' });
- const paid = (id, amount, currency, date) => record(id, 'Gym', 'Living expense', amount, date, { currency, account_id: 'card', occurrence_record_id: 'gym', occurrence_due_on: '2026-08-10' });
+ const paid = (id, amount, currency, date, created_at) => record(id, 'Gym', 'Living expense', amount, date, { currency, created_at, account_id: 'card', occurrence_record_id: 'gym', occurrence_due_on: '2026-08-10' });
  const target = { side: 'schedule', key: 'gym', date: '2026-08-10', due: { amount: 40, currency: 'USD' }, direction: 'expense', open: true };
- const ctx = context([gym, paid('p1', 10, 'USD', '2026-08-10'), paid('p0', 5, 'USD', '2026-08-10'), paid('p2', 9, 'GBP', '2026-08-11')]);
- assert.deepEqual(schedulePayments(target, ctx).map(item => item.id), ['p2', 'p0', 'p1'], 'newest first, then by id');
+ const ctx = context([gym, paid('p1', 10, 'USD', '2026-08-10', '2026-08-10T08:00:00Z'), paid('p0', 5, 'USD', '2026-08-10', '2026-08-10T09:00:00Z'), paid('p2', 9, 'GBP', '2026-08-11')]);
+ assert.deepEqual(schedulePayments(target, ctx).map(item => item.id), ['p2', 'p0', 'p1'], 'newest first, a day’s latest added first');
  const flows = scheduleFlows(target, ctx);
  assert.deepEqual(shape(flows), [['Card', 'Living expense', 15], ['Remaining', 'Living expense', 25], ['Living expense', 'Living expense', 40]]);
  assert.equal(flows.missing, 1, 'the GBP payment has no rate');

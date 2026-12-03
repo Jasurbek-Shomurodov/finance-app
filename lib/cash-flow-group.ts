@@ -3,6 +3,7 @@ import type { DrillContext, DrillFlows, DrillNode, DrillTarget } from './cash-fl
 import { otherShareKey, topShares } from './cash-flow-report';
 import type { Entry } from './finance';
 import { convertAmount } from './market';
+import { newestRecordFirst } from './record-dates';
 import { cashFlowItems } from './spending';
 import { ratesOf } from './transaction-rates';
 
@@ -47,5 +48,5 @@ export function groupTransactions(group: Group, context: DrillContext): Entry[] 
  const { data, splits, months, today } = context, { from, to } = span(months, today);
  const found: Entry[] = [];
  for (const item of cashFlowItems(data.records as Entry[], from, to, { splits, investmentLinks: data.investmentLinks })) if (item.record && members(item, group, context).length) found.push(item.record);
- return found.sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
+ return found.sort(newestRecordFirst);
 }

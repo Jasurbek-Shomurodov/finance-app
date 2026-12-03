@@ -7,6 +7,7 @@ import type { DrillTarget } from './cash-flow-drill-types';
 import type { Money } from './money';
 import type { Share } from './cash-flow-report';
 import type { PlanningData } from './planning';
+import { newestFirstBy } from './record-dates';
 import { businessFlows, type SankeyLabels, type TopFlow } from './business-sankey-layer';
 import { cashFlowItems, isMortgagePayment, wholeScale } from './spending';
 import type { TransactionSplit } from './transaction-tools';
@@ -63,7 +64,7 @@ export function reportLedger(data: Pick<PlanningData, 'records' | 'investmentLin
   }
   for (const { part, value, ...line } of converted) lines.push({ ...line, amount: value!, whole: scale === 1 ? value! : value! * scale, entered: { amount: record?.amount_basis === 'whole' ? part.amount * scale : part.amount, currency: item.currency! } });
  }
- return { lines: lines.sort((a, b) => b.date.localeCompare(a.date) || a.name.localeCompare(b.name) || a.id.localeCompare(b.id)), unconverted, missing };
+ return { lines: lines.sort(newestFirstBy(line => ({ date: line.date, created_at: line.record?.created_at, id: line.id }))), unconverted, missing };
 }
 
 /** How many transactions these unconverted lines come from: a split one is several lines. */

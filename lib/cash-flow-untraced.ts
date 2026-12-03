@@ -2,6 +2,7 @@ import { accountChanges, periodFlows, type Flow } from './cash-flow-drill';
 import type { DrillContext, DrillFlows, DrillNode } from './cash-flow-drill-types';
 import { operationDetails, type Operation } from './cash-flow-operations';
 import { formatDate } from './format';
+import { newestFirstBy } from './record-dates';
 
 const titles: Record<Operation['kind'], string> = { transfer: 'Transfer', repayment: 'Repayment', buy: 'Buy holding', sell: 'Sell / convert holding' };
 const touches = (flow: Flow, key: string | undefined) => key === undefined || ('account' in flow.from && flow.from.account === key) || ('account' in flow.to && flow.to.account === key);
@@ -15,7 +16,7 @@ export function untracedTransfers(key: string | undefined, context: DrillContext
   if (ref && touches(flow, key)) amounts.set(ref, (amounts.get(ref) ?? 0) + flow.value);
  }
  return [...amounts].flatMap(([id, value]) => { const details = operationDetails(id, context); return details ? [{ operation: details.row, value }] : []; })
-  .sort((a, b) => b.operation.date.localeCompare(a.operation.date) || a.operation.id.localeCompare(b.operation.id));
+  .sort(newestFirstBy(item => item.operation));
 }
 
 /** "Not traced" as a Sankey: each transfer's fee or exchange difference, by its day and kind, flowing into it; each opens

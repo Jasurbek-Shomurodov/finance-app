@@ -1,6 +1,7 @@
 import { type Entry } from './finance';
 import { convertAmount } from './market';
 import type { PlanningData } from './planning';
+import { newestRecordFirst } from './record-dates';
 import type { DrillContext, DrillFlows, DrillNode, DrillTarget } from './cash-flow-drill-types';
 import { accountNode, accountOf, add, categoryNode, merchantOf, pageOf, span, transactionsOf, type Item } from './cash-flow-drill-base';
 import { categoryGroup, groupFlows, groupTransactions } from './cash-flow-group';
@@ -251,7 +252,7 @@ export function drillTransactions(target: DrillTarget, context: DrillContext): E
  };
  const found: Entry[] = [];
  for (const item of cashFlowItems(data.records as Entry[], from, to, { splits, investmentLinks: data.investmentLinks })) if (item.record && matches(item) && (!context.scope || context.scope.keep(item.record, item.id))) found.push(item.record);
- return found.sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
+ return found.sort(newestRecordFirst);
 }
 
 /** The second Sankey behind a tap on the first: a category by payer or merchant, where the savings went, one account, or

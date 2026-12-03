@@ -22,6 +22,7 @@ import { interestFlows, mortgageTransactions, paymentFlows, principalFlows, prin
 import { drillFlows, drillTransactions, type DrillContext, type DrillTarget } from '@/lib/cash-flow-drill';
 import { income, type Entry } from '@/lib/finance';
 import { formatDate, formatMoney } from '@/lib/format';
+import { newestFirstBy, newestRecordFirst } from '@/lib/record-dates';
 import { measureLabel, sankeyLabelMargins, sankeyMinWidth } from '@/lib/sankey-labels';
 
 type Kind = 'income' | 'total' | 'expense' | 'savings' | 'account' | 'holding' | 'debt' | 'untraced';
@@ -76,9 +77,9 @@ function DrillTransactions({ target: shown, context, onOpenRecord, onOpenOperati
   : target.side === 'set' ? setTransactions(target, context) : drillTransactions(target, context);
  // An account also lists its transfers, repayments, buys and sales, in date order among its transactions.
  // A holding account lists its holdings' buys, sales and transfers, once each.
- const operations = target.side === 'holdings' ? [...new Map(target.keys.flatMap(key => accountOperations(key, context)).map(row => [row.id, row])).values()].sort((a, b) => b.date.localeCompare(a.date))
+ const operations = target.side === 'holdings' ? [...new Map(target.keys.flatMap(key => accountOperations(key, context)).map(row => [row.id, row])).values()].sort(newestRecordFirst)
   : target.side === 'untraced' ? untracedTransfers(target.key, context).map(item => item.operation) : target.side === 'account' ? accountOperations(target.key, context) : target.side === 'principal' ? accountOperations(target.key, context).filter(row => row.kind === 'repayment' && row.target_id === target.key) : [];
- const rows = [...records.map(record => ({ date: record.date, record, operation: null })), ...operations.map(operation => ({ date: operation.date, record: null, operation }))].sort((a, b) => b.date.localeCompare(a.date));
+ const rows = [...records.map(record => ({ record, operation: null })), ...operations.map(operation => ({ record: null, operation }))].sort(newestFirstBy(row => row.record ?? row.operation!));
  if (!rows.length) return null;
  return <section className="drill-transactions" aria-label={t('Transactions')}>
   <h3>{t('Transactions')}</h3>

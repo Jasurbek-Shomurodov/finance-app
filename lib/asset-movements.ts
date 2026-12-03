@@ -1,6 +1,7 @@
 import { unitPricedKinds, type Entry } from './finance';
 import { formatNumber } from './format';
 import { metalWeight } from './precious-metals';
+import { newestFirstBy } from './record-dates';
 
 export type MovementKind = 'transfer' | 'buy' | 'sell' | 'interest';
 export type AssetMovement = {
@@ -25,10 +26,10 @@ export function movementTargets(kind: MovementKind, source: Entry | undefined, r
 }
 /** Where `sourceId` last sent money: the target of its newest transfer, so Transfer money opens on the usual pair.
  * Undefined when it has sent none, or that account can no longer receive one. */
-export function lastTransferTarget(movements: readonly { kind: MovementKind; source_id: string; target_id: string; occurred_on?: string; date?: string }[], sourceId: string | undefined, records: Entry[]): string | undefined {
+export function lastTransferTarget(movements: readonly { id?: string; kind: MovementKind; source_id: string; target_id: string; occurred_on?: string; date?: string; created_at?: string | null }[], sourceId: string | undefined, records: Entry[]): string | undefined {
  if (!sourceId) return undefined;
  const source = records.find(record => record.id === sourceId);
  const targets = new Set(movementTargets('transfer', source, records).map(record => record.id));
  return movements.filter(movement => movement.kind === 'transfer' && movement.source_id === sourceId && targets.has(movement.target_id))
-  .sort((a, b) => (b.occurred_on ?? b.date ?? '').localeCompare(a.occurred_on ?? a.date ?? ''))[0]?.target_id;
+  .sort(newestFirstBy(movement => ({ date: movement.occurred_on ?? movement.date, created_at: movement.created_at, id: movement.id ?? '' })))[0]?.target_id;
 }

@@ -1,6 +1,7 @@
 import { decimalSum } from './decimal-amounts';
 import { expenses, type Entry } from './finance';
 import { applyRecordChange } from './record-balance';
+import { newestOf } from './record-dates';
 import type { CategoryChoice } from './transaction-rules';
 
 /** A recorded mortgage payment as its form reads and saves it. `account_id` is the cash account that paid it;
@@ -21,7 +22,7 @@ export const paymentsOf = (rows: readonly Entry[], mortgage: Pick<Entry, 'name' 
 
 /** The category a new payment on this mortgage starts in: its latest payment's, else Other expense. */
 export function latestPaymentCategory(rows: readonly Entry[], mortgage: Pick<Entry, 'name' | 'currency'>): CategoryChoice {
- const latest = paymentsOf(rows, mortgage).filter(row => expenses.includes(row.kind)).sort((a, b) => b.date.localeCompare(a.date))[0];
+ const latest = newestOf(paymentsOf(rows, mortgage).filter(row => expenses.includes(row.kind)));
  return latest ? choiceOf(latest) : general;
 }
 

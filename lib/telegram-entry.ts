@@ -8,6 +8,7 @@ import type {Entry} from './finance';
 import {formatDate,numberSymbols} from './format';
 import {dictionaries,locales,translate,type Language} from './i18n';
 import {shiftDay} from './period-summary';
+import {newestRecordFirst} from './record-dates';
 import type {Category} from './planning';
 import {directionOf,ruleChoice,ruleMatches,type TransactionRule} from './transaction-rules';
 import { offeredChoice } from './removed-categories';
@@ -201,7 +202,7 @@ export function guessCategory(entry:{name:string;amount:number;account_id?:strin
   }
   // The most recent one-time record with the same name.
   const past=ctx.records.filter(record=>record.frequency==='Once'&&record.name.trim().toLowerCase()===lower&&fits(record.kind)&&usable(record.kind,record.business_id))
-   .sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0];
+   .sort(newestRecordFirst)[0];
   if(past)return {direction:directionOf(past.kind)!,kind:past.kind,custom_category_id:past.custom_category_id??null,...(past.business_id?{business_id:past.business_id}:{}),...(past.account_id?{account_id:past.account_id}:{}),source:'history'};
   // A category of the owner's own named in the text.
   const words=lower.split(/[\s\-–—]+/);

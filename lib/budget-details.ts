@@ -4,6 +4,7 @@ import { monthEnd } from './calendar-days';
 import type { Entry } from './finance';
 import { convertAmount } from './market';
 import type { PlanningData } from './planning';
+import { newestFirstBy } from './record-dates';
 import { cashFlowItems } from './spending';
 import type { TransactionSplit } from './transaction-tools';
 import { ratesOf } from './transaction-rates';
@@ -31,7 +32,7 @@ export function categoryMonth(data: Pick<PlanningData, 'records' | 'investmentLi
   const amount = item.currency === null ? null : convertAmount(own, item.currency, currency, ratesOf(item.dated, rates));
   payments.push({ id: item.id, date: item.date, name: item.record?.name.trim() ?? '', amount: amount !== null && Number.isFinite(amount) ? amount : null, entered: item.currency === null ? null : { amount: own, currency: item.currency }, record: item.record });
  }
- payments.sort((a, b) => b.date.localeCompare(a.date));
+ payments.sort(newestFirstBy(payment => ({ date: payment.date, created_at: payment.record?.created_at, id: payment.id })));
  const counted = payments.filter(payment => payment.amount !== null);
  return { payments, payees: byPayee(counted), total: counted.reduce((sum, payment) => sum + payment.amount!, 0), missing: payments.length - counted.length };
 }

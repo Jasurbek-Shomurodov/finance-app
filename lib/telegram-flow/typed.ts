@@ -1,6 +1,7 @@
 // Reading what the owner types: amounts, rates, an amount with a currency, and a whole entry such as "coffee 4.5".
 import type {Entry} from '../finance';
 import {locales,type Language} from '../i18n';
+import {newestRecordFirst} from '../record-dates';
 import {currencyCandidates,guessCategory,looseNumber,parseTypedAmount,parseTypedEntry} from '../telegram-entry';
 import {t} from '../telegram-kit';
 import {directionOf} from '../transaction-rules';
@@ -35,7 +36,7 @@ function typedAccount(parsed:{account_id?:string;currency?:string},guess:Guess,c
  const cash=ctx.accounts.filter(isCash),has=(id?:string)=>cash.some(account=>account.id===id);
  const inCurrency=(record:Entry)=>!parsed.currency||cash.find(item=>item.id===record.account_id)?.currency===parsed.currency;
  const lastUsed=(match:(record:Entry)=>boolean)=>(ctx.records??[]).filter(record=>record.frequency==='Once'&&!!record.account_id&&has(record.account_id)&&match(record)&&inCurrency(record))
-  .sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0]?.account_id??undefined;
+  .sort(newestRecordFirst)[0]?.account_id??undefined;
  const sameCategory=(record:Entry)=>guess.custom_category_id?record.custom_category_id===guess.custom_category_id:record.kind===guess.kind&&!record.custom_category_id;
  const fallback=()=>(parsed.currency?cash.find(item=>item.currency===parsed.currency)?.id:undefined)??(cash.find(item=>item.currency===ctx.currencies?.[0])??cash[0])?.id;
  return parsed.account_id??(has(guess.account_id)?guess.account_id:undefined)??lastUsed(sameCategory)??lastUsed(record=>directionOf(record.kind)===guess.direction)??fallback();

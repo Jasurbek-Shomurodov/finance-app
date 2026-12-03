@@ -1,7 +1,7 @@
 import { sortAssetsByWorth } from './asset-sort';
 import { assetRecordKinds, expenses, income, lendingRecordKinds, normalizeEntry, type Entry } from './finance';
 import { marketEntry, type MarketData } from './market';
-import { compareRecordDates } from './record-dates';
+import { newestFirstBy } from './record-dates';
 import { filterRecords, recordDay, type RecordFiltersValue } from './record-filters';
 import { isTransactionHistory } from './transaction-history';
 
@@ -18,7 +18,7 @@ export const recordsCurrencyFilter = ({ sectionKey, currency, market, marketFail
  sectionKey === 'assets' || market?.rates?.[currency] || (!market && !marketFailed) ? '' : currency;
 
 /** Newest first; money lent and loans count from the day they began. */
-const sortRecords = (entries: Entry[]) => [...entries].sort((a, b) => compareRecordDates(recordDay(a), recordDay(b)) || b.id.localeCompare(a.id));
+const sortRecords = (entries: Entry[]) => [...entries].sort(newestFirstBy(record => ({ ...record, date: recordDay(record) })));
 
 const sectionKinds = (section: string): readonly string[] | null => section === 'Overview' ? null : section === 'Assets & investments' ? assetRecordKinds : section === 'Loans & debts' ? lendingRecordKinds : [...income, ...expenses];
 

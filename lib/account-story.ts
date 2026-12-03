@@ -4,7 +4,7 @@ import { decimalSum } from './decimal-amounts';
 import { expenses, income, type Entry } from './finance';
 import { convertAmount } from './market';
 import type { PlanningData } from './planning';
-import { compareRecordDates } from './record-dates';
+import { newestRecordFirst } from './record-dates';
 import { signedAmount } from './transaction-list';
 
 /** What an account operation and a movement between accounts are called, on Recent activity and in an account's panel. */
@@ -72,7 +72,7 @@ export function accountStory(accountId: string, balance: number, context: StoryC
 /** One line of an account's latest activity: a transaction as it was entered (`record`, with its own name), or an
  * operation named by `label` (a translation key) with the other account as `name`. `amount` is signed for the account
  * and in `currency`; null when the records do not say by how much the balance moved. */
-export type StoryEntry = { id: string; date: string; label: string | null; name: string; amount: number | null; currency: string; record?: Entry };
+export type StoryEntry = { id: string; date: string; created_at?: string | null; label: string | null; name: string; amount: number | null; currency: string; record?: Entry };
 
 type Activity = PlanningData['activity'][number];
 /** By how much an operation moved the account: what left it (a mortgage payment with its fee), what reached it, or a
@@ -91,14 +91,14 @@ export function latestActivity(accountId: string, data: StoryData, count = 3): S
  const kinds = new Set<string>([...income, ...expenses]);
  const booked = data.records.filter(record => record.account_id === accountId && record.frequency === 'Once' && kinds.has(record.kind));
  const listed = new Set(booked.map(record => record.id));
- const entries: StoryEntry[] = booked.map(record => ({ id: record.id, date: record.date, label: null, name: record.name.trim() || record.kind, amount: signedAmount(record), currency: record.currency, record }));
+ const entries: StoryEntry[] = booked.map(record => ({ id: record.id, date: record.date, created_at: record.created_at, label: null, name: record.name.trim() || record.kind, amount: signedAmount(record), currency: record.currency, record }));
  for (const row of (data.activity ?? []).filter(row => !listed.has(row.id) && (row.account_id === accountId || row.target_id === accountId))) {
   const out = row.account_id === accountId;
-  entries.push({ id: row.id, date: row.occurred_on, label: operationLabels[row.action] ?? row.action, name: nameOf(out ? row.target_id : row.account_id), amount: operationAmount(row, out), currency: unit });
+  entries.push({ id: row.id, date: row.occurred_on, created_at: row.created_at, label: operationLabels[row.action] ?? row.action, name: nameOf(out ? row.target_id : row.account_id), amount: operationAmount(row, out), currency: unit });
  }
  for (const row of (data.movements ?? []).filter(row => row.source_id === accountId || row.target_id === accountId)) {
   const incoming = row.target_id === accountId, other = row.kind === 'interest' ? '' : nameOf(incoming ? row.source_id : row.target_id);
-  entries.push({ id: row.id, date: row.occurred_on, label: movementLabels[row.kind], name: other, amount: incoming ? Number(row.target_value) : -Number(row.source_value), currency: unit });
+  entries.push({ id: row.id, date: row.occurred_on, created_at: row.created_at, label: movementLabels[row.kind], name: other, amount: incoming ? Number(row.target_value) : -Number(row.source_value), currency: unit });
  }
- return entries.sort((a, b) => compareRecordDates(a.date, b.date) || a.id.localeCompare(b.id)).slice(0, count);
+ return entries.sort(newestRecordFirst).slice(0, count);
 }

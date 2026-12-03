@@ -1,6 +1,7 @@
 import { budgetKey, income, expenses, type Entry } from './finance';
 import { chooseSchedule, type Category } from './planning';
 import type { NameMatch } from './record-names';
+import { newestRecordFirst } from './record-dates';
 import { selectTransactionCategory } from './transaction-categories';
 
 /** What the income and expense forms fill in for someone from what they recorded before. Suggestions only fill blanks:
@@ -10,7 +11,7 @@ type Direction = 'income' | 'expense';
 /** One-time income or expenses, newest first; a schedule or a holding is not a transaction. */
 function recentTransactions(records: readonly Entry[], direction: Direction) {
  const kinds: readonly string[] = direction === 'income' ? income : expenses;
- return records.filter(record => record.frequency === 'Once' && kinds.includes(record.kind)).sort((a, b) => b.date.localeCompare(a.date));
+ return records.filter(record => record.frequency === 'Once' && kinds.includes(record.kind)).sort(newestRecordFirst);
 }
 
 /** The cash account a new transaction starts in: the one last used for this direction among the accounts in its

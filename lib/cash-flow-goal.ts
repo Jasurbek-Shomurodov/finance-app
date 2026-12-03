@@ -3,6 +3,7 @@ import type { DrillContext, DrillFlows, DrillNode, DrillTarget } from './cash-fl
 import type { Entry } from './finance';
 import type { GoalEvent } from './goal-funding';
 import { convertAmount } from './market';
+import { newestFirstBy } from './record-dates';
 
 type Part = { node: DrillNode; value: number };
 /** Goals › History showing one goal's activity. */
@@ -57,7 +58,7 @@ export function goalEventsIn(id: string, context: DrillContext) {
  const byId = new Map((context.data.records as Entry[]).map(record => [record.id, record]));
  const currency = goal?.currency ?? byId.get(goal?.account_id ?? '')?.currency ?? context.currency;
  return (context.goalEvents ?? []).filter(event => event.goal_id === id && event.event_type !== 'opening' && event.occurred_on >= from && event.occurred_on <= to)
-  .sort((a, b) => b.occurred_on.localeCompare(a.occurred_on) || a.id.localeCompare(b.id))
+  .sort(newestFirstBy(event => ({ date: event.occurred_on, created_at: event.created_at, id: event.id })))
   .map(event => {
    const account = event.source_id ? byId.get(event.source_id) : undefined;
    return { event, currency, source: account?.name.trim() || event.source_name?.trim() || '', open: goalHistory(id) };

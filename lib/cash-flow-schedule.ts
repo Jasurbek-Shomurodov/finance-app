@@ -2,6 +2,7 @@ import { accountNode, accountOf, categoryNode } from './cash-flow-drill-base';
 import type { DrillContext, DrillFlows, DrillNode, DrillTarget } from './cash-flow-drill-types';
 import type { Entry } from './finance';
 import { convertAmount } from './market';
+import { newestRecordFirst } from './record-dates';
 import { cashFlowItems } from './spending';
 import { ratesOf } from './transaction-rates';
 
@@ -11,7 +12,7 @@ export type ScheduleTarget = Extract<DrillTarget, { side: 'schedule' }>;
  * link a payment has to its schedule. */
 export function schedulePayments(target: ScheduleTarget, context: DrillContext): Entry[] {
  return (context.data.records as Entry[]).filter(record => record.occurrence_record_id === target.key && record.occurrence_due_on === target.date)
-  .sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
+  .sort(newestRecordFirst);
 }
 
 type Part = { node: DrillNode; value: number };

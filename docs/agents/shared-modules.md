@@ -24,6 +24,10 @@
 - The visitor's address or country: `clientIp` (`lib/rate-limit.ts`) and `cloudflareHeader`
   (`lib/cloudflare.ts`), never a forwarding header read in a route. Behind Cloudflare
   (`docs/cloudflare.md`) Vercel's headers name Cloudflare, not the visitor.
+- Ordering a list of transactions or account activity: `newestRecordFirst` (`lib/record-dates.ts`), the later day
+  first and, within a day, the row added last first (`created_at`), then id. `oldestRecordFirst` is its reverse,
+  `newestFirstBy` adapts rows dated as `occurred_on` or nested, and `newestOf` picks "the last one used". Never sort such a
+  list by date alone, by name or by kind: same-day rows then land in a random order (the user's rule, 3 December 2026).
 - Day and month arithmetic: `lib/calendar-days.ts` (`shiftDay`, `daysBetween`,
   `shiftMonth`, `monthEnd`); "today" is `depositToday()`, never
   `new Date().toISOString()`.

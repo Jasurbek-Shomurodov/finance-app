@@ -1,6 +1,7 @@
 import { add, categoryNode, span } from './cash-flow-drill-base';
 import type { DrillContext, DrillFlows, DrillNode, DrillTarget } from './cash-flow-drill-types';
 import type { Entry } from './finance';
+import { newestRecordFirst } from './record-dates';
 import { convertAmount } from './market';
 import { cashFlowItems } from './spending';
 import { ratesOf } from './transaction-rates';
@@ -45,5 +46,5 @@ export function setTransactions(target: SetTarget, context: DrillContext): Entry
  const { data, splits, months, today } = context, { from, to } = span(months, today), inSet = member(target);
  const found: Entry[] = [];
  for (const item of cashFlowItems(data.records as Entry[], from, to, { splits, investmentLinks: data.investmentLinks })) if (item.record && inSet(item.record)) found.push(item.record);
- return found.sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
+ return found.sort(newestRecordFirst);
 }

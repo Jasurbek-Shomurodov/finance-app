@@ -4,12 +4,13 @@ import { accountOperations } from './cash-flow-operations';
 import type { Entry } from './finance';
 import { formatDate } from './format';
 import { convertAmount } from './market';
+import { newestRecordFirst } from './record-dates';
 import { spendingAmount, transferAmount } from './spending';
 import { ratesOf } from './transaction-rates';
 
 /** One payment towards a debt's principal: a loan repayment (an account operation) or a mortgage payment's principal
  * (its transaction, `record`), in its own currency, with the account that paid it. */
-export type PrincipalPayment = { id: string; date: string; account: string; principal: { amount: number; currency: string }; record: Entry | null };
+export type PrincipalPayment = { id: string; date: string; created_at?: string | null; account: string; principal: { amount: number; currency: string }; record: Entry | null };
 
 /** The mortgage payments to `debt` in the period, with their transactions and the accounts that paid them. */
 function mortgagePayments(debt: string, context: DrillContext) {
@@ -17,8 +18,8 @@ function mortgagePayments(debt: string, context: DrillContext) {
  const byId = new Map((context.data.records as Entry[]).map(record => [record.id, record]));
  return (context.data.activity ?? []).flatMap(row => {
   const record = byId.get(row.id);
-  return row.action === 'mortgage' && row.target_id === debt && row.occurred_on >= from && row.occurred_on <= to && record ? [{ id: row.id, date: row.occurred_on, account: row.account_id, record }] : [];
- }).sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
+  return row.action === 'mortgage' && row.target_id === debt && row.occurred_on >= from && row.occurred_on <= to && record ? [{ id: row.id, date: row.occurred_on, created_at: row.created_at, account: row.account_id, record }] : [];
+ }).sort(newestRecordFirst);
 }
 
 /** The mortgage payments' transactions, newest first: what an interest Sankey lists. */
@@ -27,9 +28,9 @@ export const mortgageTransactions = (debt: string, context: DrillContext) => mor
 /** The payments that paid down `debt` in the period, newest first. */
 export function principalPayments(debt: string, context: DrillContext): PrincipalPayment[] {
  const repayments = accountOperations(debt, context).filter(row => row.kind === 'repayment' && row.target_id === debt)
-  .map(row => ({ id: row.id, date: row.date, account: row.source_id, principal: row.received, record: null }));
+  .map(row => ({ id: row.id, date: row.date, created_at: row.created_at, account: row.source_id, principal: row.received, record: null }));
  const mortgage = mortgagePayments(debt, context).map(payment => ({ ...payment, principal: { amount: transferAmount(payment.record), currency: payment.record.currency } }));
- return [...repayments, ...mortgage].sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
+ return [...repayments, ...mortgage].sort(newestRecordFirst);
 }
 
 /** Each payment, by its day and the account that paid it, flowing into the debt's principal. A mortgage payment opens its
