@@ -39,7 +39,7 @@ pins the built rows).
 
 | Feature | One home | Elsewhere | Status |
 |---|---|---|---|
-| "What is left" | **Safe to spend** on the Dashboard (`safeToSpend` in `lib/dashboard-glance.ts`): the budget less what was spent and the payments still due that no budget category covers; with no budget, expected income less spending and everything due | Budget keeps Left to budget; Cash flow keeps Still to come | Done |
+| "What is left" | **Safe to spend** on the Dashboard (`safeToSpend` in `lib/dashboard-glance.ts`): the budget less what was spent and the payments still due that no budget category covers; with no budget, expected income less spending and everything due | Budget keeps Left to budget; Cash flow keeps Still to come; Recurring shows **Income minus bills** (the schedules' own net for the month, then so far, `recurringNet` in `lib/recurring.ts`), never labelled as money left | Done |
 | Budget card | Budget | One compact card on the Dashboard (share used and three categories) | Done |
 | Upcoming payments | Recurring | Dashboard "Upcoming payments" card; each row opens that payment (`payLink`) | Done |
 | Money flow diagram | Cash flow (this month) and Reports (any period) | Budget and Recurring link to `/income-expenses#flow` | Done |

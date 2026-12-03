@@ -163,6 +163,15 @@ export function recurringSummary(items: RecurringItem[], convert: (amount: numbe
  return totals;
 }
 
+/** What the month's schedules net, income less bills: `planned` counts every payment of the month, paid or still to
+ * come; `soFar` only what already came in less what already went out. Null when an amount has no rate, so the net
+ * never reads smaller than it is. It is the schedules' own net, not the cash left in accounts (that is the
+ * Dashboard's Safe to spend). */
+export function recurringNet(summary: ReturnType<typeof recurringSummary>) {
+ if (summary.missing) return null;
+ return { planned: summary.income.done + summary.income.remaining - summary.expense.done - summary.expense.remaining, soFar: summary.income.done - summary.expense.done };
+}
+
 /** Whole days from today to a date: positive ahead, negative behind. */
 // Kept for components/planning/upcoming-page.tsx, which imports `daysFrom` from here.
 export const daysFrom = (today: string, date: string) => daysBetween(today, date);

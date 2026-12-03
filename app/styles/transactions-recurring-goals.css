@@ -85,7 +85,7 @@
 .recurring-summary-head{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap}
 .recurring-summary-head>h2{margin:0;font-size:var(--type-title);font-weight:600}
 .recurring-summary>[role=status]{grid-column:1/-1;margin:0}
-/* Income and Bills are tiles that also narrow the list to their side; the third says what the bills leave. */
+/* Income and Bills are tiles that also narrow the list to their side; the third is income minus bills. */
 .recurring-bar,.recurring-left{display:flex;flex-direction:column;gap:8px;min-width:0;padding:20px;border:1px solid var(--border);border-radius:var(--radius-card);background:var(--card);box-shadow:var(--shadow-card);color:inherit;font:inherit;text-align:start}
 .recurring-bar{cursor:pointer}
 .recurring-bar:hover{border-color:color-mix(in srgb,var(--foreground) 16%,var(--border))}
@@ -93,7 +93,7 @@
 .recurring-bar:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
 .recurring-bar-label,.recurring-left>h3{font-size:var(--type-caption);font-weight:500;line-height:1.4;color:var(--muted-foreground)}
 :is(.recurring-bar,.recurring-left)>strong{font-size:var(--type-stat);font-weight:600;letter-spacing:-.03em;line-height:1.2;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.recurring-bar>small{color:var(--muted-foreground);font-size:var(--type-caption)}
+:is(.recurring-bar,.recurring-left)>small{color:var(--muted-foreground);font-size:var(--type-caption);font-variant-numeric:tabular-nums}
 .recurring-left>.status-badge{align-self:flex-start}
 .recurring-bar .progress-track>*{background:var(--foreground)}
 .recurring-bar[data-tone=income] .progress-track>*{background:var(--positive)}

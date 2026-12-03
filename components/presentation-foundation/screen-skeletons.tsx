@@ -125,7 +125,7 @@ export function BudgetSkeleton({ label, heading = false }: { label: string; head
 }
 
 /** Recurring, as the view shown: on a phone the tabs, month arrows and Add recurring the page opens with (its
- * `PageHeader` loads with the page); for List and Calendar the month's income and bills bars and what is left, then the
+ * `PageHeader` loads with the page); for List and Calendar the month's income and bills bars and income minus bills, then the
  * schedules grouped by day or the month's calendar, beside what is coming up, and under the list the review
  * suggestions button. Subscriptions and Reminders draw their
  * own panels under the header. */
@@ -135,7 +135,7 @@ export function RecurringSkeleton({ label, view = 'list' }: { label: string; vie
     {scheduled && <section className="recurring-summary">
       <div className="recurring-summary-head"><Skeleton className="h-7 w-32"/><Skeleton className="h-10 w-32 rounded-xl"/></div>
       {times(2).map(bar => <div className="recurring-bar" key={bar}><Skeleton className="h-4 w-24"/><Skeleton className="h-8 w-32"/><Track/><Skeleton className="h-4 w-40"/></div>)}
-      <div className="recurring-left"><Skeleton className="h-4 w-24"/><Skeleton className="h-8 w-28"/></div>
+      <div className="recurring-left"><Skeleton className="h-4 w-24"/><Skeleton className="h-8 w-28"/><Skeleton className="h-4 w-24"/></div>
     </section>}
     {scheduled && <div className="recurring-layout">
       <div className="recurring-main">{view === 'calendar' ? <CalendarSkeleton/> : <section className="panel recurring-list">

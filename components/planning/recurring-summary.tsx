@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { useLanguage } from '@/components/language-provider';
 import { RollingText } from '@/components/presentation-foundation/rolling-text';
 import { formatMoney, formatMonthYear, formatNumber, formatSignedMoney } from '@/lib/format';
-import type { RecurringItem, recurringSummary } from '@/lib/recurring';
+import { recurringNet, type RecurringItem, type recurringSummary } from '@/lib/recurring';
 
 type Direction = RecurringItem['direction'];
 type Side = ReturnType<typeof recurringSummary>['income'];
@@ -23,18 +23,19 @@ function SummaryTile({ label, side, doneLabel, currency, tone, pressed, onPress 
  </button>;
 }
 
-/** The month's name with its tools, then three tiles: income, bills, and what the bills leave of the income, with how many
- * payments are due today. */
+/** The month's name with its tools, then three tiles: income, bills, and income minus bills (the whole month's, then what
+ * came in less what went out so far), with how many payments are due today. */
 export function RecurringSummary({ month, summary, currency, only, onToggle, dueToday, children }: { month: string; summary: ReturnType<typeof recurringSummary>; currency: string; only: Direction | null; onToggle: (direction: Direction) => void; /** Open payments dated today in the shown month. */dueToday: number; /** Tools beside the month's name. */children?: ReactNode }) {
  const { t, locale } = useLanguage();
- const left = summary.income.done + summary.income.remaining - summary.expense.done - summary.expense.remaining;
+ const net = recurringNet(summary), signed = (amount: number) => net ? formatSignedMoney(amount, currency, locale) : '—';
  return <section className="recurring-summary" aria-label={formatMonthYear(month, locale)}>
   <div className="recurring-summary-head"><h2>{formatMonthYear(month, locale)}</h2>{children}</div>
   <SummaryTile label={t('Income')} side={summary.income} doneLabel="{amount} received" currency={currency} tone="income" pressed={only === 'income'} onPress={() => onToggle('income')}/>
   <SummaryTile label={t('Bills')} side={summary.expense} doneLabel="{amount} paid" currency={currency} tone="expense" pressed={only === 'expense'} onPress={() => onToggle('expense')}/>
   <article className="recurring-left">
-   <h3>{t('Left after bills')}</h3>
-   <strong><RollingText text={summary.missing ? '—' : formatMoney(left, currency, locale)}/></strong>
+   <h3>{t('Income minus bills')}</h3>
+   <strong className={net && net.planned > 0 ? 'positive' : undefined}><RollingText text={signed(net?.planned ?? 0)}/></strong>
+   <small>{t('{amount} so far', { amount: signed(net?.soFar ?? 0) })}</small>
    {dueToday > 0 && <span className="status-badge is-caution">{t('{count} due today', { count: formatNumber(dueToday, locale, 0) })}</span>}
   </article>
   {summary.missing > 0 && <p role="status" className="muted">{t('Exchange rate unavailable.')}</p>}

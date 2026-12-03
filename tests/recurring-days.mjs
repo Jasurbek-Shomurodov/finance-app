@@ -186,7 +186,7 @@ test('Coming up names a day’s one payment as entered and opens it; several rea
  assert.equal(text(r.find(node => node.props?.className === 'empty')), 'No payments due in the next 31 days.');
 });
 
-test('the month’s tiles: income, bills and what is left; a tile narrows the list; unknown amounts read as a dash', () => {
+test('the month’s tiles: income, bills and income minus bills; a tile narrows the list; unknown amounts read as a dash', () => {
  const r = createRenderer();
  const { RecurringSummary } = r.load('components/planning/recurring-summary.tsx', pieces);
  const items = monthOccurrences([salary, rent, gym], [{ id: 'o', record_id: 'gym', due_on: today, status: 'paid' }], '2026-10', today, []);
@@ -198,11 +198,11 @@ test('the month’s tiles: income, bills and what is left; a tile narrows the li
   ['Income' + signed(3000) + usd(0) + ' received · ' + usd(3000) + ' remaining', false],
   ['Bills' + usd(940) + usd(40) + ' paid · ' + usd(900) + ' remaining', true],
  ]);
- assert.equal(text(r.find(byType('article'))), 'Left after bills' + usd(2060) + '2 due today');
+ assert.equal(text(r.find(byType('article'))), 'Income minus bills' + signed(2060) + signed(-40) + ' so far2 due today');
  tiles.forEach(tile => r.fire(tile, 'onClick'));
  assert.deepEqual(pressed, ['income', 'expense']);
  mount(recurringSummary(items, amount => amount === 900 ? null : amount), { dueToday: 0 });
- assert.equal(text(r.find(byType('article'))), 'Left after bills—', 'never a figure that leaves an amount out');
+ assert.equal(text(r.find(byType('article'))), 'Income minus bills—— so far', 'never a figure that leaves an amount out');
  assert.ok(text(r.tree).includes('Bills—— paid · — remaining') && text(r.tree).endsWith('Exchange rate unavailable.'));
 });
 

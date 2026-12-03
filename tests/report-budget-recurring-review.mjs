@@ -223,7 +223,7 @@ test('Recurring reads — on a side with an unconverted amount, and a carried lo
  const shown = text(r.tree);
  assert.ok(shown.includes('Exchange rate unavailable.'), shown);
  assert.ok(shown.includes('— paid · — remaining'), shown);
- assert.ok(shown.includes('Left after bills—'), 'what is left is unknown too, never a smaller figure');
+ assert.ok(shown.includes('Income minus bills—— so far'), 'income minus bills is unknown too, never a smaller figure');
  const carried = pays.at(-1);
  carried();
  r.update();

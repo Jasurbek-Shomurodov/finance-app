@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadTS } from './helpers/load-ts.mjs';
-const { monthOccurrences, scheduleHistory, onlyDirection, groupRecurring, archivedSchedules, recurringSummary, daysFrom, calendarWeeks } = loadTS('lib/recurring.ts');
+const { monthOccurrences, scheduleHistory, onlyDirection, groupRecurring, archivedSchedules, recurringSummary, recurringNet, daysFrom, calendarWeeks } = loadTS('lib/recurring.ts');
 const { monthly } = loadTS('lib/finance.ts');
 const { planningSchemas } = loadTS('lib/planning-schemas.ts');
 const { upcomingPayments, debtPaymentsFrom, debtPaymentsInLoanCurrency, withExtraPayments, paymentSchedules, chooseSchedule } = loadTS('lib/planning.ts');
 const { monthlyIncomeCards } = loadTS('lib/monthly-income-cards.ts');
+const { convertMoney } = loadTS('lib/money.ts');
 
 const record = (id, name, kind, amount, date, extra = {}) => ({ id, name, kind, currency: 'USD', amount, quantity: 1, cost: 0, rate: 0, date, frequency: 'Monthly', notes: '', ...extra });
 
@@ -22,6 +23,28 @@ test('a month lists every scheduled income and bill by date and name, with paid,
  const summary = recurringSummary(items, (amount, unit) => unit === 'USD' ? amount : null);
  assert.deepEqual(summary, { income: { done: 0, remaining: 3000, missing: 0 }, expense: { done: 1200, remaining: 160, missing: 0 }, missing: 0 });
  assert.equal(recurringSummary(monthOccurrences([record('x', 'X', 'Salary', 5, '2026-10-01', { currency: 'EUR' })], [], '2026-10', '2026-10-10'), () => null).missing, 1);
+});
+
+test('income minus bills is the schedules\' own net: the whole month, and what came in less what went out so far, never the bills alone', () => {
+ // Regression: the tile read "Left after bills", so with no scheduled income it looked like the unpaid bills.
+ const month = '2026-10', today = '2026-10-16';
+ const records = [record('pay', 'Pay', 'Salary', 3000.4, '2026-01-15'), record('rent', 'Rent', 'Rent expense', 1200.3, '2026-01-01'), record('net', 'Internet', 'Living expense', 0.1, '2026-01-20'), record('tv', 'TV', 'Living expense', 0.2, '2026-01-25')];
+ const paid = [{ id: 'a', record_id: 'pay', due_on: '2026-10-15', status: 'paid' }, { id: 'b', record_id: 'rent', due_on: '2026-10-01', status: 'paid' }];
+ const usdOnly = (amount, unit) => unit === 'USD' ? amount : null;
+ const net = recurringNet(recurringSummary(monthOccurrences(records, paid, month, today), usdOnly));
+ assert.equal(net.soFar, 3000.4 - 1200.3, 'paid income less paid bills, full precision kept for the formatter to round');
+ assert.ok(Math.abs(net.planned - (3000.4 - 1200.3 - 0.1 - 0.2)) < 1e-9, 'still-due bills come off the month\'s figure only');
+ const billsOnly = recurringNet(recurringSummary(monthOccurrences(records.slice(1), paid, month, today), usdOnly));
+ assert.ok(billsOnly.planned < 0 && Math.abs(billsOnly.planned + 1200.6) < 1e-9, 'with no scheduled income the net is negative, not the bills read as money left');
+ assert.equal(billsOnly.soFar, -1200.3);
+ // Mixed currencies convert through convertMoney with an explicit rate; with none the net is unknown, never smaller.
+ const mixed = [...records, record('side', 'Side job', 'Salary', 1_300_000, '2026-01-05', { currency: 'UZS' })];
+ const items = monthOccurrences(mixed, [...paid, { id: 'c', record_id: 'side', due_on: '2026-10-05', status: 'paid' }], month, today);
+ const at = rates => (amount, currency) => convertMoney({ amount, currency }, 'USD', rates)?.amount ?? null;
+ assert.ok(Math.abs(recurringNet(recurringSummary(items, at({ USD: 1, UZS: 13000 }))).soFar - (3000.4 + 100 - 1200.3)) < 1e-9);
+ assert.equal(recurringNet(recurringSummary(items, at({ USD: 1 }))), null, 'no UZS rate: the net reads —');
+ // Only the items handed in count: another person's schedules never reach the page, so none reach the net.
+ assert.deepEqual(recurringNet(recurringSummary([], usdOnly)), { planned: 0, soFar: 0 });
 });
 
 test('the shared schedule helpers keep upcoming payments unchanged, including income tied to an asset', () => {
