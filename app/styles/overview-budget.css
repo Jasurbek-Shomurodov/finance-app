@@ -387,8 +387,13 @@ button.budget-category-name:hover>span:not(.category-icon){text-decoration:under
 .budget-year tfoot tr[data-net]>*{border-bottom:0}
 .budget-year tfoot td[data-tone=negative]{color:var(--negative)}
 .budget-year>.budget-left-empty{padding:24px}
-/* A goal row has no Planned or Actual, so its progress line ("99% of $1,500,000") takes their room while the columns stand side by side. */
-@container content (min-width:701px){.budget-contribution-row>.budget-state{grid-column:state/actual}}
+/* A goal row has no Planned or Actual, so its progress line ("99% of $1,500,000") takes their room while the columns stand side by side. From
+ * 1200px its own column holds the line, and the goal bars stand under the Income and Expenses bars. */
+@container content (min-width:701px) and (max-width:1199px){.budget-contribution-row>.budget-state{grid-column:state/actual}}
+/* Every card on the page reads alike: Age of money and Spending watchlists carry the same title and the same 16px inset as Left to budget. */
+.budget-side>.stat-tile,.budget-watchlists>.tools-panel{padding:16px}
+.budget-side>.stat-tile h3,.budget-watchlists>.tools-panel>h2{display:flex;align-items:baseline;gap:4px 10px;margin:0;font-family:var(--font-display);font-size:var(--type-display);font-weight:var(--weight-display);letter-spacing:var(--tracking-display);line-height:1.15;text-transform:none;color:var(--foreground)}
+.budget-watchlists>.tools-panel>h2{margin-bottom:12px}
 /* Below 1040px the list and the 320px side column no longer both fit, so the cards stack: Left to budget leads, the list follows, the pace and Age of money close the page. */
 @container content (max-width:1040px){.budget-layout{grid-template-columns:minmax(0,1fr)}.budget-side{display:contents}.budget-side>.budget-left{order:-1}}
 /* The seven columns need about 700px. Below that a row is a small card and no figure is hidden: the handle and the name with Remaining and

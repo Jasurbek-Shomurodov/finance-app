@@ -117,10 +117,10 @@ export function BudgetSkeleton({ label, heading = false }: { label: string; head
       <div className="budget-side">
         <aside className="panel budget-left"><Heading width={140}/><div className="budget-left-figure"><Skeleton className="h-9 w-32"/></div><Skeleton className="h-11 w-full rounded-xl"/><Skeleton className="h-3 w-full rounded-full"/><Figures rows={4}/><Skeleton className="h-10 w-full rounded-lg"/></aside>
         <section className="panel budget-pace"><Heading width={150}/><Skeleton className="h-6 w-48"/><Skeleton className="h-28 w-full rounded-xl"/><Skeleton className="h-4 w-full"/></section>
-        <article className="stat-tile"><Skeleton className="h-4 w-24"/><Skeleton className="h-8 w-20"/><Skeleton className="h-3 w-32"/></article>
+        <article className="stat-tile"><Bar className="h-7" width={150}/><Skeleton className="h-8 w-20"/></article>
       </div>
     </div>
-    <section className="panel tools-panel"><Skeleton className="mb-4 h-6 w-48"/><Skeleton className="h-5 w-44"/></section>
+    <div className="budget-watchlists"><section className="panel tools-panel"><Skeleton className="mb-3 h-7 w-56"/><Skeleton className="h-5 w-44"/></section></div>
   </Loading>;
 }
 
