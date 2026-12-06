@@ -31,6 +31,12 @@ export function useDisplayMoney() {
   if (value === null) return '—';
   return unitPrice && to !== from ? formatConvertedQuote(value, to, locale) : formatMoney(value, to, locale, unitPrice);
  };
+ /** A unit price in a list: to the currency's minor unit, or four significant digits below one ($46,678.59, $0.0001234),
+  * never a feed's or a division's tail like $46,678.585. Forms keep the full figure. */
+ const showQuote = (amount: number, from: string): string => {
+  const value = convert(amount, from);
+  return value === null ? '—' : formatConvertedQuote(value, currency ?? from, locale);
+ };
  const showSigned = (amount: number, from: string): string => { const value = convert(amount, from); return value === null ? '—' : formatSignedMoney(value, currency ?? from, locale); };
  /** Amounts in several currencies added in the display currency; null when one of them cannot be converted. */
  const sum = (amounts: readonly { amount: number; currency: string }[]): number | null => {
@@ -46,5 +52,5 @@ export function useDisplayMoney() {
  /** One transaction or schedule as it was entered: its own amount in its own currency, never converted. */
  const entered = (amount: number, from: string, unitPrice = false): string => formatMoney(amount, from, locale, unitPrice);
  const enteredSigned = (amount: number, from: string): string => formatSignedMoney(amount, from, locale);
- return { currency, convert, show, showSigned, sum, showSum, entered, enteredSigned };
+ return { currency, convert, show, showQuote, showSigned, sum, showSum, entered, enteredSigned };
 }

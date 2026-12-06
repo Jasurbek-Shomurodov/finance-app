@@ -41,7 +41,7 @@ const { AccountsPage } = r.load('components/planning/accounts-page.tsx', {
  // Shown in a USD display currency at 1 USD = 0.9 EUR.
  '@/components/display-money': { useDisplayMoney: () => {
   const convert = (amount, from) => from === 'EUR' ? amount / 0.9 : amount, sum = list => list.reduce((total, row) => total + convert(row.amount, row.currency), 0);
-  return { currency: 'USD', convert, sum, show: (amount, from) => usd(convert(amount, from)), showSum: list => usd(sum(list)), entered: (amount, from) => usd(amount, from) };
+  return { currency: 'USD', convert, sum, show: (amount, from) => usd(convert(amount, from)), showQuote: (amount, from) => usd(convert(amount, from)), showSum: list => usd(sum(list)), entered: (amount, from) => usd(amount, from) };
  } },
 });
 

@@ -39,7 +39,7 @@ export function HoldingEndItems({ record, onClose, onDelete }: { record: Entry; 
 
 function HoldingRow({ record, accounts, market, pnl = null, pnlCurrency, onEdit, onTrack, assignHolding, onMove, onCorporate, onOpen, onClose, onDelete }: HoldingActions & { record: Entry }) {
  const { t, locale } = useLanguage();
- const { show } = useDisplayMoney();
+ const { show, showQuote } = useDisplayMoney();
  const earned = pnlOf(pnl, [record.id]);
  const [busy, setBusy] = useState(false), [error, setError] = useState('');
  const priced = marketEntry(record, record.currency, market) ?? record;
@@ -47,7 +47,7 @@ function HoldingRow({ record, accounts, market, pnl = null, pnlCurrency, onEdit,
   setBusy(true);setError('');
   try{await assignHolding(record,accountId);}catch(reason){setError((reason as Error).message);}finally{setBusy(false);}
  }
- return <li className="account-holding-row" {...openProps(onOpen && (() => onOpen(record)), t('Open {name}', { name: record.name }))}><CategoryIcon kind={record.kind}/><div><strong>{record.name}</strong><p className="muted">{isHolding(record)?<>{holdingQuantity(t, record, record.quantity, locale)} · {show(priced.amount, record.currency, true)} {t('per unit')}</>:t('Available cash')}</p>{earned && pnlCurrency && <p className={'account-holding-pnl ' + (signTone(earned.total) ?? '')}><span className="sr-only">{t('Profit & loss')}: </span>{pnlText(earned, pnlCurrency, locale)}</p>}</div><strong className="account-holding-value">{show(value(priced), record.currency)}</strong>
+ return <li className="account-holding-row" {...openProps(onOpen && (() => onOpen(record)), t('Open {name}', { name: record.name }))}><CategoryIcon kind={record.kind}/><div><strong>{record.name}</strong><p className="muted">{isHolding(record)?<>{holdingQuantity(t, record, record.quantity, locale)} · {showQuote(priced.amount, record.currency)} {t('per unit')}</>:t('Available cash')}</p>{earned && pnlCurrency && <p className={'account-holding-pnl ' + (signTone(earned.total) ?? '')}><span className="sr-only">{t('Profit & loss')}: </span>{pnlText(earned, pnlCurrency, locale)}</p>}</div><strong className="account-holding-value">{show(value(priced), record.currency)}</strong>
   <div className="account-holding-actions"><label><span className="sr-only">{t('Investment account')}</span><NativeSelect value={record.holding_account_id??''} disabled={busy} onChange={event=>void assign(event.target.value||null)}><option value="">{t('No investment account')}</option>{accounts.filter(account=>record.kind==='Cash'||account.kind===record.kind).map(account=><option key={account.id} value={account.id}>{account.name}</option>)}</NativeSelect></label><AccountMenu name={record.name}>{isHolding(record)&&<><DropdownMenuItem onSelect={()=>onMove({kind:'buy',target_id:record.id})}>{t('Buy')}</DropdownMenuItem><DropdownMenuItem onSelect={()=>onMove({kind:'sell',source_id:record.id})}>{t('Sell / convert')}</DropdownMenuItem>{corporateKinds.includes(record.kind)&&<DropdownMenuItem onSelect={()=>onCorporate(record)}>{t('Investment events')}</DropdownMenuItem>}</>}{onTrack&&<DropdownMenuItem onSelect={()=>onTrack(record)}>{t('Tracker')}</DropdownMenuItem>}<DropdownMenuItem onSelect={()=>onEdit(record)}>{t('Edit')}</DropdownMenuItem><HoldingEndItems record={record} onClose={onClose} onDelete={onDelete}/></AccountMenu></div>
   <ErrorPopup message={error}/>
  </li>;

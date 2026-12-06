@@ -51,6 +51,9 @@ test('a fetched unit price is shown with at most eight decimals, while the store
  assert.match(source, /value=\{editing\.amount\} max=\{1e15\} displayFractionDigits=\{unitPricedKinds\.includes\(editing\.kind\) \? 8 : undefined\}/);
  const { numberInputValue } = loadTS('lib/format.ts');
  assert.equal(numberInputValue(132.50144508671133, 'en', 8), '132.50144509');
+ // A purchase price worked out from a total shows to the cent from one up (52,612.18), eight decimals below one.
+ assert.match(source, /const \[costDigits\]=useState\(\(\)=>quoteFractionDigits\(editing\.cost,editing\.currency\)\)/);
+ assert.match(source, /value=\{editing\.cost\} required=\{false\} max=\{1e15\} displayFractionDigits=\{costDigits\}/);
 });
 
 test('Cash flow lists five income sources and every other one that brought money in, then all after Show more (CF-042)', () => {
@@ -99,6 +102,12 @@ test('holding rows and Recently deleted show amounts in the display currency, qu
  // A quote already in the display currency keeps its own decimals.
  assert.equal(displayMoney({ currency: 'USD', rates: { EUR: 0.9 } }).show(0.00012345, 'USD', true), formatMoney(0.00012345, 'USD', 'en', true));
  assert.equal(money.show(2845, 'USD'), formatMoney(2845 * 0.9, 'EUR', 'en'));
+ // A unit price in a holdings list reads to the cent even in its own currency: $46,678.59, never a feed's $46,678.585.
+ const dollars = displayMoney({ currency: 'USD', rates: { EUR: 0.9 } });
+ assert.equal(dollars.showQuote(46678.585, 'USD'), '$46,678.59');
+ assert.equal(dollars.showQuote(0.00012345, 'USD'), '$0.0001234');
+ assert.equal(money.showQuote(100, 'USD'), formatMoney(90, 'EUR', 'en'));
+ assert.equal(displayMoney({ currency: 'GBP', rates: { EUR: 0.9 } }).showQuote(100, 'USD'), '—');
  const fs = await import('node:fs');
  for (const file of ['components/planning/accounts/holding-rows.tsx', 'components/deleted-items/deleted-row.tsx', 'components/deleted-items/restore-panel.tsx']) {
   const source = fs.readFileSync(file, 'utf8');

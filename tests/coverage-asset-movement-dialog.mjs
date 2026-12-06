@@ -19,7 +19,7 @@ const { AssetMovementDialog } = r.load('components/planning/asset-movement-dialo
 });
 
 const usd = (value, currency = 'USD') => formatMoney(value, currency, 'en-US');
-const units = value => `${formatNumber(value, 'en-US', 8)} units`;
+const units = (value, ticker) => `${formatNumber(value, 'en-US', 8)} ${ticker}`;
 const wallet = { id: 'cash', name: 'Wallet', kind: 'Cash', currency: 'USD', amount: 1000 };
 const euro = { id: 'eur', name: 'Euro cash', kind: 'Cash', currency: 'EUR', amount: 500 };
 const deposit = { id: 'dep', name: 'Savings deposit', kind: 'Deposit', currency: 'USD', amount: 2000 };
@@ -148,7 +148,7 @@ test('buying a holding with same-currency cash uses the cash amount as the cost 
  html = view.html();
  assert.doesNotMatch(html, /Total purchase cost|USDT and USDC/);
  assert.ok(html.includes(`Wallet: ${usd(600)}`));
- assert.ok(html.includes(`AAPL: ${units(12)}`));
+ assert.ok(html.includes(`AAPL: ${units(12, 'AAPL')}`));
  assert.equal(field('Total amount debited').props.maxMessage, `Only ${usd(1000)} available`);
  await submit();
  assert.deepEqual({ ...calls.saved[0], id: undefined }, { id: undefined, exchange_rate: undefined, kind: 'buy', source_id: 'cash', target_id: 'aapl', sent: 400, received: 2, source_value: 400, target_value: 400, fee: 0, date: depositToday(), notes: '' });
@@ -172,16 +172,16 @@ test('selling crypto for same-currency cash values both sides at the proceeds an
  const { view, calls, enter, submit, choose, field } = open({ kind: 'sell', source_id: 'btc' });
  let html = view.html();
  assert.match(html, /<h2>Sell \/ convert holding<\/h2>/);
- assert.ok(html.includes(`Available: ${units(0.5)}`));
+ assert.ok(html.includes(`Available: ${units(0.5, 'BTC')}`));
  assert.match(html, /Quantity sent Bitcoin \(BTC\)/);
- assert.equal(field('Quantity sent').props.maxMessage, `Only ${units(0.5)} available`);
+ assert.equal(field('Quantity sent').props.maxMessage, `Only ${units(0.5, 'BTC')} available`);
  choose(1, 'cash');
  enter('Quantity sent', 0.1);
  enter('Net amount received', 6000);
  html = view.html();
  assert.match(html, /USDT and USDC are crypto holdings/);
  assert.doesNotMatch(html, /Net sale proceeds/);
- assert.ok(html.includes(`Bitcoin (BTC): ${units(0.4)}`));
+ assert.ok(html.includes(`Bitcoin (BTC): ${units(0.4, 'BTC')}`));
  assert.ok(html.includes(`Wallet: ${usd(7000)}`));
  await submit();
  assert.equal(calls.saved[0].source_value, 6000);

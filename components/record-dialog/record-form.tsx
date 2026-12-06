@@ -12,6 +12,7 @@ import { RecordNameInput } from '@/components/record-name-input';
 import { DatePicker } from '@/components/presentation-foundation/date-picker';
 import { DateFields, RecurrenceFields, openingDated } from './date-fields';
 import { FormattedNumberInput } from '@/components/presentation-foundation/formatted-number-input';
+import { quoteFractionDigits } from '@/lib/format';
 import { useLanguage } from '@/components/language-provider';
 import { instrumentFor } from '@/lib/market';
 import { holdingAccountLabel } from '@/lib/holding-accounts';
@@ -76,9 +77,11 @@ function HoldingFields({form}:{form:FormContext}){
  const {editing,setEditing,fetchingPrice,fetchPrice,priceMessage}=form;
  // Quantity and unit price are stored; the total is typed or worked out, and the two entered last decide the third.
  const [entered,setEntered]=useState<{recent:HoldingCostField[];total:number}>({recent:['quantity','cost'],total:0});
+ // A purchase price worked out from a total reads 52,612.18, not 52,612.18096379; the saved figure stays exact.
+ const [costDigits]=useState(()=>quoteFractionDigits(editing.cost,editing.currency));
  const costs:HoldingCost=entered.recent.includes('total')?{quantity:editing.quantity,cost:editing.cost,total:entered.total,recent:entered.recent}:{...holdingCostStart(editing.quantity,editing.cost),recent:entered.recent};
  const change=(item:HoldingCostField,value:number)=>{const next=changeHoldingCost(costs,item,value);setEntered({recent:next.recent,total:next.total});setEditing({...editing,quantity:next.quantity,cost:next.cost});};
- return <>{unitPricedKinds.includes(editing.kind) && <><Button type="button" variant="outline" disabled={fetchingPrice || !instrumentFor(editing)} onClick={()=>fetchPrice()}>{t(fetchingPrice ? 'Fetching prices…' : 'Fetch current price')}</Button>{priceMessage && <p role="status" className="muted">{t(priceMessage)}</p>}</>}{unitPricedKinds.includes(editing.kind) && <div className="form-grid"><label>{t(editing.kind === 'Precious metals' ? "Weight" : editing.kind === 'Equity compensation' ? "Vested units" : "Quantity")}<FormattedNumberInput key={editing.id + ":quantity"} value={editing.quantity} max={1e12} onValueChange={value => change('quantity', value)}/></label><label>{t("Purchase price per unit")}<FormattedNumberInput key={editing.id + ":cost"} value={editing.cost} required={false} max={1e15} onValueChange={value => change('cost', value)}/></label></div>}{unitPricedKinds.includes(editing.kind) && <label>{t("Total purchase cost (including fees)")}<FormattedNumberInput key={editing.id + ":total"} value={shownHoldingTotal(costs)} required={false} max={1e15} onValueChange={value => change('total', value)}/></label>}</>;
+ return <>{unitPricedKinds.includes(editing.kind) && <><Button type="button" variant="outline" disabled={fetchingPrice || !instrumentFor(editing)} onClick={()=>fetchPrice()}>{t(fetchingPrice ? 'Fetching prices…' : 'Fetch current price')}</Button>{priceMessage && <p role="status" className="muted">{t(priceMessage)}</p>}</>}{unitPricedKinds.includes(editing.kind) && <div className="form-grid"><label>{t(editing.kind === 'Precious metals' ? "Weight" : editing.kind === 'Equity compensation' ? "Vested units" : "Quantity")}<FormattedNumberInput key={editing.id + ":quantity"} value={editing.quantity} max={1e12} onValueChange={value => change('quantity', value)}/></label><label>{t("Purchase price per unit")}<FormattedNumberInput key={editing.id + ":cost"} value={editing.cost} required={false} max={1e15} displayFractionDigits={costDigits} onValueChange={value => change('cost', value)}/></label></div>}{unitPricedKinds.includes(editing.kind) && <label>{t("Total purchase cost (including fees)")}<FormattedNumberInput key={editing.id + ":total"} value={shownHoldingTotal(costs)} required={false} max={1e15} onValueChange={value => change('total', value)}/></label>}</>;
 }
 /** What it earns: the interest rate or yield, how a deposit compounds, and the date an opening balance was held. */
 export function InterestFields({form}:{form:FormContext}){

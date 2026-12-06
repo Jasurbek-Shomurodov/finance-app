@@ -73,12 +73,23 @@ test('a zero net carries no tone, so it is never green (FMT-014, COMP-018)',()=>
  assert.deepEqual(inline,[]);
 });
 
-test('holdings say "1 unit" and transaction rows name their amount and category',()=>{
+test('holdings name their ticker ("0.141089 BTC"), say "1 unit" without one, and transaction rows name their amount and category',()=>{
  const t=(text,values={})=>text.replace(/\{(\w+)\}/g,(_,key)=>values[key]??key);
- const {unitCount}=loadTS('lib/asset-movements.ts');
+ const {unitCount,holdingQuantity,holdingTicker}=loadTS('lib/asset-movements.ts');
  assert.equal(unitCount(t,1,'en-US'),'1 unit');assert.equal(unitCount(t,0.55,'en-US'),'0.55 units');assert.equal(unitCount(t,1200,'en-US'),'1,200 units');
- for(const file of fs.readdirSync('lib/locales')){const locale=JSON.parse(fs.readFileSync('lib/locales/'+file,'utf8'));assert.ok(locale['1 unit'],file);assert.match(locale['1 unit · Gain/loss {amount}'],/\{amount\}/,file);}
- assert.match(fs.readFileSync('components/workspace/records-table.tsx','utf8'),/r\.quantity === 1 \? '1 unit · Gain\/loss \{amount\}'/);
+ // A quoted coin or share reads by its ticker, whatever name it was saved under; full precision, Latin digits.
+ assert.equal(holdingQuantity(t,{kind:'Crypto',name:'Bitcoin'},0.141089,'en-US'),'0.141089 BTC');
+ assert.equal(holdingQuantity(t,{kind:'Crypto',name:'Tether (USDT)'},1500,'en-US'),'1,500 USDT');
+ assert.equal(holdingQuantity(t,{kind:'Crypto',name:'btc'},1,'en-US'),'1 BTC');
+ assert.equal(holdingQuantity(t,{kind:'Stock',name:'AAPL'},12.5,'de-DE'),'12,5 AAPL');
+ assert.equal(holdingQuantity(t,{kind:'Equity compensation',name:'MSFT'},40,'en-US'),'40 MSFT');
+ // Without a ticker it stays in units; a metal keeps its weight.
+ assert.equal(holdingQuantity(t,{kind:'Stock',name:'Family fund'},3,'en-US'),'3 units');
+ assert.equal(holdingQuantity(t,{kind:'Crypto',name:'My own token'},1,'en-US'),'1 unit');
+ assert.equal(holdingTicker({kind:'Precious metals',name:'Gold',metal:'XAU'}),null);
+ assert.equal(holdingQuantity(t,{kind:'Precious metals',name:'Gold',metal:'XAU',metal_unit:'g'},100,'en-US'),'100 g');
+ for(const file of fs.readdirSync('lib/locales')){const locale=JSON.parse(fs.readFileSync('lib/locales/'+file,'utf8'));assert.ok(locale['1 unit'],file);assert.match(locale['{quantity} {symbol}'],/\{quantity\}.*\{symbol\}|\{symbol\}.*\{quantity\}/,file);assert.match(locale['{weight} · Gain/loss {amount}'],/\{weight\}[\s\S]*\{amount\}|\{amount\}[\s\S]*\{weight\}/,file);}
+ assert.match(fs.readFileSync('components/workspace/records-table.tsx','utf8'),/t\('\{weight\} · Gain\/loss \{amount\}', \{ weight: holdingQuantity\(t, r, r\.quantity, locale\)/);
  const {transactionRowLabel}=loadTS('components/transactions/transaction-row.tsx');
  assert.equal(transactionRowLabel('View details for Coffee',{kind:'Living expense',amount:35,currency:'USD',frequency:'Once'},'Groceries','en-US'),'View details for Coffee · −$35 · Groceries');
 });

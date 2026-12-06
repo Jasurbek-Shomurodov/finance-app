@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { formatNumberInput, numberInputValue, formatMoney, formatConvertedQuote, formatAccountOption, formatSignedMoney, formatCompactMoney, formatDate, formatDateTime, formatMonthYear, formatPercent, formatSignedPercent, formatRate } from '../lib/format.ts';
+import { formatNumberInput, numberInputValue, formatMoney, formatConvertedQuote, quoteFractionDigits, formatAccountOption, formatSignedMoney, formatCompactMoney, formatDate, formatDateTime, formatMonthYear, formatPercent, formatSignedPercent, formatRate } from '../lib/format.ts';
 test('amount entry groups digits and round-trips supported locales',()=>{
  for(const locale of ['en-US','ru-RU','uz-UZ']) {
   const formatted=numberInputValue(9300.25,locale);
@@ -272,4 +272,15 @@ test('every exchange rate shown to a person goes through formatRate', async () =
   assert.match(source, /formatRate\(/, file);
   assert.doesNotMatch(source, /formatNumber\([^()]*(?:\.rate|exchange_rate|fx_rate)[^()]*\)/, file);
  }
+});
+
+test('a unit-price field shows a saved price to the minor unit from one up and eight decimals below one', () => {
+ assert.equal(quoteFractionDigits(52612.18096379, 'USD'), 2);
+ assert.equal(quoteFractionDigits(1, 'USD'), 2);
+ assert.equal(quoteFractionDigits(1200.5, 'JPY'), 0);
+ assert.equal(quoteFractionDigits(1.2345, 'KWD'), 3);
+ assert.equal(quoteFractionDigits(0.00001234, 'USD'), 8);
+ assert.equal(quoteFractionDigits(0, 'USD'), 8);
+ // Only the text is rounded: the field's figure is still the saved one.
+ assert.equal(numberInputValue(52612.18096379, 'en-US', quoteFractionDigits(52612.18096379, 'USD')), '52,612.18');
 });

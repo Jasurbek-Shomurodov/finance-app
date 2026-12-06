@@ -26,7 +26,7 @@ import { HoldingEndItems, type HoldingActions } from './holding-rows';
  * (moving it to another investment account, closing or deleting it are among them, so the row stays readable). */
 function HoldingRow({ account, record, accountTotal, actions }: { account: HoldingAccount; record: Entry; accountTotal: number | null; actions: HoldingActions }) {
  const { t, locale } = useLanguage();
- const { show } = useDisplayMoney();
+ const { show, showQuote } = useDisplayMoney();
  const { accounts, market, pnl = null, pnlCurrency, onEdit, onTrack, assignHolding, onMove, onCorporate, onOpen, onClose, onDelete } = actions;
  const [error, setError] = useState('');
  const priced = marketEntry(record, record.currency, market) ?? record;
@@ -39,7 +39,7 @@ function HoldingRow({ account, record, accountTotal, actions }: { account: Holdi
  return <tr {...openProps(onOpen && (() => onOpen(record)), t('Open {name}', { name: record.name }))}>
   <th scope="row"><CategoryIcon kind={record.kind}/><span><strong>{record.name}</strong><small>{unit ? t(record.kind) : t('Available cash')}</small></span></th>
   <td data-label={t('Quantity')}>{unit ? holdingQuantity(t, record, record.quantity, locale) : '—'}</td>
-  <td data-label={t('Price per unit')}>{unit ? show(priced.amount, record.currency, true) : '—'}</td>
+  <td data-label={t('Price per unit')}>{unit ? showQuote(priced.amount, record.currency) : '—'}</td>
   <td data-label={t('Value')}><strong>{show(value(priced), record.currency)}</strong></td>
   <td data-label={t('Weight')}>{share === null ? '—' : formatPercent(share, locale, 1)}</td>
   <td data-label={t('Profit & loss')} className={earned ? signTone(earned.total) : undefined}>{earned && pnlCurrency ? pnlText(earned, pnlCurrency, locale) : '—'}</td>

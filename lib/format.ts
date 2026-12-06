@@ -35,9 +35,13 @@ function plainMoney(value: number, currency: string, locale: string, unitPrice =
  * (€635.14, ¥636), or four significant digits below one (€0.0001111), never a calculation tail like €635.13676472. */
 export function formatConvertedQuote(value: number, currency: string, locale: string) {
   if (!Number.isFinite(value)) return '—';
-  const minor = 10 ** (new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits ?? 2);
+  const minor = 10 ** minorDigits(currency);
   return formatMoney(Math.abs(value) >= 1 ? Math.round(value * minor) / minor : Number(value.toPrecision(4)), currency, locale, true);
 }
+const minorDigits = (currency: string) => new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits ?? 2;
+/** How many decimals a unit-price field shows: the currency's minor unit from one up (52,612.18), up to eight below
+ * one (0.00001234). Only the text is rounded; the field keeps the saved figure until the person types a new one. */
+export const quoteFractionDigits = (value: number, currency: string) => Math.abs(value) >= 1 ? minorDigits(currency) : 8;
 /** Right-to-left languages, whose page direction would otherwise split an amount ("$US 22,000" for "22,000 US$"). */
 const rightToLeft = /^(ar|fa|he|ur)(-|$)/i;
 /** In a right-to-left language an amount is one isolated left-to-right run, with the locale's own direction marks taken

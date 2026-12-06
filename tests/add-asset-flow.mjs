@@ -147,7 +147,7 @@ test('a stock owned already: the price is fetched on the pick, each step says wh
  assert.equal(view.r.find(node => node.props?.['aria-pressed'] === true).props.children, 'Already owned');
  assert.ok(view.has('Purchase date') && !view.has('Cash account'));
  assert.equal(view.date('Purchase date').props.max, today);
- assert.equal(view.review(), `ReviewAAPL · 10 units · ${usd(2100)} · Already owned`);
+ assert.equal(view.review(), `ReviewAAPL · 10 AAPL · ${usd(2100)} · Already owned`);
  assert.equal(view.action(), 'Save');
  view.r.fire(view.date('Purchase date'), 'onChange', '2026-10-05');
  await view.submit();
@@ -174,7 +174,7 @@ test('paid from a cash account: one Save records the holding and the Buy that fi
  assert.deepEqual(view.errors(), ['Enter what you paid in total.']);
  view.type('Total paid', 2020);
  view.r.fire(view.date('Date'), 'onChange', '2026-11-20');
- assert.equal(view.review(), `ReviewAAPL · 10 units · ${usd(2000)} · paid from Wallet on 20 November 2026`);
+ assert.equal(view.review(), `ReviewAAPL · 10 AAPL · ${usd(2000)} · paid from Wallet on 20 November 2026`);
  await view.submit();
  const record = view.calls.records[0], { purchase } = view.calls.purchases[0];
  assert.deepEqual([record.quantity, record.cost, record.amount, record.opened_on], [0, 0, 200, '2026-11-20'], 'the holding is saved empty');
@@ -302,7 +302,7 @@ test('each kind shows only its own fields, with sensible defaults', async () => 
  assert.equal(vested.action(), 'Save');
  vested.type('Vested units', 40);
  vested.r.fire(vested.date('Vesting date'), 'onChange', '2026-08-01');
- assert.equal(vested.review(), `ReviewAAPL · 40 units · ${usd(8000)} · Already owned`);
+ assert.equal(vested.review(), `ReviewAAPL · 40 AAPL · ${usd(8000)} · Already owned`);
  await vested.submit();
  assert.deepEqual((({ quantity, date, opened_on }) => [quantity, date, opened_on])(vested.calls.records[0]), [40, '2026-08-01', '2026-08-01']);
  // A Treasury bill: what was invested, its yield and its two dates, under its own example name.
