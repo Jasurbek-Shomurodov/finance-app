@@ -26,7 +26,7 @@
 .user-line p{font-size:var(--type-caption);color:var(--muted-foreground);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .user-link>svg{flex-shrink:0;color:var(--muted-foreground)}
 .avatar{display:grid;place-items:center;flex-shrink:0;width:32px;height:32px;border-radius:50%;background:var(--sidebar-accent);color:var(--sidebar-accent-foreground);font-size:var(--type-small);font-weight:600}
-.topbar{position:sticky;top:0;z-index:30;container:topbar/inline-size;display:flex;align-items:center;justify-content:space-between;gap:12px;height:60px;padding:0 36px;background:color-mix(in srgb,var(--background) 84%,transparent);backdrop-filter:saturate(1.4) blur(14px);font-size:var(--type-small)}
+.topbar{--topbar-control:38px;position:sticky;top:0;z-index:30;container:topbar/inline-size;display:flex;align-items:center;justify-content:space-between;gap:12px;height:60px;padding:0 36px;background:color-mix(in srgb,var(--background) 84%,transparent);backdrop-filter:saturate(1.4) blur(14px);font-size:var(--type-small)}
 .topbar-location{display:flex;align-items:center;gap:12px;min-width:0}
 .topbar-title,.topbar-page-title h1{font-size:var(--type-compact);font-weight:600;color:var(--foreground)}
 .topbar-page-title{display:flex;align-items:baseline;gap:10px;min-width:0}
@@ -51,16 +51,22 @@
 .topbar-page-actions{display:flex;align-items:center;gap:8px}
 .topbar-page-actions:not(:empty){padding-inline-end:10px;margin-inline-end:2px;border-inline-end:1px solid var(--hairline)}
 .topbar-page-actions .entry-actions{flex-wrap:nowrap;gap:8px}
-.topbar-page-actions .date-picker-trigger{width:auto;min-width:0;height:38px;min-height:38px;padding-inline:10px}
+.topbar-page-actions .date-picker-trigger{width:auto;min-width:0}
 .topbar-location>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .topbar-actions{display:flex;align-items:center;gap:8px}
-.topbar-actions [data-slot=button]{height:38px;min-height:38px}
+/* Every control in the bar, its own and the page's, shares one height, padding, radius and type, centred on the bar's
+   line; icon-only ones are square. The ⓘ beside the title is not a control of the bar and keeps its own size. Touch screens raise the height to the 44px floor for all of them at once. */
+@media(pointer:coarse){.topbar{--topbar-control:44px}}
+.topbar :is(.topbar-location,.topbar-actions) :is([data-slot=button],[data-slot=dropdown-menu-trigger],[data-slot=popover-trigger],[data-slot=sidebar-trigger],.date-picker-trigger):not(.info-hint){height:var(--topbar-control);min-height:var(--topbar-control);padding-block:0;padding-inline:12px;border-radius:var(--radius-control);font-size:var(--type-small);font-weight:500;line-height:1}
+.topbar :is(.topbar-location,.topbar-actions) :is([data-size^=icon],.drawer-toggle,.theme-toggle){width:var(--topbar-control);min-width:var(--topbar-control);padding:0}
+.topbar .header-currency-switch{box-sizing:border-box;height:var(--topbar-control);padding:2px;border-radius:var(--radius-control)}
+.topbar .header-currency-switch>button{height:100%;min-height:0!important;border-radius:calc(var(--radius-control) - 3px)}
 /* On a phone the controls leave the title about 70px, so the bar takes two rows: the drawer toggle and the controls,
    then the page's title on a line of its own, which wraps rather than hides a long title in any language. */
 @media(max-width:1200px){.topbar{padding-inline:24px}}
 /* On a phone the bar is two rows: the drawer button and the controls, then the page title with room under it. It is opaque,
  so the page never shows through behind the title as it scrolls, and it clears the status bar of a home-screen app. */
-@media(max-width:640px){.topbar{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"toggle actions" "title title";align-items:center;gap:10px 8px;height:auto;padding:max(8px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left));background:var(--background);backdrop-filter:none;box-shadow:0 1px 0 var(--hairline)}.topbar-location{display:contents}.drawer-toggle{grid-area:toggle}.topbar-page-title,.topbar-title{grid-area:title;min-width:0}.topbar-actions{grid-area:actions;justify-content:flex-end;min-width:0}.topbar-page-title .page-eyebrow{display:none}.topbar-page-title h1{white-space:normal;line-height:1.2;overflow-wrap:break-word}.topbar-location>span.topbar-title{white-space:normal;line-height:1.2;overflow-wrap:break-word}.topbar-actions{gap:6px}.quick-add{width:38px;padding:0}@media(pointer:coarse){.quick-add{width:44px}}.quick-add>span{display:none}}
+@media(max-width:640px){.topbar{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"toggle actions" "title title";align-items:center;gap:10px 8px;height:auto;padding:max(8px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left));background:var(--background);backdrop-filter:none;box-shadow:0 1px 0 var(--hairline)}.topbar-location{display:contents}.drawer-toggle{grid-area:toggle}.topbar-page-title,.topbar-title{grid-area:title;min-width:0}.topbar-actions{grid-area:actions;justify-content:flex-end;min-width:0}.topbar-page-title .page-eyebrow{display:none}.topbar-page-title h1{white-space:normal;line-height:1.2;overflow-wrap:break-word}.topbar-location>span.topbar-title{white-space:normal;line-height:1.2;overflow-wrap:break-word}.topbar-actions{gap:6px}.topbar .topbar-actions .quick-add{width:var(--topbar-control);padding:0}.quick-add>span{display:none}}
 /* The narrowest phones: the bar keeps the drawer, the currency switch, Add and Search on one line; light and dark are still
  one search away (the command menu lists them). */
 @media(max-width:359px){.topbar-actions>.preferences{display:none}}

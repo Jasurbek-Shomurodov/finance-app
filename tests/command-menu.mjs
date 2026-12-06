@@ -152,7 +152,7 @@ test('the shell holds one command menu, the top bar its search button, and the s
  assert.match(bar,/className="command-search" aria-label=\{t\('Search'\)\} aria-keyshortcuts="Meta\+K Control\+K" onClick=\{openCommandMenu\}/);
  assert.ok(!/from '@\/components\/workspace\/command-menu'/.test(bar),'the bar opens the menu by event, without importing it');
  assert.match(css,/\[data-slot=dialog-content\]\.command-menu\{[^}]*backdrop-filter/);
- assert.match(css,/@container topbar \(max-width:900px\)\{\.command-search\{width:38px/);
+ assert.match(css,/@container topbar \(max-width:900px\)\{\.topbar \.topbar-actions \.command-search\{width:var\(--topbar-control\);padding:0\}/);
  // A line gives on press with the other tappable rows, and reduced motion stills it with them in one place (motion.css).
  assert.match(css,/:is\([^)]*\.command-line[,)][^{]*:active[^{]*\{transform:scale\(var\(--press-wide\)\)\}/);
  assert.doesNotMatch(css,/\.command-line:active\{transform:scale\(/,'no press of its own that reduced motion would miss');

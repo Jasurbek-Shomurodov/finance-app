@@ -34,6 +34,9 @@ it instead of styling a page on its own.
   title moves into the top bar at `--type-compact` (15px), like a desktop app's
   title bar, with the page's view tabs (`Segmented` with `page-tabs`) and actions
   beside it where the bar has room. When only the actions lack room they open the page and the tabs stay in the bar; when the tabs lack room too, both open the page.
+  Every control in the bar, its own and the page's, shares one height (`--topbar-control`: 38px, 44px on touch
+  screens), padding, radius and type, centred on the bar's line; icon-only ones are square. Style the bar's controls
+  through that one rule in `app/styles/shell.css`, never one by one.
   This title is deliberately smaller than panel and card headings, which carry
   the hierarchy on the page. `--type-page` is for titles that open the page
   itself: the `PageHeader` fallback outside the top bar, full-screen setup steps

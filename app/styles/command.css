@@ -5,7 +5,7 @@
 .command-search kbd,.command-menu-keys kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding-inline:6px;border:1px solid var(--border);border-radius:6px;background:var(--muted);color:var(--muted-foreground);font:500 11px/1 var(--font-ui);white-space:nowrap}
 @media(hover:hover){.command-search:hover{color:var(--foreground)}}
 /* Narrow bars keep the magnifier alone. */
-@container topbar (max-width:900px){.command-search{width:38px;padding:0}.command-search>:is(span,kbd){display:none}}
+@container topbar (max-width:900px){.topbar .topbar-actions .command-search{width:var(--topbar-control);padding:0}.command-search>:is(span,kbd){display:none}}
 @media(pointer:coarse){.command-search kbd{display:none}}
 
 [data-slot=dialog-content].command-menu{top:min(16vh,150px);translate:-50% 0;width:min(640px,calc(100vw - 24px));max-width:none;max-height:min(560px,calc(100dvh - 32vh));overflow:hidden;border-radius:16px;border-color:color-mix(in srgb,var(--foreground) 12%,var(--border));background:color-mix(in srgb,var(--popover) 92%,transparent);backdrop-filter:saturate(1.6) blur(22px);box-shadow:0 32px 80px -24px rgb(0 0 0 / 45%),0 0 0 1px rgb(255 255 255 / 4%) inset}

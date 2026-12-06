@@ -158,6 +158,17 @@ test('page titles and actions sit in the top bar, as in a desktop app',()=>{
  assert.doesNotMatch(fs.readFileSync('components/presentation-foundation/loading-placeholder.tsx','utf8'),/className="page-heading"/,'no heading placeholder under a bar that already names the page');
 });
 
+test('every control in the top bar shares one height, padding, radius and type, centred on the bar',()=>{
+ const css=stylesheet();
+ assert.match(css,/\.topbar\{--topbar-control:38px;/,'one height for the bar\'s controls');
+ assert.match(css,/@media\(pointer:coarse\)\{\.topbar\{--topbar-control:44px\}\}/,'touch screens raise every control to the 44px floor together');
+ assert.match(css,/\.topbar :is\(\.topbar-location,\.topbar-actions\) :is\(\[data-slot=button\],\[data-slot=dropdown-menu-trigger\],\[data-slot=popover-trigger\],\[data-slot=sidebar-trigger\],\.date-picker-trigger\):not\(\.info-hint\)\{height:var\(--topbar-control\);min-height:var\(--topbar-control\);padding-block:0;padding-inline:12px;border-radius:var\(--radius-control\);font-size:var\(--type-small\);font-weight:500;/,'buttons, menu triggers and the page\'s own actions alike');
+ assert.match(css,/\.topbar :is\(\.topbar-location,\.topbar-actions\) :is\(\[data-size\^=icon\],\.drawer-toggle,\.theme-toggle\)\{width:var\(--topbar-control\);min-width:var\(--topbar-control\);padding:0\}/,'icon-only controls are square');
+ assert.match(css,/\.topbar \.header-currency-switch\{box-sizing:border-box;height:var\(--topbar-control\);/,'the currency switch is as tall as the buttons beside it');
+ assert.match(css,/\.topbar \.header-currency-switch>button\{height:100%;min-height:0!important;/);
+ assert.doesNotMatch(css,/\.topbar-actions \[data-slot=button\]\{height:38px/,'no second height for the bar\'s own buttons');
+});
+
 test('the top bar switches between the two display currencies in place, and the rates credit sits in the footer',()=>{
  const bar=fs.readFileSync('components/workspace/top-bar.tsx','utf8'),shell=fs.readFileSync('components/workspace/workspace-shell.tsx','utf8'),css=stylesheet();
  assert.match(bar,/preferencesData\.currencies\.length > 1 && <Segmented className="header-currency-switch"/,'a one-tap switch, shown only when there is a second currency');
