@@ -144,9 +144,7 @@
 .forecast-warning>svg{flex-shrink:0;width:18px;height:18px;margin-top:2px}
 .forecast-warning strong{display:flex;align-items:center;gap:6px;font-weight:600}
 .forecast-warning ul{margin:4px 0 0;padding:0;list-style:none}
-.forecast-what-if-form{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin-top:16px}
-.forecast-what-if-form>label{display:flex;flex-direction:column;gap:6px;min-width:160px;flex:1 1 160px;font-size:var(--type-small)}
-@container content (max-width:720px){.forecast-what-if-form>*{flex:1 1 100%}}
+.forecast-what-if-form{margin-top:16px}
 .forecast-events .forecast-month-total{font-weight:500;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
 .overview-list{list-style:none;margin:0;padding:0}
 .overview-list li{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:12px;padding:11px 0;border-top:1px solid color-mix(in srgb,var(--border) 60%,transparent);font-size:var(--type-small)}
@@ -216,6 +214,8 @@ button.overview-row{width:auto;border:0;background:none;font:inherit;text-align:
 
 /* Budget: the Planned / Actual / Remaining table with the Left to budget card beside it. */
 .budget-month-nav{display:flex;align-items:center;gap:6px}
+/* The arrows, the month and Today are one height on the page; in the top bar the bar's own rule sizes them. */
+.budget-month-nav :is([data-slot=button],.date-picker-trigger){height:var(--control-height);min-height:var(--control-height)}
 .budget-period{min-width:8.5em;font-size:var(--type-compact);font-weight:600;text-align:center;white-space:nowrap}
 /* The list and the side column fill the page edge to edge, like every screen. The side column takes 28% of it, from 320px to 480px, so Left
  * to budget, the pace chart and Age of money never get cramped; the rest goes to the list. */

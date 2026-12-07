@@ -1,0 +1,86 @@
+// The static half of the alignment rule (docs/agents/interface.md, Alignment); the measured half is
+// e2e/alignment.spec.mjs. Controls side by side share one height token and one line, and a table header starts where
+// its column does.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import React from 'react';
+import {renderToStaticMarkup} from 'react-dom/server';
+import {loadTS} from './helpers/load-ts.mjs';
+import {stylesheet} from './helpers/stylesheet.mjs';
+
+const css=stylesheet().replace(/\/\*[\s\S]*?\*\//g,'');
+/** Every `selector{declarations}` of the stylesheet, with the rules inside @media and @container blocks. */
+const rules=[...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([,selector,body])=>({selector:selector.trim(),body}));
+const rule=selector=>rules.find(found=>found.selector===selector)?.body??assert.fail(`no rule for ${selector}`);
+
+test('a form row is FieldRow: a label, a switch and a button share one line whether or not they have a label',()=>{
+ const {Field,FieldRow}=loadTS('components/presentation-foundation/field-row.tsx');
+ const h=React.createElement;
+ const html=renderToStaticMarkup(h(FieldRow,null,
+  h(Field,{label:'Name'},h('input')),
+  h(Field,{label:'Direction',group:true,fit:true},h('div',{className:'segmented'})),
+  h(Field,{fit:true},h('button',null,'Add change'))));
+ assert.equal(html,'<div class="field-row">'
+  +'<label class="field"><span class="field-label">Name</span><input/></label>'
+  // Buttons cannot sit inside a label (a press on its words would press the first one): same look, a div.
+  +'<div class="field" data-fit="true"><span class="field-label">Direction</span><div class="segmented"></div></div>'
+  +'<div class="field" data-fit="true"><button>Add change</button></div></div>');
+ assert.equal(renderToStaticMarkup(h(FieldRow,{className:'tools'})),'<div class="field-row tools"></div>');
+ // The row lines its fields up from the bottom, and a field carries no margin of its own: the global label margin
+ // is what pushed unlabelled controls 20px below their neighbours.
+ assert.match(rule('.field-row'),/display:flex/);
+ assert.match(rule('.field-row'),/align-items:flex-end/);
+ assert.match(rule('.field-row>.field'),/margin:0/);
+ assert.match(rule('.field-row>.field>:is([data-slot=button],.date-picker-trigger,input,select,[data-slot=select-trigger])'),/height:var\(--control-height\);min-height:var\(--control-height\)/);
+ // The What if form of Cash flow › Forecast, where this was found, and its shimmer.
+ assert.match(fs.readFileSync('components/cash-forecast.tsx','utf8'),/<form className="forecast-what-if-form"[^\n]*><FieldRow>/);
+ assert.match(fs.readFileSync('components/presentation-foundation/tab-skeletons.tsx','utf8'),/className="forecast-what-if-form"><div className="field-row">/);
+});
+
+test('everything filled in or picked is one height, from one token',()=>{
+ assert.match(css,/--control-height:\s*44px/);
+ assert.match(rule('input,select,textarea'),/min-height:var\(--control-height\)!important/);
+ assert.match(rule('.date-picker-trigger'),/min-height:var\(--control-height\)/);
+ // 3px of padding and a 1px edge on each side of a switch's options.
+ assert.match(rule('.segmented>button'),/height:calc\(var\(--control-height\) - 8px\)/);
+ assert.match(rule('.segmented'),/padding:3px;border:1px solid/);
+ // A button is 40px or less; right after a field it takes the field's height (an icon button is centred instead).
+ assert.match(css,/\.date-picker-trigger\)\+\[data-slot=button\]:not\(\[data-size\^=icon\]\)\{height:var\(--control-height\);min-height:var\(--control-height\)\}/);
+ // No field or picker states its height in pixels again (the touch floor in tables.css, the one !important, is a
+ // minimum for everything a thumb aims at, not a field's size).
+ const literal=rules.filter(found=>/[(,]\s*(input|select|\.date-picker-trigger)\s*[,)]|(^|,)\s*(input|select|\.date-picker-trigger)\s*(,|$)/.test(found.selector)&&/(^|;)\s*(min-)?height:\s*\d+px(?!\s*!important)/.test(found.body));
+ assert.deepEqual(literal.map(found=>found.selector),[]);
+});
+
+test('a row that lines fields up from the bottom gives its labels no margin',()=>{
+ // `label` carries a bottom margin for forms that stack. In a row aligned to the bottom that margin lifts every
+ // labelled field above the unlabelled controls beside it, so the row's own label rule must clear it.
+ const bottomRows=rules.filter(found=>/display:(inline-)?flex/.test(found.body)&&/align-items:(flex-)?end/.test(found.body)&&!/flex-direction:column/.test(found.body));
+ const lifted=[];
+ for(const row of bottomRows) for(const selector of row.selector.split(',').map(part=>part.trim())){
+  // The row's own class, wherever a rule names it: `.workspace .content .record-filters label` clears `.record-filters`.
+  const own=selector.split(/[\s>]+/).pop().replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  const labels=rules.filter(found=>found.selector.split(',').some(part=>new RegExp('(^|[\\s>])'+own+'\\s*>?\\s*label$').test(part.trim())));
+  if(labels.length&&!labels.some(found=>/margin(-bottom)?:0/.test(found.body))) lifted.push(selector);
+ }
+ assert.deepEqual(lifted,[]);
+});
+
+test('a table header starts where its column starts',()=>{
+ // Browsers centre a th; the one base rule puts it at the start, and columns of figures end both header and cells.
+ assert.match(rule('th'),/text-align:start/);
+ assert.match(rule('table'),/text-align:start/);
+ const centred=rules.filter(found=>/(^|[\s>,])th\b/.test(found.selector)&&/text-align:center/.test(found.body));
+ assert.deepEqual(centred.map(found=>found.selector),[]);
+});
+
+test('the browser check walks every screen, tab, Settings section and dialog at three widths',()=>{
+ const spec=fs.readFileSync('e2e/alignment.spec.mjs','utf8');
+ assert.match(spec,/for \(const screen of workspace\) test\(`ALIGN \$\{screen\.name\}`/);
+ assert.match(spec,/\.segmented\.page-tabs > button/);
+ assert.match(spec,/for \(const dialog of dialogs\) test\(`ALIGN dialog/);
+ assert.match(spec,/desktop: \{ width: 1280[^}]*\}, tablet: \{ width: 820[^}]*\}, phone: \{ width: 390/);
+ // The /dr size sweep measures the same thing at its own widths.
+ assert.match(fs.readFileSync('.claude/skills/dr/scripts/size-sweep.mjs','utf8'),/alignmentProblems/);
+});

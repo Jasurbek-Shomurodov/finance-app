@@ -8,6 +8,7 @@ import { RollingText } from '@/components/presentation-foundation/rolling-text';
 import { Count } from '@/components/presentation-foundation/count';
 import { DatePicker } from '@/components/presentation-foundation/date-picker';
 import { EmptyState } from '@/components/presentation-foundation/empty-state';
+import { Field, FieldRow } from '@/components/presentation-foundation/field-row';
 import { FormattedNumberInput } from '@/components/presentation-foundation/formatted-number-input';
 import { InfoHint } from '@/components/presentation-foundation/info-hint';
 import { InlineError } from '@/components/presentation-foundation/inline-error';
@@ -143,14 +144,14 @@ function WhatIfPanel({ adjustments, currency, today, onChange }: { adjustments: 
  };
  return <section className="panel forecast-what-if" aria-labelledby="forecast-what-if">
   <PanelTitle title={<span id="forecast-what-if">{t('What if')}</span>} count={adjustments.length > 0 ? <Count value={adjustments.length}/> : undefined} hint={t('Try a one-off or monthly change. It changes only this forecast and stays in this browser.')}/>
-  <form className="forecast-what-if-form" onSubmit={event => { event.preventDefault(); add(); }}>
-   <label>{t('Name')}<Input value={label} maxLength={120} placeholder={t('e.g. New car payment')} onChange={event => setLabel(event.target.value)}/></label>
-   <Segmented label={t('Direction')} options={[{ value: 'out', label: t('Money out') }, { value: 'in', label: t('Money in') }] as const} value={direction} onChange={setDirection}/>
-   <label>{t('Amount')}<FormattedNumberInput value={amount} required={false} onValueChange={setAmount} ariaLabel={t('Amount')}/></label>
-   <Segmented label={t('Repeats')} options={[{ value: 'Once', label: t('One time') }, { value: 'Monthly', label: t('Every month') }] as const} value={frequency} onChange={setFrequency}/>
-   <label>{t('Start date')}<DatePicker value={date} min={today} onChange={setDate}/></label>
-   <Button type="submit" disabled={!(amount > 0) || !date || adjustments.length >= 50} title={amount > 0 ? undefined : t('Enter an amount greater than zero.')}>{t('Add change')}</Button>
-  </form>
+  <form className="forecast-what-if-form" onSubmit={event => { event.preventDefault(); add(); }}><FieldRow>
+   <Field label={t('Name')}><Input value={label} maxLength={120} placeholder={t('e.g. New car payment')} onChange={event => setLabel(event.target.value)}/></Field>
+   <Field label={t('Direction')} group fit><Segmented label={t('Direction')} options={[{ value: 'out', label: t('Money out') }, { value: 'in', label: t('Money in') }] as const} value={direction} onChange={setDirection}/></Field>
+   <Field label={t('Amount')}><FormattedNumberInput value={amount} required={false} onValueChange={setAmount} ariaLabel={t('Amount')}/></Field>
+   <Field label={t('Repeats')} group fit><Segmented label={t('Repeats')} options={[{ value: 'Once', label: t('One time') }, { value: 'Monthly', label: t('Every month') }] as const} value={frequency} onChange={setFrequency}/></Field>
+   <Field label={t('Start date')}><DatePicker value={date} min={today} onChange={setDate}/></Field>
+   <Field fit><Button type="submit" disabled={!(amount > 0) || !date || adjustments.length >= 50} title={amount > 0 ? undefined : t('Enter an amount greater than zero.')}>{t('Add change')}</Button></Field>
+  </FieldRow></form>
   {adjustments.length > 0 && <ul className="tool-list">{adjustments.map(item => <li key={item.id}>
    <span><strong>{item.name || t('What-if change')}</strong><p>{t(item.frequency === 'Monthly' ? 'Every month' : 'One time')} · {t('From {date}', { date: formatDate(item.date, locale) })}</p></span>
    <span className="row-actions"><strong className={item.amount > 0 ? 'amount positive' : 'amount'}>{enteredSigned(item.amount, item.currency)}</strong><Button size="icon" variant="ghost" aria-label={t('Remove {name}', { name: item.name || t('What-if change') })} onClick={() => onChange(adjustments.filter(other => other.id !== item.id))}><X size={16} aria-hidden="true"/></Button></span>

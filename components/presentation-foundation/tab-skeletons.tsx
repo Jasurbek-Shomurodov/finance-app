@@ -26,7 +26,7 @@ export function ForecastSkeleton({ label }: { label: string }) {
    <ChartSkeleton height={260}/>
   </section>
   <section className="panel forecast-what-if"><Heading width={90}/>
-   <div className="forecast-what-if-form">{[0, 180, 0, 200, 0].map((width, field) => width ? <Skeleton key={field} className="h-11 rounded-xl" style={{ width }}/> : <label key={field}><Skeleton className="h-4 w-20"/><Skeleton className="h-11 w-full rounded-xl"/></label>)}<Skeleton className="h-11 w-32 rounded-lg"/></div>
+   <div className="forecast-what-if-form"><div className="field-row">{[0, 180, 0, 200, 0].map((width, field) => <div className="field" data-fit={width ? true : undefined} key={field}><Skeleton className="h-[21px] w-20"/><Skeleton className="h-11 w-full rounded-xl" style={width ? { width } : undefined}/></div>)}<div className="field" data-fit><Skeleton className="h-11 w-32 rounded-lg"/></div></div></div>
   </section>
   <section className="panel upcoming-section forecast-events"><header className="upcoming-section-heading"><Bar className="h-6" width={220}/></header>
    <div className="table-scroll"><table>

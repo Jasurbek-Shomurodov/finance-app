@@ -6,7 +6,9 @@
 /* Positioned, so a screen-reader-only label inside a cell is clipped with the table rather than widening the page. */
 .table-scroll{position:relative;overflow:auto}
 table{width:100%;border-collapse:collapse;text-align:start;white-space:nowrap}
-th{padding:10px 16px;border-bottom:1px solid var(--border);color:var(--muted-foreground);font-size:var(--type-micro);font-weight:600;letter-spacing:.05em;text-transform:uppercase}
+/* A header starts where its column's cells start: browsers centre a th by default, so the side is set here once and
+   a column that ends its figures (`.amount`, a last column) ends its header by the same rule as its cells. */
+th{padding:10px 16px;text-align:start;border-bottom:1px solid var(--border);color:var(--muted-foreground);font-size:var(--type-micro);font-weight:600;letter-spacing:.05em;text-transform:uppercase}
 td{padding:14px 16px;border-bottom:1px solid var(--hairline);font-size:var(--type-small)}
 tbody tr:last-child td{border-bottom:0}
 .workspace .content tbody tr{transition:background .15s}

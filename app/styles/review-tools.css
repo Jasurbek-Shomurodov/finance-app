@@ -39,7 +39,7 @@
 .partial-total{display:block;font-size:var(--type-small);font-weight:500;line-height:1.6;color:var(--foreground);background:var(--accent);border:1px solid var(--border);padding:8px 12px;border-radius:8px;margin-block:8px;overflow-wrap:anywhere}
 /* Category, dates and sort wrap onto another line rather than shrink until "Select date" reads "Select…" (RESP-023). */
 .record-filter-options{min-width:0;display:flex;flex-wrap:wrap;gap:12px;align-items:end}
-.record-filter-options>label{flex:1 1 11rem;max-width:16rem}
+.record-filter-options>label{flex:1 1 11rem;max-width:16rem;margin:0}
 /* Search stays visible; the other filters open from Filters (n), at every width. */
 .record-filter-options{grid-column:1/-1}
 .record-filter-options[data-expanded=false]{display:none}
@@ -55,7 +55,7 @@
  .goal-projection-chart{height:300px;overflow:visible}
 }
 /* Keep checkbox visuals square; their labels provide the larger touch target. */
-.tools-panel :is(button:not([role="checkbox"]):not(.info-hint),input,select){min-height:44px}
+.tools-panel :is(button:not([role="checkbox"]):not(.info-hint),input,select){min-height:var(--control-height)}
 .tools-panel .inline-tool-form>fieldset{flex:1 1 100%;width:100%;max-width:none}
 .tools-panel .inline-tool-form>fieldset.tracker-fields{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
 

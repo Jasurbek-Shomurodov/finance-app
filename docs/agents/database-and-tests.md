@@ -47,6 +47,13 @@ the signed-out pages and every dialog, in light and dark, once animations have f
 dialogs as the screenshot tests (`e2e/screen-list.mjs`): a new screen or dialog added there is checked here too. A
 failure names the rule and the element; fix the page, never the list of rules.
 
+### Alignment tests
+
+`e2e/alignment.spec.mjs` measures alignment on the same screens and dialogs, each tab and Settings section, at 1280, 820
+and 390 wide: controls in one row share a top and a height, and a table header starts where its column does
+(`e2e/alignment-audit.mjs`; the rule is in `docs/agents/interface.md`, Alignment). A failure names the row, the control
+and the pixels.
+
 ### Screenshot tests
 
 `e2e/screens.spec.mjs` compares whole pages with saved pictures (`toHaveScreenshot`): every workspace screen (the

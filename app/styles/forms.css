@@ -24,7 +24,21 @@
 
 .session-loading{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:24px}
 
-.date-picker-trigger{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--input);border-radius:var(--radius-control);background:var(--field);color:var(--foreground);text-align:start;font-size:var(--type-small)}
+/* Fields side by side (`FieldRow` / `Field`, presentation-foundation/field-row.tsx). Every control in the row is
+   `--control-height` tall and the row lines them up from the bottom, so a control with no label above it (a button)
+   still shares the others' top. A field's spacing is the row's gap, never a margin of its own. */
+.field-row{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px}
+.field-row>.field{display:flex;flex-direction:column;gap:6px;flex:1 1 140px;min-width:0;margin:0;font-size:var(--type-small);font-weight:500}
+.field-row>.field[data-fit]{flex:0 1 auto}
+/* A date is never cut short: its field keeps the room a full date needs. */
+.field-row>.field:has(>.date-picker-trigger){flex:0 0 auto}
+.field-row>.field>.field-label{line-height:1.5;white-space:nowrap}
+.field-row>.field>:is([data-slot=button],.date-picker-trigger,input,select,[data-slot=select-trigger]){height:var(--control-height);min-height:var(--control-height)}
+/* A button right after a field is the field's height: a default button is 40px, which sat 2px off beside a 44px field. */
+:is(input:not([type=checkbox],[type=radio],[type=range],[type=file]),[data-slot=native-select-wrapper],[data-slot=select-trigger],.date-picker-trigger)+[data-slot=button]:not([data-size^=icon]){height:var(--control-height);min-height:var(--control-height)}
+/* Without room for a line of fields, each takes the full width, its switch and button with it. */
+@container content (max-width:720px){.field-row>.field:nth-child(n){flex:1 1 100%}.field-row>.field>.segmented{display:flex}.field-row>.field>.segmented>button{flex:1 1 0}}
+.date-picker-trigger{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:var(--control-height);padding:10px 12px;border:1px solid var(--input);border-radius:var(--radius-control);background:var(--field);color:var(--foreground);text-align:start;font-size:var(--type-small)}
 .date-picker-trigger:disabled{color:var(--muted-foreground);cursor:default;opacity:.7}
 .finance-date-picker{width:min(560px,calc(100vw - 24px));padding:20px;max-height:var(--radix-popover-content-available-height);overflow:auto;border-radius:18px;background:var(--background);color:var(--foreground);z-index:70}
 .date-picker-body{display:grid;grid-template-columns:minmax(0,1fr) 180px;gap:20px}

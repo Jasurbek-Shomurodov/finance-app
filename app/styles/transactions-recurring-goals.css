@@ -6,6 +6,8 @@
 .transactions-search>svg{position:absolute;inset-inline-start:12px;top:50%;transform:translateY(-50%);color:var(--muted-foreground);pointer-events:none}
 .transactions-search input{padding-inline-start:36px}
 .transactions-tools [data-slot=native-select-wrapper]{width:auto}
+/* A button in the filter row is as tall as the fields beside it. */
+.transactions-tools>[data-slot=button]{height:var(--control-height);min-height:var(--control-height)}
 /* On a phone the filters sit two to a row under the full-width search, instead of a ragged column of odd widths. */
 @media(max-width:640px){.transactions-tools:not(.tax-prep>*){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.transactions-tools:not(.tax-prep>*)>*{min-width:100%;max-width:100%}.transactions-tools>.transactions-search{grid-column:1/-1}}
 .transactions-layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start;width:100%}

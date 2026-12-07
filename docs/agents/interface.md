@@ -134,6 +134,29 @@ it instead of styling a page on its own.
   Ctrl+Enter there is Save and add another. A Save button is switched off only while something loads or saves, and
   then `FormFooter`'s `blocked` says why in words beside it, never in a hover title alone. Server errors stay in
   `ErrorPopup`.
+- **Alignment (the user's rule, 7 December 2026).** Things that share a line share its edges, and a browser test
+  measures it, so this is never left to the eye.
+  - *Controls side by side share one top and one height.* Everything filled in, picked or pressed inside a form is
+    `--control-height` tall (44px, `foundation.css`): inputs, selects, date pickers, a `Segmented` switch, and a button
+    that sits beside a field. Never write that height in pixels again.
+  - *A row of fields is `FieldRow` with a `Field` per control* (`presentation-foundation/field-row.tsx`, styles in
+    `forms.css`). `Field` draws the label's line and the control; pass `group` when the control is a set of buttons
+    (a `<label>` cannot wrap them), `fit` when it should be as wide as itself, and no `label` for the row's button. The
+    row lines its fields up from the bottom, so a control without a label still shares the others' top. Do not lay a
+    row out with a class of its own.
+  - *Why it kept coming back:* `label` carries a 20px bottom margin for forms that stack. In a hand-made row aligned
+    to the bottom that margin lifts every labelled field above the unlabelled switch or button beside it, and a
+    default button is 40px beside a 44px field. A row that must stay hand-made clears its labels' margin and sizes
+    its button with the token (`tests/alignment-rules.mjs` refuses one that does not).
+  - *A table header starts where its column's cells start.* Browsers centre a `th`; the base rule in `tables.css`
+    sets `text-align:start` once. A column of figures ends its header with its cells (`.amount`, a table's last
+    column). Never centre a header over cells that are not centred.
+  - *The check:* `e2e/alignment.spec.mjs` opens every screen, each of its tabs, every Settings section and every dialog
+    at desktop, tablet and phone width and runs `alignmentProblems` (`e2e/alignment-audit.mjs`): tops and heights of
+    the controls in each row, and each header's edge against its column, within 1.5px. A new screen or dialog in
+    `e2e/screen-list.mjs` is checked by itself. `/dr` runs the same function at every size (Audit R). A row that is
+    meant to differ carries `data-align-skip` with the reason in a comment beside it; a note (`textarea`) and a button
+    drawn as words or an icon are centred on the row instead of sized to it.
 - **Shimmer follows the screen (the user's rule, 15 November 2026).** Whenever a screen, tab or panel changes
   (a block added, removed, moved, resized or restyled), update its loading shimmer in the same change. Every loading
   shape is built from the loaded blocks' own classes, in the same order and columns: the drawer shimmer per route in

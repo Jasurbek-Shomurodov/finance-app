@@ -4,6 +4,7 @@
 // Run from the repository root with a dev server up: `node .claude/skills/dr/scripts/size-sweep.mjs`.
 import { chromium } from '@playwright/test';
 import fs from 'node:fs';
+import { alignmentProblems } from '../../../../e2e/alignment-audit.mjs';
 
 const base = process.env.BASE || 'http://localhost:5000';
 const only = process.env.ONLY ? process.env.ONLY.split(',') : null;
@@ -96,6 +97,7 @@ async function dialogsOn(page, route, tag) {
     try { await handle.click({ timeout: 2000 }); } catch { continue; }
     await page.waitForTimeout(450);
     const d = await page.evaluate(dialogAudit);
+    if (d) d.issues.push(...await page.evaluate(alignmentProblems, '[role=dialog],[role=alertdialog]'));
     if (d && d.issues.length) log(`  DIALOG ${tag} ${route} [${b.name}] → "${d.title}": ${d.issues.join(' | ')}`);
     for (let k = 0; k < 3; k++) {
       if (!(await page.$('[role=dialog],[role=alertdialog],[data-slot=popover-content],[role=menu]'))) break;
@@ -125,6 +127,9 @@ for (const [touch, sizes] of [[false, fineSizes], [true, touchSizes]].filter(([t
       await page.setViewportSize({ width: w, height: h });
       await page.waitForTimeout(500);
       const r = await page.evaluate(audit, touch);
+      // Audit P: controls in one row share a top and a height, and table headers start with their columns.
+      const align = await page.evaluate(alignmentProblems);
+      if (align.length) r.align = align;
       if (Object.keys(r).length) log(`${touch ? 'touch' : 'fine'} ${w}x${h} ${route}`, JSON.stringify(r));
       if (process.env.DIALOGS && (w === 320 || w === 667 || w === 1024 && !touch)) await dialogsOn(page, route, `${touch ? 'touch' : 'fine'} ${w}x${h}`);
     }

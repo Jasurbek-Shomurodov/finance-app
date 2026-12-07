@@ -190,7 +190,7 @@ test('names, chips and filters show their text instead of an ellipsis (LIST-018,
  assert.doesNotMatch(css,/\.record-name (?:strong|small)\{[^}]*text-overflow:ellipsis/);
  // Record filters wrap by themselves rather than shrink in four fixed columns.
  assert.match(css,/\.record-filter-options\{min-width:0;display:flex;flex-wrap:wrap/);
- assert.match(css,/\.record-filter-options>label\{flex:1 1 11rem;max-width:16rem\}/);
+ assert.match(css,/\.record-filter-options>label\{flex:1 1 11rem;max-width:16rem;margin:0\}/);
  assert.doesNotMatch(css,/@media\(max-width:1200px\)\{\.workspace \.content \.records \.record-filters/,'a window-width guess, not the page width');
  // A loan, debt or mortgage leads with Record payment; its tracker waits in the ⋯ menu.
  const table=fs.readFileSync('components/workspace/records-table.tsx','utf8');

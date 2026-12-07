@@ -93,7 +93,7 @@ goal detail, edit, scenarios, delete confirm. Settings: delete category
   1920 / 2560. Phones and tablets with a coarse pointer, desktops with a fine one.
 - **Size sweep** (fast, covers every workspace screen at every size): with a dev server
   running, `node .claude/skills/dr/scripts/size-sweep.mjs` enters the sample workspace in
-  headless Chromium and prints Audits A, J, M, N and the 16px-input check per screen ×
+  headless Chromium and prints Audits A, J, M, N, R and the 16px-input check per screen ×
   size. `BASE=http://localhost:5001` picks the server, `ONLY=/budget,/goals` limits
   routes, `LANG_CODE=de` sets the language, `TOUCH_ONLY=1` skips desktop sizes and
   `DIALOGS=1` also opens every page button's dialog, menu or popover at 320, 667×375 and
@@ -239,6 +239,13 @@ let n=0;const id=setInterval(()=>{grab();if(++n>20)clearInterval(id)},50);
 ```
 Expect durations ≤ 300ms (dialogs ≤ 200ms in, ≤ 150ms out), only `opacity`/`transform` (or the shimmer's
 `background-position`), and a shift total ≤ 0.1 per page switch.
+
+**Audit R, alignment (COMP-050, COMP-051, LIST-028).** Not pasted: it is the function `alignmentProblems` in
+`e2e/alignment-audit.mjs`, which the size sweep runs on every screen and size and `e2e/alignment.spec.mjs` runs on
+every screen, tab, Settings section and dialog at 1280, 820 and 390. It lists controls that share a row but not a top
+or a height (a switch or button with no label beside labelled fields, a 40px button beside a 44px field) and table
+headers that do not start (or end) where their column's cells do. Expect an empty list; a hit names the row, the
+control and the pixels.
 
 
 Source checks (Bash, read-only): inline `Intl.`/`toLocaleString`/`toFixed` in

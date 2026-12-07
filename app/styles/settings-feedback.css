@@ -50,7 +50,7 @@
 .category-icon-button:hover:not(:disabled){background:hsl(var(--category-hue,150) 40% 50% / .18)}
 .category-icon-button:focus-visible{outline:2px solid currentColor;outline-offset:1px}
 .category-icon-button:disabled{cursor:default}
-.category-edit-fields>.category-icon-button{width:44px;height:44px;margin:0;border:1px solid var(--input);border-radius:var(--radius-control);background:var(--field);font-size:var(--type-title)}
+.category-edit-fields>.category-icon-button{width:var(--control-height);height:var(--control-height);margin:0;border:1px solid var(--input);border-radius:var(--radius-control);background:var(--field);font-size:var(--type-title)}
 .category-icon-picker{width:min(332px,calc(100vw - 32px));max-height:min(380px,60vh);overflow-y:auto;display:grid;gap:12px;padding:12px}
 .category-icon-picker h4{margin:0 0 6px;font-size:var(--type-caption);font-weight:500;color:var(--muted-foreground)}
 .category-icon-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(34px,1fr));gap:2px}
@@ -120,7 +120,7 @@
  .category-row>.category-row-schedule::before{margin-inline-end:0}
 }
 .category-edit-fields{display:flex;align-items:flex-end;gap:12px}
-.category-edit-fields>label{flex:1;min-width:0}
+.category-edit-fields>label{flex:1;min-width:0;margin:0}
 .category-color-field [role=radiogroup] button{width:28px;height:28px}
 
 .tracker-value-choice{display:grid;gap:8px}

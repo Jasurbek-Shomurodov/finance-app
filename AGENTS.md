@@ -42,6 +42,13 @@ drawer shimmer in `components/presentation-foundation/screen-skeletons.tsx` and 
 loaded page's blocks in the same order, columns and classes, so nothing jumps when records arrive. Full rule in
 `docs/agents/interface.md` (Shimmer follows the screen).
 
+# Alignment is measured
+
+Controls that share a row share one top and one height (`--control-height`), and a table header starts where its
+column's cells start (the user's rule, 7 December 2026). Build a row of fields with `FieldRow` / `Field`; never lay one
+out by hand. `e2e/alignment.spec.mjs` measures every screen, tab and dialog at three widths and
+`tests/alignment-rules.mjs` checks the stylesheet. Full rule in `docs/agents/interface.md` (Alignment).
+
 # Workspace structure
 
 The drawer, the shell and the screens are separate. Keep them that way.
