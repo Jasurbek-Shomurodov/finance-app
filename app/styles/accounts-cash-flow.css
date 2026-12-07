@@ -228,6 +228,9 @@ button.flow-bar-row:focus-visible{outline:2px solid var(--ring);outline-offset:-
  .flow-bar-track{grid-column:1/-1;grid-row:2}
 }
 /* The closing card: what the month still expects, added up. */
+/* The month and its ⓘ move under the title as one piece when the card is narrow; the ⓘ never drops alone. */
+.cashflow-still-to-come .panel-title{align-items:baseline}
+.cashflow-still-to-come .panel-figure{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .cashflow-still-to-come dl{display:grid;gap:12px;margin:0}
 .cashflow-still-to-come dl>div{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:var(--type-small)}
 .cashflow-still-to-come dt{display:flex;align-items:center;gap:10px;min-width:0;color:var(--muted-foreground)}
@@ -236,6 +239,7 @@ button.flow-bar-row:focus-visible{outline:2px solid var(--ring);outline-offset:-
 .cashflow-still-link{display:flex;align-items:center;gap:10px;min-width:0;padding:0;border-radius:8px;color:inherit;font:inherit;text-align:start;cursor:pointer}
 @media(hover:hover){.cashflow-still-link:hover{color:var(--foreground)}}
 .cashflow-still-link:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+@media(pointer:coarse){.cashflow-still-link{min-height:44px}.cashflow-still-to-come dl{gap:4px}}
 .cashflow-still-to-come dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .cashflow-still-to-come .cashflow-still-total{padding-top:12px;border-top:1px solid var(--hairline)}
 .cashflow-still-total dt{color:var(--foreground);font-weight:600}
@@ -247,10 +251,11 @@ button.flow-bar-row:focus-visible{outline:2px solid var(--ring);outline-offset:-
 .cashflow-preview-grid .panel-title{align-items:center;margin-bottom:12px}
 .cashflow-preview-grid .panel-title button:not(.info-hint){height:auto;min-height:24px;padding:0;font-size:var(--type-caption);font-weight:500;color:var(--primary)}
 .cashflow-preview-grid table{min-width:0;white-space:normal}
-.cashflow-preview-grid :is(th,td){padding:10px 8px}
+.cashflow-preview-grid :is(th,td){padding:10px 6px}
 /* Sentence-case column headings on every Cash flow table. */
 :is(.cashflow-preview-grid,.monthly-mortgage-payments,.records) th{font-size:var(--type-caption);font-weight:500;letter-spacing:normal;text-transform:none;vertical-align:bottom}
-.cashflow-income-preview .progress-line{min-width:5.5rem}
+/* The name keeps the room: a source's name stays on one line beside its four figures at laptop width. */
+.cashflow-income-preview .progress-line{min-width:4rem}
 /* A source's row opens the source, schedule or payment behind it. */
 .cashflow-income-preview tr[data-clickable]{cursor:pointer}
 @media(hover:hover){.cashflow-income-preview tr[data-clickable]:hover{background:color-mix(in srgb,var(--foreground) 4%,transparent)}}

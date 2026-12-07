@@ -295,7 +295,7 @@ test('INV-003 selling part of a holding adds the proceeds to cash and keeps the 
   await dialog.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(dialog).toBeHidden();
   await expect.poll(() => accountBalance(page, 'E2E Checking')).toBe(dollars(expected.checking + 250));
-  await expect.poll(async () => /AAPL\n\n?1 unit/.test(await pageText(page))).toBe(true);
+  await expect.poll(async () => /AAPL\n\n?1 AAPL/.test(await pageText(page))).toBe(true);
 });
 
 test('INV-053 tapping a property card records money invested from cash, and the card\'s own controls stay separate', async ({ page, baseURL }) => {

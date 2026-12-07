@@ -50,7 +50,8 @@ test('the closing card and the month bar read whole amounts, written dates and a
  const { StillToCome } = loadTS('components/cash-flow/still-to-come.tsx', modules);
  const outlook = { day: 14, days: 30, through: '2026-11-30', income: 6000.4, bills: 500, other: 1500, surplus: 5000.4, rate: 50 };
  const card = renderToStaticMarkup(React.createElement(StillToCome, { outlook, month: '2026-11', currency: 'USD' }));
- assert.match(card, /Still to come <span class="panel-figure">November 2026<\/span>/);
+ // The ⓘ rides inside the month's span, so on a narrow card the two wrap under the title together and the ⓘ never drops alone.
+ assert.match(card, /Still to come <span class="panel-figure">November 2026<button[^>]*class="info-hint"[^>]*>.*?<\/button><\/span><\/h2>/);
  assert.match(card, /Income expected<\/dt><dd class="positive">\+\$6,000</);
  assert.match(card, /<a class="cashflow-still-link" href="\/upcoming">.*?Bills due<\/a><\/dt><dd>\$500</, 'the bills open Recurring');
  assert.match(card, /<a class="cashflow-still-link" href="\/budget">.*?Other expected spending<\/a><\/dt><dd>\$1,500</, 'the rest of the spending opens the Budget');

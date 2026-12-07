@@ -100,7 +100,7 @@
 .info-hint:hover,.info-hint[data-state=open]{background:var(--muted);color:var(--foreground)}
 .info-hint svg{width:15px;height:15px}
 .info-hint::after{content:"";position:absolute;inset:-5px}
-h2:has(>.info-hint){display:flex;align-items:center;gap:6px}
+:is(h2,h3):has(>.info-hint){display:flex;align-items:center;gap:6px}
 .info-hint-content{display:grid;gap:8px;width:min(340px,calc(100vw - 32px));font-size:var(--type-small);font-weight:400;letter-spacing:0;line-height:1.55;color:var(--popover-foreground)}
 .info-hint-content a{color:var(--primary);text-decoration:underline;text-underline-offset:3px}
 .panel-title>span{font-size:var(--type-caption);color:var(--muted-foreground)}
@@ -117,6 +117,8 @@ h2:has(>.info-hint){display:flex;align-items:center;gap:6px}
 .stat-tiles[data-columns="3"]{grid-template-columns:repeat(3,minmax(0,1fr))}
 .stat-tile{display:flex;flex-direction:column;gap:10px;min-width:0;padding:var(--space-5);border:1px solid var(--border);border-radius:var(--radius-card);background:var(--card);box-shadow:var(--shadow-card);position:relative}
 .stat-tile h3{font-size:var(--type-label);font-weight:600;letter-spacing:var(--tracking-label);text-transform:uppercase;line-height:1.4;color:var(--muted-foreground)}
+/* The ⓘ rides on the label's line without making it taller, so tiles with and without one keep their figures level. */
+.stat-tile h3>.info-hint{margin-block:-6px}
 .stat-tile>strong{font-size:var(--type-stat);font-weight:var(--weight-display);letter-spacing:var(--tracking-display);line-height:1.2;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 /* A headline tile that opens its page (StatTile href). */
 .stat-tile-link{color:inherit;transition:border-color .15s,background .15s}
@@ -124,6 +126,8 @@ h2:has(>.info-hint){display:flex;align-items:center;gap:6px}
 .stat-tile-link:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
 .stat-tile-head{display:flex;align-items:baseline;justify-content:space-between;gap:4px 10px;flex-wrap:wrap}
 .stat-tile-head>span{font-size:var(--type-caption);line-height:1.4;color:var(--muted-foreground);white-space:nowrap}
+/* A tile's own action (Loans' Plan) closes the tile under its figure, where the context lines go; the label line stays one line. */
+.stat-tile>.stat-tile-action{align-self:flex-start;margin-top:auto}.stat-tile>p~.stat-tile-action{margin-top:0}
 .stat-tile>p{margin-top:auto;font-size:var(--type-caption);line-height:1.5;color:var(--muted-foreground)}
 @container content (max-width:860px){.stat-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.stat-tiles[data-columns="3"]{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @container content (max-width:720px){.stat-tiles[data-columns="3"]{grid-template-columns:minmax(0,1fr)}.stat-tiles[data-columns="3"] .stat-tile{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 16px;padding:16px}.stat-tiles[data-columns="3"] .stat-tile>p{grid-column:1/-1;margin:0}}

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { ArrowDownLeft, ArrowUpRight, ChartPie } from 'lucide-react';
 import { useLanguage } from '@/components/language-provider';
 import { DrawerLink } from '@/components/presentation-foundation/drawer-link';
+import { InfoHint } from '@/components/presentation-foundation/info-hint';
 import { PanelTitle } from '@/components/presentation-foundation/panel-title';
 import { signTone } from '@/components/presentation-foundation/tone';
 import type { MonthOutlook } from '@/lib/cash-flow-outlook';
@@ -17,7 +18,7 @@ export function StillToCome({ outlook, month, currency, onIncome }: { outlook: M
   <dd className={incoming && amount ? 'positive' : undefined}>{amount === null ? '—' : incoming ? formatSignedMoney(amount, currency, locale) : formatMoney(amount, currency, locale)}</dd></div>;
  const income = <><ArrowDownLeft size={16} aria-hidden="true"/>{t('Income expected')}</>;
  return <section className="panel cashflow-still-to-come">
-  <PanelTitle title={<>{t('Still to come')} <span className="panel-figure">{formatMonthYear(month, locale)}</span></>} hint={t('Income its sources still expect, less the scheduled bills not paid yet and the rest of the month’s expected spending. Loan and mortgage principal payments are transfers and are not counted.')}>
+  <PanelTitle title={<>{t('Still to come')} <span className="panel-figure">{formatMonthYear(month, locale)}<InfoHint>{t('Income its sources still expect, less the scheduled bills not paid yet and the rest of the month’s expected spending. Loan and mortgage principal payments are transfers and are not counted.')}</InfoHint></span></>}>
    <DrawerLink href="/upcoming">{t('View all')}</DrawerLink>
   </PanelTitle>
   <dl>

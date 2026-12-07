@@ -49,7 +49,7 @@ export function TransactionsSkeleton({ label, tools = true }: { label: string; t
 /** Reports: with `heading` (the drawer's shimmer) the tabs and the business, interval and period filters where the top
  * bar has no room for them (in the bar they are not part of the page); then the Cash flow tab's
  * four figures and its Flow Sankey, or with `donut` the Spending and Income tabs' two figures and category donut; then
- * the transactions beside the Summary and its Download CSV. */
+ * the transactions beside the Summary, whose Download CSV sits in its heading. */
 export function ReportsSkeleton({ label, donut = false, heading = false }: { label: string; donut?: boolean; heading?: boolean }) {
   return <Loading label={label} heading={heading ? '/reports' : undefined}>
     {donut ? <Tiles count={2} columns="auto"/> : <Tiles count={4}/>}
@@ -58,7 +58,7 @@ export function ReportsSkeleton({ label, donut = false, heading = false }: { lab
       : <SankeySkeleton height={380}/>}</section>
     <div className="transactions-layout">
       <section className="panel report-transactions"><Heading width={150} link/><SkeletonRows rows={5}/></section>
-      <aside className="panel transactions-summary"><Heading width={110}/><Figures rows={donut ? 6 : 7}/><Skeleton className="h-9 w-full rounded-lg"/></aside>
+      <aside className="panel transactions-summary report-summary"><Heading width={110} aside={132}/><Figures rows={donut ? 6 : 7}/></aside>
     </div>
   </Loading>;
 }

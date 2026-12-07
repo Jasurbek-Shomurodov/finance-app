@@ -138,7 +138,7 @@ export function LoansSkeleton({ label, side = true, plan = side, heading = false
     <div className="loans-layout">
       <section className="panel loans-list">
         <div className="panel-title"><h2><Ink className="h-5" width={200}/>{blank}</h2><Skeleton className="segmented h-11 w-[142px] rounded-xl"/></div>
-        <div className="record-filters"><div className="grid flex-1 gap-2"><span className="flex h-[21px] items-center"><Skeleton className="h-3.5 w-24"/></span><Skeleton className="h-[46px] w-full rounded-xl"/></div><Skeleton className="h-[46px] w-24 rounded-xl"/></div>
+        <div className="record-filters"><Skeleton className="h-[46px] w-full flex-1 rounded-xl"/><Skeleton className="h-[46px] w-24 rounded-xl"/></div>
         <div className="table-scroll"><table className="loans-table">
           <thead><tr>{[48, 64, 56, 112, 56].map((width, column) => <th key={column} className={column > 2 ? 'num' : undefined}><Ink className="h-3" width={width}/></th>)}<th/></tr></thead>
           <tbody>{[3, 2].flatMap((rows, group) => [

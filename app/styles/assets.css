@@ -54,7 +54,9 @@
 .allocation-other>summary small{color:var(--muted-foreground)}
 .allocation-share{grid-column:1/-1;display:block;height:4px;border-radius:999px;background:var(--muted);overflow:hidden}
 .allocation-share>span{display:block;height:100%;border-radius:inherit}
-@container content (max-width:520px){.portfolio-summary-main,.portfolio-summary-allocation{padding:20px 16px}.portfolio-summary-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.portfolio-summary-metrics>div{min-width:0}.portfolio-summary-metrics>div:nth-child(odd),.portfolio-summary-metrics>.portfolio-summary-pnl{padding-inline-start:0;border-inline-start:0}.portfolio-summary-pnl{grid-column:1/-1}}
+/* Four figures in a row need about 700px; below it they stand two by two, so profit and loss is never squeezed out of the card. */
+@container content (max-width:700px){.portfolio-summary-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.portfolio-summary-metrics>div{min-width:0}.portfolio-summary-metrics>div:nth-child(odd),.portfolio-summary-metrics>.portfolio-summary-pnl{padding-inline-start:0;border-inline-start:0}.portfolio-summary-pnl{grid-column:1/-1}}
+@container content (max-width:520px){.portfolio-summary-main,.portfolio-summary-allocation{padding:20px 16px}}
 
 .asset-holdings{scroll-margin-top:72px}
 .asset-holdings-heading{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:16px}
@@ -199,6 +201,8 @@
 /* The card can sit in either dashboard column, so it adapts to its own width. */
 .income-history-chart{container:income-card/inline-size}
 @container income-card (max-width:560px){.income-history-chart .panel-title{flex-direction:column;align-items:flex-start;gap:12px}.income-history-chart .panel-title h2{flex:none}.workspace .content.overview-content .income-history-chart .portfolio-headline>div{padding:4px 12px}.workspace .content.overview-content .income-history-chart .portfolio-headline>div:first-child{padding-inline-start:0}.income-history-chart .portfolio-headline strong{font-size:var(--type-title)}}
+/* On a phone the three figures are rows, as in Net worth over time: every row starts at the card's edge. */
+@media(max-width:700px){.workspace .content.overview-content .income-history-chart .portfolio-headline>div,.workspace .content.overview-content .income-history-chart .portfolio-headline>div:first-child{padding:10px 0}}
 
 /* Larger type needs room to wrap, without shrinking on smaller screens. */
 [data-slot="button"] { font-size: var(--type-small); font-weight: 500; min-height: 40px; border-radius: var(--radius-control); }

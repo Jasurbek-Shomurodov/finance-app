@@ -56,6 +56,14 @@
 .pnl-table tr:hover .pnl-drill,.pnl-drill:focus-visible{opacity:1}
 .pnl-drill:hover{background:var(--muted);color:var(--foreground)}
 @media (hover:none){.pnl-drill{opacity:1}}
+/* Reports' Summary is a panel like its neighbours: the same padding, Download CSV in its heading, and above the list its
+   seven figures stand four to a row (two on a phone), never six and one. */
+.report-summary{padding:var(--space-5)}
+.report-summary .panel-title{flex-wrap:nowrap;margin-bottom:0}
+.report-summary .panel-title h2{flex:1 1 auto}
+@container content (max-width:1100px){.transactions-summary.report-summary .budget-left-summary{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@container content (max-width:560px){.transactions-summary.report-summary .budget-left-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.report-summary{padding:20px 16px}}
 .report-transactions{display:flex;flex-direction:column;gap:12px}
 .report-drill{display:inline-flex;align-items:center;gap:6px;padding:2px 4px 2px 10px;border-radius:999px;background:color-mix(in srgb,var(--mark-bg) 12%,transparent);font-size:var(--type-caption);font-weight:500}
 .report-drill>button{position:relative;display:grid;place-items:center;width:20px;height:20px;border-radius:50%}

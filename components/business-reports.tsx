@@ -130,8 +130,8 @@ export function ReportSummary({ lines, mixed, missing = 0, names, currency, file
   link.href = url; link.download = fileName + '.csv'; document.body.appendChild(link); link.click(); link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60000);
  }
- return <aside className="panel transactions-summary" aria-label={t('Summary')}>
-  <PanelTitle title={t('Summary')}/>
+ return <aside className="panel transactions-summary report-summary" aria-label={t('Summary')}>
+  <PanelTitle title={t('Summary')}><Button variant="outline" size="sm" disabled={!lines.length} onClick={download}><Download size={15} aria-hidden="true"/>{t('Download CSV')}</Button></PanelTitle>
   <dl className="budget-left-summary">
    <div><dt>{t('Total transactions')}</dt><dd>{formatNumber(summary.count, locale, 0)}</dd></div>
    <div><dt>{t('Largest transaction')}</dt><dd><RollingText text={summary.largest ? formatMoney(summary.largest.entered.amount, summary.largest.entered.currency, locale) : '—'}/></dd></div>
@@ -141,6 +141,5 @@ export function ReportSummary({ lines, mixed, missing = 0, names, currency, file
    <div><dt>{t('First transaction')}</dt><dd>{formatDate(summary.first ?? '', locale)}</dd></div>
    <div><dt>{t('Last transaction')}</dt><dd>{formatDate(summary.last ?? '', locale)}</dd></div>
   </dl>
-  <Button variant="outline" size="sm" disabled={!lines.length} onClick={download}><Download size={15} aria-hidden="true"/>{t('Download CSV')}</Button>
  </aside>;
 }
