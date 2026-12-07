@@ -8,6 +8,16 @@ export function accountAmount(amount: number, rate: number | null | undefined): 
  return amount / divisor;
 }
 
+/** The dated rate a saved transaction keeps while an edit leaves its account, currency and day alone: a rename or a new
+ * amount moves the account at the rate it was saved with, as `/api/records` does, never at a later version of that
+ * day's rate (the day's own table can arrive after a transaction saved at the rate then in force). Null once one of
+ * the three changes, when the day's rate is looked up again. */
+export function savedAccountRate(entry: Pick<Entry, 'id' | 'currency' | 'date'>, account: Pick<Entry, 'id' | 'currency'>, saved?: Pick<Entry, 'id' | 'currency' | 'date' | 'account_id' | 'account_currency' | 'account_exchange_rate'> | null): number | null {
+ if (!saved || saved.id !== entry.id || saved.account_id !== account.id || saved.currency !== entry.currency || saved.date !== entry.date || saved.account_currency !== account.currency) return null;
+ const rate = Number(saved.account_exchange_rate);
+ return Number.isFinite(rate) && rate > 0 ? rate : null;
+}
+
 // A transaction's account delta is independent of its display currency/rounding. A "Whole business" figure moves the
 // account by the owner's share (`ownAmount`), as `apply_account_cashflow` does (migration 174).
 function recordCashEffect(record: Entry): number {

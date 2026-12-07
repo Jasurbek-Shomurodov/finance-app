@@ -8,24 +8,24 @@ import { useDatedExchangeRate } from '@/hooks/use-dated-exchange-rate';
 import { formatAccountOption, formatMoney } from '@/lib/format';
 import { income, shareOf, type Entry } from '@/lib/finance';
 import { basisShare } from '@/components/record-dialog/business-basis-field';
-import { accountAmount } from '@/lib/record-balance';
+import { accountAmount, savedAccountRate } from '@/lib/record-balance';
 
 /** `onSuggest`, for a new transaction: once the accounts have loaded, a blank account starts as the one last used in its
  * currency (or the only one), and the person can change it. */
-export function CashAccountField({entry,records,loading,error,busy,problem,onSuggest,onChange}:{/** Why the account stops the save, as an English key: shown under the field. */problem?:string;entry:Entry;records:Entry[];loading:boolean;error:string;busy:boolean;onSuggest?:(id:string)=>void;onChange:(id:string|null)=>void}){
+export function CashAccountField({entry,records,saved,loading,error,busy,problem,onSuggest,onChange}:{/** The record as it is saved, from the dialog. A transaction is not among `records` on most screens (they hold accounts and schedules), and without it an edit would ask for today's version of the day's rate instead of keeping the one it was saved at. */saved?:Entry;/** Why the account stops the save, as an English key: shown under the field. */problem?:string;entry:Entry;records:Entry[];loading:boolean;error:string;busy:boolean;onSuggest?:(id:string)=>void;onChange:(id:string|null)=>void}){
  const {t,locale}=useLanguage();
  const suggestion=onSuggest&&!loading&&!error&&!entry.account_id&&entry.frequency==='Once'?suggestedCashAccount(records,entry.currency,income.includes(entry.kind)?'income':'expense'):null;
  const suggested=useRef(false);
  useEffect(()=>{if(suggestion&&!suggested.current){suggested.current=true;onSuggest?.(suggestion);}},[suggestion,onSuggest]);
  const accounts=records.filter(record=>record.kind==='Cash');
  const account=accounts.find(record=>record.id===entry.account_id);
- const original=records.find(record=>record.id===entry.id);
- const savedRate=original?.account_id===account?.id&&original?.currency===entry.currency&&original?.date===entry.date&&original?.account_currency===account?.currency?original?.account_exchange_rate:null;
+ const listed=records.find(record=>record.id===entry.id);
+ const savedRate=account?savedAccountRate(entry,account,saved)??savedAccountRate(entry,account,listed):null;
  const fx=useDatedExchangeRate(savedRate?undefined:account?.currency,entry.currency,entry.date);
  const cross=!!account&&account.currency!==entry.currency;
  const rate=savedRate??fx.rate;
  // A "Whole business" figure moves the account by the owner's share (migration 174).
- const share=entry.amount_basis==='whole'?basisShare(entry,records,original):null;
+ const share=entry.amount_basis==='whole'?basisShare(entry,records,saved??listed):null;
  const moved=share===null?entry.amount:shareOf(entry.amount,share);
  // Accounts grouped as the household's and each business's, searchable, like Income source; saving without one says
  // "Choose a cash account." (cashAccountProblem), so the field needs no browser check of its own.

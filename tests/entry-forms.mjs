@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
+import fs from 'node:fs';
 import {createRenderer,hostModule,language,text,byType,byText,event,stubs,walk} from './helpers/component-tree.mjs';
 import {loadTS} from './helpers/load-ts.mjs';
 
@@ -240,6 +241,32 @@ test('typing the category as the name stays in the field: only a stand-in the fo
  // A field that does not ask for it (a schedule's required name) shows the name as it is.
  r.mount(h(RecordNameInput,{entry:entry({id:'bill',kind:'Charity',name:'Charity',frequency:'Monthly'}),rows:[],placeholder:'',onChange(){}}));
  assert.equal(value(),'Charity');
+});
+
+test('editing a transaction keeps its saved rate, also where the screen\'s records hold only accounts', () => {
+ const asked=[];
+ const r=createRenderer();
+ const {CashAccountField}=r.load('components/cash-account-field.tsx',{'@/components/language-provider':language('en'),...host(['@/components/presentation-foundation/grouped-picker','@/components/presentation-foundation/exchange-rate-preview']),'@/hooks/use-dated-exchange-rate':{useDatedExchangeRate:from=>{asked.push(from);return {rate:from?12084.08:null,quote:undefined,error:undefined,loading:false,retry(){}};}}});
+ const gift=entry({id:'gift',kind:'Charity',name:'Charity',currency:'UZS',amount:6300000,date:'2026-12-06',account_id:'wallet',account_currency:'USD',account_exchange_rate:12032.55195268,revision:1});
+ const props={records:[wallet],loading:false,error:'',busy:false,onChange(){}};
+ const sent=()=>r.find(node=>node.type==='input'&&node.props.name==='account_exchange_rate').props.value;
+ // Transactions and Cash flow list no one-time transactions among the planning records: the dialog hands the saved one over.
+ r.render(h(CashAccountField,{...props,entry:{...gift,name:'Charity dinner'},saved:gift}));
+ assert.equal(sent(),12032.55195268,'the rate it was saved at, not the day\'s rate as it reads now');
+ assert.equal(asked.at(-1),undefined,'no rate is looked up for an unchanged day');
+ assert.equal(r.all(byType('ExchangeRatePreview')).length,0);
+ assert.match(text(r.find(byType('strong'))),/524/,'6,300,000 at the saved rate');
+ // Listed among the records instead (Accounts, the sample workspace): the same.
+ r.mount(h(CashAccountField,{...props,records:[wallet,gift],entry:{...gift,amount:100}}));
+ assert.equal(sent(),12032.55195268);
+ // Another day asks for that day's rate.
+ r.mount(h(CashAccountField,{...props,entry:{...gift,date:'2026-12-07'},saved:gift}));
+ assert.equal(sent(),12084.08);assert.equal(asked.at(-1),'USD');assert.equal(r.all(byType('ExchangeRatePreview')).length,1);
+ // A new transaction has no saved rate.
+ r.mount(h(CashAccountField,{...props,entry:{...gift,id:'new',revision:undefined}}));
+ assert.equal(sent(),12084.08);
+ // Every form hands its saved record to the field.
+ for(const file of ['components/record-dialog/expense-form.tsx','components/income-record-form.tsx','components/record-dialog/record-form.tsx'])assert.match(fs.readFileSync(file,'utf8'),/<CashAccountField entry=\{editing\} records=\{planning\.data\.records\} saved=\{original\}/,file);
 });
 
 // ── The income form ─────────────────────────────────────────────────────────────────────────────────────────────────

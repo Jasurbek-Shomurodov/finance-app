@@ -3,7 +3,7 @@
 import { test, expect } from './test.mjs';
 import { accountBalance, accountsTotal, chooseOption, closeDialog, dollars, figureAfter, open, pageText, resetDatabase } from './helpers.mjs';
 import { expected, ids, today } from './fixture.mjs';
-import { testAccount } from './settings.mjs';
+import { supabaseUrl, testAccount } from './settings.mjs';
 
 test.beforeEach(async () => { await resetDatabase(); });
 
@@ -189,6 +189,42 @@ test('TX-022 editing an expense moves its account once', async ({ page }) => {
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await open(page, 'Accounts');
   await expect.poll(() => accountBalance(page, 'E2E Checking')).toBe(dollars(expected.checking - (30 - 12.75)));
+});
+
+test('TX-061 renaming a transaction paid in another currency keeps its saved rate, also after the day\'s rate changed', async ({ page }) => {
+  await page.goto('/transactions');
+  await page.getByRole('button', { name: 'Add transaction' }).click();
+  await page.getByRole('menuitem', { name: 'Add expense' }).click();
+  let dialog = page.getByRole('dialog', { name: 'Add expense' });
+  await dialog.getByPlaceholder('0').first().fill('100');
+  await dialog.getByLabel('Currency').selectOption('EUR');
+  await dialog.getByRole('button', { name: 'Cash account' }).click();
+  await page.getByRole('button', { name: /E2E Checking/ }).click();
+  await dialog.getByLabel('Name (optional)').fill('E2E Gift');
+  // 100 EUR from a dollar account at the day's rate, 0.92 EUR to the dollar.
+  await expect(dialog.getByText('Account amount')).toContainText(dollars(100 / 0.92));
+  await dialog.getByRole('button', { name: 'Save expense' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  // The day's table arrives or is corrected after the transaction was saved, as the daily job does in production.
+  const changed = await fetch(supabaseUrl + '/rest/v1/exchange_rate_days?day=gte.2000-01-01', { method: 'PATCH', headers: { apikey: 'sb_secret_e2e_only', Authorization: 'Bearer sb_secret_e2e_only', 'Content-Type': 'application/json' }, body: JSON.stringify({ rates: { USD: 1, EUR: 0.8, UZS: 12700 } }) });
+  expect(changed.ok).toBe(true);
+  await page.reload();
+  const saves = [];
+  page.on('response', response => { if (response.request().method() === 'POST' && response.url().includes('/api/records')) saves.push(response.status()); });
+  await page.getByRole('row', { name: /View details for E2E Gift/ }).getByText('E2E Gift', { exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Edit E2E Gift', exact: true }).click();
+  dialog = page.getByRole('dialog');
+  // The form shows the amount the account really lost, at the saved rate, and asks for no new one.
+  await expect(dialog.getByText('Account amount')).toContainText(dollars(100 / 0.92));
+  await expect(dialog.getByText(/Exchange rate:/)).toHaveCount(0);
+  await dialog.getByLabel('Name (optional)').fill('E2E Present');
+  await dialog.getByRole('button', { name: /^Save/ }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByText('The exchange rate changed. Refresh the rate and review the amounts.')).toHaveCount(0);
+  await expect(page.getByRole('row', { name: /View details for E2E Present/ })).toBeVisible();
+  expect(saves).toEqual([200]);
+  await open(page, 'Accounts');
+  await expect.poll(() => accountBalance(page, 'E2E Checking')).toBe(dollars(expected.checking - 100 / 0.92));
 });
 
 test('TX-024 DEL-004 deleting an expense returns its money and restoring takes it again, exactly once', async ({ page }) => {

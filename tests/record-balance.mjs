@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {loadTS} from './helpers/load-ts.mjs';
-const {applyRecordChange,withSavedRecord,accountAmount}=loadTS('lib/record-balance.ts');
+const {applyRecordChange,withSavedRecord,accountAmount,savedAccountRate}=loadTS('lib/record-balance.ts');
 test('accountAmount is the one division into the account currency (DRY-001): the dated rate, 1 without one, never a bad rate',()=>{
  assert.equal(accountAmount(250.125,2),125.0625);
  assert.equal(accountAmount(40,null),40);assert.equal(accountAmount(40,undefined),40);
@@ -46,4 +46,22 @@ test('a saved record whose account is not in the list still shows its new values
  const edited=withSavedRecord(page,{...expense,amount:10});
  assert.deepEqual(edited.map(row=>[row.id,row.amount]),[['expense',10],['x',1]]);
  assert.equal(withSavedRecord([],expense)[0].id,'expense');
+});
+
+test('an edit that leaves the account, currency and day alone keeps the rate the transaction was saved at',()=>{
+ const account={id:'cash',currency:'USD'};
+ const saved={id:'gift',currency:'UZS',date:'2026-12-06',account_id:'cash',account_currency:'USD',account_exchange_rate:12032.55195268};
+ // A rename, a new amount or a note: the saved rate, to its last digit, whatever the day's table says now.
+ assert.equal(savedAccountRate({id:'gift',currency:'UZS',date:'2026-12-06'},account,saved),12032.55195268);
+ assert.equal(savedAccountRate({id:'gift',currency:'UZS',date:'2026-12-06'},account,{...saved,account_exchange_rate:'12032.55195268'}),12032.55195268,'the database hands numerics over as text');
+ // Another day, currency or account asks for that day's rate again.
+ assert.equal(savedAccountRate({id:'gift',currency:'UZS',date:'2026-12-07'},account,saved),null);
+ assert.equal(savedAccountRate({id:'gift',currency:'EUR',date:'2026-12-06'},account,saved),null);
+ assert.equal(savedAccountRate({id:'gift',currency:'UZS',date:'2026-12-06'},{id:'other',currency:'USD'},saved),null);
+ assert.equal(savedAccountRate({id:'gift',currency:'UZS',date:'2026-12-06'},{id:'cash',currency:'EUR'},saved),null,'the account changed currency');
+ // Never another record's rate, and never a rate that is not a positive number.
+ assert.equal(savedAccountRate({id:'other',currency:'UZS',date:'2026-12-06'},account,saved),null);
+ for(const rate of [null,undefined,0,-3,NaN,'x'])assert.equal(savedAccountRate({id:'gift',currency:'UZS',date:'2026-12-06'},account,{...saved,account_exchange_rate:rate}),null);
+ assert.equal(savedAccountRate({id:'gift',currency:'UZS',date:'2026-12-06'},account,undefined),null);
+ assert.equal(savedAccountRate({id:'gift',currency:'UZS',date:'2026-12-06'},account,null),null);
 });
