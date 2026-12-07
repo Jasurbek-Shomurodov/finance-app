@@ -48,7 +48,7 @@ export function RecurringCalendar({ month, days, today, selected, onSelect }: { 
  return <section className="panel recurring-calendar" aria-label={t('Calendar')}>
   <div className="recurring-calendar-grid" role="grid">
    <div role="row" className="recurring-calendar-week">{weekdayLabels(locale).map(day => <span role="columnheader" key={day}>{day}</span>)}</div>
-   {calendarWeeks(month).map((week, index) => <div role="row" className="recurring-calendar-week" key={index}>{week.map((day, position) => <div role="gridcell" key={day ?? 'empty' + position} className="recurring-calendar-day" data-empty={!day || undefined} data-today={day === today || undefined} data-selected={(day && day === selected) || undefined}>
+   {calendarWeeks(month).map((week, index) => <div role="row" className="recurring-calendar-week" key={index}>{week.map((day, position) => <div role="gridcell" key={day ?? 'empty' + position} className="recurring-calendar-day" aria-current={day === today ? 'date' : undefined} data-empty={!day || undefined} data-today={day === today || undefined} data-selected={(day && day === selected && byDay.has(day)) || undefined}>
     {day && cell(day)}
    </div>)}</div>)}
   </div>

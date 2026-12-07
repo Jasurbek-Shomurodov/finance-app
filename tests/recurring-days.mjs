@@ -156,6 +156,14 @@ test('a calendar day shows one chip per kind of money and how many payments; pre
  assert.deepEqual(picked, ['2026-10-18']);
  assert.deepEqual(r.all(byType('li')).map(text), ['Income', 'Bills', 'Debt payments'], 'the chips are explained under the month');
 
+ // Today is marked on its own; a picked day with nothing scheduled has no list to show, so it is not drawn as picked (SCR-139).
+ const cells = () => r.all(node => node.props?.role === 'gridcell');
+ assert.deepEqual(cells().filter(cell => cell.props['aria-current']).map(cell => [cell.props['aria-current'], cell.props['data-today'], text(cell)]), [['date', true, '15']]);
+ assert.deepEqual(cells().filter(cell => cell.props['data-selected']).map(text).length, 1, 'the picked day with payments is the one drawn as picked');
+ r.mount(h(RecurringCalendar, { month: '2026-10', days, today: '2026-10-15', selected: '2026-10-15', onSelect() {} }));
+ assert.deepEqual(cells().filter(cell => cell.props['data-selected']), [], 'today without payments opens no list, so it carries no picked ring');
+ assert.equal(cells().filter(cell => cell.props['data-today']).length, 1);
+
  const opened = [], closed = [];
  r.mount(h(DayPanel, { group: days[0], today, onClose: () => closed.push(1), onOpen: entry => opened.push(entry.record.id), menu: entry => [{ label: 'Record ' + entry.record.id, onSelect() {} }] }, h('button', { id: 'all' }, 'Record all due today')));
  assert.ok(text(r.tree).startsWith(formatDate(today, 'en-US') + 'Today'));

@@ -582,3 +582,16 @@ test('a phone sheet closes when pulled far or fast enough, and not on a nudge (2
  assert.equal(dragCloses(80, 1000, 300), true, 'a short sheet closes past a quarter of its height');
  assert.equal(dragCloses(60, 60, 600), true, 'a flick closes');
 });
+
+test('the Recurring calendar marks today with a round 24px mark and keeps focus rings inside the day (SCR-139, SCR-140)',()=>{
+ const css=stylesheet(),rule=selector=>css.split('\n').find(line=>line.startsWith(selector+'{'))??'';
+ const date=rule('.recurring-calendar-date');
+ // A day with nothing scheduled is a column whose items stretch: without its own alignment the number's box, and today's round mark, ran the cell's width.
+ for(const part of ['align-self:flex-start','min-width:24px','height:24px'])assert.ok(date.includes(part),part);
+ assert.match(rule('.recurring-calendar-day[data-today] .recurring-calendar-date'),/border-radius:50%/);
+ assert.match(rule('.recurring-calendar-open:focus-visible'),/outline-offset:-2px/,'the ring stays inside the cell, where the card cannot cut it');
+ assert.match(rule('.recurring-calendar-day[data-selected]>.recurring-calendar-open:focus-visible'),/outline-offset:-5px/,'and inside the picked day’s own ring');
+ // Narrow: only a day's button (a wrapping row) gives the number a line of its own; in a day without one the same rule made the number as tall as the cell.
+ assert.ok(css.includes('.recurring-calendar-open>.recurring-calendar-date{flex-basis:100%}'));
+ assert.doesNotMatch(css,/(?<!>)\.recurring-calendar-date\{flex-basis:100%/);
+});
