@@ -594,4 +594,7 @@ test('the Recurring calendar marks today with a round 24px mark and keeps focus 
  // Narrow: only a day's button (a wrapping row) gives the number a line of its own; in a day without one the same rule made the number as tall as the cell.
  assert.ok(css.includes('.recurring-calendar-open>.recurring-calendar-date{flex-basis:100%}'));
  assert.doesNotMatch(css,/(?<!>)\.recurring-calendar-date\{flex-basis:100%/);
+ // SCR-141: a settled chip is muted text on the muted fill (5.8:1 light, 6.6:1 dark); only the phone's colour dots, which carry no text, are faded.
+ const paid=css.split('\n').filter(line=>line.startsWith('.recurring-chip[data-status=paid]{'));
+ assert.deepEqual(paid,['.recurring-chip[data-status=paid]{background:var(--muted);color:var(--muted-foreground)}']);
 });
