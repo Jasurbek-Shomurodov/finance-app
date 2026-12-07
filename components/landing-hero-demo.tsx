@@ -4,11 +4,12 @@ import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 
 import { Plus, Trash2 } from 'lucide-react';
 import { useLanguage } from '@/components/language-provider';
 import { AnimatedMoney } from '@/components/presentation-foundation/animated-money';
+import { RollingText } from '@/components/presentation-foundation/rolling-text';
 import { CategoryIcon } from '@/components/presentation-foundation/category-icon';
 import { sections } from '@/components/workspace/navigation';
 import { shiftDay } from '@/lib/calendar-days';
 import { depositToday } from '@/lib/deposit-interest';
-import { formatDate, formatMoney } from '@/lib/format';
+import { formatDate, formatMoney, formatPercent, formatSignedMoney } from '@/lib/format';
 import styles from './landing-hero-demo.module.css';
 
 // Sample data only, in one sample currency: a grocery expense joins the day's list and the Groceries budget.
@@ -102,22 +103,23 @@ function useHeroScript(stage: RefObject<HTMLDivElement | null>, refs: Record<'ad
  return { scene, cursor };
 }
 
-/** One spending row as Transactions shows it: the category on its tile, where the money came from, the amount. */
-function SpendingRow({ kind, emoji, amount }: { kind: string; emoji?: string; amount: number }) {
+/** One spending row as Transactions shows it: the category on its tile, under its name the account the money came from,
+ * the amount spent with its minus. An upcoming payment (`due`, days from today) names its date there and its plain amount. */
+function SpendingRow({ kind, emoji, amount, due }: { kind: string; emoji?: string; amount: number; due?: number }) {
  const { t, locale } = useLanguage();
- return <div className={styles.row}><CategoryIcon kind={kind} emoji={emoji} size="sm"/><span className={styles.name}><b>{t(kind)}</b><small>{t('Cash')}</small></span>
-  <span className={styles.amount} dir="ltr" suppressHydrationWarning>{formatMoney(amount, heroSample.currency, locale)}</span></div>;
+ return <div className={styles.row}><CategoryIcon kind={kind} emoji={emoji} size="sm"/><span className={styles.name}><b>{t(kind)}</b><small suppressHydrationWarning>{due === undefined ? t('Cash') : formatDate(shiftDay(depositToday(), due), locale)}</small></span>
+  <span className={styles.amount} dir="ltr" suppressHydrationWarning>{due === undefined ? formatSignedMoney(-amount, heroSample.currency, locale) : formatMoney(amount, heroSample.currency, locale)}</span></div>;
 }
 
 // What surrounds the story, all of it sample data: the drawer's first destinations, the day's other spending (it adds
-// up to `dayBefore`), the day before, the other budgets and the payments coming up. Categories a person would have
+// up to `dayBefore`), the day before, the other budgets and the payments coming up, each on its date. Categories a person would have
 // added themselves carry the icon they would have picked.
 const icons = { Transport: '🚌', Shopping: '🛍️', Utilities: '💡', Fuel: '⛽', Pharmacy: '💊', Clothing: '👕', Subscriptions: '📺' } as const;
 const rail = sections.slice(0, 7);
 const today = [{ kind: 'Transport', emoji: icons.Transport, amount: 25 }, { kind: 'Shopping', emoji: icons.Shopping, amount: 45 }] as const;
 const yesterday = [{ kind: 'Utilities', emoji: icons.Utilities, amount: 120 }, { kind: 'Fuel', emoji: icons.Fuel, amount: 40 }, { kind: 'Pharmacy', emoji: icons.Pharmacy, amount: 18 }, { kind: 'Clothing', emoji: icons.Clothing, amount: 64 }] as const;
 const budgets = [{ kind: 'Transport', emoji: icons.Transport, spent: 95, budget: 250 }, { kind: 'Shopping', emoji: icons.Shopping, spent: 140, budget: 220 }, { kind: 'Utilities', emoji: icons.Utilities, spent: 170, budget: 200 }] as const;
-const upcoming: readonly { kind: string; emoji?: string; amount: number }[] = [{ kind: 'Rent expense', amount: 900 }, { kind: 'Subscriptions', emoji: icons.Subscriptions, amount: 15 }, { kind: 'Mortgage', amount: 640 }];
+const upcoming: readonly { kind: string; emoji?: string; amount: number; due: number }[] = [{ kind: 'Rent expense', amount: 900, due: 2 }, { kind: 'Subscriptions', emoji: icons.Subscriptions, amount: 15, due: 5 }, { kind: 'Mortgage', amount: 640, due: 9 }];
 const sum = (rows: readonly { amount: number }[]) => rows.reduce((total, row) => total + row.amount, 0);
 
 /** The landing hero's product demo: a cropped window of the Transactions screen where a cursor adds a grocery
@@ -137,15 +139,15 @@ export function LandingHeroDemo() {
     <div className={styles.bar}><strong>{t('Transactions')}</strong><span ref={add} className={styles.add} data-pressed={scene.pressed === 'add' || undefined}><Plus size={15}/>{t('Add transaction')}</span></div>
     <div className={styles.columns}>
      <section className={styles.panel}>
-      <div className={styles.dayHead}><span suppressHydrationWarning>{formatDate(depositToday(), locale)}</span><span className={styles.figure} dir="ltr" suppressHydrationWarning><AnimatedMoney value={day} currency={currency}/></span></div>
+      <div className={styles.dayHead}><span>{t('Today')}</span><span className={styles.figure} dir="ltr" suppressHydrationWarning><RollingText text={formatSignedMoney(-day, currency, locale)}/></span></div>
       <div className={styles.newRow}>
        <div className={styles.row}><CategoryIcon kind="Groceries" size="sm"/><span className={styles.name}><b>{groceries}</b><small>{t('Cash')}</small></span>
         <span ref={bin} className={styles.bin} data-pressed={scene.pressed === 'bin' || undefined}><Trash2 size={14}/></span>
-        <span className={styles.amount} dir="ltr" suppressHydrationWarning>{formatMoney(heroSample.amount, currency, locale)}</span></div>
+        <span className={styles.amount} dir="ltr" suppressHydrationWarning>{formatSignedMoney(-heroSample.amount, currency, locale)}</span></div>
       </div>
       <div className={styles.below}>
        {today.map(row => <SpendingRow key={row.kind} {...row}/>)}
-       <div className={styles.dayHead}><span suppressHydrationWarning>{formatDate(shiftDay(depositToday(), -1), locale)}</span><span className={styles.figure} dir="ltr" suppressHydrationWarning>{formatMoney(sum(yesterday), currency, locale)}</span></div>
+       <div className={styles.dayHead}><span>{t('Yesterday')}</span><span className={styles.figure} dir="ltr" suppressHydrationWarning>{formatSignedMoney(-sum(yesterday), currency, locale)}</span></div>
        {yesterday.map(row => <SpendingRow key={row.kind} {...row}/>)}
       </div>
      </section>
@@ -153,13 +155,13 @@ export function LandingHeroDemo() {
       <strong className={styles.panelTitle}>{t('Budget')}</strong>
       <div className={styles.budgetRow}>
        <div className={styles.budgetLine}><CategoryIcon kind="Groceries" size="sm"/><b>{groceries}</b><span className={styles.figure} dir="ltr" suppressHydrationWarning><AnimatedMoney value={spent} currency={currency}/></span></div>
-       <small suppressHydrationWarning>{t('of {amount}', { amount: formatMoney(heroSample.budget, currency, locale) })}</small>
        <span className={styles.track}><span className={styles.fill} style={{ transform: `scaleX(${share})` }}/></span>
+       <small suppressHydrationWarning><span>{t('{percent} used', { percent: formatPercent(share * 100, locale, 0) })}</span><span>{t('of {amount}', { amount: formatMoney(heroSample.budget, currency, locale) })}</span></small>
       </div>
       {budgets.map(row => <div key={row.kind} className={styles.budgetRow}>
        <div className={styles.budgetLine}><CategoryIcon kind={row.kind} emoji={row.emoji} size="sm"/><b>{t(row.kind)}</b><span className={styles.figure} dir="ltr" suppressHydrationWarning>{formatMoney(row.spent, currency, locale)}</span></div>
-       <small suppressHydrationWarning>{t('of {amount}', { amount: formatMoney(row.budget, currency, locale) })}</small>
        <span className={styles.track}><span className={styles.fill} style={{ transform: `scaleX(${row.spent / row.budget})` }}/></span>
+       <small suppressHydrationWarning><span>{t('{percent} used', { percent: formatPercent(row.spent / row.budget * 100, locale, 0) })}</span><span>{t('of {amount}', { amount: formatMoney(row.budget, currency, locale) })}</span></small>
       </div>)}
      </section>
      <section className={`${styles.panel} ${styles.aside}`}><strong className={styles.panelTitle}>{t('Upcoming payments')}</strong>{upcoming.map(row => <SpendingRow key={row.kind} {...row}/>)}</section>

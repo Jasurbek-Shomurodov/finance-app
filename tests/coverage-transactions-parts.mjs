@@ -359,7 +359,7 @@ test('DayGroup names today and yesterday, formats other dates, and signs the tot
  let tree=day('2026-10-04',1200);
  assert.equal(tree.type,'tbody');
  assert.equal(tree.props['aria-label'],'Today');
- assert.equal(cells(tree)[0].props.colSpan,3);
+ assert.equal(cells(tree)[0].props.colSpan,2);
  assert.equal(text(tree),'Today+$1,200row');
  assert.equal(totalCell(tree).props.className,'num positive');
  // A day with mortgage payments says what went to principal, which the total leaves out.
@@ -377,13 +377,17 @@ test('DayGroup names today and yesterday, formats other dates, and signs the tot
  assert.equal(totalCell(day('2026-09-29',0)).props.className,'num');
 });
 
-test('the heading row names the four columns once, and only a scheduled payment carries the Recurring chip',()=>{
+test('the heading row names the three columns once, the account stands under the payee, and only a scheduled payment carries the Recurring chip',()=>{
  let tree=expand(h(page.TransactionColumns,{}),'c');
  assert.equal(tree.type,'thead');
  const headings=findAll(tree,n=>n.type==='th');
- assert.deepEqual(headings.map(text),['Payee','Category','Account','Amount']);
- assert.deepEqual(headings.map(n=>n.props.scope),['col','col','col','col']);
- assert.equal(headings[3].props.className,'num');
+ assert.deepEqual(headings.map(text),['Payee','Category','Amount']);
+ assert.deepEqual(headings.map(n=>n.props.scope),['col','col','col']);
+ assert.equal(headings[2].props.className,'num');
+ assert.equal(expand(h(page.TransactionAccount,{}),'a'),null);
+ tree=expand(h(page.TransactionAccount,{name:'Everyday checking'}),'a');
+ assert.equal(tree.type,'small');assert.equal(tree.props.className,'transaction-account');
+ assert.equal(text(tree),'Account: Everyday checking');
  assert.equal(expand(h(page.RecurringChip,{record:entry()}),'r'),null);
  tree=expand(h(page.RecurringChip,{record:entry({occurrence_record_id:'rent'})}),'r');
  assert.equal(tree.props.className,'transaction-chip');

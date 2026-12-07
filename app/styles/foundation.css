@@ -116,6 +116,8 @@
   /* Text on palette tiles (business marks): the same in both themes, picked per hue by `paletteInk`. */
   --on-palette-light: #fff;
   --on-palette-dark: #22201d;
+  /* A section heading's band inside a card (a day in Transactions, a group in Recurring, Budget's column names and totals): a shade off the card, so headings and rows read apart. */
+  --section-band: color-mix(in srgb, var(--muted) 55%, var(--card));
   --font-system: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-ui: "Inter Variable", var(--font-system);
   /* Display headings share the interface face, set bold and tight (--weight-display, --tracking-display). */

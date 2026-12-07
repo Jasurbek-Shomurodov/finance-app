@@ -17,7 +17,7 @@ import { BulkEditSheet, RuleDialog, RulesDialog } from '@/components/transaction
 import { TransactionsSummary } from '@/components/transactions/transactions-summary';
 import { BusinessPicker, CategoryPicker, OwnerPicker, choiceNamer } from '@/components/transactions/pickers';
 import { TagFilter } from '@/components/transactions/tags';
-import { DayGroup, MortgageSplit, RecurringChip, TransactionAmount, TransactionColumns, transactionRowLabel } from '@/components/transactions/transaction-row';
+import { DayGroup, MortgageSplit, RecurringChip, TransactionAccount, TransactionAmount, TransactionColumns, transactionRowLabel } from '@/components/transactions/transaction-row';
 import { BusinessFilter } from '@/components/presentation-foundation/business-filter';
 import { OwnerFilter } from '@/components/presentation-foundation/owner-filter';
 import { TagChip } from '@/components/presentation-foundation/tag-chip';
@@ -193,8 +193,8 @@ export function TransactionsScreen() {
          {record.business_id && businessList.length > 0 && <BusinessPicker record={record} businesses={businessList} disabled={selecting || readOnly || !businessMovable(record)} onChange={business => moveToBusiness(record, business)}/>}
          <RecurringChip record={record}/>
          {owner && owner.id !== SHARED && <OwnerPicker record={record} owner={owner} owners={owners} disabled={readOnly || selecting} onChange={next => void giveTo(record, next)}/>}</span>
-        <MortgageSplit record={record}/>{recordTags.length > 0 && <span className="transaction-tags">{recordTags.map(tag => <TagChip key={tag.id} name={tag.name} color={tag.color}/>)}</span>}</span></span></td>
-       <td className="transaction-category-cell"><CategoryPicker record={record} categories={data.categories} removed={removedCategories.kinds} disabled={!canRecategorize(record, splits) || selecting || readOnly} onChange={choice => change([record], choice)}/></td><td className="transaction-account">{account}</td>
+        <TransactionAccount name={account}/><MortgageSplit record={record}/>{recordTags.length > 0 && <span className="transaction-tags">{recordTags.map(tag => <TagChip key={tag.id} name={tag.name} color={tag.color}/>)}</span>}</span></span></td>
+       <td className="transaction-category-cell"><CategoryPicker record={record} categories={data.categories} removed={removedCategories.kinds} disabled={!canRecategorize(record, splits) || selecting || readOnly} onChange={choice => change([record], choice)}/></td>
        <td className="num"><TransactionAmount record={record}/></td>
       </tr>;
      })}

@@ -291,6 +291,11 @@ test('transaction labels never narrow below a word',()=>{
  assert.match(css,/\.transactions-table :is\(th,td\):first-child\{position:sticky;[^}]*min-width:13rem/);
  assert.match(css,/\.transaction-account\{overflow-wrap:break-word\}/);
  assert.doesNotMatch(css,/\.transactions-table[^{]*\{[^}]*(?:word-break:break-all|overflow-wrap:anywhere)/);
+ // The account is the line under the payee, and a day's heading is a band a shade off its rows (7 December 2026).
+ assert.match(fs.readFileSync('components/workspace/screens/transactions-screen.tsx','utf8'),/<TransactionAccount name=\{account\}\/>/);
+ assert.match(css,/\.transactions-table \.transaction-day-row th\{[^}]*background:var\(--section-band\)/);
+ assert.match(css,/\.recurring-list \.transaction-day-heading\{[^}]*background:var\(--section-band\)/);
+ assert.match(fs.readFileSync('components/landing-hero-demo.module.css','utf8'),/\.dayHead\{[^}]*background:var\(--section-band\)/);
 });
 
 // dr 2026-11-25: the Transactions panel has no padding, so the padded-panel reset that zeroes a table's edge cells put

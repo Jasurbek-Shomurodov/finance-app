@@ -129,9 +129,10 @@ test('the hero demo is one looping story told with sample data through the share
  assert.match(html,/aria-hidden="true"/);
  assert.ok(!/styles\.(line|tile|dot)\b/.test(fs.readFileSync('components/landing-hero-demo.tsx','utf8')),'every row is a real one: no grey stand-ins');
  assert.equal(demo.heroSample.dayBefore,25+45,'the day total is the sum of the rows under it');
- for(const text of ['Add transaction','Groceries','Budget','$86','of $400','$70','$214','Transport','Shopping','Utilities','$242','Upcoming payments','Dashboard','Cash flow'])assert.ok(html.includes(text),text);
- const {formatDate}=loadTS('lib/format.ts');const {depositToday}=loadTS('lib/deposit-interest.ts');
- assert.ok(html.includes(formatDate(depositToday(),'en-US')),'the day is written by the date formatter');
+ // The rows read as Transactions draws them: a band per day (Today, Yesterday) with its signed total, the account under each name, spending with its minus.
+ for(const text of ['Add transaction','Groceries','Budget','−$86','of $400','54% used','Today','−$70','$214','Transport','Shopping','Utilities','Yesterday','−$242','Cash','Upcoming payments','Dashboard','Cash flow'])assert.ok(html.includes(text),text);
+ const {formatDate}=loadTS('lib/format.ts');const {depositToday}=loadTS('lib/deposit-interest.ts');const {shiftDay}=loadTS('lib/calendar-days.ts');
+ assert.ok(html.includes(formatDate(shiftDay(depositToday(),2),'en-US')),'an upcoming payment’s day is written by the date formatter');
  assert.ok(!html.includes('<iframe'),'a demo, not the whole app shrunk into a box');
  const source=fs.readFileSync('components/landing-hero-demo.tsx','utf8');
  assert.ok(!/toLocaleString|toFixed|new Intl\./.test(source));

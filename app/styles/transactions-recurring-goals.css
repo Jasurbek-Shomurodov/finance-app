@@ -13,15 +13,12 @@
 .transaction-day+.transaction-day{border-top:1px solid var(--hairline)}
 .transaction-day-heading{display:flex;justify-content:space-between;gap:12px;padding:10px 16px;background:var(--muted);font-size:var(--type-caption);font-weight:500;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
 .transaction-day-heading h3{margin:0;font-size:var(--type-caption);font-weight:500}
-/* The ledger: a day's heading is quiet text with no band, and the heading row and every row share one set of columns (payee, category, account, amount). */
-.transactions-list .transaction-day-heading{padding:14px 20px 6px;background:none;font-weight:600;color:var(--foreground)}
-.transactions-list .transaction-day-heading h3{font-weight:600}
-.transactions-list .transaction-day-heading>span:not(.positive){color:var(--muted-foreground)}
 /* The category's text, not its pill's padding, lines up under the Category heading; the pill may be wider than its cell by what it was pulled back, or a shrink-to-fit cell (the phone's stacked row) would squeeze the name. */
 .transaction-category-cell .transaction-category-button{margin-inline-start:-11px;max-width:calc(100% + 11px)}
 .transaction-category-cell>.transaction-category{margin-inline-start:-6px;max-width:calc(100% + 6px)}
 .transaction-account{overflow-wrap:break-word}
 .transaction-chip{display:inline-flex;align-items:center;gap:5px;padding:1px 8px;border-radius:999px;background:var(--muted);color:var(--muted-foreground);font-size:var(--type-micro);font-weight:600;line-height:1.6;white-space:nowrap}
+/* The account a transaction was paid from or into: the line under its name. */
 .transaction-merchant{display:flex;align-items:center;gap:12px;min-width:0}
 .transaction-merchant>span:last-child{display:flex;flex-direction:column;min-width:0}
 .transaction-merchant strong{overflow-wrap:break-word;font-weight:500}
@@ -109,12 +106,12 @@
 .recurring-list-tools>.recurring-search{flex:1 1 200px;max-inline-size:340px}
 @container recurring (max-width:560px){.recurring-list-tools>.recurring-search{flex-basis:100%;max-inline-size:none}}
 /* A group heading: its name, its count as a pill of its own, the total at the far edge, then any action for the whole group. Income and Bills inside a day are the quieter sub-headings. */
-.recurring-list .transaction-day-heading{flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:6px 10px;padding:16px 16px 6px;background:none;color:var(--foreground);font-size:var(--type-small);font-weight:600}
+.recurring-list .transaction-day-heading{flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:6px 10px;min-height:44px;padding:8px 16px;border-bottom:1px solid var(--hairline);background:var(--section-band);color:var(--foreground);font-size:var(--type-small);font-weight:600}
 .recurring-list .transaction-day-heading :is(h3,h4){margin:0;font-size:inherit;font-weight:600}
 .recurring-list .transaction-day-heading .count{margin:0}
 .recurring-group-total{margin-inline-start:auto}
 .recurring-list .recurring-row+.transaction-day-heading{border-top:1px solid var(--hairline)}
-.recurring-list .recurring-subgroup{padding-block:10px 4px;color:var(--muted-foreground);font-size:var(--type-caption)}
+.recurring-list .recurring-subgroup{min-height:0;padding-block:10px 4px;border-bottom:0;background:none;color:var(--muted-foreground);font-size:var(--type-caption)}
 .recurring-list .recurring-subgroup>.recurring-group-total:not(.positive){color:var(--foreground)}
 /* One set of columns for the whole list: each row is a subgrid, so status, amount and actions line up on every row. */
 .recurring-list>ul,.subscription-list{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto}

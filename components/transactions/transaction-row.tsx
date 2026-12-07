@@ -13,10 +13,11 @@ import { signedAmount } from '@/lib/transaction-list';
 /** What a screen reader hears for a row: the action, then its amount (`shown`, the display-currency figure the row shows) and category. */
 export const transactionRowLabel = (action: string, record: Entry, category: string, locale: string, shown?: string) => [action, shown ?? formatSignedMoney(signedAmount(record), record.currency, locale), category].join(' · ');
 
-/** The ledger's columns, in order. Selecting puts each row's checkbox inside the Payee cell, so Payee stays first. */
-export const transactionColumns = ['Payee', 'Category', 'Account', 'Amount'] as const;
+/** The ledger's columns, in order. Selecting puts each row's checkbox inside the Payee cell, so Payee stays first; the
+ * account a row was paid from stands under its payee (`TransactionAccount`) rather than in a column of its own. */
+export const transactionColumns = ['Payee', 'Category', 'Amount'] as const;
 
-/** The ledger table's heading row. A phone shows each row as a card, so the heading is kept only for screen readers there. */
+/** The ledger table's heading row, kept for screen readers only: the day bands and the rows say what each column is. */
 export function TransactionColumns() {
  const { t } = useLanguage();
  return <thead><tr>{transactionColumns.map(column => <th key={column} scope="col" className={column === 'Amount' ? 'num' : undefined}>{t(column)}</th>)}</tr></thead>;
@@ -29,12 +30,19 @@ export function DayGroup({ date, total, principal, count, currency, today, child
  const { t, locale } = useLanguage();
  const yesterday = shiftDay(today, -1);
  const label = date === today ? t('Today') : date === yesterday ? t('Yesterday') : formatDate(date, locale);
- // The day is its own row group: the date heads the columns before Amount, the day's total sits under Amount.
+ // The day is its own row group: a band with the date over the columns before Amount and the day's total under Amount.
  return <tbody className="transaction-day" aria-label={label}>
   <tr className="table-group-row transaction-day-row"><th scope="rowgroup" colSpan={transactionColumns.length - 1}>{label}</th>
    <th className={total !== null && total > 0 ? 'num positive' : 'num'}>{count > 1 && <>{total === null ? '—' : <RollingText text={formatSignedMoney(total, currency, locale)}/>}{!!principal && <small>{t('{amount} to principal', { amount: formatMoney(principal, currency, locale) })}</small>}</>}</th></tr>
   {children}
  </tbody>;
+}
+
+/** The line under a row's payee: the account it was paid from or into, named for screen readers as the column it replaced. */
+export function TransactionAccount({ name }: { name?: string }) {
+ const { t } = useLanguage();
+ if (!name) return null;
+ return <small className="transaction-account"><span className="sr-only">{t('Account')}: </span>{name}</small>;
 }
 
 /** Marks a row that paid a schedule (its `occurrence_record_id`, the one link of every scheduled payment). */

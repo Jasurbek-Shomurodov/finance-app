@@ -21,8 +21,8 @@
 .aside{height:420px}
 .panel{position:relative;min-width:0;border:1px solid var(--hairline);border-radius:var(--radius-card);background:var(--card);box-shadow:var(--shadow-card);overflow:hidden}
 
-/* The day's list. The new row always holds its slot; until it is added the rows below cover it from one row up. */
-.dayHead{display:flex;align-items:center;justify-content:space-between;gap:12px;height:38px;padding-inline:16px;background:color-mix(in srgb,var(--foreground) 3%,var(--card));font-size:var(--type-caption);font-weight:600}
+/* The day's list, as Transactions draws it: a band per day over its rows. The new row always holds its slot; until it is added the rows below cover it from one row up. */
+.dayHead{display:flex;align-items:center;justify-content:space-between;gap:12px;height:38px;padding-inline:16px;background:var(--section-band);font-size:var(--type-caption);font-weight:600}
 .figure{font-variant-numeric:tabular-nums;font-weight:600}
 .row{display:flex;align-items:center;gap:12px;height:var(--row);padding-inline:16px;border-block-start:1px solid var(--hairline);box-sizing:border-box}
 .name{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0;white-space:nowrap}
@@ -44,8 +44,8 @@
 .budgetRow+.budgetRow{border-block-start:1px solid var(--hairline)}
 .budgetLine{display:flex;align-items:center;gap:10px}
 .budgetLine b{flex:1;min-width:0;font-weight:500}
-.budgetRow small{font-size:var(--type-micro);color:var(--muted-foreground);text-align:end}
-.track{display:block;height:6px;border-radius:3px;background:var(--muted);overflow:hidden}
+.budgetRow small{display:flex;justify-content:space-between;gap:8px;font-size:var(--type-micro);color:var(--muted-foreground);white-space:nowrap}
+.track{display:block;height:4px;border-radius:3px;background:var(--muted);overflow:hidden}
 .fill{display:block;height:100%;border-radius:inherit;background:var(--primary);transform-origin:0 50%;transition:transform .6s var(--ease)}
 [dir=rtl] .fill{transform-origin:100% 50%}
 

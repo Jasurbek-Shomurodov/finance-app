@@ -241,10 +241,10 @@ button.overview-row{width:auto;border:0;background:none;font:inherit;text-align:
 .budget-table[data-focus=income]>:not([data-section=income]),.budget-table[data-focus=expenses]>[data-section=income]{display:none}
 .budget-section>.panel-title{margin:0;padding:16px 16px 6px}
 .budget-section-sum{font-variant-numeric:tabular-nums}
-.budget-section-header{padding-block:6px;color:var(--muted-foreground);font-size:var(--type-caption);font-weight:500}
+.budget-section-header{padding-block:8px;border-top:1px solid var(--hairline);background:var(--section-band);color:var(--muted-foreground);font-size:var(--type-caption);font-weight:500}
 .budget-section-header .budget-cell{font-size:var(--type-caption)}
 .budget-group{border-top:1px solid var(--hairline)}
-.budget-group-row{background:color-mix(in srgb,var(--muted) 55%,var(--card));font-weight:600}
+.budget-group-row{background:var(--section-band);font-weight:600}
 .budget-group-row .budget-cell{font-weight:600;font-size:var(--type-compact)}
 .budget-group[data-open] .budget-group-row{border-bottom:1px solid var(--hairline)}
 .budget-group-name{display:inline-flex;align-items:center;gap:4px;min-width:0}
@@ -273,13 +273,13 @@ button.budget-category-name:hover>span:not(.category-icon){text-decoration:under
 .budget-input{display:inline-block;width:100%;max-width:120px}
 .budget-input input{height:32px;padding-inline:10px;text-align:end;font-variant-numeric:tabular-nums}
 /* Spending without a plan, set apart under its own heading: the count, what it comes to and Plan these. */
-.budget-subhead{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:8px 16px;border-block:1px solid var(--hairline);background:color-mix(in srgb,var(--muted) 55%,var(--card));font-size:var(--type-small)}
+.budget-subhead{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:8px 16px;border-block:1px solid var(--hairline);background:var(--section-band);font-size:var(--type-small)}
 .budget-subhead>h3{flex:1 1 auto;display:flex;align-items:center;margin:0;font-size:var(--type-small);font-weight:600}
 .budget-subhead>strong{font-weight:600;font-variant-numeric:tabular-nums}
 .budget-group>.budget-subhead:first-child{border-top:0}
 .budget-unbudgeted{display:flex;align-items:center;gap:6px;width:100%;padding:10px 16px;border-top:1px solid var(--hairline);color:var(--muted-foreground);font-size:var(--type-caption)}
 .budget-unbudgeted:hover{color:var(--foreground)}
-.budget-total-row{border-top:1px solid var(--hairline);background:color-mix(in srgb,var(--muted) 55%,var(--card));font-weight:600;font-size:var(--type-compact)}
+.budget-total-row{border-top:1px solid var(--hairline);background:var(--section-band);font-weight:600;font-size:var(--type-compact)}
 .budget-total-row .budget-cell{font-weight:600}
 /* Fits the room Radix measured, with the 16px gutter from collisionPadding (SCR-108). */
 .budget-history-popover{width:300px;max-height:var(--radix-popover-content-available-height);overflow-y:auto;padding:14px;border-radius:var(--radius-card)}

@@ -1,12 +1,15 @@
-/* The transactions ledger is a table: Payee, Category, Account and Amount, each day a row group headed by its date with the
- * day's total under Amount. The Payee column stays in view (at least 13rem) when the table scrolls sideways. */
+/* The transactions ledger is a table of Payee, Category and Amount; the column names are kept for screen readers only.
+ * Each day is a row group headed by a band with its date and, under Amount, the day's total; a row leads with the
+ * category's tile, the payee and, under it, the account. The Payee column stays in view (at least 13rem) when the
+ * table scrolls sideways. */
 .transactions-table{white-space:normal}
 .transactions-table th.num,.transactions-table td.num{text-align:end}
 .transactions-table :is(th,td){vertical-align:middle}
-.transactions-table thead th{text-align:start}
-.transactions-table thead th.num{text-align:end}
+.transactions-table thead{position:absolute;display:block;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .transactions-table :is(th,td):first-child{position:sticky;inset-inline-start:0;z-index:1;min-width:13rem;padding-inline-start:20px;background:var(--card)}
 .transactions-table :is(th,td):last-child{padding-inline-end:20px}
+/* The hidden column names keep no sticky cell: its background would paint over the first rows (`:nth-child(n)` outranks the `:first-child` rule). */
+.transactions-table thead :is(th,td):nth-child(n){position:static;background:none}
 .workspace .content .transactions-table tbody tr.transaction-row:is(:hover,:focus-within)>td:first-child{background:color-mix(in srgb,var(--accent) 35%,var(--card))}
 .transactions-table td{padding-block:10px;font-size:var(--type-small)}
 .transactions-table td:not(:first-child){color:var(--muted-foreground)}
@@ -14,35 +17,35 @@
 .transaction-row{cursor:pointer}
 .transaction-row[data-selected]>td{background:color-mix(in srgb,var(--mark-bg) 8%,var(--card))}
 .transaction-merchant>input{flex:none;accent-color:var(--mark-bg);width:16px;height:16px}
-.transaction-day-row th{padding:18px 16px 6px;border-bottom:1px solid var(--hairline);color:var(--foreground);font-size:var(--type-small);font-weight:600;letter-spacing:0;text-transform:none;text-align:start;font-variant-numeric:tabular-nums}
-.transaction-day-row th.num{text-align:end;color:var(--muted-foreground)}
+.transaction-day-row th{color:var(--foreground);font-size:var(--type-small);font-weight:600;letter-spacing:0;text-transform:none;text-align:start;font-variant-numeric:tabular-nums}
+.transaction-day-row th.num{text-align:end}
 .transaction-day-row th.num.positive{color:var(--positive)}
-.transaction-day-row th small{display:block;font-size:var(--type-caption);font-weight:500}
-/* On a phone each transaction is a card: payee and amount on the first line, category and account under the payee. */
+.transaction-day-row th small{display:block;color:var(--muted-foreground);font-size:var(--type-caption);font-weight:500}
+.workspace .content .transactions-table tbody tr.transaction-day-row:is(:hover,:focus-within){background:none}
+/* With room for columns. */
+@container content (min-width:601px){
+ /* A row starts and ends on the day band's own edges, not indented under it as other grouped tables are. */
+ .transactions-table tbody.transaction-day tr.transaction-row td:first-child{padding-inline-start:20px}
+ .transactions-table tbody.transaction-day tr.transaction-row td:last-child{padding-inline-end:20px}
+ /* The day's band: a shade off the rows under it, the date at its start and the day's total at its end. */
+ .transactions-table .transaction-day-row th{padding:10px 16px;border-bottom:1px solid var(--hairline);background:var(--section-band)}
+ .transactions-table .transaction-day-row th:first-child{padding-inline-start:20px}
+ .transactions-table .transaction-day-row th:last-child{padding-inline-end:20px}
+ .transactions-table .transaction-day+.transaction-day .transaction-day-row th{border-top:1px solid var(--hairline)}
+}
+/* On a phone each transaction is a card: the payee over its account with the amount beside them, the category on the line under. */
 @container content (max-width:600px){
- .transactions-table thead{position:absolute;display:block;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
- /* The hidden column names stay for screen readers; their sticky Payee cell would otherwise paint its background over the first rows (`:nth-child(n)` outranks the desktop `:first-child` rule). */
- .transactions-table thead :is(th,td):nth-child(n){position:static;background:none}
  .transactions-table,.transactions-table tbody{display:block}
- .transactions-table tbody tr{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;padding:10px 16px}
+ .transactions-table tbody tr.transaction-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 12px;padding:10px 16px}
  .transactions-table tbody tr.transaction-row+tr.transaction-row{border-top:1px solid var(--hairline)}
- .transactions-table tbody :is(td,th){display:block;padding:0;border:0;background:none}
  /* The desktop table's first and last cells keep their side padding and the sticky Payee cell its own background; on a
-    card they would push the payee and the amount in from the day heading and draw a box behind the payee. */
- .transactions-table tbody :is(td,th):is(:first-child,:last-child){padding:0;background:none}
- /* The icon reaches into the second line, so category and account sit right under the name beside it. */
- .transactions-table tbody td:first-child{position:static;flex:1 1 0;min-width:0;order:0;margin-bottom:-10px}
- .transactions-table tbody td.num{order:1;flex:none;align-self:flex-start;margin-inline-start:auto;margin-top:8px}
- /* Name and amount share one line, level with the middle of the icon, whatever sits under the name. */
- .transactions-table tbody tr.transaction-row{align-items:flex-start}
- .transactions-table tbody .transaction-merchant{align-items:flex-start}
- .transactions-table tbody .transaction-merchant>span:last-child{padding-top:8px}
- /* A full-width break after the amount, so category and account share the second line, under the payee's name. */
- .transactions-table tbody tr.transaction-row::after{content:"";order:1;flex-basis:100%;height:0}
- .transactions-table tbody td.transaction-category-cell{order:2;min-width:0;margin-inline-start:50px;font-size:var(--type-caption)}
- .transactions-table tbody td.transaction-account{order:3;font-size:var(--type-caption)}
- .transactions-table tbody td.transaction-account:empty{display:none}
- .transactions-table tbody tr.transaction-day-row{padding:14px 16px 6px;border-bottom:1px solid var(--hairline)}
- .transactions-table tbody tr.transaction-day-row th:first-child{position:static;flex:1;min-width:0}
- .transactions-table tbody tr.transaction-day-row th{padding:0;border:0}
+    card they would push the payee and the amount in from the day's band and draw a box behind the payee. */
+ .transactions-table tbody :is(td,th):nth-child(n){display:block;position:static;min-width:0;padding:0;border:0;background:none}
+ .workspace .content .transactions-table tbody tr.transaction-row:is(:hover,:focus-within)>td:first-child{background:none}
+ .transactions-table tbody td.num{grid-area:1/2}
+ /* The category sits under the payee's name, past the tile. */
+ .transactions-table tbody td.transaction-category-cell{grid-area:2/1/3/3;margin-inline-start:48px;font-size:var(--type-caption)}
+ .transactions-table tbody tr.transaction-day-row{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--hairline);background:var(--section-band)}
+ .transactions-table tbody.transaction-day+.transaction-day tr.transaction-day-row{border-top:1px solid var(--hairline)}
+ .transactions-table tbody tr.transaction-day-row th:first-child{flex:1}
 }

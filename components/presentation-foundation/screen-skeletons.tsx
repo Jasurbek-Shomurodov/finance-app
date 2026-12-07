@@ -14,21 +14,20 @@ export { AllocationSkeleton, AssetCardsSkeleton, BudgetYearSkeleton, ForecastSke
 // its layout when the records arrive. The drawer shows the whole screen's shape; a screen that already drew its toolbar
 // asks for the rest. Change a screen, change its shape here with it (docs/agents/interface.md, Shimmer follows the screen).
 
-/** A transactions table row: payee, category, account and amount, in the loaded table's cells. */
+/** A transactions table row: the payee over its account, the category and the amount, in the loaded table's cells. */
 function TransactionRow({ row }: { row: number }) {
-  return <tr className="transaction-row"><td><Merchant width={110 + (row % 3) * 30}/></td><td className="transaction-category-cell"><Skeleton className="h-7 w-28 rounded-full"/></td><td className="transaction-account"><Skeleton className="h-4 w-24"/></td><td className="num"><Skeleton className="ms-auto h-5 w-20"/></td></tr>;
+  return <tr className="transaction-row"><td><Merchant width={110 + (row % 3) * 30}/></td><td className="transaction-category-cell"><Skeleton className="h-7 w-28 rounded-full"/></td><td className="num"><Skeleton className="ms-auto h-5 w-20"/></td></tr>;
 }
 
-/** Transactions: the filters, the column names over the day groups and the pages, beside the Summary and Top categories. */
+/** Transactions: the filters, the day bands over their rows and the pages, beside the Summary and Top categories. */
 export function TransactionsSkeleton({ label, tools = true }: { label: string; tools?: boolean }) {
   return <Loading label={label} heading={tools ? '/transactions' : undefined}>
     {tools && <Toolbar search controls={[176, 227]}/>}
     <div className="transactions-layout">
       <section className="panel transactions-list">
         <div className="table-scroll"><table className="transactions-table">
-          <thead><tr>{[56, 64, 56, 56].map((width, index) => <th key={index} className={index === 3 ? 'num' : undefined}><Bar className={index === 3 ? 'ms-auto h-3' : 'h-3'} width={width}/></th>)}</tr></thead>
           {[2, 5, 3].map((rows, day) => <tbody className="transaction-day" key={day}>
-            <tr className="table-group-row transaction-day-row"><th colSpan={3}><Skeleton className="h-4 w-32"/></th><th className="num"><Skeleton className="ms-auto h-4 w-16"/></th></tr>
+            <tr className="table-group-row transaction-day-row"><th colSpan={2}><Skeleton className="h-4 w-32"/></th><th className="num"><Skeleton className="ms-auto h-4 w-16"/></th></tr>
             {times(rows).map(row => <TransactionRow key={row} row={row}/>)}
           </tbody>)}
         </table></div>

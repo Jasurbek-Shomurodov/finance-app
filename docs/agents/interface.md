@@ -52,6 +52,12 @@ it instead of styling a page on its own.
 - Long lists are grouped, with the group total in the group header: accounts by
   type (collapsible `.account-group`), upcoming payments by month
   (`.table-group-row`). Totals in different currencies are listed, never added.
+  A group heading inside a card is a band a shade off its rows (`--section-band`: a day in Transactions, a day or
+  group in Recurring, Budget's column names, group rows and totals), so headings and rows read apart; never give a
+  heading band a colour of its own. A row is the hero demo's row everywhere (the user's rule, 7 December 2026): the
+  category's tile, the name, one muted line under it (the account in Transactions, `TransactionAccount`), the amount
+  at the end. The landing page's hand-drawn demo (`landing-hero-demo.tsx`) draws the same band, row and signed
+  amounts; change one, change the other.
 - Income amounts are green; expenses stay in the ink colour. Red marks overdue,
   overspent or owed amounts only.
 - Rare row actions go in a ⋯ menu rather than a row of buttons.
