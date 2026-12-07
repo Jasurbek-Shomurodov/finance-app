@@ -17,6 +17,7 @@ import { queueMilestoneCheck } from '@/lib/notify-action';
 import type { ActionEvent } from '@/lib/action-messages';
 import { keptDayRate } from '@/lib/day-rate-tables';
 import { depositToday } from '@/lib/deposit-interest';
+import { decimalSum } from '@/lib/decimal-amounts';
 type RepaymentRow={id:string;action:string;target_id:string|null;occurred_on:string;amount:number;fee:number;account_id:string};
 /** Loan repayments and mortgage payments: from the operations this read holds when it holds every one, else read on their own. */
 const debtRows=(read:boolean,filter:{and?:string},activity:RepaymentRow[],token:string)=>read&&!filter.and?activity.filter(row=>row.action==='repayment'||row.action==='mortgage'):readOwnerRows<RepaymentRow>('account_activity',token,{select:'id,action,target_id,occurred_on,amount,fee,account_id',action:'in.(repayment,mortgage)'});
@@ -157,7 +158,7 @@ export async function POST(req:Request){
    if(action==='occurrence')paymentData={...value,account_exchange_rate:rate,account_rate_date:rateDate,account_currency:account.currency};
    else{
     // Use the same atomic dated-payment function as Tracker and mortgage payments.
-    const result=await supa(action==='repayment'?'/rest/v1/rpc/record_repayment_with_fx':'/rest/v1/rpc/record_investment_with_fx',{method:'POST',body:JSON.stringify(action==='repayment'?{p_data:p,p_rate:rate,p_rate_date:rateDate,p_account_currency:account.currency,p_record_currency:target.currency}:{p_id:p.id,p_record_id:target.id,p_type:action==='mortgage'?'mortgage_payment':'withdrawal',p_date:p.date,p_amount:Number(p.amount)+Number(p.fee??0),p_balance:null,p_notes:p.notes??'',p_account:account.id,p_rate:rate,p_rate_date:rateDate,p_account_currency:account.currency,p_record_currency:target.currency,p_principal:action==='mortgage'?p.amount:0,p_interest:action==='mortgage'?p.fee:0})},auth.token);
+    const result=await supa(action==='repayment'?'/rest/v1/rpc/record_repayment_with_fx':'/rest/v1/rpc/record_investment_with_fx',{method:'POST',body:JSON.stringify(action==='repayment'?{p_data:p,p_rate:rate,p_rate_date:rateDate,p_account_currency:account.currency,p_record_currency:target.currency}:{p_id:p.id,p_record_id:target.id,p_type:action==='mortgage'?'mortgage_payment':'withdrawal',p_date:p.date,p_amount:decimalSum([Number(p.amount),Number(p.fee??0)]),p_balance:null,p_notes:p.notes??'',p_account:account.id,p_rate:rate,p_rate_date:rateDate,p_account_currency:account.currency,p_record_currency:target.currency,p_principal:action==='mortgage'?p.amount:0,p_interest:action==='mortgage'?p.fee:0})},auth.token);
     if(!result.ok)return postgrestFailure(result,'Could not save the operation. Please try again.');
     const fxEvent=planningEvent(action,value);if(fxEvent)queueMilestoneCheck(auth,fxEvent);
     return Response.json(await result.json());

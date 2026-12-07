@@ -91,17 +91,21 @@ type Dateable = { records: readonly Dated[]; activity?: readonly DayRow[]; movem
  * its records. A day with no rates in force is attached as null, so its amounts count as missing. */
 export async function withPlanningDayRates<D extends Dateable>(data: D, currencies: Iterable<string>, deps: DayTableDeps): Promise<D> {
  const rows = (['activity', 'movements', 'investmentLinks'] as const).flatMap(key => data[key] ?? []);
- // A transaction saved with its day's rates (migration 150) keeps them; only the others look their day up.
- const unsaved = (record: Dated) => happened(record, deps.today) && !record.day_rates;
+ // A transaction saved with its day's rates (migration 150) keeps them; only the others look their day up, and so does
+ // one whose saved table lacks a currency it is shown in (saved before that currency's rate was kept for its day): the
+ // kept table fills the gap underneath, and the saved rates still win.
+ const wanted = [...currencies];
+ const lacks = (record: Dated) => [...wanted, record.currency].some(currency => currency !== 'USD' && !(currency in record.day_rates!));
+ const unsaved = (record: Dated) => happened(record, deps.today) && (!record.day_rates || lacks(record));
  const days = [...data.records.filter(unsaved).map(record => record.date!), ...rows.map(rowDay).filter((day): day is string => !!day && day <= deps.today)];
  const tables = days.length ? await inForceDayTables(days, deps) : new Map<string, DayTable>();
- const shown = new Set(['USD', ...currencies, ...data.records.flatMap(record => [record.currency, record.account_currency ?? record.currency])]);
+ const shown = new Set(['USD', ...wanted, ...data.records.flatMap(record => [record.currency, record.account_currency ?? record.currency])]);
  const cutTable = (table: DayTable) => Object.fromEntries(Object.entries(table).filter(([currency]) => shown.has(currency)));
  const cut = new Map([...tables].map(([day, table]) => [day, cutTable(table)]));
  const dated = <R extends DayRow>(row: R): R => { const day = rowDay(row); return day && day <= deps.today ? { ...row, day_rates: cut.get(day) ?? null } : row; };
  return {
   ...data,
-  records: data.records.map(record => !happened(record, deps.today) ? record : { ...record, day_rates: record.day_rates ? cutTable(record.day_rates) : cut.get(record.date!) ?? null }),
+  records: data.records.map(record => !happened(record, deps.today) ? record : { ...record, day_rates: record.day_rates ? cutTable({ ...tables.get(record.date!), ...record.day_rates }) : cut.get(record.date!) ?? null }),
   ...Object.fromEntries((['activity', 'movements', 'investmentLinks'] as const).filter(key => data[key]).map(key => [key, data[key]!.map(dated)])),
  };
 }

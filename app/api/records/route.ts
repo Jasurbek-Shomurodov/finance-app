@@ -5,7 +5,7 @@ import { requiresCashAccount, cashFlowAmountMissing } from '@/lib/cash-account-r
 import { resolveEarningSource,type EarningSource } from '@/lib/earning-sources';
 import { resolveIncomeSource } from '@/lib/income-sources';
 import { loadOfficialRate } from '@/lib/official-rate';
-import { lendExchange } from '@/lib/lend-exchange';
+import { lendExchange, linkedLoanEditPending } from '@/lib/lend-exchange';
 import { depositForecasts } from '@/lib/deposit-forecasts';
 import { z } from 'zod';
 import { assetRecordKinds, interestKinds, type Entry } from '@/lib/finance';
@@ -57,8 +57,12 @@ if(parsed.data.account_id){
 // A loan tied to a cash account carries the dated rate its opening amount moves at (migrations 170 and 177).
 const lent=parsed.data.lent_from?await lendExchange(parsed.data,s.token):{fx:null};
 if('error' in lent)return Response.json({error:lent.error},{status:lent.status});
+// An edit of a loan that is already linked is saved as a record: the link function would take it for a retry and drop it.
+const pendingEdit='linked' in lent&&lent.linked?await linkedLoanEditPending(parsed.data,s.token):false;
+if(pendingEdit===null)return Response.json({error:'Could not load accounts or exchange history.'},{status:503});
 delete payload.lent_exchange_rate;
-const {revision,lent_from,...sent}=payload;
+const {revision,lent_from:chosenAccount,...sent}=payload;
+const lent_from=pendingEdit?null:chosenAccount;
 // A saved payment keeps the schedule it was first saved with (migration 119 refuses a change), so an update leaves an
 // empty link out and the stored one stays as it is; one that named no schedule may name one now (migration 140).
 const record=revision==null?sent:Object.fromEntries(Object.entries(sent).filter(([key,value])=>key!=='occurrence_record_id'||value!=null)) as typeof sent;

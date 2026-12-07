@@ -4,8 +4,9 @@ import { crossSite, postgrestFailure, readJson, signInAgain } from '@/lib/api-ro
 import { session,supa,sameOrigin } from '@/lib/supabase';
 import { loadOfficialRate } from '@/lib/official-rate';
 import { depositToday } from '@/lib/deposit-interest';
+import { decimalTotalEquals } from '@/lib/decimal-amounts';
 const money=nonnegativeAmount;
-const schema=z.object({id:uuid,record_id:uuid,account_id:uuid,type:z.enum(['contribution','withdrawal','income','expense','mortgage_payment']),amount:money.positive(),balance:money.nullable(),date:isoDate.refine(date=>date<=depositToday()),notes:z.string().max(2000),exchange_rate:z.number().finite().positive().max(1e15),principal:money.default(0),interest:money.default(0)}).refine(data=>data.type!=='mortgage_payment'||data.balance===null&&data.amount===data.principal+data.interest);
+const schema=z.object({id:uuid,record_id:uuid,account_id:uuid,type:z.enum(['contribution','withdrawal','income','expense','mortgage_payment']),amount:money.positive(),balance:money.nullable(),date:isoDate.refine(date=>date<=depositToday()),notes:z.string().max(2000),exchange_rate:z.number().finite().positive().max(1e15),principal:money.default(0),interest:money.default(0)}).refine(data=>data.type!=='mortgage_payment'||data.balance===null&&decimalTotalEquals([data.principal,data.interest],data.amount));
 export async function POST(req:Request){
  if(!sameOrigin(req))return crossSite();
  try{

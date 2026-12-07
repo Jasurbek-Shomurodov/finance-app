@@ -52,13 +52,19 @@ export type DueItem = {key:string;record:Entry;date:string;overdue:boolean;type:
 export type DebtPayment = {record_id:string;date:string;amount?:number|null;currency?:string;/** The cash account it was paid from, when known. */account_id?:string};
 type RepaymentRow={id?:string;action:string;target_id:string|null;occurred_on:string;amount?:number;fee?:number;account_id?:string;/** `amount` is in the loan's currency, not the account's. */inLoanCurrency?:boolean};
 /** A loan's or debt's withdrawal in its Tracker history, with the cash account that paid it. */
-export type TrackerRepayment={id:string;record_id:string;occurred_on:string;amount?:number;account_link?:{account_id:string}|null};
-export const trackerRepaymentColumns='id,record_id,occurred_on,amount,account_link:investment_account_links(account_id)';
+export type TrackerRepayment={id:string;record_id:string;occurred_on:string;amount?:number;account_link?:{account_id:string;/** Loan units per account unit, as the payment was saved. */exchange_rate?:number|null}|null};
+export const trackerRepaymentColumns='id,record_id,occurred_on,amount,account_link:investment_account_links(account_id,exchange_rate)';
 /** Loans › Record payment saves through the Tracker: a history row and no activity row. A repayment from Accounts in
- * another currency writes both under one id, so it is counted once. */
+ * another currency writes both under one id, so it is counted once: at what the loan received (the history row's amount,
+ * and the fee at the rate the payment was saved with), never the account's amount converted again at a later rate. */
 export function withTrackerRepayments(activity:RepaymentRow[],tracked:TrackerRepayment[]):RepaymentRow[]{
  const saved=new Set(activity.flatMap(row=>row.id?[row.id]:[]));
- return [...activity,...tracked.filter(row=>!saved.has(row.id)).map(row=>({id:row.id,action:'repayment',target_id:row.record_id,occurred_on:row.occurred_on,amount:row.amount,account_id:row.account_link?.account_id,inLoanCurrency:true}))];
+ const history=new Map(tracked.map(row=>[row.id,row]));
+ const inLoan=(row:RepaymentRow):RepaymentRow=>{
+  const twin=row.id&&row.action==='repayment'?history.get(row.id):undefined,rate=Number(twin?.account_link?.exchange_rate);
+  return !twin||twin.amount===undefined||row.amount===undefined||!(rate>0)?row:{...row,amount:Number(twin.amount),fee:Number(row.fee??0)*rate,inLoanCurrency:true};
+ };
+ return [...activity.map(inLoan),...tracked.filter(row=>!saved.has(row.id)).map(row=>({id:row.id,action:'repayment',target_id:row.record_id,occurred_on:row.occurred_on,amount:row.amount,account_id:row.account_link?.account_id,inLoanCurrency:true}))];
 }
 type MortgagePaymentRow={id?:string;mortgage_id:string;paid_on:string;principal?:number;interest?:number};
 /** Repayments from account activity and mortgage payments, as one list. A mortgage payment from an account is in both

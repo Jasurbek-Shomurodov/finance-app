@@ -68,8 +68,10 @@ export function useRecordSave(input: RecordSaveInput) {
             else {
                 await requestJson('/api/records', { body: record });
                 // The lists show the change now; the reload that follows takes a few seconds.
-                planning.updateRecords?.(records => withSavedRecord(records, record));
-                setRows(previous => previous.some(row => row.id === record.id) ? withSavedRecord(previous, record) : previous);
+                // The account a loan was linked to is not part of the record: kept on the shown copy, the next edit would ask to link it again.
+                const shown = { ...record, lent_from: undefined, lent_exchange_rate: undefined };
+                planning.updateRecords?.(records => withSavedRecord(records, shown));
+                setRows(previous => previous.some(row => row.id === shown.id) ? withSavedRecord(previous, shown) : previous);
                 input.refreshRecords();
             }
             if(move)await input.setAccountBusiness(editing.id,editing.business_id??null);

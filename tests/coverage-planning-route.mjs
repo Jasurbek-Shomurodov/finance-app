@@ -376,6 +376,9 @@ test('POST mortgage across currencies records principal and interest as one date
  const rpc=state.calls.at(-1);assert.equal(rpc.path,'/rest/v1/rpc/record_investment_with_fx');
  assert.deepEqual(rpc.body,{p_id:TX,p_record_id:TARGET,p_type:'mortgage_payment',p_date:'2026-09-25',p_amount:1000,p_balance:null,p_notes:'September',p_account:ACCOUNT,p_rate:12500,p_rate_date:'2026-09-29',p_account_currency:'UZS',p_record_currency:'USD',p_principal:700,p_interest:300});
  assert.deepEqual(state.events.pop(),{type:'mortgage',account_id:ACCOUNT,target_id:TARGET,principal:700,interest:300,date:'2026-09-25'});
+ // Principal and interest add up exactly: 640.1 + 120.2 is 760.3, never 760.3000000000001, which the database refuses.
+ assert.equal((await api.POST(post({action:'mortgage',data:{...data,amount:640.1,fee:120.2}}))).status,200);
+ assert.equal(state.calls.at(-1).body.p_amount,760.3);
  // Same-currency mortgage payments use planning_action.
  paymentHandler(state,{records:[usdAccount,mortgage]});
  assert.equal((await api.POST(post({action:'mortgage',data:{...data,exchange_rate:undefined}}))).status,200);

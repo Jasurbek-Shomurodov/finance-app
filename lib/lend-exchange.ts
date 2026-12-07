@@ -16,10 +16,23 @@ async function openingDay(loan: Loan, token: string): Promise<string | null | un
  return opening?.occurred_on ?? null;
 }
 
+/** Whether a loan that is already linked to its account still waits for this edit. `save_loan_with_account` treats a
+ * linked loan as a retry and leaves the record alone (migration 177), which is right only when the save it retries went
+ * through: the stored revision has then moved past the one the form was opened with. While the stored revision is still
+ * the form's, the edit was never saved, so it goes through `save_finance_record` like any other. Null when the read failed. */
+export async function linkedLoanEditPending(loan: Loan, token: string): Promise<boolean | null> {
+ if (loan.revision == null) return false;
+ const response = await supa(`/rest/v1/finance_records?select=revision&id=eq.${loan.id}`, {}, token);
+ if (!response.ok) return null;
+ const [stored] = await response.json() as { revision: number | null }[];
+ return !!stored && Number(stored.revision) === Number(loan.revision);
+}
+
 /** Money lent, a loan or a debt tied to a cash account (`lent_from`): null without one, otherwise the rate its opening
  * amount moves at, or the refusal to send back. The rate is the server's own (or the one a lost response already
- * saved); the form's only has to match it, so a rate that moved since the form loaded is reviewed again, never trusted. */
-export async function lendExchange(loan: Loan, token: string): Promise<{ fx: LendExchange | null } | { error: string; status: number }> {
+ * saved); the form's only has to match it, so a rate that moved since the form loaded is reviewed again, never trusted.
+ * `linked` says the loan's opening already moved through an account, so `save_loan_with_account` would skip the record. */
+export async function lendExchange(loan: Loan, token: string): Promise<{ fx: LendExchange | null; linked?: boolean } | { error: string; status: number }> {
  if (!loan.lent_from) return { fx: null };
  const [accountResponse, priorResponse, day] = await Promise.all([
   supa(`/rest/v1/finance_records?select=id,kind,currency&id=eq.${loan.lent_from}`, {}, token),
@@ -31,8 +44,9 @@ export async function lendExchange(loan: Loan, token: string): Promise<{ fx: Len
  if (account?.kind !== 'Cash') return { error: 'Choose one of your cash accounts.', status: 400 };
  if (!day) return { error: 'Check the record fields.', status: 400 };
  const currencies = { p_account_currency: account.currency, p_record_currency: loan.currency };
- if (account.currency === loan.currency) return { fx: { p_rate: 1, p_rate_date: day, ...currencies } };
  const [prior] = await priorResponse.json() as { account_id: string; exchange_rate: number | null; rate_date: string }[];
+ const linked = prior ? { linked: true } : {};
+ if (account.currency === loan.currency) return { fx: { p_rate: 1, p_rate_date: day, ...currencies }, ...linked };
  let rate: number, rateDate: string;
  if (prior?.account_id === account.id && prior.exchange_rate) { rate = Number(prior.exchange_rate); rateDate = prior.rate_date; }
  else {
@@ -40,5 +54,5 @@ export async function lendExchange(loan: Loan, token: string): Promise<{ fx: Len
   catch { return { error: 'Historical exchange rates are unavailable.', status: 422 }; }
  }
  if (loan.lent_exchange_rate !== rate) return { error: 'The exchange rate changed. Refresh the rate and review the amounts.', status: 409 };
- return { fx: { p_rate: rate, p_rate_date: rateDate, ...currencies } };
+ return { fx: { p_rate: rate, p_rate_date: rateDate, ...currencies }, ...linked };
 }
