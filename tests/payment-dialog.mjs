@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { loadTS } from './helpers/load-ts.mjs';
 import { byType, createRenderer, event, host, stubs, text } from './helpers/component-tree.mjs';
+import { control as flowControl, input as flowInput, scope as flowScope } from './helpers/flow-elements.mjs';
 
 // The one Record payment dialog. Each kind of obligation must send exactly what the form it replaced sent: the
 // strings below were printed by the old forms (MortgagePaymentDialog, and AccountOperation's repayment, mortgage and
@@ -328,15 +329,35 @@ test('inside the expense form it is the same fields without a form of its own: E
  view.amount(75);
  assert.deepEqual(drafts.at(-1), [true, false]);
  const wrapper = r.find(node => node.props?.className === 'record-form payment-form');
- const key = (name, tagName, extra = {}) => event({ key: name, target: { tagName }, ...extra });
- for (const ignored of [key('Enter', 'TEXTAREA'), key('Enter', 'BUTTON'), key('a', 'INPUT'), key('Enter', 'INPUT', { shiftKey: true })]) wrapper.props.onKeyDown(ignored);
+ // Its Enter is every form's Enter (lib/keyboard-flow.ts): on to the next field, Save from the last one.
+ const amountInput = flowInput(), lastInput = flowInput(), list = flowControl('SELECT'), suggesting = flowInput({ role: 'combobox', 'aria-expanded': 'true', 'aria-activedescendant': 'o1' });
+ const fieldsScope = flowScope('DIV', [amountInput, list, lastInput, flowControl('BUTTON', { type: 'button' })]);
+ const key = (name, target, extra = {}) => event({ key: name, target, currentTarget: fieldsScope, ...extra });
+ for (const ignored of [key('Enter', flowControl('TEXTAREA')), key('Enter', flowControl('BUTTON')), key('Enter', list), key('a', amountInput), key('Enter', amountInput, { shiftKey: true }), key('Enter', amountInput, { altKey: true }), key('Enter', amountInput, { repeat: true }), key('Enter', amountInput, { nativeEvent: { isComposing: true } }), key('Enter', amountInput, { keyCode: 229 })]) wrapper.props.onKeyDown(ignored);
  await r.flush();
  assert.equal(view.calls.saved.length, 0);
- const enter = key('Enter', 'INPUT');
+ assert.equal(list.focused + lastInput.focused, 0);
+ const onward = key('Enter', amountInput);
+ wrapper.props.onKeyDown(onward);
+ await r.flush();
+ assert.deepEqual([onward.defaultPrevented, list.focused, view.calls.saved.length], [true, 1, 0], 'Enter in a field with more after it moves on and saves nothing');
+ const enter = key('Enter', lastInput);
  wrapper.props.onKeyDown(enter);
  await r.flush();
  assert.equal(enter.defaultPrevented, true);
- assert.equal(view.calls.saved.length, 1);
+ assert.equal(view.calls.saved.length, 1, 'Enter in the last field saves');
+ wrapper.props.onKeyDown(key('Enter', amountInput, { metaKey: true }));
+ await r.flush();
+ assert.equal(view.calls.saved.length, 2);
+ wrapper.props.onKeyDown(key('Enter', flowControl('TEXTAREA'), { ctrlKey: true }));
+ await r.flush();
+ assert.equal(view.calls.saved.length, 3, '⌘Enter saves from any field, a note included');
+ assert.equal(list.focused, 1);
+ // A field showing its own list of suggestions never reaches here with Enter unhandled; if it does, the payment is saved rather than lost.
+ fieldsScope.controls.unshift(suggesting); suggesting.scope = fieldsScope;
+ wrapper.props.onKeyDown(key('Enter', suggesting, { ctrlKey: true }));
+ await r.flush();
+ assert.equal(view.calls.saved.length, 4);
  r.find(byType(ui.FormFooter)).props.onCancel();
  assert.equal(view.calls.closed, 1);
 });

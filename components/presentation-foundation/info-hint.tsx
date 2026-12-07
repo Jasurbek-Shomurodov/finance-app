@@ -8,7 +8,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 export function InfoHint({ children, label }: { children: ReactNode; label?: string }) {
  const { t } = useLanguage();
  return <Popover>
-  <PopoverTrigger className="info-hint" aria-label={label ?? t('Details')}><Info aria-hidden="true"/></PopoverTrigger>
+  <PopoverTrigger className="info-hint" data-field-skip="" aria-label={label ?? t('Details')}><Info aria-hidden="true"/></PopoverTrigger>
   <PopoverContent className="info-hint-content" align="start">{children}</PopoverContent>
  </Popover>;
 }

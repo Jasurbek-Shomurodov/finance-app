@@ -99,6 +99,33 @@ it instead of styling a page on its own.
   keyboard, with a grab handle that closes it when pulled down (through Escape, so busy dialogs stay and unsaved
   input asks first); a question's buttons stack full width with the action on top. A dialog's own class styles what is
   inside it, never its width, padding, radius, height or scroll.
+- **Keyboard (the user's rule, 7 December 2026).** Every form, dialog, menu and popover works from the keyboard, through
+  shared code only; a screen never writes its own version.
+  - *Escape* closes the topmost layer and nothing under it: a picker's popover, then the dialog around it. The Radix
+    shells do this (`ui/dialog.tsx`, `alert-dialog.tsx`, `popover.tsx`, `dropdown-menu.tsx`, `sheet.tsx`, `tooltip.tsx`);
+    never build a floating layer without one of them. A busy dialog stays, unsaved input asks first
+    (`useDiscardChanges`), and an inline editor inside a dialog takes Escape for itself by stopping it
+    (`onEscapeKeyDown`, as the transaction comment does). An Escape that no layer took dismisses the alerts on screen.
+  - *Focus*: a dialog opens on its first field (or `data-autofocus`), keeps Tab inside, and hands the focus back to what
+    opened it (`ui/return-focus.ts`). A question (`AlertDialog`, `ConfirmDialog`) opens on Cancel, so Enter never
+    deletes by accident.
+  - *Enter* in a single-line field goes to the next field and saves from the last one; ⌘Enter / Ctrl+Enter saves from
+    any field, a note included. The rules are `lib/keyboard-flow.ts`, heard once for the whole document by
+    `KeyboardFlow` (`components/keyboard-flow.tsx`, mounted in `app/layout.tsx`), so a new form gets them by being a
+    `<form>` with a submit button. A field is anything filled in or chosen: typed inputs, lists, notes, and buttons that
+    open a picker (a date, an account, a category). Checkboxes, switches, segmented buttons, the ⓘ and the footer are
+    passed over and reached with Tab; mark any other control Enter should pass with `data-field-skip`. A note keeps
+    Enter for line breaks, a button or picker opens, a search searches, a field with a highlighted suggestion takes it.
+    A dialog with fields but no form still moves on, and saves nothing by itself.
+  - A component that uses Enter or Escape itself calls `preventDefault()`, and the shared rule leaves that key alone. A
+    field where Enter must act at once (a chat box, a one-line search) says so with `enterKeyHint` (`send`, `search`,
+    `go`, `done`). Never read `event.key === 'Enter'` without `isComposingKey` from `lib/keyboard-flow.ts`: the Enter
+    that confirms a Chinese, Japanese or Korean word is not the form's, and Safari sends it after the composition ended.
+  - On a phone the keyboard's action key reads Next while fields follow and Done on a form's last field; the module
+    writes `enterkeyhint` when a field takes the focus, and never over one the author set.
+  - A block of fields inside another form (the inline `PaymentForm`) cannot be a form: it handles Enter with
+    `focusNextField` / `leavesOnEnter` over its own wrapper and saves from its last field.
+  `tests/keyboard-flow.mjs` and `e2e/keyboard.spec.mjs` pin all of this.
 - A form says what is wrong under the field it belongs to, never only in a toast: `FieldError`
   (`presentation-foundation/field-error.tsx`) under the control, which carries `aria-invalid` and `aria-describedby`
   (`AmountCurrencyFields`, `GroupedPicker`, `CashAccountField` and `RecordNameInput` take the message as a prop). The

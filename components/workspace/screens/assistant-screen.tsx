@@ -12,6 +12,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { requestJson } from '@/lib/api-client';
 import { signInPath } from '@/lib/sign-in-path';
 import { FollowUps, TryAsking } from '@/components/assistant/try-asking';
+import { isComposingKey } from '@/lib/keyboard-flow';
 const notAnswered = 'The assistant could not answer. Please try again.';
 
 type Turn = { role: 'user' | 'assistant'; content: string };
@@ -92,7 +93,7 @@ export function AssistantScreen() {
     </div>
     {error && <p className="form-error" role="alert">{t(error)}</p>}
     <form className="assistant-form" onSubmit={event => { event.preventDefault(); ask(draft); }}>
-     <Textarea aria-label={t('Ask anything about your money')} placeholder={t('Ask anything about your money…')} value={draft} maxLength={4000} rows={2} disabled={demo || !user || !available} onChange={event => setDraft(event.currentTarget.value)} onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); ask(draft); } }}/>
+     <Textarea aria-label={t('Ask anything about your money')} placeholder={t('Ask anything about your money…')} value={draft} maxLength={4000} rows={2} disabled={demo || !user || !available} onChange={event => setDraft(event.currentTarget.value)} enterKeyHint="send" onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey && !isComposingKey(event)) { event.preventDefault(); ask(draft); } }}/>
      <span title={send.title}><Button size="icon" disabled={busy || demo || !available || !draft.trim()} aria-label={t('Send')} aria-describedby={send.describedBy}><ArrowUp size={18}/></Button></span>
     </form>
     <p className="assistant-note">{t('The assistant can make mistakes and is not financial advice.')}</p>

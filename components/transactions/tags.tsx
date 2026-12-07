@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import type { Tag, TagMatch } from '@/lib/tags';
+import { isComposingKey } from '@/lib/keyboard-flow';
 
 /** Top-level tag filter: any number of tags (none shows everything); with two or more, rows need any of them or all of them. */
 export function TagFilter({ tags, value, match, onChange }: { tags: readonly Tag[]; value: readonly string[]; match: TagMatch; onChange: (value: string[], match: TagMatch) => void }) {
@@ -45,7 +46,7 @@ export function TagSelector({ tags, selected, onToggle, onCreate, hrefFor, onOpe
  }
  return <div className="tag-selector">
   {tags.length ? <ul aria-label={t('Tags')}>{tags.map(tag => <li key={tag.id}><button type="button" aria-pressed={selected.includes(tag.id)} onClick={() => onToggle(tag.id)}><TagChip name={tag.name} color={tag.color}>{selected.includes(tag.id) && <Check size={13} aria-hidden="true"/>}</TagChip></button>{hrefFor && selected.includes(tag.id) && <DrawerLink className="tag-selector-open" href={hrefFor(tag.id)} aria-label={t('Open {name}', { name: tag.name })} title={t('Open {name}', { name: tag.name })} onClick={onOpen}><ArrowUpRight size={14} aria-hidden="true"/></DrawerLink>}</li>)}</ul> : <p className="muted">{t('No tags yet.')}</p>}
-  {onCreate && <div className="tag-selector-new"><Input placeholder={t('New tag')} aria-label={t('New tag')} maxLength={60} value={name} disabled={busy} onChange={event => setName(event.currentTarget.value)} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); void create(); } }}/><Button type="button" size="sm" variant="outline" disabled={busy || !name.trim()} onClick={() => void create()}><Plus size={15} aria-hidden="true"/>{t('Add')}</Button></div>}
+  {onCreate && <div className="tag-selector-new"><Input placeholder={t('New tag')} aria-label={t('New tag')} maxLength={60} value={name} disabled={busy} onChange={event => setName(event.currentTarget.value)} enterKeyHint="done" onKeyDown={event => { if (event.key === 'Enter' && !isComposingKey(event)) { event.preventDefault(); void create(); } }}/><Button type="button" size="sm" variant="outline" disabled={busy || !name.trim()} onClick={() => void create()}><Plus size={15} aria-hidden="true"/>{t('Add')}</Button></div>}
   {error && <p className="form-error" role="alert">{error}</p>}
  </div>;
 }

@@ -2,6 +2,7 @@
 import { useId, useRef, useState, type ComponentProps, type KeyboardEvent, type ReactNode } from 'react';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover';
+import { isComposingKey } from '@/lib/keyboard-flow';
 
 export type Suggestion = { value: string; /** Shown at the end of the option, such as a count. */ detail?: ReactNode };
 type Props = Omit<ComponentProps<'input'>, 'value' | 'onChange' | 'list'> & { value: string; onValueChange: (value: string) => void; suggestions: readonly Suggestion[]; /** Names the list for screen readers. */ listLabel: string };
@@ -18,7 +19,7 @@ export function SuggestInput({ value, onValueChange, suggestions, listLabel, onK
  const take = (next: string) => { setTaken(next); setActive(-1); onValueChange(next); };
  function keyDown(event: KeyboardEvent<HTMLInputElement>) {
   onKeyDown?.(event);
-  if (event.defaultPrevented) return;
+  if (event.defaultPrevented || isComposingKey(event)) return;
   if (!open) { if (event.key === 'ArrowDown' && suggestions.length) { setTaken(null); setActive(0); event.preventDefault(); } return; }
   if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
    event.preventDefault();

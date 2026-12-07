@@ -262,7 +262,7 @@ test('info hint keeps its explanation behind a labelled ⓘ button',()=>{
  const popover={Popover:element('span'),PopoverTrigger:element('button'),PopoverContent:({children,className})=>React.createElement('div',{className},children)};
  const {InfoHint}=load('info-hint.tsx',{'@/components/ui/popover':popover});
  const html=render(InfoHint,{},'Yearly records are divided by 12.');
- assert.match(html,/<button class="info-hint" aria-label="Details"><svg[^>]*aria-hidden="true"/);
+ assert.match(html,/<button class="info-hint" data-field-skip="" aria-label="Details"><svg[^>]*aria-hidden="true"/);
  assert.match(html,/<div class="info-hint-content">Yearly records are divided by 12\.<\/div>/);
  assert.match(render(InfoHint,{label:'About totals'},'x'),/aria-label="About totals"/);
 });

@@ -6,6 +6,7 @@ import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
 import type { BudgetHistory, BudgetHistoryMonth, BudgetRow } from '@/lib/budget';
 import { showError } from '@/lib/feedback';
 import { formatMoney, formatMonthShort, formatMonthYear } from '@/lib/format';
+import { isComposingKey } from '@/lib/keyboard-flow';
 
 const percentOf = (value: number, peak: number) => `${Math.max(2, value / peak * 100)}%`;
 
@@ -72,7 +73,7 @@ function EditablePlannedInput({ label, value, history, direction, currency, defa
  }
  return <Popover open={open} onOpenChange={next => { if (!next) commit(); }}>
   <PopoverAnchor asChild>
-   <span ref={anchor} className="budget-input" onFocus={() => setOpen(true)} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); commit(); (event.target as HTMLElement).blur(); } }}>
+   <span ref={anchor} className="budget-input" onFocus={() => setOpen(true)} onKeyDown={event => { if (event.key === 'Enter' && !isComposingKey(event)) { event.preventDefault(); commit(); (event.target as HTMLElement).blur(); } }}>
     <FormattedNumberInput ariaLabel={label} value={amount} onValueChange={next => setDraft(next)} required={false} displayFractionDigits={0}/>
    </span>
   </PopoverAnchor>

@@ -28,6 +28,9 @@
   first and, within a day, the row added last first (`created_at`), then id. `oldestRecordFirst` is its reverse,
   `newestFirstBy` adapts rows dated as `occurred_on` or nested, and `newestOf` picks "the last one used". Never sort such a
   list by date alone, by name or by kind: same-day rows then land in a random order (the user's rule, 3 December 2026).
+- Keyboard: `lib/keyboard-flow.ts` (`handleEnter`, `focusNextField`, `leavesOnEnter`, `isComposingKey`,
+  `submitForm`) is the one place that decides what Enter and Escape do in a form; `KeyboardFlow` listens for the whole
+  app. Rows that open on Enter or Space use `lib/row-open.ts`. Rules: `docs/agents/interface.md` (Keyboard).
 - Day and month arithmetic: `lib/calendar-days.ts` (`shiftDay`, `daysBetween`,
   `shiftMonth`, `monthEnd`); "today" is `depositToday()`, never
   `new Date().toISOString()`.
