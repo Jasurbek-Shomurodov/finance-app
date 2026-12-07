@@ -6,7 +6,6 @@ import { ScheduledPaymentField } from '@/components/presentation-foundation/sche
 import { openPaymentSchedules } from '@/lib/planning';
 import { changedFields, nameSuggestion, scheduleChoice } from '@/lib/form-suggestions';
 import { entryFieldProblems } from '@/lib/record-save';
-import { isStandInName } from '@/lib/record-names';
 import { useEntrySubmit } from '@/components/record-dialog/entry-submit';
 import { FieldError } from '@/components/presentation-foundation/field-error';
 import { FormFooter } from '@/components/presentation-foundation/form-footer';
@@ -66,7 +65,7 @@ function IncomeName({editing,setEditing,planning,original,salaryPlan,error}:Pick
  if(incomeNameRequired(editing,salaryPlan))return <RecordNameInput label={t(salaryPlan?'Salary plan name':'Name')} entry={editing} rows={planning.data.records} original={original} placeholder={t(salaryPlan?'e.g. Monthly salary':'e.g. Freelance payment')} error={error} onChange={rename}/>;
  const categoryName=planning.data.categories.find(category=>category.id===editing.custom_category_id)?.name;
  const kinds=offeredKinds('income',planning.data.removedKinds??[],editing.kind);
- return <RecordNameInput optional label={t('Name (optional)')} entry={isStandInName(editing,categoryName)?{...editing,name:''}:editing} rows={planning.data.records} original={original} placeholder={t('e.g. Freelance payment')} onPick={match=>setEditing(nameSuggestion(editing,match,planning.data.categories,'income',kinds))} onChange={rename}/>;
+ return <RecordNameInput optional label={t('Name (optional)')} blankStandIn categoryName={categoryName} entry={editing} rows={planning.data.records} original={original} placeholder={t('e.g. Freelance payment')} onPick={match=>setEditing(nameSuggestion(editing,match,planning.data.categories,'income',kinds))} onChange={rename}/>;
 }
 
 /** Notes fold away unless the income already has some. */

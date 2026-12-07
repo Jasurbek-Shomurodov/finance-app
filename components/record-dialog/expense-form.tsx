@@ -5,7 +5,6 @@ import { FormFooter } from '@/components/presentation-foundation/form-footer';
 import { ScheduleFields } from '@/components/presentation-foundation/schedule-fields';
 import { MonthDayField } from '@/components/presentation-foundation/month-day-field';
 import { RecordNameInput } from '@/components/record-name-input';
-import { isStandInName } from '@/lib/record-names';
 import { ErrorPopup } from '@/components/presentation-foundation/error-popup';
 import { ScheduledPaymentField } from '@/components/presentation-foundation/scheduled-payment-field';
 import { openPaymentSchedules } from '@/lib/planning';
@@ -128,7 +127,7 @@ function PaymentNameDetails({form}:{form:ExpenseContext}){
  const kinds=offeredKinds('expense',planning.data.removedKinds??[],editing.kind);
  // A one-time expense may be named; left blank it stands in with its category, which the field shows as empty.
  const categoryName=planning.data.categories.find(category=>category.id===editing.custom_category_id)?.name;
- return <>   {!schedule&&mode==='expense'&&<RecordNameInput optional label={t('Name (optional)')} entry={isStandInName(editing,categoryName)?{...editing,name:''}:editing} rows={planning.data.records} original={original} placeholder={t('e.g. Groceries or Mum’s allowance')} kinds={expenses} onPick={match=>form.setEditing(leavingBill(form,nameSuggestion(editing,match,planning.data.categories,'expense',kinds)))} onChange={name=>update({name})}/>}
+ return <>   {!schedule&&mode==='expense'&&<RecordNameInput optional label={t('Name (optional)')} blankStandIn categoryName={categoryName} entry={editing} rows={planning.data.records} original={original} placeholder={t('e.g. Groceries or Mum’s allowance')} kinds={expenses} onPick={match=>form.setEditing(leavingBill(form,nameSuggestion(editing,match,planning.data.categories,'expense',kinds)))} onChange={name=>update({name})}/>}
    {mode==='expense'&&<OptionalDetails form={form}/>}
 </>;
 }

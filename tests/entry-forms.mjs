@@ -209,6 +209,39 @@ test('the name field marks its error, and a chosen suggestion goes to the form t
  assert.deepEqual(typed.at(-1),'Fue');
 });
 
+test('typing the category as the name stays in the field: only a stand-in the form opened with reads as empty', () => {
+ const r=createRenderer(),state={};
+ const {RecordNameInput}=r.load('components/record-name-input.tsx',{'@/components/language-provider':language('en'),'@/components/ui/input':hostModule()});
+ // The form's part: it keeps the name the field hands it, as the expense and income forms do.
+ function Host({start,categoryName}){
+  const [editing,setEditing]=r.react.useState(start);
+  state.editing=editing;state.setEditing=setEditing;
+  return h(RecordNameInput,{optional:true,blankStandIn:true,categoryName,entry:editing,rows:[],placeholder:'',onChange:name=>setEditing({...editing,name})});
+ }
+ const value=()=>r.find(byType('Input')).props.value;
+ const type=word=>{let typed='';for(const letter of word){typed+=letter;r.fire(r.find(byType('Input')),'onChange',{target:{value:typed}});assert.equal(value(),typed,'after "'+typed+'"');}};
+ // Add: a new expense under Charity. Every letter of "charity" stays, the last one too, and so does "Charity".
+ r.render(h(Host,{start:entry({id:'new',kind:'Charity',name:''})}));
+ assert.equal(value(),'');
+ type('charity');assert.equal(state.editing.name,'charity');
+ type('Charity');type('Salary');type('');
+ // Edit: saved without a name, it opens empty; typed again as its category it shows.
+ r.mount(h(Host,{start:entry({id:'saved',kind:'Charity',name:'Charity'})}));
+ assert.equal(value(),'','a stand-in nobody typed invites a name');
+ type('Charity');
+ // An added category's name, in any case.
+ r.mount(h(Host,{start:entry({id:'pots',kind:'Other expense',name:'Pottery',custom_category_id:'pottery'}),categoryName:'Pottery'}));
+ assert.equal(value(),'');
+ type('pottery');
+ // The next record in the same form (Save and add another) starts as its own: its stand-in is empty again.
+ state.setEditing(entry({id:'next',kind:'Charity',name:'Charity'}));
+ r.render(h(Host,{categoryName:'Pottery'}));
+ assert.equal(value(),'');
+ // A field that does not ask for it (a schedule's required name) shows the name as it is.
+ r.mount(h(RecordNameInput,{entry:entry({id:'bill',kind:'Charity',name:'Charity',frequency:'Monthly'}),rows:[],placeholder:'',onChange(){}}));
+ assert.equal(value(),'Charity');
+});
+
 // ── The income form ─────────────────────────────────────────────────────────────────────────────────────────────────
 
 function incomeForm(start,props={}){
@@ -248,7 +281,7 @@ test('an income needs only an amount and an account: its name is optional and fa
  assert.equal(save.expenseName(f.saves[0],undefined,f.saves[0].kind),'Other income','saved under its category');
  // A stand-in name reads as no name yet when the income is opened again.
  const reopened=incomeForm(entry({id:'saved',name:'Tutoring',custom_category_id:'tutoring',amount:5,account_id:'wallet'}),{planning:planning({categories:[{id:'tutoring',name:'Tutoring',direction:'income'}]})});
- assert.equal(reopened.name().props.entry.name,'');
+ assert.deepEqual([reopened.name().props.blankStandIn,reopened.name().props.categoryName,reopened.name().props.entry.name],[true,'Tutoring','Tutoring'],'the field itself shows the stand-in as empty, so typing is never emptied');
 });
 
 test('a new one-time income offers Save and add another; a saved one, a schedule and a salary plan do not', () => {

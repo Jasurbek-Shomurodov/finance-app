@@ -58,6 +58,32 @@ test('a one-time expense can be named, and a category stand-in reads as no name 
   assert.equal(names.isStandInName({ name: '', kind: 'Living expense' }), true);
   assert.equal(names.isStandInName({ name: 'Fuel', kind: 'Living expense' }), false);
   const form = fs.readFileSync('components/record-dialog/expense-form.tsx', 'utf8');
-  assert.match(form, /mode==='expense'&&<RecordNameInput optional label=\{t\('Name \(optional\)'\)\} entry=\{isStandInName\(editing,categoryName\)\?\{\.\.\.editing,name:''\}:editing\}/);
+  assert.match(form, /mode==='expense'&&<RecordNameInput optional label=\{t\('Name \(optional\)'\)\} blankStandIn categoryName=\{categoryName\} entry=\{editing\}/);
   assert.match(fs.readFileSync('components/record-name-input.tsx', 'utf8'), /required=\{!optional\}/, 'only a schedule must be named');
+});
+
+test('the name field keeps what is typed in it, even a word that spells the category', () => {
+  // Opened: a stand-in nobody typed reads as empty, whatever its case, under a built-in or an added category.
+  assert.equal(names.nameFieldValue({ name: 'Charity', kind: 'Charity' }, false), '');
+  assert.equal(names.nameFieldValue({ name: 'pottery', kind: 'Other expense' }, false, 'Pottery'), '');
+  assert.equal(names.nameFieldValue({ name: 'Fuel', kind: 'Charity' }, false), 'Fuel');
+  // Typed: every keystroke of "charity" under Charity stays in the field, the last one included.
+  let typed = '';
+  for (const letter of 'charity') {
+    typed += letter;
+    assert.equal(names.nameFieldValue({ name: typed, kind: 'Charity' }, true), typed);
+  }
+  assert.equal(names.nameFieldValue({ name: 'Charity', kind: 'Charity' }, true), 'Charity');
+  assert.equal(names.nameFieldValue({ name: 'Salary', kind: 'Living expense' }, true), 'Salary', 'another category\'s word too');
+  assert.equal(names.nameFieldValue({ name: 'Pottery', kind: 'Other expense' }, true, 'Pottery'), 'Pottery');
+  assert.equal(names.nameFieldValue({ name: '', kind: 'Charity' }, true), '');
+  // Both forms hand the field the record as it is; neither empties the name on its own.
+  for (const file of ['components/record-dialog/expense-form.tsx', 'components/income-record-form.tsx']) {
+    const source = fs.readFileSync(file, 'utf8');
+    assert.doesNotMatch(source, /name:''\}:editing/, file);
+    assert.match(source, /blankStandIn categoryName=\{categoryName\} entry=\{editing\}/, file);
+  }
+  const input = fs.readFileSync('components/record-name-input.tsx', 'utf8');
+  assert.match(input, /nameFieldValue\(record, typedIn === record\.id, categoryName\)/);
+  assert.match(input, /onChange=\{e => \{ setTypedIn\(entry\.id\);/);
 });

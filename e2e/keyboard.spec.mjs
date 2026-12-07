@@ -2,7 +2,7 @@
 // fields and saves from the last one, Escape closes the topmost layer and hands the focus back, and an Escape nothing
 // took dismisses the alert on screen.
 import { test, expect } from './test.mjs';
-import { resetDatabase } from './helpers.mjs';
+import { closeDialog, resetDatabase } from './helpers.mjs';
 import { testAccount } from './settings.mjs';
 
 test.beforeEach(async () => { await resetDatabase(); });
@@ -77,4 +77,69 @@ test('KEY-004 KEY-005 ⌘/Ctrl+Enter saves from a note, and Escape dismisses the
   await expect(saved).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(saved).toBeHidden({ timeout: 1500 });
+});
+
+// The optional Name shows a category standing in for a name as empty. It once did so on every keystroke, so the last
+// letter of "charity" under Charity emptied the field and the word could not be typed.
+test('KEY-006 the Name field keeps a typed word that spells the category, on Add and on Edit', async ({ page }) => {
+  await page.goto('/transactions');
+  await page.getByRole('button', { name: 'Add transaction' }).click();
+  await page.getByRole('menuitem', { name: 'Add expense' }).click();
+  let dialog = page.getByRole('dialog', { name: 'Add expense' });
+  await dialog.getByRole('button', { name: 'Category' }).click();
+  await page.getByRole('button', { name: 'Charity', exact: true }).click();
+  let name = dialog.getByLabel('Name (optional)');
+  await expect(name).toHaveValue('');
+  for (const word of ['charity', 'Charity', 'Living expense', 'Charity dinner']) {
+    await name.fill('');
+    await name.pressSequentially(word);
+    await expect(name).toHaveValue(word);
+  }
+  // Another category chosen afterwards leaves what was typed alone.
+  await name.fill('');
+  await name.pressSequentially('charity');
+  await dialog.getByRole('button', { name: 'Category' }).click();
+  await page.getByRole('button', { name: 'Living expense', exact: true }).click();
+  await expect(name).toHaveValue('charity');
+  await closeDialog(page);
+
+  await page.getByRole('button', { name: 'Add transaction' }).click();
+  await page.getByRole('menuitem', { name: 'Add income' }).click();
+  dialog = page.getByRole('dialog', { name: 'Add income' });
+  name = dialog.getByLabel('Name (optional)');
+  for (const word of ['Other income', 'Salary', 'salary']) {
+    await name.fill('');
+    await name.pressSequentially(word);
+    await expect(name).toHaveValue(word);
+  }
+  await closeDialog(page);
+
+  // A saved expense: its name can be retyped as its category, and it is saved as typed.
+  await page.getByRole('row', { name: /View details for E2E Lunch/ }).getByText('E2E Lunch', { exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Edit E2E Lunch', exact: true }).click();
+  dialog = page.getByRole('dialog');
+  name = dialog.getByLabel('Name (optional)');
+  await expect(name).toHaveValue('E2E Lunch');
+  await name.fill('');
+  await name.pressSequentially('living expense');
+  await expect(name).toHaveValue('living expense');
+  await name.fill('');
+  await name.pressSequentially('Lunch out');
+  await expect(name).toHaveValue('Lunch out');
+  await dialog.getByRole('button', { name: /^Save/ }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('row', { name: /View details for Lunch out/ })).toBeVisible();
+  // Saved without a name of its own, it opens with the field empty and takes the category's word again.
+  await page.getByRole('row', { name: /View details for Lunch out/ }).getByText('Lunch out', { exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Edit Lunch out', exact: true }).click();
+  name = page.getByRole('dialog').getByLabel('Name (optional)');
+  await name.fill('Living expense');
+  await page.getByRole('dialog').getByRole('button', { name: /^Save/ }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByRole('row', { name: /View details for Living expense/ }).locator('strong').first().click();
+  await page.getByRole('dialog').getByRole('button', { name: /^Edit Living expense/ }).click();
+  name = page.getByRole('dialog').getByLabel('Name (optional)');
+  await expect(name).toHaveValue('');
+  await name.pressSequentially('Living expense');
+  await expect(name).toHaveValue('Living expense');
 });

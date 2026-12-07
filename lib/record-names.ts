@@ -14,6 +14,12 @@ export function isStandInName(record: Named, categoryName?: string) {
   const standIns = [record.kind ?? '', categoryName ?? ''].map(value => value.trim().toLowerCase()).filter(Boolean);
   return !name || categoryKeys.has((record.name ?? '').trim()) || standIns.includes(name);
 }
+/** What the name field holds. A category standing in for a name nobody typed reads as empty, so the field invites a
+ * name; once the person types in the field it holds exactly what they typed, even a word that spells the category
+ * (typing "charity" under Charity must not empty the field on its last letter). */
+export function nameFieldValue(record: Named, typed: boolean, categoryName?: string) {
+  return !typed && isStandInName(record, categoryName) ? '' : record.name ?? '';
+}
 /** The name to show. A transaction saved without a name keeps its category's key, and transfer fees are named by the app;
  * both read in the current language, unless the transaction has a note, which then names it. A name the person typed is
  * shown as typed. Pass the custom category's name where it is known, so a stand-in under it is recognised too. */
