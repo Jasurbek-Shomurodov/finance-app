@@ -83,6 +83,12 @@ export function formatDate(value: string, locale: string) {
   if (!parseCalendarDate(value)) return '—';
   return formatLongDate(value, locale, '—');
 }
+/** A day without its year ("30 September"), only where every day shown shares one year and the year stands beside
+ * them, such as the ticks of a chart axis inside one year. Anywhere else a date is `formatDate`. */
+export function formatDayMonth(value: string, locale: string) {
+  if (!parseCalendarDate(value)) return '—';
+  return formatLongDate(value, locale, '—', { includeYear: false });
+}
 export function formatDateTime(value: string, locale: string) {
   return formatLongDateTime(value, locale, '—');
 }

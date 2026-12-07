@@ -5,12 +5,15 @@
 // its own day. The first, at today's rate, is what prices earned; the difference between the two is what the exchange
 // rate did, shown as its own line. Sales use the average-cost method: a sale removes the share of the cost that the
 // proceeds were of the value just before it.
+import type { PricePoint } from './benchmark-data';
 import { shiftDay } from './calendar-days';
 import { expenses, income, ownAmount, unitPricedKinds, value, type Entry } from './finance';
 import { benchmarkInvestment, openingFunding, type BenchmarkMovement } from './investment-benchmarks';
+import { pricesByRecord, type HoldingPrices } from './holding-prices';
 import type { HistoryEvent } from './investment-history';
 import { convertAmount, marketEntry, marketRates, type MarketData } from './market';
 import { amountIn } from './money';
+import { priceMarks, priceMove } from './pnl-price-marks';
 import { ratesOf } from './transaction-rates';
 
 /** Units of `to` for one unit of `from` on a past day; null when that day's rate is unknown. */
@@ -21,11 +24,9 @@ export type PnlInput = {
  movements?: readonly Pick<BenchmarkMovement, 'kind' | 'target_id' | 'occurred_on' | 'target_value'>[];
  /** Count from this day: each holding opens at what it was worth then. Without it, everything recorded counts. */
  start?: string | null;
+ /** Past closes by holding (`pricesByRecord`): a quoted holding's value between its snapshots follows its price. */
+ prices?: ReadonlyMap<string, readonly PricePoint[]>;
 };
-export type PnlPeriod = 'year' | 'months' | 'all';
-export const pnlPeriods: readonly PnlPeriod[] = ['year', 'months', 'all'];
-/** The first day a period counts; null counts every recorded day. */
-export const pnlPeriodStart = (period: PnlPeriod, today: string): string | null => period === 'year' ? today.slice(0, 4) + '-01-01' : period === 'months' ? shiftDay(today, -365) : null;
 
 export type PnlFlowType = 'buy' | 'sell' | 'income' | 'cost';
 /** Money that moved for a holding. `local` is in the holding's currency, `shown` in the display currency at the day's rate. */
@@ -47,11 +48,11 @@ export type ValueMark = { date: string; recordId: string; currency: string; valu
 export type InvestmentPnl = { holdings: HoldingPnl[]; totals: PnlTotals; flows: PnlFlow[]; sales: RealizedSale[]; marks: ValueMark[]; missing: number };
 
 type State = {
- record: Entry; basisL: number; basisD: number; last: number | null; realizedL: number; realizedD: number;
+ record: Entry; basisL: number; basisD: number; last: number | null; /** The day `last` was worth that. */ lastOn: string | null; realizedL: number; realizedD: number;
  incomeL: number; incomeD: number; costsL: number; costsD: number; linkedL: number; investedD: number;
  opening: PnlFlow | null; trades: number; rebased: boolean;
 };
-type Ledger = { input: PnlInput; states: Map<string, State>; flows: PnlFlow[]; sales: RealizedSale[]; marks: ValueMark[]; carried: Map<string, { local: number; shown: number }>; capitalized: Map<string, number>; dividends: Map<string, number>; missing: number };
+type Ledger = { input: PnlInput; states: Map<string, State>; flows: PnlFlow[]; sales: RealizedSale[]; marks: ValueMark[]; /** Each holding's recorded values in the period, which its price carries forward. */ snapshots: ValueMark[]; carried: Map<string, { local: number; shown: number }>; capitalized: Map<string, number>; dividends: Map<string, number>; missing: number };
 
 const transferNote = 'Security transfer. ';
 const isTransfer = (event: HistoryEvent) => !event.account_link && event.notes.startsWith(transferNote);
@@ -140,13 +141,25 @@ function earn(ledger: Ledger, state: State, event: HistoryEvent, after: number |
  addFlow(ledger, state, { ...entry, id: 'reinvested:' + event.id, type: 'buy', reinvested: true });
 }
 
-/** From the period's first day a holding starts over: what it was worth then is the money in it, and nothing earlier counts. */
+/** What a holding is worth on a day: its last recorded value carried by its price since, or the money put in while
+ * nothing has been recorded. */
+function worthOn(ledger: Ledger, state: State, date: string) {
+ return state.last === null ? state.basisL : state.last * priceMove(ledger.input.prices?.get(state.record.id), state.lastOn, date);
+}
+function snapshot(ledger: Ledger, state: State, date: string, worth: number) {
+ state.last = worth; state.lastOn = date;
+ ledger.snapshots.push({ date, recordId: state.record.id, currency: state.record.currency, value: worth });
+}
+
+/** From the period's first day a holding starts over: what it was worth then is the money in it, and nothing earlier
+ * counts. "Then" is the close of the day before, so the first day's own move belongs to the period. */
 function rebase(ledger: Ledger, state: State) {
  const start = ledger.input.start;
  if (!start || state.rebased) return;
- const worth = state.last ?? state.basisL, own = (item: { recordId: string }) => item.recordId !== state.record.id;
- ledger.flows = ledger.flows.filter(own); ledger.sales = ledger.sales.filter(own); ledger.marks = ledger.marks.filter(own);
- Object.assign(state, newState(state.record), { rebased: true, last: state.last });
+ const eve = shiftDay(start, -1), valued = state.last !== null, worth = worthOn(ledger, state, eve), own = (item: { recordId: string }) => item.recordId !== state.record.id;
+ ledger.flows = ledger.flows.filter(own); ledger.sales = ledger.sales.filter(own); ledger.marks = ledger.marks.filter(own); ledger.snapshots = ledger.snapshots.filter(own);
+ Object.assign(state, newState(state.record), { rebased: true });
+ if (valued) snapshot(ledger, state, eve, worth);
  if (!(worth > 0)) return;
  addFlow(ledger, state, { id: 'start:' + state.record.id, date: start, type: 'buy', local: worth, name: state.record.name });
  ledger.marks.push({ date: start, recordId: state.record.id, currency: state.record.currency, value: worth });
@@ -161,9 +174,9 @@ function applyEvent(ledger: Ledger, state: State, event: HistoryEvent, opening: 
  if (event.event_type === 'withdrawal') withdraw(ledger, state, event, after);
  if (event.event_type === 'income') earn(ledger, state, event, after);
  if (event.event_type === 'expense') addFlow(ledger, state, { ...entry, type: 'cost', local: Number(event.amount) });
- if (after !== null) state.last = after;
+ if (after !== null) snapshot(ledger, state, event.occurred_on, after);
  // Bought but not valued yet: the money put in stands for the value until the first one is recorded.
- ledger.marks.push({ date: event.occurred_on, recordId: state.record.id, currency: state.record.currency, value: state.last ?? state.basisL });
+ ledger.marks.push({ date: event.occurred_on, recordId: state.record.id, currency: state.record.currency, value: worthOn(ledger, state, event.occurred_on) });
 }
 
 /** The holding a one-time payment belongs to: the property it names, the asset it is income from, or its business. */
@@ -224,14 +237,14 @@ export function sumPnl(holdings: readonly HoldingPnl[]): PnlTotals {
  return { ...totals, returnPercent: totals.invested > 0 ? totals.total / totals.invested * 100 : null };
 }
 
-const newState = (record: Entry): State => ({ record, basisL: 0, basisD: 0, last: null, realizedL: 0, realizedD: 0, incomeL: 0, incomeD: 0, costsL: 0, costsD: 0, linkedL: 0, investedD: 0, opening: null, trades: 0, rebased: false });
+const newState = (record: Entry): State => ({ record, basisL: 0, basisD: 0, last: null, lastOn: null, realizedL: 0, realizedD: 0, incomeL: 0, incomeD: 0, costsL: 0, costsD: 0, linkedL: 0, investedD: 0, opening: null, trades: 0, rebased: false });
 // A transfer leaves one holding before it arrives in the other, whichever was saved first.
 const eventOrder = (a: HistoryEvent, b: HistoryEvent) => a.occurred_on.localeCompare(b.occurred_on) || Number(b.event_type === 'withdrawal' && isTransfer(b)) - Number(a.event_type === 'withdrawal' && isTransfer(a)) || a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id);
 
 export function investmentPnl(input: PnlInput): InvestmentPnl {
  // Money lent is a loan, followed in Loans & debts: it is not a holding here, as on the Holdings tab.
  const held = input.records.filter(record => benchmarkInvestment(record) && record.kind !== 'Money lent');
- const ledger: Ledger = { input, states: new Map(), flows: [], sales: [], marks: [], carried: new Map(), capitalized: new Map(), dividends: dividendsByDay(input.events), missing: 0 };
+ const ledger: Ledger = { input, states: new Map(), flows: [], sales: [], marks: [], snapshots: [], carried: new Map(), capitalized: new Map(), dividends: dividendsByDay(input.events), missing: 0 };
  for (const row of input.movements ?? []) if (row.kind === 'interest') { const key = interestKey(row.target_id, row.occurred_on, Number(row.target_value)); ledger.capitalized.set(key, (ledger.capitalized.get(key) ?? 0) + 1); }
  for (const record of held) {
   if (rateNow(input, record.currency) === null) ledger.missing++;
@@ -247,14 +260,15 @@ export function investmentPnl(input: PnlInput): InvestmentPnl {
  // A holding with nothing recorded in the period starts over too, before its linked payments are added.
  for (const state of ledger.states.values()) rebase(ledger, state);
  for (const row of input.cashflows ?? []) applyLinked(ledger, row);
+ if (input.prices?.size) ledger.marks.push(...priceMarks(ledger.snapshots, input.prices, input.today));
  const holdings = [...ledger.states.values()].flatMap(state => finish(ledger, state) ?? []);
  const day = (a: { date: string }, b: { date: string }) => a.date.localeCompare(b.date);
  return { holdings: holdings.sort((a, b) => b.value - a.value), totals: sumPnl(holdings), flows: ledger.flows.sort(day), sales: ledger.sales.sort(day), marks: ledger.marks.sort(day), missing: ledger.missing };
 }
 
 /** The holding history the Overview chart reads (/api/portfolio-history), as profit and loss. */
-export type PnlHistory = Pick<PnlInput, 'records' | 'events' | 'cashflows' | 'movements'>;
-export const historyPnl = ({ records, events, cashflows, movements }: PnlHistory, options: Omit<PnlInput, keyof PnlHistory>) => investmentPnl({ records, events, cashflows, movements, ...options });
+export type PnlHistory = Pick<PnlInput, 'records' | 'events' | 'cashflows' | 'movements'> & { /** Past closes of the quoted holdings, by series. */ prices?: HoldingPrices };
+export const historyPnl = ({ records, events, cashflows, movements, prices }: PnlHistory, options: Omit<PnlInput, keyof PnlHistory>) => investmentPnl({ records, events, cashflows, movements, ...(prices && { prices: pricesByRecord(records, prices) }), ...options });
 
 /** The holdings among `ids` as one line; null when none of them is in the figures (nothing recorded, or no rate). */
 export function pnlOf(pnl: Pick<InvestmentPnl, 'holdings'> | null, ids: Iterable<string>): PnlTotals | null {

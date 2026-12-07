@@ -185,6 +185,9 @@ test('amounts keep whole numbers, grouping and Latin digits in every offered lan
 
 test('short month names stay on their calendar month in EN, RU and UZ', async () => {
  const { formatMonthShort } = await import('../lib/format.ts');
+ // A chart tick inside one year: the day and its month, in the language's own order, never a numeric date.
+ const { formatDayMonth } = await import('../lib/format.ts');
+ assert.deepEqual([formatDayMonth('2026-09-30', 'en-US'), formatDayMonth('2026-09-30', 'ru-RU'), formatDayMonth('30.09.2026', 'en-US'), formatDayMonth('', 'en-US')], ['30 September', '30 сентября', '—', '—']);
  assert.equal(formatMonthShort('2026-09', 'en-US'), 'Sep');
  assert.equal(formatMonthShort('2026-01-01', 'en-US'), 'Jan');
  assert.match(formatMonthShort('2026-09', 'ru-RU'), /^сент/);

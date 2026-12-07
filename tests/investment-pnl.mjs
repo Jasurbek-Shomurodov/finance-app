@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {loadTS} from './helpers/load-ts.mjs';
 const {investmentPnl,groupPnl,sumPnl,realizedYears,realizedExportRows,historyPnl,pnlOf}=loadTS('lib/investment-pnl.ts');
-const {investmentReturns,monthlyResults,moneyWeightedReturn}=loadTS('lib/investment-returns.ts');
+const {investmentReturns,monthlyResults,moneyWeightedReturn,runningTotal}=loadTS('lib/investment-returns.ts');
+const {pnlPeriods,pnlPeriodStart,periodResults,resultBucket}=loadTS('lib/pnl-periods.ts');
+const {closeOn,priceMove,priceMarks}=loadTS('lib/pnl-price-marks.ts');
 const {propertyYields,costLadder,dcaPlan,expectedPayouts,isBitcoin,priceAlertReached,newlyReached}=loadTS('lib/investment-insights.ts');
 
 const today='2026-11-14';
@@ -163,7 +165,6 @@ test('a price alert is reached at its price or beyond, and announced once',()=>{
 });
 
 test('interest added to the balance is income once: it raises the cost, not the gain',()=>{
- const {pnlPeriodStart}=loadTS('lib/investment-pnl.ts');
  const events=[event('open','cd','contribution',1000,'2026-01-10',1000),event('paid','cd','income',50,'2026-06-10'),event('seen','cd','valuation',0,'2026-06-11',1050)];
  const movements=[{kind:'interest',target_id:'cd',occurred_on:'2026-06-10',target_value:50},{kind:'buy',target_id:'cd',occurred_on:'2026-06-10',target_value:50}];
  const pnl=run([record('cd','Deposit',1050)],events,{movements});
@@ -173,7 +174,6 @@ test('interest added to the balance is income once: it raises the cost, not the 
  near(run([record('cd','Deposit',1050)],[events[0],event('paid','cd','income',50,'2026-06-10',1050)]).totals.total,50);
  // Interest paid out to cash leaves the balance alone and is still income once.
  near(run([record('cd','Deposit',1000)],[events[0],event('paid','cd','income',50,'2026-06-10')]).totals.total,50);
- assert.deepEqual([pnlPeriodStart('year',today),pnlPeriodStart('months',today),pnlPeriodStart('all',today)],['2026-01-01','2025-11-14',null]);
 });
 
 test('a period counts each holding from what it was worth on its first day, and nothing earlier',()=>{
@@ -241,4 +241,124 @@ test('a "Whole business" payment counts at the owner\'s share in profit and loss
  const pnl=run([record('shop','Business',100000,{ownership_percentage:25})],[event('open','shop','baseline',0,'2026-01-01',100000,{ownership_percentage:25})],{cashflows:[sale,mine]});
  near(pnl.holdings[0].income,2500,'income at the share');
  assert.deepEqual(assetIncomePayouts([sale],new Set(['shop']),[],today),[{date:'2026-05-05',amount:2500,currency:'USD'}]);
+});
+
+test('every period has a first day: this month, three and six months back, this year, twelve months, or a day picked',()=>{
+ assert.deepEqual(pnlPeriods,['month','quarter','half','year','months','all','custom']);
+ assert.deepEqual(pnlPeriods.map(period=>pnlPeriodStart(period,today,'2026-09-09')),['2026-11-01','2026-08-14','2026-05-14','2026-01-01','2025-11-14',null,'2026-09-09']);
+ // The first of the month is its own first day, and a month back from the 31st is the month's last day, never the next month.
+ assert.equal(pnlPeriodStart('month','2026-03-01'),'2026-03-01');
+ assert.deepEqual([pnlPeriodStart('quarter','2026-05-31'),pnlPeriodStart('half','2026-08-31'),pnlPeriodStart('quarter','2026-01-15')],['2026-02-28','2026-02-28','2025-10-15']);
+ // A custom period with no day, a day that has not come or something that is not a day counts everything.
+ for(const custom of [undefined,null,'','2026-11-15','14.11.2026','2026-13-40'])assert.equal(pnlPeriodStart('custom',today,custom),null,String(custom));
+ assert.equal(pnlPeriodStart('custom',today,today),today);
+});
+
+test('this month counts only this month: the opening value, the sale, the income and the cost of its days',()=>{
+ const records=[record('fund','Retirement account',1300),record('home','Property',900)];
+ const events=[
+  event('buy','fund','contribution',1000,'2026-03-01',1000),event('old-pay','fund','income',70,'2026-10-20'),event('oct','fund','valuation',0,'2026-10-31',1200),
+  // In November: 25 paid, a fee of 5, a tenth sold for 125 at 1,250, and 1,300 left today.
+  event('pay','fund','income',25,'2026-11-03'),event('fee','fund','expense',5,'2026-11-04'),event('up','fund','valuation',0,'2026-11-05',1250),
+  event('sale','fund','withdrawal',125,'2026-11-10',1125),event('home-open','home','baseline',0,'2025-01-01',900),
+ ];
+ const cashflows=[{...record('oct-rent','Rent income',500,{income_source_id:'home'}),date:'2026-10-31'},{...record('rent','Rent income',600,{income_source_id:'home'}),date:'2026-11-01'}];
+ const start=pnlPeriodStart('month',today),pnl=run(records,events,{cashflows,start});
+ const fund=pnl.holdings.find(item=>item.id==='fund');
+ // Opened at 1,200. A tenth of that cost (120) left with the sale for 125; the 1,080 left is worth 1,300.
+ near(fund.invested,1200);near(fund.realized,5);near(fund.unrealized,220);near(fund.income,25);near(fund.costs,5);near(fund.total,245);
+ near(fund.returnPercent,245/1200*100);
+ near(pnl.holdings.find(item=>item.id==='home').income,600,'rent on the first day counts, the day before does not');
+ near(pnl.totals.total,845);near(pnl.totals.unrealized+pnl.totals.realized+pnl.totals.income-pnl.totals.costs+pnl.totals.currencyEffect,pnl.totals.total,'the five lines add up');
+ assert.deepEqual(pnl.sales.map(sale=>[sale.date,sale.gain]),[['2026-11-10',5]]);
+ assert.ok(pnl.flows.every(flow=>flow.date>=start)&&pnl.marks.every(mark=>mark.date>=start));
+ const returns=investmentReturns(pnl,today,()=>1);
+ assert.equal(returns.days[0].date,start);
+ near(returns.days.reduce((sum,day)=>sum+day.pnl,0),pnl.totals.total,'the days add up to the headline');
+ near(runningTotal(returns.days).at(-1).total,pnl.totals.total);
+ assert.equal(returns.moneyWeighted,null,'a yearly rate needs 30 days');
+ assert.ok(returns.timeWeighted>0&&returns.maxDrawdown<=0);
+ // Day by day: the bars cover every day of the period, quiet ones included, and add up to the same result.
+ const bars=periodResults(returns.days,start,today);
+ assert.equal(bars.bucket,'day');assert.deepEqual([bars.results.length,bars.results[0].key,bars.results.at(-1).key],[14,'2026-11-01',today]);
+ near(bars.results.reduce((sum,bar)=>sum+bar.pnl,0),pnl.totals.total);
+ near(bars.results.find(bar=>bar.key==='2026-11-01').pnl,600);near(bars.results.find(bar=>bar.key==='2026-11-02').pnl,0);
+ // A period of one day: today alone.
+ const oneDay=run(records,events,{cashflows,start:today});
+ // The fund was last recorded at 1,125 after the sale and is worth 1,300 today.
+ near(oneDay.totals.total,175);near(oneDay.totals.invested,2025);
+ assert.deepEqual(periodResults(investmentReturns(oneDay,today,()=>1).days,today,today).results.map(bar=>bar.key),[today]);
+});
+
+test('a quoted holding opens a period at its price that day, not at the value it was saved with',()=>{
+ // Bought for 1,000 at a close of 100 and never touched; 140 at the end of October, 150 worth of price today.
+ const closes=[['2026-01-09',100],['2026-01-12',101],['2026-06-30',120],['2026-10-30',140],['2026-11-02',139],['2026-11-13',149]].map(([date,close])=>({date,close}));
+ const records=[record('KO','Stock',1500)],events=[event('buy','KO','contribution',1000,'2026-01-10',1000)];
+ const prices=new Map([['KO',closes]]);
+ const start='2026-11-01',month=run(records,events,{start,prices});
+ near(month.totals.invested,1400);near(month.totals.unrealized,100);near(month.totals.total,100);
+ near(run(records,events,{start}).totals.total,500,'without closes the whole gain lands in the period');
+ // Since the beginning the totals are the same with and without closes; the days in between now carry their own share.
+ const all=run(records,events,{prices});
+ near(all.totals.total,500);near(all.totals.invested,1000);
+ const returns=investmentReturns(all,today,()=>1);
+ near(returns.days.reduce((sum,day)=>sum+day.pnl,0),500);
+ const months=Object.fromEntries(monthlyResults(returns.days,today).map(item=>[item.month,item.pnl]));
+ near(months['2026-01'],10);near(months['2026-06'],190);near(months['2026-10'],200);near(months['2026-11'],100);
+ // The fall from 140 to 139 is a drawdown the flat line never showed.
+ near(returns.maxDrawdown,(1390/1400-1)*100);
+ assert.equal(investmentReturns(run(records,events),today,()=>1).maxDrawdown,0);
+ // The history read hands the closes on by series.
+ near(historyPnl({records,events,prices:{'shares:KO':closes}},{market,currency:'USD',today,start}).totals.total,100);
+ // Income with no balance of its own does not pull the value back to the saved one on its day.
+ const paid=investmentReturns(run(records,[...events,event('div','KO','income',7,'2026-11-05')],{start,prices}),today,()=>1);
+ near(paid.days.find(day=>day.date==='2026-11-05').value,1390);near(paid.days.find(day=>day.date==='2026-11-05').pnl,7);
+ // A later purchase is a new snapshot: closes carry it from its own day.
+ const more=run([record('KO','Stock',3100)],[...events,event('buy2','KO','contribution',1490,'2026-11-13',2980)],{start,prices});
+ near(more.totals.invested,2890);near(more.totals.unrealized,210);
+});
+
+test('past closes: the last one on or before a day, a move between two days, and marks between snapshots',()=>{
+ const points=[{date:'2026-01-05',close:10},{date:'2026-01-06',close:11},{date:'2026-01-09',close:12}];
+ assert.deepEqual(['2026-01-04','2026-01-05','2026-01-08','2026-02-01'].map(date=>closeOn(points,date)),[null,10,11,12]);
+ assert.equal(closeOn([],'2026-01-05'),null);assert.equal(closeOn(undefined,'2026-01-05'),null);
+ near(priceMove(points,'2026-01-05','2026-01-09'),1.2);
+ // No closes, no earlier close, no day or the same day: the value stays as recorded.
+ for(const [from,to,series] of [['2026-01-01','2026-01-09',points],['2026-01-05','2026-01-09',undefined],[null,'2026-01-09',points],['2026-01-09','2026-01-09',points],['2026-01-05','2026-01-09',[{date:'2026-01-05',close:0},{date:'2026-01-09',close:5}]]])assert.equal(priceMove(series,from,to),1);
+ const mark=(date,value,recordId='a')=>({date,recordId,currency:'USD',value});
+ assert.deepEqual(priceMarks([mark('2026-01-05',100),mark('2026-01-09',500),mark('2026-01-05',1,'other')],new Map([['a',points]]),'2026-01-10'),[mark('2026-01-06',110)],'between two snapshots; the last one has no later close before today');
+ assert.deepEqual(priceMarks([mark('2026-01-01',100)],new Map([['a',points]]),'2026-01-10'),[],'a snapshot before the first close keeps its value');
+});
+
+test('the result bars: days for a month, weeks from Monday for half a year, months for two years, then years',()=>{
+ assert.deepEqual([[today,today],['2026-10-15',today],['2026-10-14',today],['2026-05-13',today],['2026-05-12',today],['2024-10-26',today],['2024-10-25',today]].map(([start,end])=>resultBucket(start,end)),['day','day','week','week','month','month','year']);
+ assert.equal(resultBucket(null,today),'month');
+ const day=(date,pnl)=>({date,value:0,pnl,index:1,drawdown:0});
+ // 14 November 2026 is a Saturday. The first week is cut at the period's first day, a Wednesday.
+ const weeks=periodResults([day('2026-10-14',.1),day('2026-10-18',.2),day('2026-10-19',5),day('2026-11-14',-3)],'2026-10-14',today);
+ assert.equal(weeks.bucket,'week');
+ assert.deepEqual(weeks.results.map(bar=>bar.key),['2026-10-14','2026-10-19','2026-10-26','2026-11-02','2026-11-09']);
+ near(weeks.results[0].pnl,.3);near(weeks.results[1].pnl,5);assert.equal(weeks.results[2].pnl,0);near(weeks.results[4].pnl,-3);
+ const months=periodResults([day('2025-11-14',1),day('2026-11-14',2)],'2025-11-14',today);
+ assert.deepEqual([months.bucket,months.results.length,months.results[0],months.results.at(-1)],['month',13,{key:'2025-11',pnl:1},{key:'2026-11',pnl:2}]);
+ const years=periodResults([day('2023-06-01',1),day('2026-02-01',2),day('2026-03-01',3)],'2023-03-01',today);
+ assert.deepEqual([years.bucket,years.results],['year',[{key:'2023',pnl:1},{key:'2024',pnl:0},{key:'2025',pnl:0},{key:'2026',pnl:5}]]);
+ // Everything recorded keeps the last twelve months.
+ const all=periodResults([day('2026-11-14',2),day('2020-01-01',9)],null,today);
+ assert.deepEqual([all.bucket,all.results.length,all.results[0].key,all.results.at(-1)],['month',12,'2025-12',{key:'2026-11',pnl:2}]);
+});
+
+test('a period in another currency: the five lines still add up to the total, to the cent',()=>{
+ // A euro holding shown in dollars: 1.25 dollars a euro today, 1.10 when the period opened, 1.20 on the income day.
+ const rate=(from,to,date)=>from==='EUR'&&to==='USD'?date<='2026-11-01'?1.1:1.2:null;
+ const records=[record('bund','Bond',1033.33,{currency:'EUR'})];
+ const events=[event('buy','bund','contribution',1000,'2026-02-01',1000),event('coupon','bund','income',10.01,'2026-11-06'),event('fee','bund','expense',.07,'2026-11-07')];
+ const pnl=run(records,events,{rate,start:pnlPeriodStart('month',today)});
+ const {totals}=pnl;
+ near(totals.invested,1100);near(totals.value,1033.33*1.25);
+ near(totals.unrealized,33.33*1.25);near(totals.income,10.01*1.25);near(totals.costs,.07*1.25);
+ near(totals.total,1033.33*1.25-1100+10.01*1.2-.07*1.2);
+ near(totals.unrealized+totals.realized+totals.income-totals.costs+totals.currencyEffect,totals.total);
+ const returns=investmentReturns(pnl,today,(currency,date)=>rate(currency,'USD',date));
+ near(returns.days.reduce((sum,day)=>sum+day.pnl,0),totals.total);
 });

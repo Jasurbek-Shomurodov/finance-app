@@ -53,6 +53,7 @@ pins the built rows).
 | Rules | Transactions (`/transactions#rules`) | Settings links there | Done |
 | Review suggestions | Recurring | Removed from Transactions | Done |
 | Payout calendar, price alerts, Bitcoin panel | Investments › Payouts & alerts | Left Profit & loss | Done |
+| Profit & loss period (this month, 3, 6 and 12 months, this year, all history, from a picked day) | Investments › Profit & loss, over the headline | One switch recounts every figure and chart on the tab (`lib/pnl-periods.ts`); realized gains by year and rental yield keep the whole history | Done |
 | Investment benchmarks | Settings › Investment benchmarks (`/settings#benchmarks`) | The net worth chart's details link there | Done (edited in Settings, not on the chart) |
 | Transfer | `AssetMovementDialog` | The unused `AccountOperation` transfer branch is removed | Done |
 | Add an asset | One Add asset flow (`components/add-asset/`, opened with `startAsset`; rules in `lib/add-asset.ts`) | Investments › Add asset, an investment account's Add holding (Investments and Accounts) and ⌘K; editing a saved record keeps the record form | Done |

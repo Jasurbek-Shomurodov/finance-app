@@ -1,28 +1,29 @@
 "use client";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useLanguage } from '@/components/language-provider';
-import { ChartGradient, chartAxis, chartGrid, chartHeight, chartMargin, chartTooltip, chartValueAxis, leadArea, moneyTick, referenceLine, sideBar, sideGrid, toneColor } from '@/components/presentation-foundation/chart';
+import { ChartGradient, chartAxis, chartGrid, chartHeight, chartMargin, chartTooltip, chartValueAxis, dayAxis, dayLabel, leadArea, moneyTick, referenceLine, sideBar, sideGrid, toneColor } from '@/components/presentation-foundation/chart';
 import { niceAxis } from '@/lib/chart-scale';
-import { formatDate, formatMonthShort, formatSignedMoney } from '@/lib/format';
-import { historyChartDate } from '@/lib/investment-history';
+import { dayTime } from '@/lib/calendar-days';
+import { formatSignedMoney } from '@/lib/format';
 import type { HoldingPnl, PnlPoint } from '@/lib/investment-pnl';
 
-/** The running profit or loss day by day, around a zero line: green while ahead, red while behind. Loaded through
+/** The running profit or loss day by day, around a zero line: green while ahead, red while behind. The line runs
+ * straight from one known day to the next: a curve would draw highs and lows that never happened. Loaded through
  * components/charts-lazy.tsx with the bars below, so the chart library arrives only when the view is opened. */
 export function PnlTrendChart({ points, currency }: { points: readonly PnlPoint[]; currency: string }) {
  const { t, locale } = useLanguage();
- const data = points.map(point => ({ at: Date.parse(point.date + 'T00:00:00Z'), total: point.total }));
+ const data = points.map(point => ({ at: dayTime(point.date), total: point.total }));
  const axis = niceAxis([0, ...points.map(point => point.total)]);
  const color = toneColor(points.at(-1)?.total ?? 0);
  return <div className="portfolio-chart"><ResponsiveContainer width="100%" height={chartHeight.regular}>
   <AreaChart data={data} margin={chartMargin} accessibilityLayer>
    <ChartGradient id="pnl-trend-fill" color={color}/>
    <CartesianGrid {...chartGrid}/>
-   <XAxis dataKey="at" type="number" scale="time" domain={['dataMin', 'dataMax']} tickFormatter={at => formatMonthShort(historyChartDate(Number(at)), locale)} minTickGap={40} {...chartAxis}/>
+   <XAxis dataKey="at" {...dayAxis(data.map(point => point.at), locale)}/>
    <YAxis domain={axis.domain} ticks={axis.ticks} tickFormatter={moneyTick(currency, locale)} {...chartValueAxis}/>
-   <Tooltip {...chartTooltip} labelFormatter={at => formatDate(historyChartDate(Number(at)), locale)} formatter={amount => [formatSignedMoney(Number(amount), currency, locale), t('Gain/loss')]}/>
+   <Tooltip {...chartTooltip} labelFormatter={dayLabel(locale)} formatter={amount => [formatSignedMoney(Number(amount), currency, locale), t('Gain/loss')]}/>
    <ReferenceLine y={0} {...referenceLine}/>
-   <Area type="monotone" dataKey="total" {...leadArea('pnl-trend-fill')} stroke={color}/>
+   <Area type="linear" dataKey="total" {...leadArea('pnl-trend-fill')} stroke={color}/>
   </AreaChart>
  </ResponsiveContainer></div>;
 }

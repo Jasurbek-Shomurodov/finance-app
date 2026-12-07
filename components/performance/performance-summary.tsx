@@ -6,12 +6,13 @@ import { InfoHint } from '@/components/presentation-foundation/info-hint';
 import { RollingText } from '@/components/presentation-foundation/rolling-text';
 import { StatTile, StatTiles } from '@/components/presentation-foundation/stat-tile';
 import { signTone } from '@/components/presentation-foundation/tone';
-import { formatMoney, formatPercent, formatSignedMoney, formatSignedPercent as signedPercent } from '@/lib/format';
+import { formatDate, formatMoney, formatPercent, formatSignedMoney, formatSignedPercent as signedPercent } from '@/lib/format';
 import type { PnlTotals } from '@/lib/investment-pnl';
 import type { InvestmentReturns } from '@/lib/investment-returns';
 
-/** The headline: total profit or loss, the five lines it is made of, and the three ways to read the return. */
-export function PerformanceSummary({ totals, returns, missing, dated, currency, children }: { /** The period switch, beside today's value. */ children?: ReactNode; totals: PnlTotals; returns: InvestmentReturns; missing: number; /** Past days convert at their own rate, so the currency line means something. */ dated: boolean; currency: string }) {
+/** The headline: the period switch, total profit or loss over the days it covers, the five lines it is made of and the
+ * four ways to read the return, all as the same tiles. */
+export function PerformanceSummary({ totals, returns, missing, dated, currency, from, to, children }: { /** The period switch, over the headline. */ children?: ReactNode; /** The first and last day the figures cover. */ from: string; to: string; totals: PnlTotals; returns: InvestmentReturns; missing: number; /** Past days convert at their own rate, so the currency line means something. */ dated: boolean; currency: string }) {
  const { t, locale } = useLanguage();
  const signed = (amount: number) => formatSignedMoney(amount, currency, locale);
  const Trend = totals.total < 0 ? TrendingDown : TrendingUp;
@@ -23,17 +24,18 @@ export function PerformanceSummary({ totals, returns, missing, dated, currency, 
   ...(dated ? [{ label: 'Currency effect', amount: totals.currencyEffect, hint: 'What exchange rates added or took away since each payment was made. The other lines are at today\'s rate.' }] : []),
  ];
  return <section className="panel performance-hero" aria-labelledby="performance-total">
+  {children}
   <header className="performance-hero-head">
    <div>
     <h2 id="performance-total">{t('Profit & loss')}<InfoHint><p>{t('Everything your investments earned since you started tracking them: the change in their value, sales, income and costs.')}</p><p>{t('A shorter period counts each holding from what it was worth on its first day.')}</p></InfoHint></h2>
     <strong className={'performance-hero-figure ' + (signTone(totals.total) ?? '')}><RollingText text={signed(totals.total)}/></strong>
-    <p><span className={'overview-delta ' + (signTone(totals.total) ?? '')}><Trend size={15} aria-hidden="true"/>{signedPercent(totals.returnPercent, locale)}</span><span>{t('on {amount} invested', { amount: formatMoney(totals.invested, currency, locale) })}</span></p>
+    <p><span className={'overview-delta ' + (signTone(totals.total) ?? '')}><Trend size={15} aria-hidden="true"/>{signedPercent(totals.returnPercent, locale)}</span><span>{t('on {amount} invested', { amount: formatMoney(totals.invested, currency, locale) })}</span><span className="performance-range">{formatDate(from, locale)} – {formatDate(to, locale)}</span></p>
    </div>
-   <div className="performance-hero-aside">{children}<dl className="performance-hero-value"><div><dt>{t('Value today')}</dt><dd>{formatMoney(totals.value, currency, locale)}</dd></div></dl></div>
+   <dl className="performance-hero-value"><div><dt>{t('Value today')}</dt><dd>{formatMoney(totals.value, currency, locale)}</dd></div></dl>
   </header>
-  <ul className="performance-lines" aria-label={t('Profit & loss')}>
-   {lines.map(line => <li key={line.label}><span>{t(line.label)}<InfoHint>{t(line.hint)}</InfoHint></span><strong className={signTone(line.amount)}>{signed(line.amount)}</strong></li>)}
-  </ul>
+  <StatTiles label={t('Profit & loss')} columns="auto">
+   {lines.map(line => <StatTile key={line.label} label={t(line.label)} value={signed(line.amount)} tone={signTone(line.amount)} hint={t(line.hint)}/>)}
+  </StatTiles>
   {missing > 0 && <p className="muted performance-note">{t('Exchange rate unavailable.')} {t('Some holdings or payments are left out of these figures.')}</p>}
   <StatTiles label={t('Returns')} columns="auto">
    <StatTile label={t('Simple return')} value={signedPercent(totals.returnPercent, locale)} tone={signTone(totals.returnPercent)} hint={t('Profit and loss as a share of all the money you put in.')}/>

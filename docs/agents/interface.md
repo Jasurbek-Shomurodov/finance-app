@@ -172,7 +172,9 @@ it instead of styling a page on its own.
   `chartGrid`, `chartAxis` / `chartValueAxis`, `chartTooltip`, `chartBar` (`groupedBar`, `stackTop`),
   `plannedBar` for anything scheduled or estimated (legend swatch `.chart-planned-key`), `sideBar` / `sideGrid` for bars drawn sideways from zero and `toneColor` for a gain or loss, `leadLine` /
   `leadArea` with `ChartGradient`, `chartLine`, `guideLine`, `referenceLine`, `chartDonut`, `chartSankey`
-  and `chartHeight`; label ticks with `moneyTick`, `monthTick`, `monthLabel`. Never write grid dashes,
+  and `chartHeight`; label ticks with `moneyTick`, `monthTick`, `monthLabel`. A time axis over days is `dayAxis`
+  (a few whole days, each written as a date, never a month name that repeats on every tick; `dayLabel` in the tooltip),
+  and a line through known days is drawn straight (`linear`), never as a curve that overshoots them. Never write grid dashes,
   axis lines, tooltip boxes, bar widths or gradients inline; change the kit and every chart follows.
   Charts over months show the whole period: months not reached yet are filled with what is planned.
   `tests/presentation-foundation.mjs` enforces this.

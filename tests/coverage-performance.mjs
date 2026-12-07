@@ -11,12 +11,14 @@ const record = (id, kind, amount, extra = {}) => ({ id, name: id, kind, amount, 
 const event = (id, record_id, event_type, amount, occurred_on, balance = null) => ({ id, record_id, event_type, amount, occurred_on, created_at: occurred_on + 'T10:00:00Z', balance, ownership_percentage: 100, principal: 0, interest: 0, notes: '' });
 
 const r = createRenderer(), ui = stubs();
+// The day axis and its labels are the chart kit's own, so the tests read the dates a person sees.
+const { dayAxis, dayLabel } = loadTS('components/presentation-foundation/chart.tsx');
 const errors = [], reads = [];
 let rate, fetched = { ok: true, fx: [{ date: ago(500), rates: { UZS: 10000 } }] };
-const foundation = Object.fromEntries(['empty-state', 'inline-error', 'loading-placeholder', 'panel-title', 'stat-tile', 'segmented', 'count', 'category-icon', 'record-icon', 'delete-button', 'drawer-link', 'screen-skeletons'].map(name => ['@/components/presentation-foundation/' + name, hostModule()]));
+const foundation = Object.fromEntries(['empty-state', 'inline-error', 'loading-placeholder', 'panel-title', 'stat-tile', 'segmented', 'count', 'category-icon', 'record-icon', 'delete-button', 'drawer-link', 'screen-skeletons', 'date-picker', 'field-row'].map(name => ['@/components/presentation-foundation/' + name, hostModule()]));
 const base = {
  ...ui.modules, ...foundation, 'lucide-react': hostModule(), recharts: hostModule(),
- '@/components/presentation-foundation/chart': hostModule({ chartHeight: { compact: 220 }, chartColors: { income: 'green', loss: 'red' }, leadArea: id => ({ fill: id }), moneyTick: () => value => 'M' + value, monthTick: () => month => 'T' + month, monthLabel: () => month => 'L' + month }),
+ '@/components/presentation-foundation/chart': hostModule({ dayAxis, dayLabel, chartHeight: { compact: 220 }, chartColors: { income: 'green', loss: 'red' }, leadArea: id => ({ fill: id }), moneyTick: () => value => 'M' + value, monthTick: () => month => 'T' + month, monthLabel: () => month => 'L' + month }),
  '@/components/presentation-foundation/tone': { signTone: value => value > 0 ? 'positive' : value < 0 ? 'negative' : undefined },
  '@/lib/feedback': { showError: message => errors.push(message) },
  '@/lib/refresh-read': { refreshRead: async url => { reads.push(url); if (fetched.fail) throw Error('offline'); return { ok: fetched.ok, json: async () => ({ fx: fetched.fx }) }; } },
@@ -74,7 +76,10 @@ test('the headline adds up its lines, and the currency line shows only with date
  assert.equal(tile('Simple return').tone, 'positive');assert.match(String(tile('Money-weighted return').value), /a year|—/);
  assert.equal(r.all(node => node.type === 'p' && text(node).includes('left out')).length, 0);
  rate = () => 1;open({ history: { ...history, records: [...records, record('lira', 'Valuables', 5, { currency: 'TRY' })] } });
- assert.match(text(r.find(node => node.props?.className === 'performance-lines')), /Currency effect/);
+ assert.equal(tile('Currency effect').value, '$0');
+ // The five parts and the four returns are the same tiles, and the headline says which days it covers.
+ assert.deepEqual(r.all(node => node.type === 'StatTiles').map(group => [group.props.label, r.all(node => node.type === 'StatTile', group).length]), [['Profit & loss', 5], ['Returns', 4]]);
+ assert.match(text(r.find(node => node.props?.className === 'performance-range')), new RegExp(`^\\d+ \\p{L}+ \\d{4} – \\d+ \\p{L}+ ${today.slice(0, 4)}$`, 'u'));
  assert.ok(r.all(node => node.type === 'p' && text(node).includes('Some holdings or payments are left out')).length);
  rate = undefined;
 });
@@ -169,14 +174,35 @@ test('price alerts are added, shown against the live price and deleted; the samp
  assert.equal(r.all(node => node.type === 'section' && text(node).includes('Price alerts')).length, 0);
 });
 
-test('the charts draw each month and the fall from the peak, and load on demand', async () => {
- r.mount(React.createElement(charts.PerformanceCharts, { months: [{ month: '2026-10', pnl: -5 }, { month: '2026-11', pnl: 7 }], days: [{ date: '2026-11-01', value: 1, pnl: 0, index: 1, drawdown: -.1 }], currency: 'USD' }));
+test('the charts draw each bar of the period and the fall from the peak, and load on demand', async () => {
+ const days = [{ date: '2026-11-01', value: 1, pnl: 0, index: 1, drawdown: -.1 }, { date: '2026-11-21', value: 1, pnl: 0, index: 1, drawdown: 0 }];
+ const draw = (bucket, results) => r.mount(React.createElement(charts.PerformanceCharts, { bucket, results, days, currency: 'USD' }));
+ draw('month', [{ key: '2026-10', pnl: -5 }, { key: '2026-11', pnl: 7 }]);
  assert.deepEqual(r.all(byType('Cell')).map(cell => cell.props.fill), ['red', 'green']);
  assert.equal(r.find(byType('AreaChart')).props.data[0].drawdown, -10);
  const [bars, area] = r.all(byType('Tooltip'));
  assert.deepEqual(bars.props.formatter(-5), ['−$5', 'Profit & loss']);assert.equal(bars.props.labelFormatter('2026-10'), 'L2026-10');
  assert.deepEqual(area.props.formatter(-10), ['−10%', 'Drawdown']);assert.equal(area.props.labelFormatter(Date.parse('2026-11-01T00:00:00Z')), '1 November 2026');
- assert.equal(r.all(byType('XAxis'))[1].props.tickFormatter(Date.parse('2026-11-01T00:00:00Z')), '1 November 2026');
+ const [months, fall] = r.all(byType('XAxis'));
+ assert.equal(months.props.tickFormatter('2026-10'), 'T2026-10');
+ // The drawdown's days: whole days from the first to the last, none twice. Inside one year the tooltip says the year.
+ assert.deepEqual(fall.props.ticks.map(fall.props.tickFormatter), ['1 November', '8 November', '14 November', '21 November']);
+ // Across years every tick carries its own, and there are three.
+ const across = dayAxis([Date.parse('2025-12-07T00:00:00Z'), Date.parse('2026-12-07T00:00:00Z')], 'en-US');
+ assert.deepEqual(across.ticks.map(across.tickFormatter), ['7 December 2025', '8 June 2026', '7 December 2026']);
+ assert.equal(dayAxis([], 'en-US').ticks, undefined);
+ assert.equal(r.find(byType('PanelTitle')).props.title, 'Monthly profit and loss');assert.match(r.find(byType('PanelTitle')).props.hint, /each month/);
+ // A short period is read day by day, a longer one week by week (named by its first day), a very long one by year.
+ const names = { day: ['Daily profit and loss', '5 December', '5 December 2026'], week: ['Weekly profit and loss', '5 December', 'From 5 December 2026'], year: ['Yearly profit and loss', '2026', '2026'] };
+ for (const [bucket, [title, tick, label]] of Object.entries(names)) {
+  draw(bucket, [{ key: bucket === 'year' ? '2026' : '2026-12-05', pnl: 1 }]);
+  const key = bucket === 'year' ? '2026' : '2026-12-05';
+  assert.deepEqual([r.find(byType('PanelTitle')).props.title, r.all(byType('XAxis'))[0].props.tickFormatter(key), r.all(byType('Tooltip'))[0].props.labelFormatter(key)], [title, tick, label], bucket);
+  assert.match(r.find(byType('PanelTitle')).props.hint, /each part of the period/);
+ }
+ // Weeks that cross a new year say which year each begins in.
+ draw('week', [{ key: '2025-12-29', pnl: 1 }, { key: '2026-01-05', pnl: 1 }]);
+ assert.equal(r.all(byType('XAxis'))[0].props.tickFormatter('2025-12-29'), '29 December 2025');
  r.mount(React.createElement(lazy.PerformanceCharts, {}));
  assert.equal(r.find(byType('ChartSkeleton')).props.height, 220);
  assert.equal(typeof (await lazy.PerformanceCharts.load()), 'function');
@@ -225,7 +251,10 @@ test('the running total and the holdings reach the two charts kept from the firs
  r.mount(h(PnlTrendChart, { points: [{ date: '2026-01-10', total: 0 }, { date: '2026-11-13', total: -50 }], currency: 'USD' }));
  assert.equal(r.find(byType(recharts.Area)).props.stroke, 'var(--negative)');
  const axis = r.find(byType(recharts.XAxis)), tip = r.find(byType(recharts.Tooltip));
- assert.equal(axis.props.tickFormatter(Date.parse('2026-03-05T00:00:00Z')), 'Mar');
+ // Days, never a month name alone: a month repeated on every tick inside it (Oct, Oct, Oct).
+ assert.deepEqual(axis.props.ticks.map(axis.props.tickFormatter), ['10 January', '22 April', '3 August', '13 November']);
+ // Straight from one known day to the next: a curve would draw values that never were.
+ assert.equal(r.find(byType(recharts.Area)).props.type, 'linear');
  assert.equal(tip.props.labelFormatter(Date.parse('2026-03-05T00:00:00Z')), '5 March 2026');
  assert.deepEqual(tip.props.formatter(-50), ['−$50', 'Gain/loss']);
  const rows = Array.from({ length: 10 }, (_, index) => ({ id: 'r' + index, name: 'r' + index, kind: 'Stock', total: (index - 3) * 100 }));
@@ -236,12 +265,42 @@ test('the running total and the holdings reach the two charts kept from the firs
  assert.deepEqual(r.find(byType(recharts.Tooltip)).props.formatter(600), ['+$600', 'Gain/loss']);
 });
 
-test('the period switch recounts the headline from the period\'s first day; sales and yields keep the whole history', () => {
+test('the period switch recounts everything from the period\'s first day; sales and yields keep the whole history', () => {
  open();
- const all = text(r.find(node => node.props?.className === 'panel performance-hero'));
- const period = r.find(node => node.type === 'Segmented' && node.props.label === 'Period');
- assert.deepEqual(period.props.options.map(option => option.label), ['This year', 'Last 12 months', 'All history']);assert.equal(period.props.value, 'all');
- r.fire(period, 'onChange', 'months');
- assert.notEqual(text(r.find(node => node.props?.className === 'panel performance-hero')), all);
+ const hero = () => text(r.find(node => node.props?.className === 'panel performance-hero'));
+ const period = () => r.find(node => node.type === 'Segmented' && node.props.label === 'Period');
+ const range = () => text(r.find(node => node.props?.className === 'performance-range'));
+ const all = hero();
+ assert.deepEqual(period().props.options.map(option => option.label), ['This month', 'Last 3 months', 'Last 6 months', 'This year', 'Last 12 months', 'All history', 'Custom']);assert.equal(period().props.value, 'all');
+ const { formatDate } = loadTS('lib/format.ts'), { addMonths } = loadTS('lib/calendar-days.ts');
+ const day = value => formatDate(value, 'en-US');
+ // Everything recorded starts with the first day anything was recorded.
+ assert.equal(range(), `${day(ago(700))} – ${day(today)}`);
+ r.fire(period(), 'onChange', 'months');
+ assert.notEqual(hero(), all);assert.equal(range(), `${day(ago(365))} – ${day(today)}`);
  assert.match(text(panel('Realized gains')), /Sold for \$300/);assert.match(text(panel('Rental yield')), /Gross yield5%/);
+ // This month: the bars are its days, the running total starts on its first day, and the yearly rate needs 30 days.
+ r.fire(period(), 'onChange', 'month');
+ const first = today.slice(0, 8) + '01';
+ assert.equal(range(), `${day(first)} – ${day(today)}`);
+ const bars = r.find(byType(charts.PerformanceCharts)).props;
+ assert.equal(bars.bucket, 'day');assert.deepEqual([bars.results[0].key, bars.results.at(-1).key, bars.results.length], [first, today, Number(today.slice(8))]);
+ assert.equal(r.find(byType('PnlTrendChart')).props.points[0].date >= first, true);
+ assert.equal(tile('Money-weighted return').value, '—');
+ // The month's result is its bars added up, and the running total ends on it.
+ const total = bars.results.reduce((sum, bar) => sum + bar.pnl, 0);
+ assert.ok(Math.abs(total - r.find(byType('PnlTrendChart')).props.points.at(-1).total) < 1e-6);
+ r.fire(period(), 'onChange', 'quarter');
+ assert.equal(range(), `${day(addMonths(today, -3))} – ${day(today)}`);assert.equal(r.find(byType(charts.PerformanceCharts)).props.bucket, 'week');
+ // Custom opens on the period shown before it, with a day to pick between the first record and today.
+ assert.equal(r.all(byType('DatePicker')).length, 0);
+ r.fire(period(), 'onChange', 'custom');
+ const picker = () => r.find(byType('DatePicker')).props;
+ assert.deepEqual([picker().value, picker().min, picker().max, picker().label], [addMonths(today, -3), ago(700), today, 'From']);
+ r.fire(r.find(byType('DatePicker')), 'onChange', ago(20));
+ assert.equal(range(), `${day(ago(20))} – ${day(today)}`);assert.equal(r.find(byType(charts.PerformanceCharts)).props.bucket, 'day');
+ // A period that reaches behind the first record begins at the first record.
+ open({ history: { ...history, events: events.filter(item => item.occurred_on >= ago(100)) } });
+ r.fire(period(), 'onChange', 'months');
+ assert.equal(range(), `${day(ago(100))} – ${day(today)}`);
 });

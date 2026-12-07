@@ -21,7 +21,7 @@ All user-facing prices, amounts, exchange rates, quantities, percentages, and da
 
 **Strict rule, no exceptions:** a person never reads a date as `2026-09-30`, `30.09.2026` or `09/30/2026`. Every
 date they see is written by the date formatter: `30 September 2026` (`formatDate`, `formatDateTime`,
-`formatMonthYear`, `formatMonthShort`, `formatYear`). Every price, amount, balance or cost they see goes through
+`formatMonthYear`, `formatMonthShort`, `formatYear`; `formatDayMonth` only for chart ticks inside one year). Every price, amount, balance or cost they see goes through
 `formatMoney` (or `formatSignedMoney`, `formatCompactMoney`, `formatAccountOption`); quantities and rates through
 `formatNumber` / `formatPercent`. This covers every surface, not just the web UI: Telegram bot messages and prompts,
 the AI assistant's snapshot and instructions, PDF reports, emails, toasts, aria-labels and chart tooltips. Example

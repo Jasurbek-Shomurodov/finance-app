@@ -4,7 +4,9 @@
  * change here changes every chart at once. Colours, tick text and the tooltip box live in `app/styles/assets.css`
  * (`.recharts-*`). This file imports nothing from recharts, so a test can stub the library and still use it.
  */
-import { formatCompactMoney, formatMoney, formatMonthShort, formatMonthYear, formatYear } from '@/lib/format';
+import { evenTimeTicks } from '@/lib/chart-scale';
+import { formatCompactMoney, formatDate, formatDayMonth, formatMoney, formatMonthShort, formatMonthYear, formatYear } from '@/lib/format';
+import { isoDay } from '@/lib/calendar-days';
 
 /** Chart heights: `slim` for a line inside a side panel, `compact` inside dialogs and cards, `regular` for a panel's main chart, `tall` for a page's lead chart. */
 export const chartHeight = { slim: 150, compact: 220, regular: 260, tall: 300 } as const;
@@ -19,6 +21,19 @@ export const chartGrid = { stroke: 'var(--border)', strokeOpacity: .6, strokeDas
 export const chartAxis = { axisLine: false, tickLine: false, tickMargin: 10 } as const;
 /** The value axis sizes itself to its longest label. */
 export const chartValueAxis = { ...chartAxis, width: 'auto' } as const;
+
+/** A time axis over days (timestamps at midnight UTC): a few whole days spread evenly from the first to the last,
+ * each written as a date, so no label repeats (a month name alone repeats on every tick inside that month). Days of
+ * one year leave the year to the tooltip and the heading; across years each tick carries its own, and there are fewer.
+ * Spread it into the `XAxis` with its `dataKey`. */
+export const dayAxis = (times: readonly number[], locale: string) => {
+ const first = times[0], last = times.at(-1);
+ const oneYear = first !== undefined && last !== undefined && isoDay(first).slice(0, 4) === isoDay(last).slice(0, 4);
+ const tickFormatter = oneYear ? (time: unknown) => formatDayMonth(isoDay(Number(time)), locale) : dayLabel(locale);
+ return { ...chartAxis, type: 'number', scale: 'time', domain: ['dataMin', 'dataMax'], interval: 'preserveStartEnd', minTickGap: 8, ticks: first === undefined || last === undefined ? undefined : evenTimeTicks(first, last, oneYear ? 4 : 3), tickFormatter } as const;
+};
+/** A day's timestamp as a date, for a time axis tick or its tooltip. */
+export const dayLabel = (locale: string) => (time: unknown) => formatDate(isoDay(Number(time)), locale);
 
 /** The hover box and the column highlight behind it. */
 export const chartTooltip = { cursor: { fill: 'var(--accent)', fillOpacity: .45 }, isAnimationActive: false, contentStyle: { borderRadius: 12 } } as const;

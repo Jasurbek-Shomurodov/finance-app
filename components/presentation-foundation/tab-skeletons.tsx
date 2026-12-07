@@ -76,15 +76,17 @@ export function AssetCardsSkeleton({ label, cards = 3, layout }: { label?: strin
 /** A holdings list row as `perf-list` draws it: the icon tile, the name over its line, then what sits at the end. */
 const perfRow = (row: number, end: ReactNode) => <li key={row}><Skeleton className="size-9 shrink-0 rounded-[10px]"/><span className="grid gap-1.5"><Bar width={[120, 96, 140][row % 3]}/><Skeleton className="h-3 w-24"/></span>{end}</li>;
 
-/** Investments' Profit & loss, as `PerformanceView` draws it: the total with its return badge, the period switch over
- * today's value, the five lines and the four return tiles; two charts side by side, then the monthly result beside the
- * drawdown (`PerformanceCharts`); Where it came from with its grouping switch over the holdings table; Realized gains. */
+/** Investments' Profit & loss, as `PerformanceView` draws it: the period switch, the total with its return badge and
+ * the days it covers beside today's value, the five parts and the four returns as tiles; two charts side by side, then
+ * the period's result bar by bar beside the drawdown (`PerformanceCharts`); Where it came from with its grouping switch
+ * over the holdings table; Realized gains. */
 export function PerformanceSkeleton({ label }: { label: string }) {
  return <Loading label={label}><div className="performance">
   <section className="panel performance-hero">
-   <header className="performance-hero-head"><div className="grid gap-2"><Skeleton className="h-4 w-28"/><Skeleton className="h-10 w-40 max-w-full"/><div className="flex items-center gap-2"><Skeleton className="h-7 w-20 rounded-full"/><Skeleton className="h-4 w-32"/></div></div>
-    <div className="performance-hero-aside"><Skeleton className="h-11 w-80 max-w-full rounded-xl"/><div className="grid justify-items-end gap-1.5"><Skeleton className="h-4 w-20"/><Skeleton className="h-6 w-24"/></div></div></header>
-   <ul className="performance-lines">{times(5).map(line => <li key={line}><Skeleton className="h-4 w-24"/><Skeleton className="h-5 w-16"/></li>)}</ul>
+   <div className="field-row performance-period"><div className="field" data-fit="true"><Skeleton className="h-11 w-[46rem] max-w-full rounded-xl"/></div></div>
+   <header className="performance-hero-head"><div className="grid gap-2"><Skeleton className="h-4 w-28"/><Skeleton className="h-10 w-40 max-w-full"/><div className="flex items-center gap-2"><Skeleton className="h-7 w-20 rounded-full"/><Skeleton className="h-4 w-32"/></div><Skeleton className="h-4 w-56 max-w-full"/></div>
+    <div className="ms-auto grid justify-items-end gap-1.5"><Skeleton className="h-4 w-20"/><Skeleton className="h-6 w-24"/></div></header>
+   <Tiles count={5} columns="auto"/>
    <Tiles count={4} columns="auto"/>
   </section>
   <div className="performance-columns">{[230, 230].map((width, index) => <section className="panel" key={index}><Heading width={width}/><ChartSkeleton height={260}/></section>)}</div>
