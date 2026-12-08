@@ -173,6 +173,27 @@ test('later payments add to what an occurrence recorded, whether the read totall
  assert.ok(planningSchemas.occurrence.safeParse({ id: '00000000-0000-4000-8000-000000000001', account_id: '00000000-0000-4000-8000-000000000002', target_id: '00000000-0000-4000-8000-000000000003', amount: 800, date: '2026-10-01', notes: '', extra: true }).success);
 });
 
+test('a payment typed in UZS against a USD schedule keeps its currency: the schema keeps it, and the row converts it only with a rate (REC currency)', () => {
+ const ids = { id: '00000000-0000-4000-8000-000000000001', account_id: '00000000-0000-4000-8000-000000000002', target_id: '00000000-0000-4000-8000-000000000003' };
+ // The schema used to strip `currency`, so 5,000,000 typed in UZS was saved as $5,000,000 (500,000% of a $1,000 income).
+ assert.equal(planningSchemas.occurrence.parse({ ...ids, amount: 5_000_000, currency: 'UZS', exchange_rate: 12500, date: '2026-12-01', paid_on: '2026-12-02', notes: '', extra: true }).currency, 'UZS');
+ assert.equal(planningSchemas.occurrence.parse({ ...ids, amount: 1000, date: '2026-12-01', notes: '' }).currency, undefined, 'none asked: the schedule\'s own');
+ assert.equal(planningSchemas.occurrence.safeParse({ ...ids, amount: 1, currency: 'XYZ', date: '2026-12-01', notes: '' }).success, false, 'only a known fiat currency');
+ const club = record('club', 'Pixel Game Club', 'Business income', 1000, '2026-10-01');
+ const zero = { ...record('zero', 'Pixel Game Club', 'Business income', 0, '2026-12-02', { frequency: 'Once', occurrence_record_id: 'club', occurrence_due_on: '2026-12-01' }) };
+ const som = { ...record('som', 'Pixel Game Club', 'Business income', 5_000_000, '2026-12-02', { frequency: 'Once', currency: 'UZS', occurrence_record_id: 'club', occurrence_due_on: '2026-12-01' }) };
+ const first = { id: 'o', record_id: 'club', due_on: '2026-12-01', status: 'paid', transaction_id: 'zero', transaction: { amount: 0, date: '2026-12-02', currency: 'USD' } };
+ // As the read hands it on: the later UZS payment counted at its day's rate, what was typed beside it.
+ const [rated] = monthOccurrences([club, zero, som], withExtraPayments([first], [{ id: 'som', occurrence_record_id: 'club', occurrence_due_on: '2026-12-01', amount: 400, currency: 'USD', date: '2026-12-02', entered: { amount: 5_000_000, currency: 'UZS' } }], new Map([['club', 'USD']])), '2026-12', '2026-12-08');
+ assert.equal(rated.recorded, 400, 'counted in the schedule\'s currency at the explicit rate, never as 5,000,000 dollars');
+ assert.deepEqual(rated.entered, { amount: 5_000_000, currency: 'UZS' }, 'a 0 USD payment does not hide what was typed in UZS');
+ // With no rate the read leaves the payment in UZS: the total is unknown, never shown under the dollar label.
+ const [unrated] = monthOccurrences([club, zero, som], withExtraPayments([first], [{ id: 'som', occurrence_record_id: 'club', occurrence_due_on: '2026-12-01', amount: 5_000_000, currency: 'UZS', date: '2026-12-02' }], new Map([['club', 'USD']])), '2026-12', '2026-12-08');
+ assert.equal(unrated.recorded, null);
+ // The loaded records alone (no read totals) never add UZS to dollars either.
+ assert.equal(monthOccurrences([club, zero, som], [first], '2026-12', '2026-12-08')[0].recorded, null);
+});
+
 test('an archived schedule leaves the month, forecasts and reminders, and is listed to restore; payments stay untouched', () => {
  const rent = record('rent', 'Rent', 'Rent expense', 100, '2026-01-01', { archived: true }), pay = record('pay', 'Pay', 'Salary', 900, '2026-01-15');
  const occurrences = [{ id: 'o', record_id: 'rent', due_on: '2026-09-01', status: 'paid' }];

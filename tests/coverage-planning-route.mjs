@@ -330,6 +330,22 @@ test('POST occurrence across currencies checks the dated rate and stores it with
  assert.deepEqual(await json(await api.POST(post({action:'occurrence',data}))),{status:422,body:{error:'Historical exchange rates are unavailable.'}});
 });
 
+test('POST occurrence keeps the currency the payment was typed in and converts it from the account at the dated rate',async()=>{
+ const {api,state}=harness();
+ const target={id:TARGET,kind:'Business income',currency:'USD',amount:1000};
+ // 5,000,000 typed in UZS against a USD schedule, paid into a USD account: never saved as $5,000,000.
+ const data={id:TX,account_id:ACCOUNT,target_id:TARGET,amount:5e6,currency:'UZS',exchange_rate:12500,date:'2026-12-01',paid_on:'2026-12-02',extra:true};
+ paymentHandler(state,{records:[usdAccount,target]});
+ assert.equal((await api.POST(post({action:'occurrence',data}))).status,200);
+ assert.deepEqual(state.rateCalls,[['USD','UZS','2026-12-02']]);
+ assert.equal(state.calls.at(-1).path,'/rest/v1/rpc/record_occurrence_extra');
+ assert.deepEqual(state.calls.at(-1).body.p_data,{...data,notes:'',account_exchange_rate:12500,account_rate_date:'2026-09-29',account_currency:'USD'});
+ // Without a rate the payment is refused, not saved under the schedule's currency.
+ state.rateError=Error('no rate');
+ assert.deepEqual(await json(await api.POST(post({action:'occurrence',data}))),{status:422,body:{error:'Historical exchange rates are unavailable.'}});
+ assert.equal((await api.POST(post({action:'occurrence',data:{...data,currency:'XYZ'}}))).status,400,'only a known currency');
+});
+
 test('POST repayment refuses more than the balance and saves same-currency repayments',async()=>{
  const {api,state}=harness();
  const data={id:TX,account_id:ACCOUNT,target_id:TARGET,amount:301,date:'2026-09-21'};

@@ -12,7 +12,9 @@ export const planningSchemas={
  reconcile:base.refine(v=>!v.target_id&&v.received===0&&v.fee===0),
  repayment:base.refine(v=>!!v.target_id&&v.amount>0&&v.received===0),
  mortgage:base.refine(v=>!!v.target_id&&v.amount+v.fee>0&&v.received===0),
- occurrence:z.object({amount:z.number().finite().min(0).max(1e15),exchange_rate:z.number().finite().positive().max(1e15).optional(),id,account_id:id,target_id:id,date,paid_on:date.optional(),notes:notes,extra:z.boolean().optional()}),
+ // `currency` is the one the payment was typed in (Record payment's Currency field); without it the schedule's. Left
+ // out of this schema it was stripped, so a payment typed in UZS against a USD schedule was saved as that many dollars.
+ occurrence:z.object({amount:z.number().finite().min(0).max(1e15),currency:fiatCurrency.optional(),exchange_rate:z.number().finite().positive().max(1e15).optional(),id,account_id:id,target_id:id,date,paid_on:date.optional(),notes:notes,extra:z.boolean().optional()}),
  dismiss:z.object({id,target_id:id,date}),
  // An income, bill or spending plan leaves Recurring (archived) or comes back.
  archive:z.object({source:z.enum(['record']),id,archived:z.boolean()}),

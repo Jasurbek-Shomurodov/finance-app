@@ -25,3 +25,14 @@ export function convertMoney(money: Money, to: string, rates?: RateTable | PairR
 
 /** The amount of `money` in `currency`, or null when it is in another currency and no rate is given. */
 export const amountIn = (money: Money, currency: string, rates?: RateTable | PairRate | null): number | null => convertMoney(money, currency, rates)?.amount ?? null;
+
+/** Payments added up as they were entered: one currency sums; a second currency, or an amount that is not known (null),
+ * makes the sum unknown (null). A payment of 0 says nothing came, so its currency never splits the sum: 0 USD then
+ * 5,000,000 UZS reads as 5,000,000 UZS, not as an unknown mix. */
+export function addEntered(before: Money | null | undefined, payment: { amount: number | null; currency?: string }): Money | null {
+ if (before === null || payment.amount === null || !payment.currency) return null;
+ const amount = Number(payment.amount);
+ if (!Number.isFinite(amount)) return null;
+ if (before && before.currency !== payment.currency) return amount === 0 ? before : before.amount === 0 ? { amount, currency: payment.currency } : null;
+ return { amount: (before?.amount ?? 0) + amount, currency: payment.currency };
+}

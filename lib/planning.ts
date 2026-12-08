@@ -3,7 +3,7 @@ import type { AssetMovement } from './asset-movements';
 import type { HoldingAccount } from './holding-accounts';
 import { daysBetween, monthEnd, shiftDay, shiftMonth, withMonthDay } from './calendar-days';
 import { depositToday } from './deposit-interest';
-import { amountIn, type Money } from './money';
+import { addEntered, amountIn, type Money } from './money';
 import { sharedDayRate, type DayRate } from './day-rates';
 export type Category = {id:string;name:string;direction:'income'|'expense'};
 export type InvestmentTarget = {holding_account_id:string;asset_kind:'Stock'|'Crypto';asset_symbol:string;target:number;monthly_contribution?:number|null};
@@ -34,8 +34,8 @@ export function withExtraPayments(occurrences:Occurrence[],payments:ExtraPayment
  const entered=new Map<string,Money|null>();
  for(const payment of payments){
   if(!payment.occurrence_record_id||!payment.occurrence_due_on||(payment.id&&first.has(payment.id)))continue;
-  const key=payment.occurrence_record_id+':'+payment.occurrence_due_on,own=payment.entered??(payment.currency?{amount:Number(payment.amount),currency:payment.currency}:null),before=entered.get(key);
-  entered.set(key,before===null||!own||(before&&before.currency!==own.currency)?null:{amount:(before?.amount??0)+own.amount,currency:own.currency});
+  const key=payment.occurrence_record_id+':'+payment.occurrence_due_on;
+  entered.set(key,addEntered(entered.get(key),payment.entered??payment));
  }
  return occurrences.map(item=>{
   if(item.status!=='paid')return item;

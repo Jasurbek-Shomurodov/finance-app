@@ -1,6 +1,6 @@
 import { daysBetween, monthDays, monthEnd, shiftDay } from './calendar-days';
 import { archivedIn, scheduleDates, income, type Entry } from './finance';
-import { amountIn, type Money } from './money';
+import { addEntered, amountIn, type Money } from './money';
 import { installmentDates, installmentsFrom, isRecurringCashFlow, laterPayments, paidInstallmentAmounts, paidInstallmentMonths, scheduleAssets, scheduleStart, settledOccurrences, type DebtPayment, type Occurrence } from './planning';
 
 export type RecurringStatus = 'paid' | 'skipped' | 'due' | 'overdue';
@@ -103,12 +103,6 @@ function laterEntered({ records, occurrences, firsts, loadedExtras }: { records:
  for (const item of occurrences) if (item.extraEntered !== undefined) { const key = item.record_id + ':' + item.due_on; fromRead.add(key); enter(key, item.extraEntered ?? { amount: null }); }
  for (const entry of records) { const key = entry.occurrence_record_id + ':' + entry.occurrence_due_on; if (entry.occurrence_record_id && entry.occurrence_due_on && !firsts.has(entry.id) && !fromRead.has(key)) enter(key, entry); }
  for (const item of occurrences) { const key = item.record_id + ':' + item.due_on; if (!fromRead.has(key) && item.extra !== undefined && item.extra !== (loadedExtras.get(key) ?? 0)) unknown(key); }
-}
-
-/** One more payment added to what was entered so far: one currency adds up; a second currency, or no amount, ends it (null). */
-function addEntered(before: Money | null | undefined, payment: { amount: number | null; currency?: string }): Money | null {
- if (before === null || payment.amount === null || !payment.currency || (before && before.currency !== payment.currency)) return null;
- return { amount: (before?.amount ?? 0) + Number(payment.amount), currency: payment.currency };
 }
 
 /** A repeating income or bill to archive or restore. */
