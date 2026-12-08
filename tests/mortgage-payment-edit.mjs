@@ -165,3 +165,20 @@ test('a payment is changed in one database call, with a rate the server works ou
  const outdated = await route({ rpc: () => Response.json({ code: 'PGRST202', message: 'missing' }, { status: 404 }) }).PATCH(patch(change));
  assert.equal(outdated.status, 503);assert.match((await outdated.json()).error, /needs an update/);
 });
+
+test('a cross-currency payment that stays on its day and account keeps the rate it was paid at', async () => {
+ const paidAt = { account_id: ids.sums, exchange_rate: '0.00009', rate_date: '2026-11-09', account_currency: 'UZS', record_currency: 'USD' };
+ // The day's own rate (0.0001) was published after the payment was saved at the rate then in force (0.00009).
+ const kept = route({ operations: [], links: [paidAt] });
+ assert.equal((await kept.PATCH(patch({ ...change, account_id: ids.sums, exchange_rate: 0.0001 }))).status, 200);
+ assert.deepEqual(kept.calls.at(-1).body.p_data, { account_id: ids.sums, principal: 500, interest: 1000, date: '2026-11-11', notes: 'Corrected', rate: 0.00009, rate_date: '2026-11-09' });
+ // The rate feed being down does not stop a note from changing.
+ assert.equal((await route({ operations: [], links: [paidAt], rate: null }).PATCH(patch({ ...change, account_id: ids.sums }))).status, 200);
+ // Moved to another day, or paid from another account before: the new day's rate is worked out and checked as ever.
+ const moved = route({ operations: [], links: [paidAt] });
+ assert.equal((await moved.PATCH(patch({ ...change, account_id: ids.sums, date: '2026-11-12', exchange_rate: 0.0001 }))).status, 200);
+ assert.deepEqual([moved.calls.at(-1).body.p_data.rate, moved.calls.at(-1).body.p_data.rate_date], [0.0001, '2026-11-10']);
+ assert.equal((await route({ operations: [], links: [paidAt] }).PATCH(patch({ ...change, account_id: ids.sums, date: '2026-11-12', exchange_rate: 0.00009 }))).status, 409);
+ assert.equal((await route({ operations: [], links: [{ ...paidAt, account_id: ids.wallet }] }).PATCH(patch({ ...change, account_id: ids.sums, exchange_rate: 0.00009 }))).status, 409);
+ assert.equal((await route({ fail: 'investment_account_links' }).PATCH(patch({ ...change, account_id: ids.sums, exchange_rate: 0.0001 }))).status, 503);
+});

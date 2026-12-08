@@ -6,6 +6,7 @@ export type PortfolioSnapshot = { occurred_on: string; assets: number; debt: num
 
 // Totals are in USD; original holdings, ownership and quantities remain untouched. `parts` is each record's own value
 // inside them (migration 168), so a record deleted later leaves the day exactly; a record worth nothing has no part.
+// Null only when a currency has no rate: a total is never saved with an amount left out or under the wrong currency.
 export function snapshotTotals(records:Entry[],market:Pick<MarketData,'quotes'|'rates'|'fx'>){
  const rates={...marketRates(market),USD:1};
  let assetTotal=0,debt=0;
@@ -13,12 +14,10 @@ export function snapshotTotals(records:Entry[],market:Pick<MarketData,'quotes'|'
  for(const record of records){
   if(!assets.includes(record.kind)&&!liabilities.includes(record.kind))continue;
   const instrument=instrumentFor(record);
-  let amount:number|null;
-  if(instrument&&Number(record.quantity)>0){
-   const price=quotedUnitPrice(record,market.quotes[instrumentKey(instrument)]);
-   if(price===null)return null;
-   amount=price*Number(record.quantity);
-  }else amount=convertAmount(value(record),record.currency,'USD',rates);
+  // A holding the feed has no price for (a ticker it does not list, or a feed that is down) counts at its saved value,
+  // as Overview shows it ("Saved price is shown"): one such holding never stops the whole day's snapshot.
+  const price=instrument&&Number(record.quantity)>0?quotedUnitPrice(record,market.quotes[instrumentKey(instrument)]):null;
+  const amount=price!==null?price*Number(record.quantity):convertAmount(value(record),record.currency,'USD',rates);
   if(amount===null||!Number.isFinite(amount)||amount<0)return null;
   if(assets.includes(record.kind))assetTotal+=amount;else debt+=amount;
   if(amount>0)parts[record.id]=amount;

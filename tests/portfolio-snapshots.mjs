@@ -19,8 +19,11 @@ test('market prices and holdings quantities change snapshots without changing sa
  assert.equal(snapshotTotals(records,{...market,quotes:{'Crypto:BTC':{usd:200}}}).assets,900);
  assert.equal(snapshotTotals([{...btc,quantity:3}],market).assets,300);assert.equal(btc.amount,1);
 });
-test('missing FX or live quotes never save partial or stale-priced totals',()=>{
- assert.equal(snapshotTotals([btc],{...market,quotes:{}}),null);
+test('a holding without a live quote counts at its saved value; missing FX never saves a partial total',()=>{
+ // Two BTC saved at 1 USD each: the day is still captured, with the cash beside it, as Overview shows it.
+ const unquoted=snapshotTotals([cash,btc,{id:'sber',kind:'Stock',name:'SBER',quantity:10,amount:300,currency:'UZS'}],{...market,quotes:{}});
+ assert.deepEqual([unquoted.assets,unquoted.parts.btc,unquoted.parts.sber],[100+2+0.25,2,0.25]);
+ assert.equal(snapshotTotals([{...btc,currency:'EUR'}],{...market,quotes:{}}),null,'a saved price in a currency with no rate is still refused');
  assert.equal(snapshotTotals([cash],{quotes:{},fx:null}),null);
  assert.equal(snapshotTotals([{...btc,quantity:0}],{quotes:{},fx:null}).assets,0);
 });
