@@ -1,6 +1,6 @@
 # Hoggish Personal Finance
 
-A private, multilingual personal-finance workspace built with React, Next.js and Supabase PostgreSQL. English, Russian and Uzbek share consistent money and Tashkent date formatting.
+A private, multilingual personal-finance workspace built with React, Next.js and Supabase PostgreSQL. Thirty languages (English by default) share one money and date formatter; a Telegram bot and an AI assistant sit beside the web app.
 
 ## Features
 
@@ -17,7 +17,7 @@ A private, multilingual personal-finance workspace built with React, Next.js and
 - Custom categories, preferences, light/dark themes, Google/email sign-in, optional verified signup, account recovery and password-confirmed account deletion.
 - Installable web-app shell with an offline explanation; financial data remains network-only.
 
-See [implementation status and remaining work](docs/roadmap-implementation.md). The current schema includes migrations through 072. Apply only unapplied migrations in order; live migration status is not inferred from repository files. See [record reliability and restoration](docs/reliability-and-restore.md) for the new upgrade and restore limits.
+Start with [the docs index](docs/README.md): [architecture](docs/architecture.md), [data model](docs/data-model.md), [design language](docs/design-language.md), [product map](docs/product-map.md) and [the improvement plan](docs/improvement-plan-2026-12.md). The schema is at migration 177 (`requiredSchemaVersion` in `lib/database-capabilities.ts`; `npm run migrations:check` lists what a database still lacks). Apply only unapplied migrations in order; live migration status is not inferred from repository files. See [record reliability and restoration](docs/reliability-and-restore.md) for the new upgrade and restore limits.
 
 ## Local setup
 

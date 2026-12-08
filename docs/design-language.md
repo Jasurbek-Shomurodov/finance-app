@@ -117,6 +117,23 @@ One set of tokens; transform and opacity only.
 - `prefers-reduced-motion: reduce`: nothing travels, scales, lifts or counts; arrivals and overlays only fade
   (≤150ms) so a change is never silent.
 
+## Where it lives in finance-app
+
+| What | File |
+|---|---|
+| Colour roles, both themes (`--brand`, `--brand-ink`, `--on-brand`, `--info`, `--spend`, `--series-*`) | `app/styles/foundation.css` |
+| Type, space, radius, shadow and motion tokens | `app/styles/foundation.css`, `app/styles/motion.css` |
+| Area styles (shell, tables, dialogs, forms, each screen) | `app/styles/*.css`, imported by `app/globals.css` |
+| Chart colours: `leadColor`, `seriesColor(index)`, `chartColors`, `netLine` | `components/presentation-foundation/chart.tsx` |
+| Category hues on tiles and bars (`categoryColor`, `hueBar`, `rankColor`) | `lib/category-colors.ts` |
+| Status tone for pills and figures | `components/presentation-foundation/tone.ts` |
+| Shared pieces: `StatTile`, `PageHeader`, `FieldRow` / `Field`, `DatePicker`, `FormattedNumberInput`, `Segmented`, `MonthScrubber`, `NumberedSteps`, `SortableList`, `EmptyState`, `ConfirmDialog`, `RowMenu`, `InfoHint`, skeletons | `components/presentation-foundation/` (index in `index.ts`) |
+| Contrast of every role in both themes | `tests/color-contrast.mjs` |
+| Alignment of controls and table headers | `tests/alignment-rules.mjs`, `e2e/alignment.spec.mjs` |
+
+Rules for using them (shimmer, alignment, keyboard, lists, dialogs) are in `docs/agents/interface.md`; the working
+method is in `UI-AGENT.md`.
+
 ## Applying it in another repository
 
 1. Copy the colour roles, type, space, radius, shadow and motion tokens into that repo's token file under the same
