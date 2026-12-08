@@ -9,7 +9,7 @@
 .tools-panel .tracker-fields{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));align-items:end;margin-block:16px}
 .tools-panel .tracker-fields>label{margin:0}
 .tools-panel .tracker-fields>p{grid-column:1/-1;margin:0}
-.tools-panel a:not([data-slot=button]){color:var(--primary);text-decoration:underline;text-underline-offset:3px}
+.tools-panel a:not([data-slot=button]){color:var(--brand-ink);text-decoration:underline;text-underline-offset:3px}
 .review-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin-block:16px}
 .review-grid>article{display:flex;flex-direction:column;gap:6px;min-width:0;padding:16px;border:1px solid var(--border);border-radius:14px;background:color-mix(in srgb,var(--muted) 45%,transparent)}
 .review-grid>article h3{margin:0;font-size:var(--type-caption);font-weight:500;color:var(--muted-foreground)}
@@ -24,7 +24,7 @@
 .tool-list li{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:12px 0;border-bottom:1px solid var(--hairline);font-size:var(--type-small);overflow-wrap:anywhere}
 .tool-list li:last-child{border-bottom:0}
 .tool-list li p{margin:2px 0 0;font-size:var(--type-caption);color:var(--muted-foreground)}
-.tool-list a{font-size:var(--type-small);font-weight:500;color:var(--primary)}
+.tool-list a{font-size:var(--type-small);font-weight:500;color:var(--brand-ink)}
 .tool-list li>label{max-width:100px}
 /* Statement reconciliation (components/planning/statement-reconciliation.tsx): how far it is reconciled, and its figures. */
 .statement-status{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0;font-size:var(--type-small)}
@@ -124,7 +124,7 @@
 .investment-goal-plan .goal-card-values>div+div{padding-inline-start:16px;border-inline-start:1px solid var(--border)}
 .investment-goal-plan .goal-card-values dd{font-size:var(--type-stat)}
 .investment-goal-progress{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;font-size:var(--type-small)}
-.investment-goal-progress progress{width:100%;height:6px;accent-color:var(--primary)}
+.investment-goal-progress progress{width:100%;height:6px;accent-color:var(--brand)}
 .investment-goal-progress strong{margin-inline-start:auto;font-weight:500}
 .investment-goal-plan .investment-goal-fields{display:flex;align-items:end;flex-wrap:wrap;gap:12px;max-width:none;margin:0}
 .investment-goal-fields>label{flex:0 1 260px;margin:0;gap:6px}
@@ -160,8 +160,8 @@
 .investment-plan-method summary{cursor:pointer;min-height:32px}
 .investment-goal-progress progress{appearance:none;border:0;border-radius:8px;overflow:hidden;background:var(--muted)}
 .investment-goal-progress progress::-webkit-progress-bar{background:var(--muted);border-radius:8px}
-.investment-goal-progress progress::-webkit-progress-value{background:var(--primary);border-radius:8px}
-.investment-goal-progress progress::-moz-progress-bar{background:var(--primary);border-radius:8px}
+.investment-goal-progress progress::-webkit-progress-value{background:var(--brand);border-radius:8px}
+.investment-goal-progress progress::-moz-progress-bar{background:var(--brand);border-radius:8px}
 @container(max-width:720px){.investment-plan-body{grid-template-columns:minmax(0,1fr);gap:12px}.investment-goal-plan .goal-projection-chart{height:220px}}
 
 /* Keep account security a compact settings form rather than a full-width worksheet. */
@@ -204,7 +204,7 @@
 .income-source-results button > span { display: flex; align-items: flex-start; flex-direction: column; gap: 6px; }
 .income-source-results strong { overflow-wrap: anywhere; }
 .income-source-results > p { padding: 8px 12px; }
-.income-source-categories button:focus-visible, .income-source-results button:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.income-source-categories button:focus-visible, .income-source-results button:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
 .income-source-results button:disabled { opacity: .5; }
 @media (max-width: 520px) {
  .income-source-columns { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); height: min(calc(28vh + 110px), 60vh); }

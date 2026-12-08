@@ -101,7 +101,7 @@
 .country-popover{width:max(var(--radix-popover-trigger-width),16rem);max-width:calc(100vw - 32px);padding:0;overflow:hidden;border-radius:var(--radius-card)}
 .country-list{max-height:min(320px,45dvh);overscroll-behavior:contain}
 .country-option{justify-content:space-between;gap:12px}
-.country-option[data-chosen]{color:var(--primary);font-weight:600}
+.country-option[data-chosen]{color:var(--brand-ink);font-weight:600}
 :is(.country-popover,.country-sheet) [data-slot="command-input"],:is(.country-popover,.country-sheet) [data-slot="command-input"]:focus-visible{border-color:transparent!important;box-shadow:none!important;background:transparent!important}
 /* Phones: the list fills the screen; its search stays on top and the list scrolls above the keyboard. */
 .country-sheet{background:var(--popover);animation:none}
@@ -112,7 +112,7 @@
 .preferred-currencies{display:grid;gap:8px}
 .preferred-currency-list{display:grid;gap:8px;margin:0;padding:0;list-style:none}
 .preferred-currency{display:flex;align-items:center;gap:12px;min-height:46px;padding-block:4px;padding-inline:10px 6px;border:1px solid var(--border);border-radius:var(--radius-control);background:var(--card)}
-.preferred-currency[data-dragging]{border-color:color-mix(in srgb,var(--primary) 45%,var(--border));box-shadow:var(--shadow-card)}
+.preferred-currency[data-dragging]{border-color:color-mix(in srgb,var(--brand) 45%,var(--border));box-shadow:var(--shadow-card)}
 .preferred-currency:only-child>.drag-handle{visibility:hidden}
 .preferred-currency-code{min-width:2.75rem;font-size:var(--type-small);font-weight:650}
 .preferred-currency-rate{min-width:0;font-size:var(--type-caption);color:var(--muted-foreground);font-variant-numeric:tabular-nums}
@@ -129,12 +129,12 @@
 .choice-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));gap:12px}
 .choice-cards[data-columns="3"]{grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr))}
 .settings-layout .preferences-card .choice-card{display:flex;flex-direction:column;gap:6px;min-width:0;padding:14px 16px;border:1px solid var(--border);border-radius:var(--radius-card);background:var(--card);font-family:var(--font-ui);cursor:pointer;transition:border-color var(--motion-quick),background-color var(--motion-quick)}
-.settings-layout .preferences-card .choice-card:hover{border-color:color-mix(in srgb,var(--primary) 45%,var(--border))}
-.settings-layout .preferences-card .choice-card[data-checked]{border-color:var(--primary);box-shadow:inset 0 0 0 1px var(--primary);background:color-mix(in srgb,var(--primary) 8%,var(--card))}
+.settings-layout .preferences-card .choice-card:hover{border-color:color-mix(in srgb,var(--brand) 45%,var(--border))}
+.settings-layout .preferences-card .choice-card[data-checked]{border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand);background:color-mix(in srgb,var(--brand) 8%,var(--card))}
 .choice-card:has(input:focus-visible){outline:2px solid var(--ring);outline-offset:2px}
 .choice-card-title{display:flex;align-items:center;gap:8px;font-size:var(--type-caption);font-weight:600}
 .workspace .content .preferences-card .choice-card-title input{appearance:none;flex:none;width:16px;height:16px;min-height:16px!important;margin:0;padding:0;border:1.5px solid var(--input);border-radius:50%;background:var(--card)!important;cursor:pointer}
-.workspace .content .preferences-card .choice-card-title input:checked{border:5px solid var(--primary)}
+.workspace .content .preferences-card .choice-card-title input:checked{border:5px solid var(--brand)}
 .workspace .content .preferences-card .choice-card-title input:focus-visible{outline:none}
 .choice-card-caption{font-size:var(--type-small);color:var(--muted-foreground)}
 /* The preview figure stays on one line: a fit figure across the tile's width, never above the stat size, so a long
@@ -152,7 +152,7 @@
 [dir=rtl] .theme-preview[data-preview=system]{--preview-page:linear-gradient(270deg,#f6f5f3 50%,#101412 50%);--preview-card:linear-gradient(270deg,#ffffff 50%,#181e1b 50%)}
 .telegram-panel p{margin:0 0 12px;font-size:var(--type-small);line-height:1.5}
 .settings-layout .telegram-panel .telegram-option{display:flex;flex-direction:row;align-items:center;gap:10px;margin:0 0 10px;font-size:var(--type-small);cursor:pointer}
-.workspace .content .telegram-panel .telegram-option input{width:18px;height:18px;min-height:0;margin:0;accent-color:var(--primary)}
+.workspace .content .telegram-panel .telegram-option input{width:18px;height:18px;min-height:0;margin:0;accent-color:var(--brand)}
 .telegram-panel .entry-actions{margin-top:4px}
 .telegram-nudge{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 20px;padding:16px 20px}
 .telegram-nudge-text{display:flex;align-items:flex-start;gap:12px;min-width:0;flex:1 1 320px;color:var(--primary)}
@@ -209,16 +209,16 @@ button.flow-bar-row:focus-visible{outline:2px solid var(--ring);outline-offset:-
 .flow-bars>li[data-side=left] .flow-bar-name{font-weight:600}
 .flow-bar-dot{flex-shrink:0;width:8px;height:8px;margin:0 10px;border-radius:50%;background:var(--muted-foreground)}
 .flow-bar-track{height:10px;border-radius:4px;background:var(--muted);overflow:hidden}
-.flow-bar-track>i{display:block;height:100%;border-radius:4px;background:color-mix(in srgb,var(--foreground) 55%,transparent)}
+.flow-bar-track>i{display:block;height:100%;border-radius:4px;background:var(--spend)}
 .flow-bar-row>strong{font-weight:600;font-variant-numeric:tabular-nums;text-align:end;white-space:nowrap}
 /* A breakdown row (Reports) adds its share of the total after the amount, in a column of its own width so the amounts line up. */
 .flow-bar-row>strong>small{display:inline-block;min-width:3.25rem;margin-inline-start:8px;color:var(--muted-foreground);font-size:inherit;font-weight:400;text-align:end}
 .flow-bars>li[data-side=income] :is(.flow-bar-dot,.flow-bar-track>i){background:var(--positive)}
 .flow-bars>li[data-side=income] strong,.flow-bars>li[data-side=left] strong{color:var(--positive)}
-.flow-bars>li[data-side=left] .flow-bar-track>i{background:var(--primary)}
+.flow-bars>li[data-side=left] .flow-bar-track>i{background:var(--brand)}
 /* Where the left over went, under it: indented, quieter, its bars in the left over's colour. */
 .flow-bars>li[data-side=part] .flow-bar-name{padding-inline-start:16px;color:var(--muted-foreground)}
-.flow-bars>li[data-side=part] .flow-bar-track>i{background:color-mix(in srgb,var(--primary) 55%,transparent)}
+.flow-bars>li[data-side=part] .flow-bar-track>i{background:color-mix(in srgb,var(--brand) 55%,transparent)}
 .flow-bars>li[data-side=part] .flow-bar-row{min-height:30px}
 .flow-bars>li[data-short] .flow-bar-track>i{background:var(--negative)}
 .flow-bars>li[data-short] strong{color:var(--negative)}
@@ -249,7 +249,7 @@ button.flow-bar-row:focus-visible{outline:2px solid var(--ring);outline-offset:-
 .cashflow-income-preview{display:flex;flex-direction:column}
 .cashflow-spending-preview{align-self:start}
 .cashflow-preview-grid .panel-title{align-items:center;margin-bottom:12px}
-.cashflow-preview-grid .panel-title button:not(.info-hint){height:auto;min-height:24px;padding:0;font-size:var(--type-caption);font-weight:500;color:var(--primary)}
+.cashflow-preview-grid .panel-title button:not(.info-hint){height:auto;min-height:24px;padding:0;font-size:var(--type-caption);font-weight:500;color:var(--brand-ink)}
 .cashflow-preview-grid table{min-width:0;white-space:normal}
 .cashflow-preview-grid :is(th,td){padding:10px 6px}
 /* Sentence-case column headings on every Cash flow table. */
@@ -264,14 +264,14 @@ button.flow-bar-row:focus-visible{outline:2px solid var(--ring);outline-offset:-
 .cashflow-preview-grid td:last-child,.cashflow-preview-grid th:last-child{text-align:end}
 .cashflow-preview-grid td{font-variant-numeric:tabular-nums}
 .cashflow-income-preview footer{margin-top:auto;padding-top:8px;border-top:1px solid var(--hairline)}
-.cashflow-income-preview footer button{padding-inline-start:0;font-size:var(--type-small);color:var(--primary)}
+.cashflow-income-preview footer button{padding-inline-start:0;font-size:var(--type-small);color:var(--brand-ink)}
 .cashflow-spending-preview{display:grid;gap:16px;min-width:0}
 /* The column's cards are panels of their own, as Still to come and Budget: mortgages read as one more card, not a strip under Budget. */
 .cashflow-spending-preview .monthly-mortgage-payments .panel-title{margin-bottom:8px}
 /* A long title in the narrow column wraps as text, so its ⓘ stays after the last word instead of on a line of its own. */
 .cashflow-spending-preview .monthly-mortgage-payments h2{display:block;text-wrap:balance}
 .cashflow-spending-preview .monthly-mortgage-payments h2>.info-hint{margin-inline-start:8px;vertical-align:middle}
-.cashflow-spending-preview .panel-title :is(a,[data-variant=link]){white-space:nowrap;font-size:var(--type-caption);font-weight:500;color:var(--primary)}
+.cashflow-spending-preview .panel-title :is(a,[data-variant=link]){white-space:nowrap;font-size:var(--type-caption);font-weight:500;color:var(--brand-ink)}
 .cashflow-spending-preview .monthly-mortgage-payments :is(th,td):nth-child(3){display:none}
 .cashflow-view-history{display:flex;margin:4px 16px 12px auto;font-size:var(--type-small)}
 @container content (max-width:900px){.cashflow-preview-grid,.cash-flow-report-grid{grid-template-columns:minmax(0,1fr)}}

@@ -23,7 +23,7 @@
 .command-line>small{flex-shrink:0;color:var(--muted-foreground);font-size:var(--type-caption)}
 .command-line-enter{opacity:0;transform:translateX(-4px);transition:opacity var(--motion-quick),transform var(--motion-quick) var(--ease-out)}
 [dir=rtl] .command-line-enter{transform:translateX(4px) scaleX(-1)}
-.command-line[data-selected=true]{background:color-mix(in srgb,var(--primary) 11%,transparent)}
+.command-line[data-selected=true]{background:color-mix(in srgb,var(--brand) 11%,transparent)}
 .command-line[data-selected=true] .command-line-icon:not(:has(.record-icon)){background:var(--primary);color:var(--primary-foreground)}
 .command-line[data-selected=true] .command-line-icon:not(:has(.record-icon)) svg{color:inherit}
 .command-line[data-selected=true] .command-line-enter{opacity:.7;transform:none}

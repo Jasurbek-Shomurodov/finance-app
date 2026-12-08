@@ -4,7 +4,7 @@ import { Bar, CartesianGrid, Cell, ComposedChart, Legend, Line, Pie, PieChart, R
 import { Download, ReceiptText, X } from 'lucide-react';
 import { useLanguage } from '@/components/language-provider';
 import { ShareBars } from '@/components/cash-flow/flow-bars';
-import { chartAxis, chartBar, chartColors, chartDonut, chartGrid, chartHeight, chartLegend, chartMargin, chartTooltip, chartValueAxis, groupedBar, intervalLabel, leadLine, moneyTick, stackTop } from '@/components/presentation-foundation/chart';
+import { chartAxis, chartBar, chartColors, chartDonut, chartGrid, chartHeight, chartLegend, chartMargin, chartTooltip, chartValueAxis, groupedBar, intervalLabel, moneyTick, netLine, stackTop } from '@/components/presentation-foundation/chart';
 import { BusinessMark } from '@/components/presentation-foundation/business-mark';
 import type { BusinessOption } from '@/components/presentation-foundation/business-filter';
 import { CategoryIcon } from '@/components/presentation-foundation/category-icon';
@@ -55,7 +55,7 @@ export function TrendChart({ rows, series, line, stacked, interval, currency }: 
    <Tooltip {...chartTooltip} labelFormatter={value => longLabel(String(value))} formatter={(value, name) => [formatMoney(Number(value), currency, locale), String(name)]}/>
    <Legend {...chartLegend} onClick={entry => { const key = String((entry as { dataKey?: unknown }).dataKey ?? ''); setHidden(list => toggleKey(list, key)); }} formatter={(value, entry) => <span className="trend-legend" data-hidden={hidden.includes(String((entry as { dataKey?: unknown }).dataKey)) || undefined}>{value}</span>}/>
    {series.map((item, index) => <Bar key={item.key} dataKey={item.key} name={item.label} hide={hidden.includes(item.key)} stackId={stacked ? 'total' : undefined} {...(stacked ? { ...chartBar, ...stackTop(index === series.length - 1) } : groupedBar)} fill={item.color}/>)}
-   {line && <Line dataKey={line.key} name={line.label} hide={hidden.includes(line.key)} {...leadLine}/>}
+   {line && <Line dataKey={line.key} name={line.label} hide={hidden.includes(line.key)} {...netLine}/>}
   </ComposedChart>
  </ResponsiveContainer></div>;
 }

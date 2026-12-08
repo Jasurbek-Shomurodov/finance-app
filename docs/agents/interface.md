@@ -52,6 +52,10 @@ it instead of styling a page on its own.
 - Long lists are grouped, with the group total in the group header: accounts by
   type (collapsible `.account-group`), upcoming payments by month
   (`.table-group-row`). Totals in different currencies are listed, never added.
+  Colour follows the four jobs in `docs/design-language.md` (meaning, brand, identity, series; the user's rule,
+  8 December 2026): orange (`--brand` fills, `--brand-ink` text) for where you are, what is selected and links, never
+  for an amount or a warning; chart colours come from the chart kit (`leadColor`, `seriesColor`, `chartColors`,
+  `netLine`), category bars from `hueBar`; `tests/color-contrast.mjs` measures the tokens.
   A group heading inside a card is a band a shade off its rows (`--section-band`: a day in Transactions, a day or
   group in Recurring, Budget's column names, group rows and totals), so headings and rows read apart; never give a
   heading band a colour of its own. A row is the hero demo's row everywhere (the user's rule, 7 December 2026): the

@@ -11,6 +11,7 @@
 .rail span svg{flex-shrink:0}
 .rail span[data-current]{background:color-mix(in srgb,var(--primary) 12%,transparent);color:var(--foreground)}
 .mark{display:grid;place-items:center;width:30px;height:30px;margin-block-end:12px;margin-inline-start:8px;border-radius:9px;background:var(--mark-bg);color:var(--mark-fg);font-style:normal;font-weight:700;line-height:1}
+.mark{grid-auto-flow:column;justify-content:center;align-content:center;align-items:baseline}.mark>b{font-weight:inherit;color:var(--mark-dot)}
 
 .main{display:flex;flex-direction:column;gap:16px;min-width:0;padding-block:16px;padding-inline:22px 0}
 .bar{display:flex;align-items:center;gap:16px;min-height:36px}

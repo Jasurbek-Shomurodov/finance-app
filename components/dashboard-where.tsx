@@ -7,6 +7,8 @@ import type { HeadlineFigures } from '@/components/dashboard-headline';
 import type { SpendingPaceState } from '@/components/spending-pace-card';
 import { rankedBar } from '@/components/cash-flow/flow-bars';
 import { CategoryIcon } from '@/components/presentation-foundation/category-icon';
+import { useCategoryHue } from '@/components/category-icons-context';
+import { hueBar } from '@/lib/category-colors';
 import { DrawerLink } from '@/components/presentation-foundation/drawer-link';
 import { EmptyState } from '@/components/presentation-foundation/empty-state';
 import { InlineError } from '@/components/presentation-foundation/inline-error';
@@ -39,13 +41,13 @@ export function dashboardGlance({ spending, budget, figures }: { spending: Spend
 /** One category's row: its icon and name, its share of the month and its change against last month by this day (an
  * arrow and a signed amount, never colour alone), a bar sized against the largest category, and the amount: the app's one ranked bar (`rankedBar`). The whole
  * row opens that category's spending this month in Transactions. */
-function WhereRow({ row, peak, name, mark, currency }: { row: SpendingRow; peak: number; name: string; mark: ReactNode; currency: string }) {
+function WhereRow({ row, peak, name, mark, color, currency }: { row: SpendingRow; peak: number; name: string; mark: ReactNode; color?: string; currency: string }) {
  const { t, locale } = useLanguage();
  const money = (amount: number) => formatMoney(amount, currency, locale);
  const change = Math.round(row.change);
  const compared = change > 0 ? t('{amount} more than last month by this day', { amount: money(change) }) : change < 0 ? t('{amount} less than last month by this day', { amount: money(-change) }) : t('Same as last month by this day');
  const share = formatPercent(row.share * 100, locale, 0);
- return rankedBar({ side: 'expense', key: row.key, name, mark, amount: money(row.amount), share: row.amount / peak, href: spendingHref(row.key), openLabel: `${name}: ${money(row.amount)}, ${share}. ${compared}`,
+ return rankedBar({ side: 'expense', key: row.key, name, mark, amount: money(row.amount), share: row.amount / peak, color, href: spendingHref(row.key), openLabel: `${name}: ${money(row.amount)}, ${share}. ${compared}`,
   under: <>{row.mover && <> <span className="status-badge is-caution">{t('Biggest increase')}</span></>}
    <small>{share}{change !== 0 && <> · {change > 0 ? <TrendingUp size={13} aria-hidden="true"/> : <TrendingDown size={13} aria-hidden="true"/>}{formatSignedMoney(change, currency, locale)}</>}</small></> });
 }
@@ -79,6 +81,7 @@ type Props = { spending: SpendingPaceState; glance: ReturnType<typeof dashboardG
 export function WhereCard({ spending, glance, categories, currency }: Props) {
  const { t, locale } = useLanguage();
  const category = (key: string) => categories.find(item => item.id === key);
+ const categoryHue = useCategoryHue();
  const label = (key: string) => key === otherShareKey ? t('Other') : category(key)?.name ?? t(key);
  const { where, improve } = glance;
  const peak = Math.max(1, ...(where?.rows ?? []).map(row => row.amount));
@@ -86,7 +89,7 @@ export function WhereCard({ spending, glance, categories, currency }: Props) {
   <PanelTitle title={<>{t('Where it is going')} <span className="panel-figure">{formatMonthYear(spending.pace.month, locale)}</span></>} hint={t('This month’s spending by category, largest first, with each one’s share and its change against last month by this day.')}><DrawerLink href="/income-expenses">{t('View all')}</DrawerLink></PanelTitle>
   {spending.loading ? <LoadingPlaceholder label={t('Loading records…')} rows={5}/> : spending.error ? <InlineError message={t(spending.error)} onRetry={spending.retry}/>
    : !where ? <p className="partial-total" role="status">{t('Some transactions could not be converted. Current or previous month totals are incomplete.')}</p>
-   : where.rows.length ? <ul className="flow-bars where-bars">{where.rows.map(row => <WhereRow key={row.key} row={row} peak={peak} name={label(row.key)} currency={currency}
+   : where.rows.length ? <ul className="flow-bars where-bars">{where.rows.map(row => <WhereRow key={row.key} row={row} peak={peak} name={label(row.key)} currency={currency} color={row.key === otherShareKey ? undefined : hueBar(categoryHue(category(row.key)?.name ?? row.key))}
     mark={row.key === otherShareKey ? <i className="flow-bar-dot" aria-hidden="true"/> : <CategoryIcon kind={category(row.key)?.name ?? row.key} size="sm"/>}/>)}</ul>
    : <EmptyState icon={<ReceiptText/>} description={t('Nothing recorded in this period.')}/>}
   <ImproveList lines={improve} label={label} currency={currency}/>

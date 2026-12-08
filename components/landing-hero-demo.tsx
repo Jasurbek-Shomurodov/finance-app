@@ -134,7 +134,7 @@ export function LandingHeroDemo() {
  const groceries = t('Groceries');
  return <div ref={stage} className={styles.stage} role="img" aria-label={t('A short demo: adding a {category} expense updates the day’s total and the {category} budget.', { category: groceries })} data-added={scene.added || undefined} data-hover={scene.hover || undefined}>
   <div className={styles.window} aria-hidden="true">
-   <div className={styles.rail}><i className={styles.mark}>h.</i>{rail.map(({ name, label, icon: Icon }) => <span key={name} data-current={name === 'Transactions' || undefined}><Icon size={15}/>{t(label)}</span>)}</div>
+   <div className={styles.rail}><i className={styles.mark}>h<b>.</b></i>{rail.map(({ name, label, icon: Icon }) => <span key={name} data-current={name === 'Transactions' || undefined}><Icon size={15}/>{t(label)}</span>)}</div>
    <div className={styles.main}>
     <div className={styles.bar}><strong>{t('Transactions')}</strong><span ref={add} className={styles.add} data-pressed={scene.pressed === 'add' || undefined}><Plus size={15}/>{t('Add transaction')}</span></div>
     <div className={styles.columns}>

@@ -316,7 +316,7 @@ test('the Transactions table keeps its edge padding inside its unpadded panel',(
 test('panel link colours never reach a link drawn as a button',()=>{
  const css=stylesheet();
  assert.doesNotMatch(css,/\.tools-panel a\{/);
- assert.match(css,/\.tools-panel a:not\(\[data-slot=button\]\)\{color:var\(--primary\)/);
+ assert.match(css,/\.tools-panel a:not\(\[data-slot=button\]\)\{color:var\(--brand-ink\)/);
 });
 
 // 7 October 2026: a transaction opened from the list can be deleted, not only edited.

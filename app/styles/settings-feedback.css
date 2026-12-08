@@ -56,7 +56,7 @@
 .category-icon-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(34px,1fr));gap:2px}
 .category-icon-grid button{display:inline-flex;align-items:center;justify-content:center;height:34px;padding:0;border:1px solid transparent;border-radius:var(--radius-control);background:transparent;font-size:var(--type-title);cursor:pointer}
 .category-icon-grid button:hover{background:var(--muted)}
-.category-icon-grid button[aria-pressed="true"]{border-color:var(--primary);background:color-mix(in oklab,var(--primary) 14%,transparent)}
+.category-icon-grid button[aria-pressed="true"]{border-color:var(--brand);background:color-mix(in oklab,var(--brand) 14%,transparent)}
 .category-icon-grid button:focus-visible{outline:2px solid var(--ring);outline-offset:1px}
 
 .data-backup-actions{display:flex;flex-wrap:wrap;gap:12px}
@@ -100,8 +100,8 @@
 .category-row-actions [data-slot=button]{width:36px;height:36px;color:var(--muted-foreground)}
 .category-row-actions [data-slot=button]:hover:not(:disabled){color:var(--foreground)}
 /* The row being dragged lifts off the list, and a line marks where it will land. */
-.category-rows>.category-row[data-dragging]{border:1px solid color-mix(in srgb,var(--primary) 45%,var(--border));border-radius:var(--radius-control);background:var(--card);box-shadow:var(--shadow-card)}
-.category-row[data-drop]::after{content:"";position:absolute;inset-inline:8px;height:2px;border-radius:1px;background:var(--primary);pointer-events:none}
+.category-rows>.category-row[data-dragging]{border:1px solid color-mix(in srgb,var(--brand) 45%,var(--border));border-radius:var(--radius-control);background:var(--card);box-shadow:var(--shadow-card)}
+.category-row[data-drop]::after{content:"";position:absolute;inset-inline:8px;height:2px;border-radius:1px;background:var(--brand);pointer-events:none}
 .category-row[data-drop=before]::after{top:-1px}
 .category-row[data-drop=after]::after{bottom:-1px}
 .category-list-empty{margin:0;padding:20px 8px;border-top:1px solid var(--hairline);font-size:var(--type-small)}
@@ -136,7 +136,7 @@
 .portfolio-tooltip header>small{font-size:var(--type-micro);letter-spacing:.09em;color:var(--muted-foreground)}
 .portfolio-tooltip header>strong{font-size:var(--type-heading);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .portfolio-tooltip-body{padding:0 20px;max-height:min(280px,45dvh);overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;touch-action:pan-y}
-.portfolio-tooltip-body:focus-visible{outline:2px solid var(--primary);outline-offset:-3px}
+.portfolio-tooltip-body:focus-visible{outline:2px solid var(--ring);outline-offset:-3px}
 .portfolio-tooltip-body section{padding:15px 0}
 .portfolio-tooltip-body section+section{border-top:1px solid var(--border)}
 .portfolio-tooltip h4{font-size:var(--type-small);color:var(--muted-foreground);margin:0 0 12px;font-weight:500}
@@ -156,7 +156,7 @@
 .recharts-wrapper:focus,
 .recharts-wrapper :is(svg,g,path,rect):focus{outline:none}
 .cash-investment-option{display:flex;align-items:center;gap:10px;font-size:var(--type-small);cursor:pointer}
-.cash-investment-option input{width:16px;height:16px;accent-color:var(--primary)}
+.cash-investment-option input{width:16px;height:16px;accent-color:var(--brand)}
 
 .portfolio-trend .portfolio-chart{font-family:inherit;font-size:var(--type-small)}
 

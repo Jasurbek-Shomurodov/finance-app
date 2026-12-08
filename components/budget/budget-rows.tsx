@@ -3,6 +3,8 @@ import type { ReactNode } from 'react';
 import { ChevronDown, ChevronRight, Eye, EyeOff, RefreshCw, Settings2 } from 'lucide-react';
 import { useLanguage } from '@/components/language-provider';
 import { CategoryIcon } from '@/components/presentation-foundation/category-icon';
+import { useCategoryHue } from '@/components/category-icons-context';
+import { hueBar } from '@/lib/category-colors';
 import { Count } from '@/components/presentation-foundation/count';
 import { PanelTitle } from '@/components/presentation-foundation/panel-title';
 import { RollingText } from '@/components/presentation-foundation/rolling-text';
@@ -26,17 +28,21 @@ function RemainingPill({ value, direction, currency }: { value: number | null; d
  return <span className="budget-pill" data-tone={remainingTone(value, direction)}>{direction === 'income' && value < 0 ? formatSignedMoney(-value, currency, locale) : formatMoney(value, currency, locale)}</span>;
 }
 
+/** The share of a plan from which spending counts as near its limit. */
+const nearLimit = .85;
 /** A thin progress line: how much of the planned amount is used. */
-export function BudgetProgress({ row }: { row: Pick<BudgetRow, 'progress' | 'direction' | 'remaining'> }) {
+/** `color` is the row's own (its category's); spending within 15% of its plan turns the bar to the warning colour, and past it red. */
+export function BudgetProgress({ row, color }: { row: Pick<BudgetRow, 'progress' | 'direction' | 'remaining'>; color?: string }) {
  const over = row.direction === 'expense' && (row.remaining ?? 0) < 0;
- return <div className="budget-progress" data-over={over || undefined} aria-hidden="true"><div style={{ width: `${Math.min(100, Math.max(0, row.progress * 100))}%` }}/></div>;
+ const near = !over && row.direction === 'expense' && row.progress >= nearLimit;
+ return <div className="budget-progress" data-over={over || undefined} data-near={near || undefined} aria-hidden="true"><div style={{ width: `${Math.min(100, Math.max(0, row.progress * 100))}%`, background: over || near ? undefined : color }}/></div>;
 }
 
 /** Plan against actual between a row's name and its figures: the bar with the row's live state under it
  * ("80% received", "Due today", "$40 over"). `due` is the category's first open scheduled date this month. */
 function BudgetState({ row, due, today, currency }: { row: BudgetRow; due?: string; today: string; currency: string }) {
  const { t, locale } = useLanguage();
- const state = rowState(row, due, today);
+ const state = rowState(row, due, today), categoryHue = useCategoryHue();
  const label = (): string | null => {
   switch (state.kind) {
    case 'none': return null;
@@ -49,8 +55,8 @@ function BudgetState({ row, due, today, currency }: { row: BudgetRow; due?: stri
   }
  };
  const text = label();
- const tone = state.kind === 'over' || state.kind === 'overdue' ? 'negative' : state.kind === 'not_planned' ? 'positive' : undefined;
- return <span className="budget-state">{state.kind !== 'not_planned' && state.kind !== 'none' && <BudgetProgress row={row}/>}{text && <small data-tone={tone}>{text}</small>}</span>;
+ const tone = state.kind === 'over' || state.kind === 'overdue' ? 'negative' : undefined;
+ return <span className="budget-state">{state.kind !== 'not_planned' && state.kind !== 'none' && <BudgetProgress row={row} color={hueBar(categoryHue(row.custom ? row.name : row.key))}/>}{text && <small data-tone={tone}>{text}</small>}</span>;
 }
 
 /** What the rows of one page share: how a plan is edited, what a row opens, its menu, its due date and how rows move. */

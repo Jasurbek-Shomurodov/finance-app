@@ -103,7 +103,7 @@ test('the Goals page switches Overview, Goal planner and History from the top ba
  assert.match(css,/\.goals-split\{[^}]*grid-template-areas:"list detail" "funding detail"/);
  assert.match(css,/@container content \(max-width:900px\)\{\.goals-split\{[^}]*grid-template-areas:"list" "detail" "funding"\}/,'on a narrow page the chosen goal follows the list');
  // The pressed tab's underline is its marker, so it slides from the tab pressed before.
- assert.match(css,/\.segmented\.page-tabs>button::before\{[^}]*background:var\(--primary\)/);assert.match(css,/\.segmented>button\[aria-pressed=true\]::before\{opacity:1\}/);
+ assert.match(css,/\.segmented\.page-tabs>button::before\{[^}]*background:var\(--brand\)/);assert.match(css,/\.segmented>button\[aria-pressed=true\]::before\{opacity:1\}/);
 });
 
 test('CF-048: the goals surplus counts variable income sources like the monthly estimate',()=>{

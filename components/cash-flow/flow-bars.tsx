@@ -24,6 +24,7 @@ export function rankedBar({ side, key = '', name, mark = null, amount, note, und
 
 type Props = { income: Share[]; expense: Share[]; /** Income less spending; null when an amount could not be converted. */left: number | null; label: (key: string) => string;
  /** The mark before an expense's name (a category's icon); income rows carry a green dot. */icon?: (key: string) => ReactNode; currency: string;
+ /** An expense bar's own colour (its category's); without it the bar is the spending colour. */color?: (key: string) => string | undefined;
  /** Where the left over went, by kind of place, drawn under it; null or empty draws nothing. */parts?: LeftOverPart[] | null;
  /** With it, a named row is a button that opens what is behind it; Left over and its parts open where the surplus went. */onOpen?: (side: Side | 'left', key: string) => void };
 
@@ -31,7 +32,7 @@ type Props = { income: Share[]; expense: Share[]; /** Income less spending; null
  * smallest share one "Other" row, so the rows add up), and what was left over at the foot, with where it went under it
  * (cash, deposits, investments, debts paid down), signed, so a part drawn on reads as taken out. Bars are sized within their
  * own side, so the largest income and the largest expense are both full width. */
-export function FlowBars({ income, expense, left, parts, label, icon, currency, onOpen }: Props) {
+export function FlowBars({ income, expense, left, parts, label, icon, color, currency, onOpen }: Props) {
  const { t, locale } = useLanguage();
  if (!income.length && !expense.length) return <p className="budget-left-empty">{t('Nothing recorded in this period.')}</p>;
  const total = income.reduce((sum, item) => sum + item.amount, 0);
@@ -41,7 +42,7 @@ export function FlowBars({ income, expense, left, parts, label, icon, currency, 
   return shown.map(item => {
    const other = item.key === otherShareKey, name = other ? t('Other') : label(item.key);
    const mark = side === 'income' || other || !icon ? <i className="flow-bar-dot" aria-hidden="true"/> : icon(item.key);
-   return rankedBar({ side, key: item.key, name, mark, amount: side === 'income' ? formatSignedMoney(item.amount, currency, locale) : formatMoney(item.amount, currency, locale), share: item.amount / peak, ...opening(side, item.key, name, !other) });
+   return rankedBar({ side, key: item.key, name, mark, amount: side === 'income' ? formatSignedMoney(item.amount, currency, locale) : formatMoney(item.amount, currency, locale), share: item.amount / peak, color: side === 'expense' && !other ? color?.(item.key) : undefined, ...opening(side, item.key, name, !other) });
   });
  };
  const partRows = (items: LeftOverPart[]) => {

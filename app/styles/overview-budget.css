@@ -34,7 +34,7 @@
 .what-if{display:grid;gap:12px;margin-top:20px;padding-top:20px;border-top:1px solid var(--border)}
 .what-if h4{display:flex;align-items:center;gap:6px;font-size:var(--type-small);font-weight:600}
 .what-if-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,140px),1fr));gap:10px}
-.what-if-card{--what-if-color:var(--primary);position:relative;display:grid;gap:4px;align-content:start;min-width:0;padding:14px 16px;border:1px solid var(--border);border-radius:var(--radius-control);background:linear-gradient(160deg,color-mix(in srgb,var(--what-if-color) 9%,transparent),transparent 65%);overflow:hidden;animation:what-if-in .35s ease both}
+.what-if-card{--what-if-color:var(--brand);position:relative;display:grid;gap:4px;align-content:start;min-width:0;padding:14px 16px;border:1px solid var(--border);border-radius:var(--radius-control);background:linear-gradient(160deg,color-mix(in srgb,var(--what-if-color) 9%,transparent),transparent 65%);overflow:hidden;animation:what-if-in .35s ease both}
 .what-if-card::before{content:"";position:absolute;inset-block:0;inset-inline-start:0;width:3px;background:var(--what-if-color)}
 .what-if-card span{display:flex;align-items:center;gap:7px;font-size:var(--type-caption);color:var(--muted-foreground);overflow-wrap:anywhere}
 .what-if-card i{width:8px;height:8px;flex-shrink:0;border-radius:50%;background:var(--what-if-color)}
@@ -77,7 +77,7 @@
 /* The trend arrow runs with the sentence it begins, so the two wrap as one line of text. */
 .stat-tile-trend>svg{display:inline;margin-inline-end:4px;vertical-align:-2px}
 .stat-tile-bar{height:6px;border-radius:3px;background:color-mix(in srgb,var(--foreground) 8%,transparent);overflow:hidden}
-.stat-tile-bar>i{display:block;height:100%;border-radius:inherit;background:var(--primary)}
+.stat-tile-bar>i{display:block;height:100%;border-radius:inherit;background:var(--brand)}
 .stat-tile-bar.negative>i{background:var(--negative)}
 .stat-tile-bar.positive>i{background:var(--positive)}
 /* A tile that is one link and still carries an ⓘ (Safe to spend): the label's link covers the whole tile, and the ⓘ sits
@@ -93,7 +93,7 @@
 .surplus-nudge{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;align-items:center;gap:12px 16px}
 .surplus-nudge>div{display:grid;gap:2px;flex:1 1 9rem;min-width:0}
 .surplus-nudge>div>strong{font-size:var(--type-title);font-weight:600;letter-spacing:-.02em;line-height:1.2;font-variant-numeric:tabular-nums}
-.surplus-nudge-mark{display:grid;place-items:center;flex-shrink:0;width:40px;height:40px;border-radius:var(--radius-control);background:color-mix(in srgb,var(--mark-bg) 12%,transparent);color:var(--primary)}
+.surplus-nudge-mark{display:grid;place-items:center;flex-shrink:0;width:40px;height:40px;border-radius:var(--radius-control);background:color-mix(in srgb,var(--brand) 12%,transparent);color:var(--brand-ink)}
 
 /* Dashboard asset allocation: the donut beside its list, wrapping under it when the card is narrow. */
 .dashboard-allocation{display:flex;flex-wrap:wrap;align-items:center;gap:16px 28px}
@@ -117,26 +117,26 @@
 .progress-line{display:grid;justify-items:end;gap:4px;min-width:8rem}
 .progress-line>small{color:var(--muted-foreground);font-size:var(--type-caption);font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
 .progress-line>.progress-track{width:100%}
-.progress-line[data-tone=expense]>.progress-track>*{background:var(--mark-bg)}
+.progress-line[data-tone=expense]>.progress-track>*{background:var(--brand)}
 .progress-line[data-over]>small{color:var(--negative)}
 .progress-line[data-over]>.progress-track>*{background:var(--negative)}
 .done-tick{display:grid;flex:none;place-items:center;width:18px;height:18px;border-radius:50%}
 .done-tick[data-done]{background:var(--positive);color:var(--background)}
 .workspace .content .overview-panel{padding:24px;min-width:0;box-shadow:var(--shadow-card)}
 .workspace .content .overview-panel .panel-title{margin-bottom:20px;align-items:baseline}
-.overview-panel .panel-title a{font-size:var(--type-caption);font-weight:500;color:var(--primary);white-space:nowrap}
+.overview-panel .panel-title a{font-size:var(--type-caption);font-weight:500;color:var(--brand-ink);white-space:nowrap}
 .overview-panel .panel-title a:hover{text-decoration:underline;text-underline-offset:3px}
 /* A card's short live figure sits in its title: "Spending pace · Day 21 of 30". */
 .panel-title h2 .panel-figure{font-family:var(--font-ui);font-size:var(--type-compact);font-weight:500;letter-spacing:0;color:var(--muted-foreground)}
 .spending-pace-chart{min-width:0}
 .spending-pace-legend{display:flex;flex-wrap:wrap;gap:4px 16px;margin:8px 0 0;padding:0;list-style:none;font-size:var(--type-caption);color:var(--muted-foreground)}
 .spending-pace-legend li{display:flex;align-items:center;gap:6px}
-.spending-pace-legend i{width:14px;height:3px;border-radius:2px;background:var(--primary)}
+.spending-pace-legend i{width:14px;height:3px;border-radius:2px;background:var(--brand)}
 .spending-pace-legend i.previous{background:var(--muted-foreground);opacity:.55}
 /* The even pace toward the plan is the dashed guide line. */
 .spending-pace-legend i.pace,.spending-pace-tooltip header .portfolio-tooltip-row>i.pace{height:0;border-top:2px dashed var(--muted-foreground);border-radius:0;background:none}
 .spending-pace-tooltip header .portfolio-tooltip-row{grid-column:1 / -1;margin-top:6px}
-.spending-pace-tooltip header .portfolio-tooltip-row>i.current{background:var(--primary)}
+.spending-pace-tooltip header .portfolio-tooltip-row>i.current{background:var(--brand)}
 .spending-pace-tooltip header .portfolio-tooltip-row>i.previous{background:var(--muted-foreground);opacity:.55}
 .forecast-series{margin-bottom:16px}
 .forecast-chart{min-width:0;margin-top:20px}
@@ -159,7 +159,7 @@
 /* A recent transaction on the dashboard opens its details: a button laid out as the row (.overview-row below). */
 button.overview-row{width:auto;border:0;background:none;font:inherit;text-align:start;cursor:pointer}
 /* What a tap on an upcoming payment does, said on the row: the whole row is the link. */
-.overview-due-pay{justify-self:start;font-size:var(--type-caption);font-weight:500;color:var(--primary)}
+.overview-due-pay{justify-self:start;font-size:var(--type-caption);font-weight:500;color:var(--brand-ink)}
 /* A row that opens its item is one link across the whole row: at least 44px tall, tinted under the pointer, giving when
    pressed and ringed on keyboard focus. It keeps the list's columns (subgrid), so amounts stay aligned. */
 .overview-list li:has(>.overview-row){padding:0}
@@ -261,10 +261,10 @@ button.budget-category-name:hover>span:not(.category-icon){text-decoration:under
 /* Plan against actual, between the name and the figures: the bar with the row's live state under it. */
 .budget-state{display:flex;flex-direction:column;gap:4px;min-width:0}
 .budget-state>small{color:var(--muted-foreground);font-size:var(--type-caption)}
-.budget-state>small[data-tone=positive]{color:var(--positive)}
 .budget-state>small[data-tone=negative]{color:var(--negative)}
 .budget-progress{height:3px;border-radius:999px;background:var(--hairline);overflow:hidden}
-.budget-progress>div{height:100%;border-radius:inherit;background:var(--mark-bg)}
+.budget-progress>div{height:100%;border-radius:inherit;background:var(--brand)}
+.budget-progress[data-near]>div{background:var(--caution)}
 .budget-progress[data-over]>div{background:var(--negative)}
 .budget-pill{display:inline-block;min-width:64px;padding:2px 10px;border-radius:999px;font-weight:500;text-align:center;color:var(--muted-foreground);background:var(--muted)}
 /* Text a little towards the foreground, so the tinted pill keeps AA contrast in both themes. */
@@ -313,7 +313,7 @@ button.budget-category-name:hover>span:not(.category-icon){text-decoration:under
 .budget-left-figure[data-tone=negative] strong{color:var(--negative)}
 /* Planned income as one bar: what is planned for spending, for goals and still left. The summary's dots name the parts. */
 .budget-left [data-key=spending]{--budget-key:var(--muted-foreground)}
-.budget-left [data-key=goals]{--budget-key:var(--chart-3)}
+.budget-left [data-key=goals]{--budget-key:var(--brand)}
 .budget-left [data-key=left]{--budget-key:var(--mark-bg)}
 .budget-split{display:flex;gap:2px;height:12px;border-radius:999px;overflow:hidden}
 .budget-split>i{min-width:0;background:var(--budget-key)}
@@ -362,7 +362,7 @@ button.budget-category-name:hover>span:not(.category-icon){text-decoration:under
 .budget-choice:last-of-type{border-end-start-radius:var(--radius-control);border-end-end-radius:var(--radius-control)}
 .budget-choice+.budget-choice{border-top:0}
 .budget-check{border-radius:var(--radius-control)}
-.budget-choice input,.budget-check input{margin-top:3px;accent-color:var(--mark-bg)}
+.budget-choice input,.budget-check input{margin-top:3px;accent-color:var(--brand)}
 .budget-choice>span,.budget-check>span,.budget-recalculate>span{display:flex;flex-direction:column;gap:2px}
 .budget-choice small,.budget-check small,.budget-recalculate small{color:var(--muted-foreground);font-size:var(--type-caption);font-weight:400}
 .budget-choice strong{display:flex;align-items:center;gap:8px;font-weight:500}

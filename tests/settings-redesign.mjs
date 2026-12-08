@@ -77,7 +77,7 @@ test('Settings is an index card beside rows of label and control, with the open 
  assert.match(css,/\.choice-card:has\(input:focus-visible\)\{outline:2px solid var\(--ring\);outline-offset:2px\}/);
  assert.match(css,/\.category-row:is\(:hover,:focus-within,\[data-dragging\]\) \.category-row-actions\{opacity:1\}/);
  assert.match(css,/@media\(hover:none\)\{\.category-row>\.drag-handle,\.category-row-actions\{opacity:1\}\}/,'touch screens always show the handle and the actions');
- assert.match(css,/\.category-row\[data-drop\]::after\{content:"";position:absolute;inset-inline:8px;height:2px;border-radius:1px;background:var\(--primary\);pointer-events:none\}/);
+ assert.match(css,/\.category-row\[data-drop\]::after\{content:"";position:absolute;inset-inline:8px;height:2px;border-radius:1px;background:var\(--brand\);pointer-events:none\}/);
  assert.match(css,/@container category-list \(max-width:620px\)\{[^@]*\.category-row>\.category-row-plan::before\{content:attr\(data-label\)/,'a narrow row keeps its figures, labelled, under the name');
  // Fonts stay Inter and Onest, and the theme cards offer the device's own setting.
  const {fonts}=loadTS('lib/fonts.ts');

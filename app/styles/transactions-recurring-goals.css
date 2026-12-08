@@ -18,9 +18,9 @@
 /* The category's text, not its pill's padding, lines up under the Category heading; the pill may be wider than its cell by what it was pulled back, or a shrink-to-fit cell (the phone's stacked row) would squeeze the name. */
 .transaction-category-cell .transaction-category-button{margin-inline-start:-11px;max-width:calc(100% + 11px)}
 .transaction-category-cell>.transaction-category{margin-inline-start:-6px;max-width:calc(100% + 6px)}
+/* The account a transaction was paid from or into: the line under its name. */
 .transaction-account{overflow-wrap:break-word}
 .transaction-chip{display:inline-flex;align-items:center;gap:5px;padding:1px 8px;border-radius:999px;background:var(--muted);color:var(--muted-foreground);font-size:var(--type-micro);font-weight:600;line-height:1.6;white-space:nowrap}
-/* The account a transaction was paid from or into: the line under its name. */
 .transaction-merchant{display:flex;align-items:center;gap:12px;min-width:0}
 .transaction-merchant>span:last-child{display:flex;flex-direction:column;min-width:0}
 .transaction-merchant strong{overflow-wrap:break-word;font-weight:500}
@@ -47,7 +47,7 @@
 .transactions-flow>p:nth-of-type(2){margin-top:6px}
 .transactions-flow>p>strong{color:var(--foreground);font-weight:600;font-variant-numeric:tabular-nums}
 :is(.transactions-net,.transactions-flow>p)>strong.positive{color:var(--positive)}
-:is(.transactions-flow,.transactions-top) .progress-track[data-tone=expense]>*{background:var(--foreground)}
+:is(.transactions-flow,.transactions-top) .progress-track[data-tone=expense]>*{background:var(--spend)}
 .transactions-aside .budget-left-summary{padding-top:16px;border-top:1px solid var(--hairline)}
 .transactions-aside .budget-left-summary dd{font-weight:600}
 .transactions-aside .panel-title{margin-bottom:0}
@@ -64,7 +64,7 @@
 .category-picker ul{max-height:280px;margin:0;padding:0;overflow-y:auto;list-style:none}
 .category-picker li>button{display:flex;align-items:center;gap:10px;width:100%;padding:6px;border-radius:8px;font-size:var(--type-small);text-align:start}
 .category-picker li>button:hover,.category-picker li>button:focus-visible{background:var(--muted);outline:none}
-.category-picker li>button>svg{margin-inline-start:auto;color:var(--mark-bg)}
+.category-picker li>button>svg{margin-inline-start:auto;color:var(--brand)}
 .category-picker-empty{padding:8px 6px;color:var(--muted-foreground);font-size:var(--type-small)}
 .bulk-bar{position:sticky;top:8px;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:10px;width:100%;padding:10px 14px;border:1px solid var(--border);border-radius:var(--radius-card);background:var(--card);box-shadow:var(--shadow-card);font-size:var(--type-small)}
 .bulk-bar>strong{margin-inline-end:auto;font-weight:600}
@@ -88,7 +88,7 @@
 .recurring-bar,.recurring-left{display:flex;flex-direction:column;gap:8px;min-width:0;padding:20px;border:1px solid var(--border);border-radius:var(--radius-card);background:var(--card);box-shadow:var(--shadow-card);color:inherit;font:inherit;text-align:start}
 .recurring-bar{cursor:pointer}
 .recurring-bar:hover{border-color:color-mix(in srgb,var(--foreground) 16%,var(--border))}
-.recurring-bar[aria-pressed=true]{border-color:var(--mark-bg);box-shadow:inset 0 0 0 1px var(--mark-bg)}
+.recurring-bar[aria-pressed=true]{border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand)}
 .recurring-bar:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
 .recurring-bar-label,.recurring-left>h3{font-size:var(--type-caption);font-weight:500;line-height:1.4;color:var(--muted-foreground)}
 :is(.recurring-bar,.recurring-left)>strong{font-size:var(--type-stat);font-weight:600;letter-spacing:-.03em;line-height:1.2;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
@@ -148,10 +148,10 @@
 .recurring-calendar-day{display:flex;flex-direction:column;min-height:112px;padding:8px;border-top:1px solid var(--hairline);border-inline-start:1px solid var(--hairline);min-width:0}
 .recurring-calendar-day:first-child{border-inline-start:0}
 .recurring-calendar-day[data-empty]{background:color-mix(in srgb,var(--muted) 50%,transparent)}
-.recurring-calendar-day[data-selected]{background:color-mix(in srgb,var(--mark-bg) 8%,transparent);box-shadow:inset 0 0 0 2px var(--mark-bg)}
+.recurring-calendar-day[data-selected]{background:color-mix(in srgb,var(--brand) 8%,transparent);box-shadow:inset 0 0 0 2px var(--brand)}
 /* The day's number keeps its own 24px box at the cell's start (a day without payments once stretched it across the cell, and today's round mark with it). */
 .recurring-calendar-date{display:grid;place-items:center;align-self:flex-start;flex:none;min-width:24px;height:24px;color:var(--muted-foreground);font-size:var(--type-caption);font-weight:600;font-variant-numeric:tabular-nums}
-.recurring-calendar-day[data-today] .recurring-calendar-date{border-radius:50%;background:var(--mark-bg);color:var(--mark-fg)}
+.recurring-calendar-day[data-today] .recurring-calendar-date{border-radius:50%;background:var(--brand-ink);color:var(--on-brand)}
 /* A day with payments is one button filling its cell: one chip per kind of money, then how many payments (or the one's name). */
 .recurring-calendar-day:has(>.recurring-calendar-open){padding:0}
 .recurring-calendar-open{all:unset;box-sizing:border-box;display:flex;flex:1;flex-direction:column;align-items:flex-start;gap:4px;width:100%;min-width:0;padding:8px;cursor:pointer}
@@ -254,7 +254,7 @@
 @keyframes card-wiggle{from{rotate:-.45deg}to{rotate:.45deg}}
 @media (prefers-reduced-motion:reduce){.dashboard-grid[data-arranging] .dashboard-card>.panel{animation:none}}
 .switch{display:inline-flex;flex-shrink:0;align-items:center;width:36px;height:20px;padding:2px;border:0;border-radius:999px;background:var(--input);cursor:pointer;transition:background .15s}
-.switch[data-state=checked]{background:var(--primary)}
+.switch[data-state=checked]{background:var(--brand)}
 .switch:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
 .switch:disabled{cursor:not-allowed;opacity:.5}
 .switch-thumb{display:block;width:16px;height:16px;border-radius:999px;background:#fff;box-shadow:0 1px 2px rgb(0 0 0 / .2);transition:transform .15s}
@@ -283,7 +283,7 @@
 .goal-projection{min-width:0}
 .goal-projection-key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:var(--type-caption);color:var(--muted-foreground)}
 .goal-projection-key>span{display:inline-flex;align-items:center;gap:6px}
-.goal-projection-key i{width:10px;height:10px;border-radius:50%;background:var(--primary)}
+.goal-projection-key i{width:10px;height:10px;border-radius:50%;background:var(--brand)}
 .goal-projection-key i.chart-planned-key{border-radius:2px}
 .goal-projection-key i.is-target{height:0;border-radius:0;border-top:2px dashed var(--positive);background:none}
 /* The four figures as one hairline grid of two by two. */
@@ -375,7 +375,7 @@
 /* Categories: the handle sits before each badge. */
 @media (hover:none){.goal-row>.drag-handle{opacity:1}}
 .goal-row[data-dragging]{box-shadow:0 12px 32px rgb(0 0 0 / .14)}
-.goal-row.is-selected{background:color-mix(in srgb,var(--primary) 6%,var(--card))}
+.goal-row.is-selected{background:color-mix(in srgb,var(--brand) 6%,var(--card))}
 .goal-row-main{display:flex;flex:1;align-items:center;gap:14px;min-width:0;padding:14px 4px;border:0;background:none;color:inherit;font:inherit;text-align:start;cursor:pointer}
 .goal-row-main:focus-visible{outline:2px solid var(--ring);outline-offset:2px;border-radius:var(--radius-control)}
 .goal-row-cover{display:grid;place-items:center;width:48px;height:48px;flex-shrink:0;border-radius:var(--radius-control);background:var(--muted);font-size:24px;line-height:1}

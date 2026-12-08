@@ -59,9 +59,16 @@ export const sideGrid = { ...chartGrid, vertical: true, horizontal: false } as c
 /** A gain or a loss as a series colour. */
 export const toneColor = (amount: number) => amount < 0 ? 'var(--negative)' : 'var(--positive)';
 
-/** Lines: the lead series is the primary colour and thicker; comparisons are thinner, guides dashed and grey. */
+/** The lead series' colour: the brand accent, on every chart's headline line and the fade under it. */
+export const leadColor = 'var(--brand)';
+/** Colours for series with no colour of their own (benchmarks, loan slices, scenario paths), in order; they repeat past eight. */
+export const seriesColors = [1, 2, 3, 4, 5, 6, 7, 8].map(index => `var(--series-${index})`);
+export const seriesColor = (index: number) => seriesColors[index % seriesColors.length];
+/** Lines: the lead series is the brand colour and thicker; comparisons are thinner, guides dashed and grey. */
 export const chartLine = { strokeWidth: 2, dot: false, isAnimationActive: false, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
-export const leadLine = { ...chartLine, stroke: 'var(--primary)', strokeWidth: 2.5 } as const;
+export const leadLine = { ...chartLine, stroke: leadColor, strokeWidth: 2.5 } as const;
+/** Net of income and spending, drawn over their columns: ink, so it reads apart from both. */
+export const netLine = { ...leadLine, stroke: 'var(--foreground)' } as const;
 export const guideLine = { ...chartLine, stroke: 'var(--muted-foreground)', strokeDasharray: '4 4', strokeWidth: 1.5 } as const;
 /** The lead line where it is projected rather than recorded: the same colour, dashed like `plannedBar`. Legend swatch `.chart-planned-key`. */
 export const plannedLine = { ...leadLine, strokeDasharray: '6 5' } as const;
@@ -72,7 +79,7 @@ export const leadArea = (id: string) => ({ ...leadLine, fill: `url(#${id})` });
 /** A reference line (zero, today, a target). */
 export const referenceLine = { stroke: 'var(--muted-foreground)', strokeDasharray: '4 4' } as const;
 /** The fade under a lead area, top to bottom. Plain SVG, so it sits inside any recharts chart. */
-export function ChartGradient({ id, color = 'var(--primary)' }: { id: string; color?: string }) {
+export function ChartGradient({ id, color = leadColor }: { id: string; color?: string }) {
  return <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={color} stopOpacity={.22}/><stop offset="100%" stopColor={color} stopOpacity={0}/></linearGradient></defs>;
 }
 
@@ -93,7 +100,7 @@ export function EndLabelTick({ x, y, payload, labels }: { x?: number; y?: number
 }
 
 /** Money in and money out, wherever both are drawn. */
-export const chartColors = { income: 'var(--positive)', /** A loss or a fall: a month below zero, a drawdown. */loss: 'var(--negative)', expense: 'color-mix(in srgb, var(--foreground) 55%, transparent)', other: 'var(--muted-foreground)', /** An investment beside cash accounts: a lighter shade of the account colour. */holding: 'color-mix(in srgb, var(--mark-bg) 45%, var(--card))' } as const;
+export const chartColors = { income: 'var(--positive)', /** A loss or a fall: a month below zero, a drawdown. */loss: 'var(--negative)', /** Spending as a series: its own colour, apart from income's green in lightness as well as hue. */expense: 'var(--spend)', other: 'var(--muted-foreground)', /** An investment beside cash accounts: a lighter shade of the account colour. */holding: 'color-mix(in srgb, var(--mark-bg) 45%, var(--card))' } as const;
 
 /** A donut of shares. */
 export const chartDonut = { innerRadius: '58%', outerRadius: '92%', paddingAngle: 1, stroke: 'var(--card)' } as const;

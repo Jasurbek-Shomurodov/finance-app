@@ -40,7 +40,7 @@
 .loan-progress .progress-track>*{display:block;height:100%}
 .loan-progress small{display:block;margin-top:6px;color:var(--muted-foreground);font-size:var(--type-caption);font-variant-numeric:tabular-nums}
 .loan-progress b{color:var(--foreground);font-weight:600}
-.progress-track[data-tone=debt]>*{background:var(--primary)}
+.progress-track[data-tone=debt]>*{background:var(--brand)}
 .loan-balance strong{font-size:var(--type-compact);font-weight:600}
 .loan-row .row-actions{flex-wrap:nowrap;justify-content:flex-end}
 /* Record payment waits for the pointer or the keyboard; touch screens always show it. */
@@ -116,7 +116,7 @@
 .payoff-today span{color:var(--muted-foreground);font-size:var(--type-small)}
 .payoff-legend{display:flex;flex-wrap:wrap;gap:6px 16px;color:var(--muted-foreground);font-size:var(--type-caption)}
 .payoff-legend>span{display:inline-flex;align-items:center;gap:8px}
-.payoff-legend i{width:16px;border-top:2.5px solid var(--primary);border-radius:2px}
+.payoff-legend i{width:16px;border-top:2.5px solid var(--brand);border-radius:2px}
 .payoff-legend i[data-guide]{border-top:2px dashed var(--muted-foreground)}
 .payoff-order{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;column-gap:14px;margin:0;padding:0;list-style:none}
 .payoff-order>li{display:grid;grid-template-columns:subgrid;grid-column:1/-1;align-items:center;padding-block:14px}
@@ -129,9 +129,9 @@
 .payoff-order-when{justify-items:end;text-align:end;white-space:nowrap}
 .payoff-methods{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:10px}
 .payoff-methods>button{display:flex;flex-direction:column;gap:6px;min-width:0;padding:14px;border:1px solid var(--border);border-radius:var(--radius-card);background:none;color:inherit;font:inherit;text-align:start;cursor:pointer;transition:border-color var(--motion-quick),box-shadow var(--motion-quick),transform var(--motion-quick)}
-.payoff-methods>button:hover{border-color:color-mix(in srgb,var(--primary) 45%,var(--border))}
+.payoff-methods>button:hover{border-color:color-mix(in srgb,var(--brand) 45%,var(--border))}
 .payoff-methods>button:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
-.payoff-methods>button[aria-pressed=true]{border-color:var(--primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 14%,transparent)}
+.payoff-methods>button[aria-pressed=true]{border-color:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 14%,transparent)}
 .payoff-methods>button>span{display:flex;align-items:center;gap:6px;font-size:var(--type-caption);font-weight:600}
 .payoff-methods>button>strong{font-size:var(--type-body);font-weight:600}
 .payoff-methods>button>small{color:var(--muted-foreground);font-size:var(--type-caption)}

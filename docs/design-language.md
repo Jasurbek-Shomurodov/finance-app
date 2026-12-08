@@ -27,13 +27,29 @@ Use the role, never the hex. Dark mode defines the same roles.
 | `--primary` / `--primary-foreground` | `#0a0a0a` / `#ffffff` | `#fafafa` / `#0a0a0a` | Primary buttons |
 | `--border` (hairline) | `#e5e5e5` | `#27272a` | 1px dividers and card edges |
 | `--input` | `#d9d9dc` | `#3f3f46` | Field borders |
-| `--ring` | `#0a0a0a` | `#d4d4d8` | Focus rings |
-| `--mark-bg` / `--mark-fg` | `#0a0a0a` / `#ffffff` | `#fafafa` / `#0a0a0a` | Brand mark, lead chart line |
+| `--ring` | `#b84a0c` | `#ffa366` | Focus rings (the brand ink) |
+| `--mark-bg` / `--mark-fg` | `#0a0a0a` / `#ffffff` | `#fafafa` / `#0a0a0a` | Brand mark |
+| `--brand` | `#e8590c` | `#ff8a3d` | Fills and markers: the active drawer marker, tab underline, progress, switches, selected borders, the lead chart line, the dot of the mark |
+| `--brand-ink` | `#b84a0c` | `#ffa366` | Brand as text: links, "View all", a solid fill that carries a label (with `--on-brand`) |
+| `--brand-soft` | 12% brand on card | 16% brand on card | Tinted chips, empty-state icons |
 | `--positive` | `#1d7a52` | `#4cc38a` | Income, gains |
-| `--negative` | `#c4262c` | `#f0a096` | Overdue, overspent, owed |
-| `--caution` | `#9a5a00` | `#dfb883` | Warnings |
+| `--negative` | `#c4262c` | `#ff8a80` | Overdue, overspent, owed |
+| `--caution` | `#8a6100` | `#e8c14a` | Warnings (yellow, never the brand orange) |
+| `--info` | `#2f5fd0` | `#7aa7ff` | Planned, scheduled, required paths |
+| `--spend` | `#5b5bd6` | `#9e9eff` | The spending series in a chart, beside green income |
+| `--series-1` … `--series-8` | orange, blue, teal, purple, pink, yellow, green, slate | the same hues, lighter | Chart series without a meaning of their own (`seriesColor(index)`) |
 
-Colour carries meaning only: green for money in, red for something wrong. Everything else is ink on canvas.
+Colour has four jobs, and each colour has one (the user's rule, 8 December 2026):
+
+- **Meaning:** green for money in, red for something wrong, yellow for a warning, blue for planned. An amount is never
+  orange.
+- **Brand:** orange marks where you are and what is selected, and is the colour of links. Primary buttons stay ink.
+- **Identity:** a category keeps its own hue on its tile and on its bar (`hueBar` in `lib/category-colors.ts`).
+- **Series:** a chart line or slice takes `leadColor`, `seriesColor(index)` or `chartColors` from the chart kit, never a
+  literal. A net line among coloured bars stays ink (`netLine`).
+
+Colour is never the only signal: a sign, an icon or a label says the same thing. Text reaches 4.5:1 and bars, markers
+and focus rings 3:1 on canvas and card in both themes; `tests/color-contrast.mjs` measures the tokens.
 
 ## Typography
 

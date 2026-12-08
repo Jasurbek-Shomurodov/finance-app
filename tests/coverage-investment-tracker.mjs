@@ -442,7 +442,7 @@ test('stocks plot value and contributions, or switch to income, costs and net, a
  assert.equal(switcher().props.value, 'value');
  switcher().props.onChange('profit');
  view.update();
- assert.deepEqual(lines().map(line => [line.props.dataKey, line.props.stroke]), [['net', 'var(--primary)'], ['receipts', 'var(--positive)'], ['costs', 'var(--negative)']], 'income takes the income colour, costs the loss colour');
+ assert.deepEqual(lines().map(line => [line.props.dataKey, line.props.stroke]), [['net', 'var(--brand)'], ['receipts', 'var(--positive)'], ['costs', 'var(--negative)']], 'income takes the income colour, costs the loss colour');
  assert.deepEqual(legend().map(text), ['Net income', 'Income received', 'Expense paid']);
  const profitAxis = view.find(byType(chart.YAxis)).props;
  assert.ok(profitAxis.domain[0] <= 0 && profitAxis.domain[1] >= 40 && profitAxis.domain[1] < 100, 'scaled to the income, not the value');

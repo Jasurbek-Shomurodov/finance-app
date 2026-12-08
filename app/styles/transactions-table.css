@@ -15,8 +15,8 @@
 .transactions-table td:not(:first-child){color:var(--muted-foreground)}
 .transactions-table td.num{color:inherit}
 .transaction-row{cursor:pointer}
-.transaction-row[data-selected]>td{background:color-mix(in srgb,var(--mark-bg) 8%,var(--card))}
-.transaction-merchant>input{flex:none;accent-color:var(--mark-bg);width:16px;height:16px}
+.transaction-row[data-selected]>td{background:color-mix(in srgb,var(--brand) 8%,var(--card))}
+.transaction-merchant>input{flex:none;accent-color:var(--brand);width:16px;height:16px}
 .transaction-day-row th{color:var(--foreground);font-size:var(--type-small);font-weight:600;letter-spacing:0;text-transform:none;text-align:start;font-variant-numeric:tabular-nums}
 .transaction-day-row th.num{text-align:end}
 .transaction-day-row th.num.positive{color:var(--positive)}

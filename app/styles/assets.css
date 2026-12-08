@@ -15,7 +15,7 @@
 .portfolio-summary-pnl small{justify-self:start;font-size:var(--type-caption)}
 .portfolio-summary-metrics>.portfolio-summary-pnl{flex:1 1 10rem;min-width:0}
 .portfolio-summary-pnl-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-width:0}
-.portfolio-summary-pnl .panel-link{margin-inline-start:auto;min-height:0;padding:0;font-size:var(--type-caption);font-weight:500;color:var(--primary)}
+.portfolio-summary-pnl .panel-link{margin-inline-start:auto;min-height:0;padding:0;font-size:var(--type-caption);font-weight:500;color:var(--brand-ink)}
 .portfolio-summary-allocation{min-width:0;padding:24px 28px 28px;border-top:1px solid var(--border)}
 /* A wide page sets the figures beside the allocation, stacked under the total, so neither side is mostly blank. */
 @container content (min-width:1000px){.portfolio-summary{grid-template-columns:minmax(max-content,1fr) minmax(0,3fr)}.portfolio-summary-value{white-space:nowrap}.portfolio-summary-metrics{flex-direction:column;align-self:stretch}.portfolio-summary-metrics{gap:12px}.portfolio-summary-metrics>div,.portfolio-summary-metrics>div:first-child{padding:12px 0 0;border-inline-start:0;border-top:1px solid var(--border)}.portfolio-summary-metrics>div:not(.portfolio-summary-pnl){display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 16px}.portfolio-summary-metrics>div>small{flex-basis:100%}.portfolio-summary-main{flex-direction:column;flex-wrap:nowrap;justify-content:flex-start;gap:20px;border-inline-end:1px solid var(--border)}.portfolio-summary-allocation{border-top:0}}
@@ -61,7 +61,7 @@
 .asset-holdings{scroll-margin-top:72px}
 .asset-holdings-heading{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:16px}
 .asset-holdings-heading h2{font-size:var(--type-heading);font-weight:650;letter-spacing:-.02em}
-.asset-holdings-heading a{font-size:var(--type-small);font-weight:500;color:var(--primary);white-space:nowrap}
+.asset-holdings-heading a{font-size:var(--type-small);font-weight:500;color:var(--brand-ink);white-space:nowrap}
 .asset-holdings-heading a:hover{text-decoration:underline;text-underline-offset:3px}
 /* The switch (42px) overhangs the 32px heading row equally above and below, so Other assets keeps the same space under its title as Accounts. */
 .asset-layout-switch{display:flex;gap:2px;flex-shrink:0;padding:3px;border:1px solid var(--border);border-radius:12px;background:var(--muted);margin-block:-5px}
@@ -153,7 +153,7 @@
 .recovery-row.skeleton-row{padding:14px 20px}
 .recovery-row+.recovery-row{border-top:1px solid var(--hairline)}
 .recovery-row:hover{background:var(--row-hover)}
-.recovery-row[data-selected]{background:color-mix(in srgb,var(--mark-bg) 8%,transparent)}
+.recovery-row[data-selected]{background:color-mix(in srgb,var(--brand) 8%,transparent)}
 .recovery-select{display:flex;flex:1 1 16rem;align-items:center;gap:12px;min-width:0;padding-block:12px;padding-inline:20px 8px;border:0;border-radius:var(--radius-control);background:none;color:inherit;font:inherit;text-align:start;cursor:pointer}
 .recovery-select:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
 .recovery-info{display:grid;flex:1;gap:2px;min-width:0}
@@ -184,14 +184,14 @@
 .records-pagination button:hover:not(:disabled,[aria-current]){background:var(--accent)}
 .records-pagination button[aria-current=page]{background:var(--primary);color:var(--primary-foreground)}
 .records-pagination button:disabled{opacity:.35;cursor:default}
-.records-pagination button:focus-visible{outline:2px solid var(--primary);outline-offset:1px}
+.records-pagination button:focus-visible{outline:2px solid var(--ring);outline-offset:1px}
 .records-pagination .page-gap{min-width:20px;text-align:center}
 @media(max-width:600px){.records-pagination{flex-wrap:wrap;padding:14px 16px}.records-pagination>div{margin-inline-start:auto}}
 
 .workspace .content .settings-page{max-width:none}
 .workspace .content .comparison-settings-options{display:grid;gap:10px}
 .workspace .content .comparison-settings-options label{border:1px solid var(--border);border-radius:12px;padding:13px;background:var(--card);cursor:pointer;transition:border-color .15s}
-.workspace .content .comparison-settings-options label:has(input:checked){border-color:var(--primary);background:var(--accent)}
+.workspace .content .comparison-settings-options label:has(input:checked){border-color:var(--brand);background:var(--accent)}
 .workspace .content .currency-catalogue{background:var(--background);gap:5px}
 .workspace .content .currency-catalogue label:has(input:checked){background:var(--accent);color:var(--accent-foreground)}
 .workspace .content .settings-form>button.primary{border-radius:12px;min-height:44px;justify-self:start;min-width:180px}
@@ -237,7 +237,7 @@
 
 /* Warmth and motion (3 November 2026, shared parts in motion.css). Each card carries a faint wash of its own colour,
    the total sits on a soft brand and amber glow, cards rise in turn and the donut turns in. */
-.portfolio-summary-main{background:radial-gradient(90% 120% at 0 0,color-mix(in srgb,var(--mark-bg) 9%,transparent),transparent 70%),radial-gradient(70% 90% at 100% 100%,color-mix(in srgb,var(--caution) 8%,transparent),transparent 70%)}
+.portfolio-summary-main{background:radial-gradient(90% 120% at 0 0,color-mix(in srgb,var(--brand) 9%,transparent),transparent 70%),radial-gradient(70% 90% at 100% 100%,color-mix(in srgb,var(--brand) 8%,transparent),transparent 70%)}
 .asset-card{background:linear-gradient(180deg,color-mix(in srgb,var(--asset-color) 6%,var(--card)),var(--card) 112px)}
 .asset-card-icon{background:linear-gradient(145deg,color-mix(in srgb,var(--asset-color) 22%,transparent),color-mix(in srgb,var(--asset-color) 8%,transparent));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--asset-color) 18%,transparent)}
 .asset-card-share i{background:linear-gradient(90deg,color-mix(in srgb,var(--asset-color) 70%,var(--card)),var(--asset-color))}

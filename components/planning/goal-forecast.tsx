@@ -11,7 +11,7 @@ import { FormattedNumberInput } from '@/components/presentation-foundation/forma
 import { niceAxis } from '@/lib/chart-scale';
 import { isoDay } from '@/lib/calendar-days';
 import { InfoHint } from '@/components/presentation-foundation/info-hint';
-import { ChartGradient, chartAxis, chartDot, chartGrid, chartLine, chartTooltip, chartValueAxis, guideLine, leadArea, referenceLine } from '@/components/presentation-foundation/chart';
+import { ChartGradient, chartAxis, chartDot, chartGrid, chartLine, chartTooltip, chartValueAxis, guideLine, leadArea, leadColor, referenceLine } from '@/components/presentation-foundation/chart';
 import { Segmented } from '@/components/presentation-foundation/segmented';
 import { SeriesLegend, toggleKey } from '@/components/presentation-foundation/series-legend';
 import { useLanguage } from '@/components/language-provider';
@@ -52,8 +52,8 @@ export function GoalForecast({ goal, starting, surplus, currency, today, snapsho
  const axis = useMemo(() => niceAxis(points.flatMap(point => (['actual', 'projected', 'required', 'target'] as const).map(key => (point as Record<string, unknown>)[key]).filter((value): value is number => typeof value === 'number'))), [points]);
  const lines = [
   { key: 'actual', label: goal.kind === 'net_worth' ? (history.length ? 'Actual net worth' : 'Actual net worth today') : 'Allocated amount', color: 'var(--foreground)' },
-  { key: 'projected', label: 'Your projected path', color: 'var(--primary)' },
-  { key: 'required', label: 'Path to your goal', color: 'var(--chart-2)', dash: '6 4' },
+  { key: 'projected', label: 'Your projected path', color: leadColor },
+  { key: 'required', label: 'Path to your goal', color: 'var(--info)', dash: '6 4' },
   { key: 'target', label: 'Target amount', color: 'var(--muted-foreground)', dash: '3 5' },
  ];
  const reached = result !== null && result.projected >= goal.target - 0.01;

@@ -2,9 +2,11 @@
 import { useMemo, useState } from 'react';
 import { Bar, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useLanguage } from '@/components/language-provider';
-import { chartAxis, chartColors, chartGrid, chartHeight, chartMargin, chartTooltip, chartValueAxis, groupedBar, intervalLabel, leadLine, moneyTick, plannedGroupedBar, referenceLine } from '@/components/presentation-foundation/chart';
+import { chartAxis, chartColors, chartGrid, chartHeight, chartMargin, chartTooltip, chartValueAxis, groupedBar, intervalLabel, moneyTick, netLine, plannedGroupedBar, referenceLine } from '@/components/presentation-foundation/chart';
 import { FlowBars } from '@/components/cash-flow/flow-bars';
 import { CategoryIcon } from '@/components/presentation-foundation/category-icon';
+import { useCategoryHue } from '@/components/category-icons-context';
+import { hueBar } from '@/lib/category-colors';
 import { CashFlowDrillDialog, FlowSankey } from '@/components/cash-flow-sankey';
 import type { DrillTarget } from '@/lib/cash-flow-drill';
 import { drillLink, linkedTitle } from '@/lib/cash-flow-link';
@@ -67,7 +69,7 @@ function TrendPanel({ trend, month, currency, expected }: { trend: TrendBar[]; m
  const tip = (value: unknown, key: unknown) => String(key).startsWith('expected') && value == null ? null : [value === null || value === undefined ? '—' : key === 'net' ? formatSignedMoney(Number(value), currency, locale) : money(Number(value)), names[String(key)] ?? String(key)];
  return <section className="panel cash-flow-trend">
   <PanelTitle title={t('Income and spending by month')}><DrawerLink href={allPeriodsLink}>{t('See all periods')}</DrawerLink></PanelTitle>
-  <div className="cash-flow-key"><span><i style={{ background: chartColors.income }}/>{t('Income')}</span><span><i style={{ background: chartColors.expense }}/>{t('Expenses')}</span><span><i style={{ background: leadLine.stroke }}/>{t('Net')}</span>{outlined && <span><i className="chart-planned-key"/>{t('Expected')}</span>}</div>
+  <div className="cash-flow-key"><span><i style={{ background: chartColors.income }}/>{t('Income')}</span><span><i style={{ background: chartColors.expense }}/>{t('Expenses')}</span><span><i style={{ background: netLine.stroke }}/>{t('Net')}</span>{outlined && <span><i className="chart-planned-key"/>{t('Expected')}</span>}</div>
   <div className="cash-flow-chart"><ResponsiveContainer width="100%" height="100%" minHeight={chartHeight.compact}>
    <ComposedChart data={data} barGap={2} accessibilityLayer margin={chartMargin}>
     <CartesianGrid {...chartGrid}/>
@@ -79,7 +81,7 @@ function TrendPanel({ trend, month, currency, expected }: { trend: TrendBar[]; m
     <Bar dataKey="expenses" name="expenses" stackId="expenses" {...groupedBar} fill={chartColors.expense}/>
     {outlined && <Bar dataKey="expectedExpenses" name="expectedExpenses" stackId="expenses" {...plannedGroupedBar}/>}
     {totals && <ReferenceLine y={totals.average} {...referenceLine}/>}
-    <Line dataKey="net" name="net" {...leadLine}/>
+    <Line dataKey="net" name="net" {...netLine}/>
    </ComposedChart>
   </ResponsiveContainer></div>
   <dl className="cash-flow-totals">
@@ -100,6 +102,7 @@ function WherePanel({ report, parts, flows, periodName, view, onView, currency, 
  const { t } = useLanguage();
  const [grouping, setGrouping] = useState<Grouping>('category');
  const category = (key: string) => categories.find(item => item.id === key);
+ const categoryHue = useCategoryHue();
  const byCategory = grouping === 'category', shares = report[byCategory ? 'categories' : 'merchants'];
  const label = (key: string) => byCategory ? category(key)?.name ?? t(key) : key;
  const drillOf = (index: number): DrillTarget | null => mainTarget(flows.nodes[index]);
@@ -112,6 +115,7 @@ function WherePanel({ report, parts, flows, periodName, view, onView, currency, 
   </PanelTitle>
   {view === 'bars' ? <FlowBars income={shares.income} expense={shares.expense} left={report.missing ? null : report.savings} parts={parts} label={label} currency={currency}
    icon={byCategory ? key => <CategoryIcon kind={category(key)?.name ?? key} size="sm"/> : undefined}
+   color={byCategory ? key => hueBar(categoryHue(category(key)?.name ?? key)) : undefined}
    onOpen={(side, key) => onDrill(barTarget(grouping, side, key), side === 'left' ? t('Savings') : label(key))}/>
   : flows.links.length ? <FlowSankey flows={flows} currency={currency} canOpen={index => !!drillOf(index)} onOpen={index => { const target = drillOf(index); if (target) onDrill(target, flows.nodes[index].name); }}/> : <p className="budget-left-empty">{t('Nothing recorded in this period.')}</p>}
  </section>;

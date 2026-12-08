@@ -4,20 +4,21 @@ import { useDisplayMoney } from '@/components/display-money';
 import { useLanguage } from '@/components/language-provider';
 import { OwedDonut, PayoffChartCompact } from '@/components/loans/loans-lazy';
 import { PanelTitle } from '@/components/presentation-foundation/panel-title';
+import { seriesColor } from '@/components/presentation-foundation/chart';
 import { RollingText } from '@/components/presentation-foundation/rolling-text';
 import { Button } from '@/components/ui/button';
 import { interestSaved, methodLabels, payoffSeries, type DebtPlan, type payoffPlan } from '@/lib/debt-plan';
 import type { Entry } from '@/lib/finance';
 import { formatMoney, formatMonthYear, formatPercent } from '@/lib/format';
 
-const sliceColors = ['var(--chart-3)', 'var(--chart-2)', 'var(--chart-4)', 'var(--chart-1)', 'var(--chart-5)'];
+
 
 /** What is owed, by debt: a donut of the balances, the interest this month's balances earn the lender, and each debt's
  * rate beside its balance. */
 export function OwedBreakdown({ debts }: { debts: readonly Entry[] }) {
  const { t, locale } = useLanguage();
  const { currency, convert, show, sum } = useDisplayMoney();
- const rows = debts.map((debt, index) => ({ debt, color: sliceColors[index % sliceColors.length], amount: convert(debt.amount, debt.currency) }));
+ const rows = debts.map((debt, index) => ({ debt, color: seriesColor(index), amount: convert(debt.amount, debt.currency) }));
  const interest = sum(debts.map(debt => ({ amount: debt.amount * debt.rate / 1200, currency: debt.currency })));
  const payments = sum(debts.map(debt => ({ amount: debt.estimated_monthly_payment ?? 0, currency: debt.currency })));
  const unit = currency ?? debts[0]?.currency ?? 'USD';

@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { useLanguage } from '@/components/language-provider';
 import { useDisplayMoney } from '@/components/display-money';
 import { CategoryIcon } from '@/components/presentation-foundation/category-icon';
+import { useCategoryHue } from '@/components/category-icons-context';
+import { hueBar } from '@/lib/category-colors';
 import { PanelTitle } from '@/components/presentation-foundation/panel-title';
 import { RollingText } from '@/components/presentation-foundation/rolling-text';
 import { formatMoney, formatNumber, formatSignedMoney } from '@/lib/format';
@@ -15,7 +17,7 @@ const share = (part: number, whole: number) => ({ width: `${whole > 0 ? Math.min
  * Every sum is in the display currency. */
 export function TransactionsSummary({ title, summary, average, top, currency }: { /** The period the figures cover. */ title: string; summary: ReturnType<typeof summarizeTransactions>; /** Spending per day of the period. */ average: number; top: readonly TopCategory[]; currency: string }) {
  const { t, locale } = useLanguage();
- const { entered: enteredMoney } = useDisplayMoney();
+ const { entered: enteredMoney } = useDisplayMoney(), categoryHue = useCategoryHue();
  // A total that adds amounts no rate converts is missing, never a partial figure (MONEY-008).
  const known = !summary.missing, net = summary.received - summary.spent, scale = Math.max(summary.received, summary.spent);
  const total = (amount: number) => known ? formatMoney(amount, currency, locale) : '—';
@@ -41,7 +43,7 @@ export function TransactionsSummary({ title, summary, average, top, currency }: 
    <PanelTitle title={t('Top categories')}><Link className="panel-link" href="/reports">{t('Reports')}</Link></PanelTitle>
    <ul>{top.map(row => <li key={row.key}>
     <CategoryIcon kind={row.icon} size="sm"/>
-    <span><span><span>{row.name}</span><strong>{formatMoney(row.amount, currency, locale)}</strong></span><span className="progress-track" data-tone="expense"><span style={share(row.amount, top[0].amount)}/></span></span>
+    <span><span><span>{row.name}</span><strong>{formatMoney(row.amount, currency, locale)}</strong></span><span className="progress-track" data-tone="expense"><span style={{ ...share(row.amount, top[0].amount), background: hueBar(categoryHue(row.icon)) }}/></span></span>
    </li>)}</ul>
   </section>}
  </div>;

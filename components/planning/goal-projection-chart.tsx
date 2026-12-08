@@ -1,7 +1,7 @@
 "use client";
 import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useLanguage } from '@/components/language-provider';
-import { ChartGradient, chartAxis, chartGrid, chartHeight, chartMargin, chartTooltip, leadArea, plannedLine, referenceLine } from '@/components/presentation-foundation/chart';
+import { ChartGradient, chartAxis, chartGrid, chartHeight, chartMargin, chartTooltip, leadArea, leadColor, plannedLine, referenceLine } from '@/components/presentation-foundation/chart';
 import { dayTime, isoDay } from '@/lib/calendar-days';
 import { niceAxis } from '@/lib/chart-scale';
 import { formatDate, formatMoney, formatMonthYear } from '@/lib/format';
@@ -31,7 +31,7 @@ export function GoalProjectionChart({ points, target, today, currency, labels }:
    <Tooltip {...chartTooltip} labelFormatter={time => formatDate(isoDay(Number(time)), locale)} formatter={(amount, key) => [formatMoney(Number(amount), currency, locale), name[String(key)] ?? String(key)]}/>
    <ReferenceLine y={target} {...referenceLine} stroke="var(--positive)" ifOverflow="extendDomain"/>
    {/* With nothing recorded before today, Already saved is a single point: drawn as a dot, so the key's first entry is on the chart. */}
-   <Area type="monotone" dataKey="saved" name="saved" connectNulls {...leadArea('goal-projection-fill')} {...(lone ? { dot: { r: 4, fill: 'var(--primary)', stroke: 'var(--card)', strokeWidth: 2 } } : {})}/>
+   <Area type="monotone" dataKey="saved" name="saved" connectNulls {...leadArea('goal-projection-fill')} {...(lone ? { dot: { r: 4, fill: leadColor, stroke: 'var(--card)', strokeWidth: 2 } } : {})}/>
    <Line type="monotone" dataKey="projected" name="projected" connectNulls {...plannedLine}/>
   </ComposedChart>
  </ResponsiveContainer></div>;

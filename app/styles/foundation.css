@@ -35,11 +35,6 @@
   --border: #e5e5e5;
   --input: #e5e5e5;
   --ring: #a1a1a1;
-  --chart-1: #f54900;
-  --chart-2: #009689;
-  --chart-3: #104e64;
-  --chart-4: #ffb900;
-  --chart-5: #fe9a00;
   --radius: 0.625rem;
   --sidebar: #fafafa;
   --sidebar-foreground: #171717;
@@ -112,15 +107,29 @@
   --row-hover: color-mix(in srgb, var(--accent) 55%, transparent);
   --row-press: color-mix(in srgb, var(--accent) 90%, transparent);
   --positive: #4cc38a;
-  --negative: #f0a096;
-  --caution: #dfb883;
+  --negative: #ff8a80;
+  --caution: #e8c14a;
+  /* Colour roles beside ink (docs/design-language.md, Colour roles): the brand accent says where you are and what can
+     be pressed (--brand fills and marks, --brand-ink text and focus), --info marks what is planned or scheduled,
+     --spend is spending in a chart (never an amount), and --series-1 … 8 colour chart series with no colour of their
+     own. Each is defined per theme and checked for contrast by tests/color-contrast.mjs. */
+  --brand: #ff8a3d;
+  --brand-ink: #ffa366;
+  --brand-soft: color-mix(in srgb, var(--brand) 16%, var(--card));
+  /* Text on a solid --brand-ink fill (a chosen day, today's date). */
+  --on-brand: #0a0a0a;
+  --category-bar-l: 60%;
+  --info: #7aa7ff;
+  --spend: #9e9eff;
+  --series-1: #ff8a3d; --series-2: #5b9dff; --series-3: #2ec4b0; --series-4: #b78cf0;
+  --series-5: #f070b8; --series-6: #e0bd3a; --series-7: #5cc470; --series-8: #94a3b8;
   --field: #111111;
   --hairline: color-mix(in srgb, var(--border) 60%, transparent);
+  /* A section heading's band inside a card (a day in Transactions, a group in Recurring, Budget's column names and totals): a shade off the card, so headings and rows read apart. */
+  --section-band: color-mix(in srgb, var(--muted) 55%, var(--card));
   /* Text on palette tiles (business marks): the same in both themes, picked per hue by `paletteInk`. */
   --on-palette-light: #fff;
   --on-palette-dark: #22201d;
-  /* A section heading's band inside a card (a day in Transactions, a group in Recurring, Budget's column names and totals): a shade off the card, so headings and rows read apart. */
-  --section-band: color-mix(in srgb, var(--muted) 55%, var(--card));
   --font-system: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-ui: "Inter Variable", var(--font-system);
   /* Display headings share the interface face, set bold and tight (--weight-display, --tracking-display). */
@@ -129,6 +138,7 @@
   --radius-card: 12px;
   --mark-bg: #fafafa;
   --mark-fg: #0a0a0a;
+  --mark-dot: #e8590c;
   /* Floating cards: a hairline edge and a soft, large, low shadow; a card that answers a press lifts to --shadow-float. */
   --shadow-card: 0 1px 2px rgb(0 0 0 / 30%), 0 20px 40px -20px rgb(0 0 0 / 70%);
   --shadow-float: 0 2px 4px rgb(0 0 0 / 30%), 0 28px 48px -20px rgb(0 0 0 / 80%);
@@ -136,6 +146,7 @@
   --pill-positive: color-mix(in srgb, var(--positive) 80%, var(--foreground));
   --pill-negative: color-mix(in srgb, var(--negative) 80%, var(--foreground));
   --pill-caution: color-mix(in srgb, var(--caution) 80%, var(--foreground));
+  --pill-info: color-mix(in srgb, var(--info) 80%, var(--foreground));
 }
 :root[data-theme="light"] {
   /* Floating cards on a near-white canvas: a hairline edge and a soft, wide, low-opacity lift. */
@@ -143,9 +154,19 @@
   --shadow-float: 0 2px 6px rgb(0 0 0 / 5%), 0 28px 48px -20px rgb(0 0 0 / 26%);
   --mark-bg: #0a0a0a;
   --mark-fg: #ffffff;
+  --mark-dot: #ff8a3d;
   --positive: #1d7a52;
   --negative: #c4262c;
-  --caution: #9a5a00;
+  --caution: #8a6100;
+  --brand: #e8590c;
+  --brand-ink: #b84a0c;
+  --brand-soft: color-mix(in srgb, var(--brand) 12%, var(--card));
+  --on-brand: #ffffff;
+  --category-bar-l: 40%;
+  --info: #2f5fd0;
+  --spend: #5b5bd6;
+  --series-1: #e8590c; --series-2: #2f6fde; --series-3: #0e9384; --series-4: #8e4ec6;
+  --series-5: #d6409f; --series-6: #a37f00; --series-7: #2f9a47; --series-8: #64748b;
   --field: #ffffff;
 }
 
@@ -172,11 +193,6 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -195,7 +211,7 @@
 }
 
 /* Dark: the same roles on a near-black canvas, white ink and white primary buttons. */
-:root { --background:#0a0a0a; --foreground:#fafafa; --card:#141414; --card-foreground:#fafafa; --popover:#18181b; --popover-foreground:#fafafa; --primary:#fafafa; --primary-foreground:#0a0a0a; --secondary:#1c1c1f; --secondary-foreground:#fafafa; --muted:#1c1c1f; --muted-foreground:#a1a1aa; --accent:#232326; --accent-foreground:#fafafa; --border:#27272a; --input:#3f3f46; --ring:#d4d4d8; --sidebar:#0a0a0a; --sidebar-foreground:#d4d4d8; --sidebar-accent:#1c1c1f; --sidebar-accent-foreground:#fafafa; --sidebar-border:#27272a; }
+:root { --background:#0a0a0a; --foreground:#fafafa; --card:#141414; --card-foreground:#fafafa; --popover:#18181b; --popover-foreground:#fafafa; --primary:#fafafa; --primary-foreground:#0a0a0a; --secondary:#1c1c1f; --secondary-foreground:#fafafa; --muted:#1c1c1f; --muted-foreground:#a1a1aa; --accent:#232326; --accent-foreground:#fafafa; --border:#27272a; --input:#3f3f46; --ring:#ffa366; --sidebar:#0a0a0a; --sidebar-foreground:#d4d4d8; --sidebar-accent:#1c1c1f; --sidebar-accent-foreground:#fafafa; --sidebar-border:#27272a; }
 /* The Settings font choice: the root carries the account default, and the Settings preview reuses the same attribute. */
 [data-font="inter"]{--font-ui:"Inter Variable",var(--font-system)}
 [data-font="onest"]{--font-ui:"Onest Variable",var(--font-system)}
@@ -227,6 +243,8 @@ small{font-size:var(--type-caption)}
 .brand small.block{display:block;white-space:nowrap;margin-top:2px;font-size:var(--type-micro);font-weight:500;letter-spacing:.12em;color:var(--muted-foreground)}
 .mark{display:grid;place-items:center;flex-shrink:0;width:38px;height:38px;padding-inline-end:2px;border-radius:12px;background:var(--mark-bg);color:var(--mark-fg);font-size:26px;letter-spacing:-.08em}
 .brand-compact{gap:8px;min-width:0}
+/* The mark's full stop is the brand colour: the shade that reads on the mark's own fill, which is the other theme's. */
+.mark{grid-auto-flow:column;justify-content:center;align-content:center;align-items:baseline}.mark>i{font-style:normal;color:var(--mark-dot)}
 .brand-compact .mark{width:30px;height:30px;border-radius:9px;font-size:20px}
 
 /* Account access pages: the brand above one centred card. */
@@ -238,7 +256,7 @@ small{font-size:var(--type-caption)}
 .auth-page .panel .entry-actions [data-slot=button]{flex:1}
 .auth-page .panel form>[data-slot=button]{width:100%;height:44px;margin-top:4px}
 .auth-page .panel form>[data-slot=button]+[data-slot=button]{margin-top:8px}
-.auth-page .panel>a{display:inline-flex;align-items:center;min-height:44px;margin-top:12px;font-size:var(--type-small);font-weight:500;color:var(--primary)}
+.auth-page .panel>a{display:inline-flex;align-items:center;min-height:44px;margin-top:12px;font-size:var(--type-small);font-weight:500;color:var(--brand-ink)}
 .auth-page .panel>a:hover{text-decoration:underline;text-underline-offset:3px}
 .connect-telegram>p{margin-top:12px;color:var(--muted-foreground);font-size:var(--type-small)}
 .connect-facts{display:grid;gap:8px;margin-top:16px;padding:12px 14px;border:1px solid var(--hairline);border-radius:var(--radius-control)}
@@ -254,7 +272,7 @@ small{font-size:var(--type-caption)}
 .legal-document p,.legal-document li{max-width:70ch;font-size:var(--type-body);line-height:1.65;color:var(--foreground)}
 .legal-document ul{display:flex;flex-direction:column;gap:6px;padding-inline-start:20px;list-style:disc}
 .legal-links{display:flex;flex-wrap:wrap;gap:12px 24px;padding-top:16px;border-top:1px solid var(--hairline);font-size:var(--type-small);font-weight:500}
-.legal-links a{display:inline-flex;align-items:center;min-height:24px;color:var(--primary)}
+.legal-links a{display:inline-flex;align-items:center;min-height:24px;color:var(--brand-ink)}
 @media(pointer:coarse){.legal-links a{min-height:44px}}.legal-links a:hover{text-decoration:underline;text-underline-offset:3px}
 @media(max-width:480px){.auth-page>.panel{margin-top:16px;padding:24px 20px}}
 

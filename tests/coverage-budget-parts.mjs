@@ -23,6 +23,7 @@ const overrides={
  'lucide-react':icons,
  '@/components/language-provider':{useLanguage:()=>({t:(key,vars)=>interpolate('T:'+key,vars),locale:'en-US'})},
  '@/components/presentation-foundation/category-icon':{CategoryIcon:host('category-icon')},
+ '@/components/category-icons-context':{useCategoryHue:()=>()=>210},
  '@/components/presentation-foundation/date-picker':{DatePicker:host('date-picker')},
  '@/components/presentation-foundation/drawer-link':{DrawerLink:host('drawer-link')},
  '@/components/presentation-foundation/form-footer':{FormFooter:host('form-footer')},
@@ -154,7 +155,7 @@ test('a row shows its live state beside the bar: used or received, due, overdue,
  assert.deepEqual(state(row({actual:0,remaining:500,progress:0}),'2026-11-02'),{text:'T:Overdue',tone:'negative',bar:1});
  assert.deepEqual(state(row({actual:200,remaining:300,progress:.4}),'2026-11-02'),{text:'T:40% used',tone:undefined,bar:1},'once money moved, the row reads how far it is');
  assert.deepEqual(state(row({actual:540,remaining:-40,progress:1.08})),{text:'T:$40 over',tone:'negative',bar:1});
- assert.deepEqual(state(row({direction:'income',budget:0,actual:1443,remaining:-1443,progress:1})),{text:'T:Not planned',tone:'positive',bar:0});
+ assert.deepEqual(state(row({direction:'income',budget:0,actual:1443,remaining:-1443,progress:1})),{text:'T:Not planned',tone:undefined,bar:0});
  assert.deepEqual(state(row({budget:null,remaining:null,progress:0,missing:true})),{text:'',tone:undefined,bar:0},'an unknown plan shows no state');
 });
 

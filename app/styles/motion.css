@@ -34,7 +34,7 @@
 /* A row someone just saved (`useArrivalMarks`, on every screen) drops into its place, tinted for a moment, while the totals it changed
    roll in after it by the lead: the cause lands first, then its effect. */
 @keyframes row-arrive{from{opacity:0;transform:translateY(-6px)}}
-@keyframes row-glow{from{background-color:color-mix(in srgb,var(--primary) 8%,transparent)}}
+@keyframes row-glow{from{background-color:color-mix(in srgb,var(--brand) 8%,transparent)}}
 [data-arrived]{animation:row-arrive var(--motion-settle) var(--ease-out) backwards,row-glow 1.4s var(--ease-out) var(--motion-settle) backwards}
 
 /* A press on a part of a Reports chart narrows the transactions below it. The list answers the press where the eye has
@@ -44,7 +44,7 @@
 @keyframes chip-pop{from{opacity:0;transform:scale(.86)}}
 .report-transactions>:first-child{scroll-margin-block:84px 220px}
 .report-transactions[data-narrowed]{position:relative}
-.report-transactions[data-narrowed]::after{content:"";position:absolute;inset:-1px;border:2px solid var(--mark-bg);border-radius:inherit;opacity:0;pointer-events:none;animation:panel-ring 1.2s var(--ease-out) backwards}
+.report-transactions[data-narrowed]::after{content:"";position:absolute;inset:-1px;border:2px solid var(--brand);border-radius:inherit;opacity:0;pointer-events:none;animation:panel-ring 1.2s var(--ease-out) backwards}
 .report-transactions[data-narrowed] .report-drill{animation:chip-pop var(--motion-settle) var(--ease-out) backwards}
 .report-transactions[data-narrowed] .report-transaction-list>li{--rise:0ms;animation:tab-in var(--motion-settle) var(--ease-out) var(--rise) backwards}
 .report-transactions[data-narrowed] .report-transaction-list>li:nth-child(2){--rise:30ms}
@@ -75,11 +75,11 @@
 .boot-chart-plot{position:relative}
 .boot-chart-plot svg{display:block;width:100%;height:auto;overflow:visible}
 .boot-chart-grid{stroke:var(--border);stroke-width:1;stroke-dasharray:3 4}
-.boot-chart-fade-top{stop-color:var(--mark-bg);stop-opacity:.28}
-.boot-chart-fade-bottom{stop-color:var(--mark-bg);stop-opacity:0}
+.boot-chart-fade-top{stop-color:var(--brand);stop-opacity:.28}
+.boot-chart-fade-bottom{stop-color:var(--brand);stop-opacity:0}
 .boot-chart-area{animation:boot-area 2.8s var(--ease-out) infinite}
-.boot-chart-line{fill:none;stroke:var(--mark-bg);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;animation:boot-line 2.8s var(--ease-out) infinite}
-.boot-chart-dot{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--mark-bg);box-shadow:0 0 0 4px color-mix(in srgb,var(--mark-bg) 22%,transparent);animation:boot-dot 2.8s var(--ease-out) infinite}
+.boot-chart-line{fill:none;stroke:var(--brand);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;animation:boot-line 2.8s var(--ease-out) infinite}
+.boot-chart-dot{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--brand);box-shadow:0 0 0 4px color-mix(in srgb,var(--brand) 22%,transparent);animation:boot-dot 2.8s var(--ease-out) infinite}
 .boot-chart-volume{display:flex;align-items:flex-end;gap:6px;height:28px}
 .boot-chart-volume>i{flex:1;border-radius:3px 3px 1px 1px;background:color-mix(in srgb,var(--muted-foreground) 22%,transparent);transform-origin:bottom;animation:boot-volume 2.8s var(--ease-out) infinite backwards}
 @keyframes boot-line{0%{stroke-dashoffset:1;opacity:1}45%{stroke-dashoffset:0}86%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
@@ -87,12 +87,12 @@
 @keyframes boot-dot{0%,40%{opacity:0;transform:scale(0)}52%{opacity:1;transform:scale(1.25)}60%,86%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1)}}
 @keyframes boot-volume{0%{transform:scaleY(.12)}35%,80%{transform:scaleY(1)}100%{transform:scaleY(.12)}}
 .session-loading .mark{position:relative}
-.session-loading .mark::after{content:"";position:absolute;inset:0;border-radius:inherit;border:2px solid var(--mark-bg);pointer-events:none;animation:mark-ring 1.8s var(--ease-out) .3s infinite backwards}
+.session-loading .mark::after{content:"";position:absolute;inset:0;border-radius:inherit;border:2px solid var(--brand);pointer-events:none;animation:mark-ring 1.8s var(--ease-out) .3s infinite backwards}
 :is(.loading-row,.screen-skeleton>*):nth-child(2) .skeleton-sheen::after{animation-delay:.12s}
 :is(.loading-row,.screen-skeleton>*):nth-child(3) .skeleton-sheen::after{animation-delay:.24s}
 :is(.loading-row,.screen-skeleton>*):nth-child(4) .skeleton-sheen::after{animation-delay:.36s}
 :is(.loading-row,.screen-skeleton>*):nth-child(n+5) .skeleton-sheen::after{animation-delay:.48s}
-.topbar[data-pending]::after{content:"";position:absolute;inset-inline:0;bottom:0;height:2px;border-radius:2px;background:var(--mark-bg);transform-origin:left;pointer-events:none;animation:route-progress 6s var(--ease-out) both}
+.topbar[data-pending]::after{content:"";position:absolute;inset-inline:0;bottom:0;height:2px;border-radius:2px;background:var(--brand);transform-origin:left;pointer-events:none;animation:route-progress 6s var(--ease-out) both}
 [dir=rtl] .topbar[data-pending]::after{transform-origin:right}
 
 /* Light and dark trade places as a circle that opens from the toggle that was pressed (`useThemeSwitch` sets the
