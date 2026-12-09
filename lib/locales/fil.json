@@ -3171,5 +3171,6 @@
   "Lent from an account": "Ipinahiram mula sa isang account",
   "Choose whether the money moved through an account.": "Piliin kung dumaan ang pera sa isang account.",
   "Choose an account.": "Pumili ng account.",
-  "Search recurring payments": "Maghanap ng umuulit na bayad"
+  "Search recurring payments": "Maghanap ng umuulit na bayad",
+  "{count} entries": "{count} entry"
 }

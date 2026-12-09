@@ -3171,5 +3171,6 @@
   "Lent from an account": "किसी खाते से उधार दिया",
   "Choose whether the money moved through an account.": "चुनें कि पैसा किसी खाते से होकर गया या नहीं।",
   "Choose an account.": "एक खाता चुनें।",
-  "Search recurring payments": "आवर्ती भुगतान खोजें"
+  "Search recurring payments": "आवर्ती भुगतान खोजें",
+  "{count} entries": "{count} प्रविष्टियाँ"
 }

@@ -3171,5 +3171,6 @@
   "Lent from an account": "Bir hesaptan borç verildi",
   "Choose whether the money moved through an account.": "Paranın bir hesaptan geçip geçmediğini seçin.",
   "Choose an account.": "Bir hesap seçin.",
-  "Search recurring payments": "Yinelenen ödemelerde ara"
+  "Search recurring payments": "Yinelenen ödemelerde ara",
+  "{count} entries": "{count} kayıt"
 }

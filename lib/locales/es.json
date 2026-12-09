@@ -3171,5 +3171,6 @@
   "Lent from an account": "Prestado desde una cuenta",
   "Choose whether the money moved through an account.": "Elige si el dinero pasó por una cuenta.",
   "Choose an account.": "Elige una cuenta.",
-  "Search recurring payments": "Buscar pagos recurrentes"
+  "Search recurring payments": "Buscar pagos recurrentes",
+  "{count} entries": "{count} entradas"
 }

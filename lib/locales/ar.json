@@ -3171,5 +3171,6 @@
   "Lent from an account": "أُقرض من حساب",
   "Choose whether the money moved through an account.": "اختر ما إذا كان المال قد مرّ عبر حساب.",
   "Choose an account.": "اختر حسابًا.",
-  "Search recurring payments": "البحث في المدفوعات المتكررة"
+  "Search recurring payments": "البحث في المدفوعات المتكررة",
+  "{count} entries": "{count} إدخالات"
 }

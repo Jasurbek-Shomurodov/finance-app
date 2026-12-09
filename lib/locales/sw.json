@@ -3171,5 +3171,6 @@
   "Lent from an account": "Zimekopeshwa kutoka akaunti",
   "Choose whether the money moved through an account.": "Chagua kama pesa zilipita kwenye akaunti.",
   "Choose an account.": "Chagua akaunti.",
-  "Search recurring payments": "Tafuta malipo yanayojirudia"
+  "Search recurring payments": "Tafuta malipo yanayojirudia",
+  "{count} entries": "Maingizo {count}"
 }

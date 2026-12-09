@@ -3171,5 +3171,6 @@
   "Lent from an account": "Půjčeno z účtu",
   "Choose whether the money moved through an account.": "Vyberte, zda peníze prošly účtem.",
   "Choose an account.": "Vyberte účet.",
-  "Search recurring payments": "Hledat opakované platby"
+  "Search recurring payments": "Hledat opakované platby",
+  "{count} entries": "Záznamy: {count}"
 }

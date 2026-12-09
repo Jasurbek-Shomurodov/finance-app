@@ -3171,5 +3171,6 @@
   "Lent from an account": "Cho vay từ một tài khoản",
   "Choose whether the money moved through an account.": "Chọn xem tiền có đi qua một tài khoản không.",
   "Choose an account.": "Chọn một tài khoản.",
-  "Search recurring payments": "Tìm khoản thanh toán định kỳ"
+  "Search recurring payments": "Tìm khoản thanh toán định kỳ",
+  "{count} entries": "{count} mục"
 }

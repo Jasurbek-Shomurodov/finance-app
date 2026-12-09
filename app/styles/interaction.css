@@ -69,3 +69,9 @@
 /* A details line that opens a transaction: a full-width button that reads like the other lines. */
 button.detail-row-link{width:calc(100% + 16px);border:0;background:none;font:inherit;text-align:start;cursor:pointer}
 .detail-row-chevron{width:14px;height:14px;flex-shrink:0;color:var(--muted-foreground)}
+/* Entries with one name in a details list: one line with their total, opening to each dated entry beneath it. */
+.period-group-chevron{transition:transform var(--motion-quick) var(--ease-out)}
+.period-group[data-open] .period-group-chevron{transform:rotate(180deg)}
+.period-group-rows{margin-inline-start:4px;padding-inline-start:12px;border-inline-start:1px solid var(--border)}
+.period-group-rows>.portfolio-tooltip-row{margin-top:8px}
+@media(prefers-reduced-motion:reduce){.period-group-chevron{transition:none}}

@@ -179,3 +179,15 @@ test('foreign-currency funding uses the chart’s dated rate, so the summary equ
  // Before the dated rates load, the summary still shows a figure at today's rate.
  assert.ok(Math.abs(investmentPeriodTotals(scenario,'0000-01-01').invested-50/0.95)<1e-9);
 });
+test('details group entries with one name: total, count and dates; a missing amount makes the total missing',()=>{
+ const {groupPeriodRows}=loadTS('lib/investment-period.ts');
+ const row=(name,date,amount,extra={})=>({name,date,amount,category:'Debt',...extra});
+ const groups=groupPeriodRows([row('Debt for car','2026-11-20',23.4),row('Rent','2026-11-21',500),row('Debt for car','2026-11-02',23.3),row('Debt for car','2026-11-27',23.3)]);
+ assert.deepEqual(groups.map(group=>[group.name,group.rows.length,group.from,group.to]),[['Debt for car',3,'2026-11-02','2026-11-27'],['Rent',1,'2026-11-21','2026-11-21']]);
+ // Full precision is kept: the formatter rounds for display, never the sum.
+ assert.ok(Math.abs(groups[0].amount-70)<1e-9);
+ assert.equal(groupPeriodRows([row('A','2026-11-01',5),row('A','2026-11-02',null),row('A','2026-11-03',7)])[0].amount,null);
+ // The same name for another investment or the Household stays a line of its own.
+ assert.equal(groupPeriodRows([row('Repair','2026-11-01',5,{investment:'Flat'}),row('Repair','2026-11-02',5,{investment:'Car'}),row('Repair','2026-11-03',5,{household:true})]).length,3);
+ assert.deepEqual(groupPeriodRows([]),[]);
+});

@@ -3171,5 +3171,6 @@
   "Lent from an account": "Uitgeleend van een rekening",
   "Choose whether the money moved through an account.": "Kies of het geld via een rekening ging.",
   "Choose an account.": "Kies een rekening.",
-  "Search recurring payments": "Terugkerende betalingen zoeken"
+  "Search recurring payments": "Terugkerende betalingen zoeken",
+  "{count} entries": "{count} items"
 }

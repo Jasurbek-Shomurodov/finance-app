@@ -3171,5 +3171,6 @@
   "Lent from an account": "Împrumutat dintr-un cont",
   "Choose whether the money moved through an account.": "Alegeți dacă banii au trecut printr-un cont.",
   "Choose an account.": "Alegeți un cont.",
-  "Search recurring payments": "Caută plăți recurente"
+  "Search recurring payments": "Caută plăți recurente",
+  "{count} entries": "{count} înregistrări"
 }

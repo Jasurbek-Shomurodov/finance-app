@@ -3171,5 +3171,6 @@
   "Lent from an account": "Выданы со счёта",
   "Choose whether the money moved through an account.": "Выберите, прошли ли деньги через счёт.",
   "Choose an account.": "Выберите счёт.",
-  "Search recurring payments": "Поиск регулярных платежей"
+  "Search recurring payments": "Поиск регулярных платежей",
+  "{count} entries": "Записей: {count}"
 }

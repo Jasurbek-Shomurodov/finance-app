@@ -95,3 +95,20 @@ function periodTotals(input:PeriodInput,start:string,details?:PeriodDetails){
  }
  return {...totals,missing:[...missing]};
 }
+/** Rows with the same name (for the same investment) in a details list, kept together. */
+export type PeriodRowGroup={name:string;rows:PeriodRow[];amount:number|null;from:string;to:string};
+/** Groups the rows of one category by name and investment, in the order each first appears, so a payment repeated
+ * over many days reads as one line with its total and count. A group's total is missing (null) when any row's is. */
+export function groupPeriodRows(rows:readonly PeriodRow[]):PeriodRowGroup[]{
+ const groups=new Map<string,PeriodRowGroup>();
+ for(const row of rows){
+  const key=JSON.stringify([row.name,row.investment??'',!!row.household]);
+  const group=groups.get(key);
+  if(!group){groups.set(key,{name:row.name,rows:[row],amount:row.amount,from:row.date,to:row.date});continue;}
+  group.rows.push(row);
+  group.amount=group.amount===null||row.amount===null?null:group.amount+row.amount;
+  if(row.date<group.from)group.from=row.date;
+  if(row.date>group.to)group.to=row.date;
+ }
+ return [...groups.values()];
+}

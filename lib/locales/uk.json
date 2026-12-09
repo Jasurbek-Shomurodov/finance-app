@@ -3171,5 +3171,6 @@
   "Lent from an account": "Видано з рахунку",
   "Choose whether the money moved through an account.": "Виберіть, чи пройшли гроші через рахунок.",
   "Choose an account.": "Виберіть рахунок.",
-  "Search recurring payments": "Пошук регулярних платежів"
+  "Search recurring payments": "Пошук регулярних платежів",
+  "{count} entries": "Записів: {count}"
 }

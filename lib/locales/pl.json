@@ -3171,5 +3171,6 @@
   "Lent from an account": "Pożyczone z konta",
   "Choose whether the money moved through an account.": "Wybierz, czy pieniądze przeszły przez konto.",
   "Choose an account.": "Wybierz konto.",
-  "Search recurring payments": "Szukaj płatności cyklicznych"
+  "Search recurring payments": "Szukaj płatności cyklicznych",
+  "{count} entries": "Wpisy: {count}"
 }
