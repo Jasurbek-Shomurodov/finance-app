@@ -82,7 +82,11 @@ test jobs run side by side, so a run takes as long as `e2e`. Don't bring back sh
 
 **No branches (the user's rule, 26 November 2026, replacing the feature-branch flow of 24 November).** Commit on
 main and push to main; the pre-push hook refuses a push to any other branch and still refuses a failing type check.
-Never skip the hook with `--no-verify`. Main has no gate before CI any more, so run the tests that cover your change
+It also runs the unit tests that mention the pushed files (`scripts/hook-tests.mjs`: a changed test file, and every test
+whose text names a changed file, by import or by reading its source) and refuses the push when one fails on what is
+being pushed; a failure on a file with uncommitted changes only warns, like the type check. It is a quick net, a few
+seconds for a small push and about a minute for a wide one: a test that reaches a changed file only through another
+module is still CI's. Never skip the hook with `--no-verify`. Main has no gate before CI any more, so run the tests that cover your change
 locally before pushing, watch the run that follows, and fix a red main at once (after a UI change, `git pull` for CI's
 pictures commit).
 

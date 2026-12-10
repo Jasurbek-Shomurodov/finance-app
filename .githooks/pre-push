@@ -2,8 +2,9 @@
 # Before a push: refuse a push to any branch but main (work goes straight to main, the user's rule of 26 November 2026),
 # refuse it while a migration in the pushed commits is not applied to the live database, refuse it when the type check
 # fails in a committed file, say when CI is already red, then watch the CI run of what is pushed and raise a desktop
-# notification if it fails (scripts/ci-guard.mjs). Lint, the full test suite, the production build and the browser tests
-# stay in CI (four jobs). Kept fast: the CI status is read while the type check runs, the database is asked only when
+# notification if it fails (scripts/ci-guard.mjs). It also runs the unit tests that mention the pushed files
+# (scripts/hook-tests.mjs) and refuses the push when one fails. Lint, the full test suite, the production build and the
+# browser tests stay in CI (four jobs). Kept fast: the CI status is read while the type check runs, the database is asked only when
 # a pushed commit carries a migration, and the type check is incremental (scripts/hook-typecheck.mjs).
 # A post-commit hook could not help here: CI runs on push, so there is nothing to check yet after a commit.
 branch=$(git rev-parse --abbrev-ref HEAD)
@@ -59,6 +60,24 @@ fi
 echo "pre-push: type check (incremental)"
 if ! node scripts/hook-typecheck.mjs; then
   echo "pre-push: type check failed, push aborted. Fix the errors above and push again." >&2
+  finish; exit 1
+fi
+
+# The unit tests that mention what is pushed (scripts/hook-tests.mjs): a test this push breaks is seen now, not a
+# quarter of an hour later in CI with the next pushes already on top of it. CI still runs every test.
+pushed_files() {
+  echo "$pushed" | while read -r _ local_sha _ remote_sha; do
+    case "$local_sha" in "$zero"|"") continue ;; esac
+    if [ "$remote_sha" != "$zero" ] && git cat-file -e "$remote_sha^{commit}" 2>/dev/null; then
+      git diff --name-only --diff-filter=AMR "$remote_sha" "$local_sha"
+    else
+      git log --format= --name-only --diff-filter=AMR "$local_sha" --not --remotes=origin
+    fi
+  done | grep -v -e '-snapshots/' | sort -u
+}
+# shellcheck disable=SC2046 # tracked file names in this repository hold no spaces
+if ! node scripts/hook-tests.mjs $(pushed_files); then
+  echo "pre-push: unit tests failed, push aborted. Fix the code or update the test in the same change, then push again." >&2
   finish; exit 1
 fi
 finish

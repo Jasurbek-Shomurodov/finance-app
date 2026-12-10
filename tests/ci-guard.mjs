@@ -38,6 +38,8 @@ test('the pre-push hook warns about a red CI, refuses any branch but main and a 
  // The type check is the incremental one (scripts/hook-typecheck.mjs); a failure in a committed file stops the push.
  assert.match(hook, /node scripts\/hook-typecheck\.mjs[\s\S]*exit 1/);
  assert.match(hook, /ci-guard\.mjs spawn-watch "\$local_sha"/);
+ // The unit tests that mention the pushed files run before the push (scripts/hook-tests.mjs); a failure stops it.
+ assert.match(hook, /node scripts\/hook-tests\.mjs \$\(pushed_files\)[\s\S]*exit 1/);
  // Work goes straight to main (the user's rule, 26 November 2026): any other branch is refused, deleting one is not.
  assert.match(hook, /zero=0{40}\n/);
  assert.match(hook, /"\$zero"\|""\) continue ;;[\s\S]*refs\/heads\/main\|refs\/tags\/\*\) ;; \*\)[\s\S]*exit 1 ;;[\s\S]*done \|\| \{ finish; exit 1; \}/);

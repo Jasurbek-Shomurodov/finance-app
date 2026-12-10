@@ -118,7 +118,7 @@ it by hand; after fixing a listed spot run `npm run lint:prune`. The pre-commit 
 (cached, about a second) and refuses the commit when they fail; fix the code rather than skipping it with `--no-verify`.
 CI lints the whole tree. The pre-push hook (`.githooks/pre-push`, `scripts/ci-guard.mjs`, `scripts/hook-typecheck.mjs`)
 prints a warning when the last CI run on the branch failed, refuses the push when an incremental type check fails in a
-committed file (errors in another session's uncommitted files only warn; CI type-checks everything), and then watches the pushed commit's CI run in the background,
+committed file (errors in another session's uncommitted files only warn; CI type-checks everything), runs the unit tests that mention the pushed files and refuses the push when one fails (`scripts/hook-tests.mjs`), and then watches the pushed commit's CI run in the background,
 raising a desktop notification if it fails. **A red CI is yours to fix:** when the hook says CI is red, read
 `gh run view <id> --log-failed`, fix it and push the fix, even when the failure predates your change. A test that
 asserts on markup or page text (`e2e/`, source-matching tests) is updated in the same change that redesigns that screen. Split a large screen into a folder of
