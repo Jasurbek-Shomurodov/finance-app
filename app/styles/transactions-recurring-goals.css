@@ -36,10 +36,10 @@
 .transaction-category-button:focus-visible{outline:2px solid var(--ring);outline-offset:1px}
 .rule-category-button{height:38px;padding-inline:8px 12px;border-radius:var(--radius-control);font-weight:400}
 .transaction-amount{font-variant-numeric:tabular-nums;font-weight:500;text-align:end;white-space:nowrap}
-.transactions-summary{position:sticky;top:16px;display:flex;flex-direction:column;gap:12px;padding:16px}
+.transactions-summary{display:flex;flex-direction:column;gap:12px;padding:16px}
 /* Beside the ledger: the period's net, income against spending on one scale, then the top categories. */
-.transactions-aside{position:sticky;top:16px;display:flex;flex-direction:column;gap:16px;min-width:0}
-.transactions-aside>.transactions-summary{position:static;gap:16px;padding:20px}
+.transactions-aside{display:flex;flex-direction:column;gap:16px;min-width:0}
+.transactions-aside>.transactions-summary{gap:16px;padding:20px}
 .transactions-net{display:flex;flex-direction:column;gap:2px;margin:0;color:var(--muted-foreground);font-size:var(--type-caption)}
 .transactions-net>strong{color:var(--foreground);font-size:var(--type-stat);font-weight:600;letter-spacing:-.025em;line-height:1.15;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .transactions-flow{display:flex;flex-direction:column;gap:8px;font-size:var(--type-small)}
@@ -100,7 +100,7 @@
 .recurring-layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;align-items:start;gap:var(--space-page);width:100%}
 .recurring-main,.recurring-side{display:flex;flex-direction:column;gap:var(--space-page);min-width:0}
 /* In one column the picked day follows the calendar, ahead of the debt repayments under it. */
-@container content (max-width:980px){.recurring-layout{grid-template-columns:minmax(0,1fr)}.recurring-layout:has(.recurring-calendar)>.recurring-main{display:contents}.recurring-layout:has(.recurring-calendar)>.recurring-side{order:1}.recurring-layout:has(.recurring-calendar) .recurring-main>.recurring-list{order:2}}
+@container content (max-width:980px){.recurring-layout{grid-template-columns:minmax(0,1fr)}.recurring-layout>.recurring-side{position:static}.recurring-layout:has(.recurring-calendar)>.recurring-main{display:contents}.recurring-layout:has(.recurring-calendar)>.recurring-side{order:1}.recurring-layout:has(.recurring-calendar) .recurring-main>.recurring-list{order:2}}
 .recurring-list{width:100%;padding:0;overflow:hidden}
 .recurring-list>ul{margin:0;padding:0;list-style:none}
 /* The list's toolbar: the search at its start, the grouping at its end; narrow, the search takes a line of its own. */

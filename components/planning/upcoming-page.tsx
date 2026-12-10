@@ -30,6 +30,7 @@ import { RecurringSummary } from './recurring-summary';
 import { DayPanel, RecurringCalendar } from './recurring-calendar';
 import { ComingUp } from './coming-up';
 import { useRecordDue } from './record-due-dialog';
+import { StickySide } from '@/components/presentation-foundation/sticky-side';
 
 /** The Recurring page's views, switched from tabs beside its title: the month as a list or a calendar, subscriptions and reminders. */
 export type RecurringView = 'list' | 'calendar' | 'subscriptions' | 'reminders';
@@ -62,8 +63,9 @@ function ReminderGroup({ reminders, ...actions }: { reminders: DueItem[] } & Rem
  </>;
 }
 
-/** Beside the month: the day picked on the calendar with its payments, or else what is coming up after today. */
-function RecurringSide({ picked, upcoming, today, busy, recordAll, onClose, onOpen, onDay, onCalendar, onPay, onEdit, reminder }: { picked?: DayGroup; upcoming: DayGroup[]; today: string; busy: boolean; recordAll: ReactNode; onClose: () => void; onOpen: (entry: DayEntry) => void; onDay: (day: string) => void; onCalendar: () => void; onPay: (item: RecurringItem) => void; onEdit?: (record: Entry) => void; reminder: ReminderActions }) {
+/** Beside the month: the day picked on the calendar with its payments, or else what is coming up after today, and under
+ * it the list's review suggestions, so the column beside a long month is not left empty. */
+function RecurringSide({ picked, upcoming, today, busy, recordAll, onClose, onOpen, onDay, onCalendar, onPay, onEdit, reminder, children }: { picked?: DayGroup; upcoming: DayGroup[]; today: string; busy: boolean; recordAll: ReactNode; children?: ReactNode; onClose: () => void; onOpen: (entry: DayEntry) => void; onDay: (day: string) => void; onCalendar: () => void; onPay: (item: RecurringItem) => void; onEdit?: (record: Entry) => void; reminder: ReminderActions }) {
  const { t } = useLanguage();
  // A payment's ⋯ menu: Record payment as on its list row (a skipped one takes none), a maturity only dismisses its reminder.
  const menu = ({ item, reminder: due, record }: DayEntry): RowMenuItem[] => [
@@ -72,9 +74,9 @@ function RecurringSide({ picked, upcoming, today, busy, recordAll, onClose, onOp
   ...(due && due.type !== 'maturity' ? [{ label: t('Record payment'), onSelect: () => reminder.onPay(record) }] : []),
   ...(due?.type === 'maturity' ? [{ label: t('Dismiss reminder'), disabled: busy || due.date > today, onSelect: () => reminder.onDismiss(due) }] : []),
  ];
- return <aside className="recurring-side">{picked
+ return <StickySide as="aside" className="recurring-side">{picked
   ? <DayPanel group={picked} today={today} onClose={onClose} onOpen={onOpen} menu={menu}>{picked.date === today && recordAll}</DayPanel>
-  : <ComingUp days={upcoming} today={today} onOpen={onOpen} onDay={onDay} onCalendar={onCalendar}/>}</aside>;
+  : <ComingUp days={upcoming} today={today} onOpen={onOpen} onDay={onDay} onCalendar={onCalendar}/>}{children}</StickySide>;
 }
 
 /** Skipped occurrences and archived schedules, folded at the foot of the page; each only when there are some: an empty fold is just noise. */
@@ -141,9 +143,8 @@ export function UpcomingPage({ data, save, onPay, currency, rates, view, onView,
       {reminderGroup && <section className="panel recurring-list" aria-label={t('Debt repayments and deposit maturities')}><ul ref={rows}>{reminderGroup}</ul></section>}
      </>}
     </div>
-    <RecurringSide picked={view === 'calendar' ? days.find(group => group.date === day) : undefined} upcoming={comingUp(data, today)} today={today} busy={busy} recordAll={recordDue.button} onClose={() => setDay(null)} onOpen={entry => entry.item ? details.open(entry.item) : onEdit?.(entry.record)} onDay={showDay} onCalendar={() => onView('calendar')} onPay={pay} onEdit={onEdit} reminder={reminder}/>
+    <RecurringSide picked={view === 'calendar' ? days.find(group => group.date === day) : undefined} upcoming={comingUp(data, today)} today={today} busy={busy} recordAll={recordDue.button} onClose={() => setDay(null)} onOpen={entry => entry.item ? details.open(entry.item) : onEdit?.(entry.record)} onDay={showDay} onCalendar={() => onView('calendar')} onPay={pay} onEdit={onEdit} reminder={reminder}>{view === 'list' && suggestions}</RecurringSide>
    </div>
-   {view === 'list' && suggestions}
    <RecurringFolds data={data} busy={busy} onRestoreSkipped={(recordId, date) => skip(recordId, date, false)} onRestoreArchived={archive && (target => archive(target, false))}/>
   </>}
   {details.dialog}

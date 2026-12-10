@@ -24,6 +24,7 @@ import { exportCSV } from '@/lib/csv';
 import { formatDate, formatMoney, formatNumber, formatSignedMoney } from '@/lib/format';
 import { RollingText } from '@/components/presentation-foundation/rolling-text';
 import { shownName } from '@/lib/record-names';
+import { StickySide } from '@/components/presentation-foundation/sticky-side';
 
 /** How a report names things: categories (built-in kinds are translated), the key a category's icon and colour come
  * from (a built-in kind, or an added category's own name), category groups and businesses. */
@@ -130,7 +131,7 @@ export function ReportSummary({ lines, mixed, missing = 0, names, currency, file
   link.href = url; link.download = fileName + '.csv'; document.body.appendChild(link); link.click(); link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60000);
  }
- return <aside className="panel transactions-summary report-summary" aria-label={t('Summary')}>
+ return <StickySide as="aside" className="panel transactions-summary report-summary" aria-label={t('Summary')}>
   <PanelTitle title={t('Summary')}><Button variant="outline" size="sm" disabled={!lines.length} onClick={download}><Download size={15} aria-hidden="true"/>{t('Download CSV')}</Button></PanelTitle>
   <dl className="budget-left-summary">
    <div><dt>{t('Total transactions')}</dt><dd>{formatNumber(summary.count, locale, 0)}</dd></div>
@@ -141,5 +142,5 @@ export function ReportSummary({ lines, mixed, missing = 0, names, currency, file
    <div><dt>{t('First transaction')}</dt><dd>{formatDate(summary.first ?? '', locale)}</dd></div>
    <div><dt>{t('Last transaction')}</dt><dd>{formatDate(summary.last ?? '', locale)}</dd></div>
   </dl>
- </aside>;
+ </StickySide>;
 }

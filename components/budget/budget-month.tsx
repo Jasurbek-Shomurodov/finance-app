@@ -17,6 +17,7 @@ import { formatMoney } from '@/lib/format';
 import { spendingPace } from '@/lib/spending-pace';
 import { upcomingPayments, type Goal, type PlanningData } from '@/lib/planning';
 import type { TransactionSplit } from '@/lib/transaction-tools';
+import { StickySide } from '@/components/presentation-foundation/sticky-side';
 
 /** The Flexible bucket in flex mode: its plan, the money it carries in, the field that edits the plan and its settings. */
 export type FlexBucket = { budget: number | null; rollover: number | null; header: ReactNode; onSettings: (figures: BudgetFigures) => void };
@@ -80,11 +81,11 @@ export function BudgetMonth({ month, today, currency, rates, data, splits, rows,
    {orderedGoals.length > 0 && <ContributionSection goals={orderedGoals} data={data} currency={currency} rates={rates} netWorth={netWorth} amountOf={contributionOf} total={contributions}
     onMove={(id, target, visible) => void goalOrder.reorder(id, target, visible)} moveDisabled={readOnly || goalOrder.disabled}/>}
   </div>
-  <div className="budget-side">
+  <StickySide className="budget-side">
    <LeftToBudgetCard left={left} rows={rows} mode={budget.state.mode} currency={currency} tab={focus} onTab={setFocus}/>
    {pace && <SpendingPaceCard compact pace={pace} data={data} rates={rates} currency={currency}/>}
    {side}
-  </div>
+  </StickySide>
   <ErrorPopup message={goalOrder.error}/>
   {toPlan && <PlanUnplannedDialog rows={toPlan} currency={currency} suggest={row => unplannedSuggestion(row.actual, averageOf(row.key))} onClose={() => setToPlan(null)}
    onSave={async plans => { if (plans.length) await budget.saveAmounts(month, currency, plans.map(plan => ({ category_key: plan.key, amount: plan.amount, applies_forward: budget.state.applyForward }))); }}/>}

@@ -40,6 +40,8 @@ const overrides={
  '@/components/presentation-foundation/count':{Count:({value})=>React.createElement('x-count',null,String(value))},
  '@/components/presentation-foundation/panel-title':{PanelTitle:host('panel-title')},
  '@/components/presentation-foundation/error-popup':{ErrorPopup:host('error-popup')},
+ // A side column renders as its own element; keeping it on screen while the page scrolls is the browser's job.
+ '@/components/presentation-foundation/sticky-side':{StickySide:({as:tag='div',className,...props})=>React.createElement(tag,{...props,className:`sticky-side ${className}`})},
  // Dragging is covered in presentation-foundation; here a movable row is its handle and its cells, and a list reports a drop.
  '@/components/presentation-foundation/sortable':{SortableList:host('sortable-list'),SortableItem:({id,className,children})=>React.createElement('div',{className,'data-id':id},React.createElement('button',{className:'drag-handle'}),children)},
  '@/hooks/use-display-order':{useDisplayOrder:(key,items)=>({items,reorder(){},disabled:false,error:''})},

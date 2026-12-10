@@ -75,6 +75,9 @@
 .workspace .content>*{flex-shrink:0;margin-block:0}
 .workspace .content:not(:has(*)){display:none}
 .workspace .review-content{padding-top:var(--space-page)}
+/* A side column beside a longer one (`useStickySide`): one that fits the screen stays under the top bar; a taller one
+   scrolls with the page until its foot shows, then holds, so the long column never runs beside a blank strip. */
+.sticky-side{position:sticky;top:min(84px,calc(100dvh - var(--side-height,0px) - 24px));align-self:start}
 
 /* Page title block. */
 .page-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px 24px;min-height:40px}

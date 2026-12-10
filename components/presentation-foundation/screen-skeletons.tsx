@@ -141,10 +141,8 @@ export function RecurringSkeleton({ label, view = 'list' }: { label: string; vie
         <div className="recurring-list-tools"><Skeleton className="recurring-search h-11 rounded-xl"/><Skeleton className="h-11 w-72 rounded-xl"/></div>
         <RecurringListSkeleton/>
       </section>}</div>
-      <aside className="recurring-side"><section className="panel recurring-coming"><Heading width={170} aside={92}/><ul>{times(3).map(row => <li key={row}><div className="recurring-coming-row"><Skeleton className="h-11 w-11 rounded-xl"/><Skeleton className="h-4 w-28"/><Skeleton className="h-4 w-12"/></div></li>)}</ul></section></aside>
+      <aside className="recurring-side"><section className="panel recurring-coming"><Heading width={170} aside={92}/><ul>{times(3).map(row => <li key={row}><div className="recurring-coming-row"><Skeleton className="h-11 w-11 rounded-xl"/><Skeleton className="h-4 w-28"/><Skeleton className="h-4 w-12"/></div></li>)}</ul></section>{/* Transaction review suggestions, under Coming up (`TransactionInsights`). */}{view === 'list' && <section className="panel tools-panel"><Skeleton className="h-11 w-60 rounded-xl"/></section>}</aside>
     </div>}
-    {/* Transaction review suggestions, under the list (`TransactionInsights`). */}
-    {view === 'list' && <section className="panel tools-panel"><Skeleton className="h-11 w-60 rounded-xl"/></section>}
     {view === 'subscriptions' && <section className="panel subscriptions-panel"><Heading width={170} aside={220}/><ul className="subscription-list">{times(4).map(row => <RecurringRowSkeleton key={row} row={row}/>)}</ul></section>}
   </Loading>;
 }

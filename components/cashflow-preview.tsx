@@ -16,6 +16,7 @@ import type { EarningSource } from '@/lib/earning-sources';
 import { amountIn, type RateTable } from '@/lib/money';
 import { ratesOrPair } from '@/lib/transaction-rates';
 import { openProps } from '@/lib/row-open';
+import { StickySide } from '@/components/presentation-foundation/sticky-side';
 
 type Card=ReturnType<typeof monthlyIncomeCards>[number];
 /** One row of Income this month, as its `onOpen` receives it. */
@@ -61,6 +62,6 @@ export function CashflowPreview({entries,sources,month,currency,rates,loading,er
    {!cards.length&&<p className="muted">{t('No income is included for this month. Add a monthly salary or another income source below.')}</p>}
    <footer><Button variant="ghost" onClick={onAddSource}><Plus size={18} aria-hidden="true"/>{t('Add income source')}</Button></footer>
   </section>
-  <div className="cashflow-spending-preview">{closing}</div>
+  <StickySide className="cashflow-spending-preview">{closing}</StickySide>
  </div>;
 }

@@ -2,8 +2,9 @@
 import { closestCorners, DndContext, KeyboardSensor, MouseSensor, pointerWithin, TouchSensor, useDroppable, useSensor, useSensors, type CollisionDetection, type DragEndEvent, type DragOverEvent } from '@dnd-kit/core';
 import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { Move } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { useLanguage } from '@/components/language-provider';
+import { useStickySide } from '@/components/presentation-foundation/sticky-side';
 import { SortableItem, sortableAccessibility, useSortableSensors } from '@/components/presentation-foundation/sortable';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
@@ -54,10 +55,13 @@ function useCardDrag(layout: DashboardLayout, onChange: (layout: DashboardLayout
  return { shown: preview ?? layout, context };
 }
 
-/** One column and the cards in it; an empty column still takes a dropped card. */
-function DropColumn({ id, cards, className, children }: { id: DashboardColumn; cards: DashboardCard[]; className: string; children: ReactNode }) {
+/** One column and the cards in it; an empty column still takes a dropped card. On the board (`sticky`) the shorter
+ * column stays on screen beside the longer one while the page scrolls (`useStickySide`). */
+function DropColumn({ id, cards, className, sticky = false, children }: { id: DashboardColumn; cards: DashboardCard[]; className: string; sticky?: boolean; children: ReactNode }) {
  const { setNodeRef } = useDroppable({ id });
- return <SortableContext id={id} items={cards} strategy={verticalListSortingStrategy}><div ref={setNodeRef} className={className} data-column={id}>{children}</div></SortableContext>;
+ const stickyRef = useStickySide<HTMLDivElement>();
+ const ref = useCallback((node: HTMLDivElement | null) => { setNodeRef(node); if (sticky) stickyRef(node); }, [setNodeRef, stickyRef, sticky]);
+ return <SortableContext id={id} items={cards} strategy={verticalListSortingStrategy}><div ref={ref} className={sticky ? `sticky-side ${className}` : className} data-column={id}>{children}</div></SortableContext>;
 }
 
 /** While rearranging, the whole card is the handle: a mouse lifts it after a 4px move, a finger after a short hold, so the page still scrolls. */
@@ -74,7 +78,7 @@ export function DashboardBoard({ layout, cards, lead, arranging = false, onChang
  return <DndContext id="dashboard-board" {...context}>
   <div className="dashboard-grid" data-arranging={arranging || undefined}>{dashboardColumnIds.map(column => {
    const placed = columns[column].filter(card => cards[card]);
-   return <DropColumn key={column} id={column} cards={placed} className="dashboard-column">{lead?.column === column && <div className="dashboard-lead">{lead.node}</div>}{placed.map(card => <SortableItem key={card} id={card} label={t(dashboardCardLabels[card])} className="dashboard-card">{cards[card]}</SortableItem>)}</DropColumn>;
+   return <DropColumn key={column} id={column} cards={placed} className="dashboard-column" sticky>{lead?.column === column && <div className="dashboard-lead">{lead.node}</div>}{placed.map(card => <SortableItem key={card} id={card} label={t(dashboardCardLabels[card])} className="dashboard-card">{cards[card]}</SortableItem>)}</DropColumn>;
   })}</div>
  </DndContext>;
 }

@@ -41,7 +41,7 @@ test('the report shimmer is the bars beside Where the month went, with no Period
 });
 
 test('the preview shimmer is the income table beside Still to come; budget, mortgages and watchlists belong to Spending', () => {
- inOrder(preview, ['cashflow-income-preview', 'cashflow-spending-preview">{closing}</div>'], 'the preview');
+ inOrder(preview, ['cashflow-income-preview', 'cashflow-spending-preview">{closing}</StickySide>'], 'the preview');
  assert.doesNotMatch(preview, /\{budget\}|\{mortgages\}|\{watchlists\}/, 'Overview does not repeat the Spending tab');
  inOrder(body(placeholders, 'CashflowPreviewSkeleton'), ['cashflow-income-preview', 'cashflow-spending-preview', 'cashflow-still-to-come'], 'the preview shimmer');
  assert.doesNotMatch(body(placeholders, 'CashflowPreviewSkeleton'), /dashboard-budget|monthly-mortgage-payments|tools-panel/);

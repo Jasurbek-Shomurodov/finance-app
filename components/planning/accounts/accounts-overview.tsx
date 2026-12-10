@@ -23,6 +23,7 @@ import { HoldingRows, type HoldingActions } from './holding-rows';
 import { BusinessHoldings } from './business-holdings';
 import type { useAccountFilters } from './use-account-filters';
 import type { StoryState } from './account-story';
+import { StickySide } from '@/components/presentation-foundation/sticky-side';
 
 /** The account shown beside the directory: the one picked, else the first one listed. */
 export const selectedItem=(visible:DirectoryItem[],selected:string|null)=>visible.find(item=>item.key===selected)??visible[0];
@@ -81,10 +82,10 @@ export function AccountsOverview({ loadFailed = false, items, data, filters, ord
   {!!items.length&&<AccountsHero visible={visible} goals={data.goals}>{tools}</AccountsHero>}
   {!!items.length&&<div className="accounts-master-detail">
    <AccountDirectory visible={visible} activeKey={active?.key} onSelect={onSelect} order={order} details={details} goals={data.goals} changes={changes}/>
-   <div className="account-selected-panel">
+   <StickySide className="account-selected-panel">
    {balances.filter(account=>active?.key===`record:${account.id}`).map(account=><BalanceAccountCard key={account.id} account={account} goals={data.goals} story={story} {...cardActions}/>)}
    {investmentAccounts.filter(account=>active?.key===`investment:${account.id}`).map(account=><InvestmentAccountCard key={account.id} account={account} records={data.records} onEditAccount={onEditAccount} onCloseAccount={onCloseAccount} onDeleteAccount={onDeleteAccount} onAdd={onAdd} holdingActions={holdingActions}/>)}
-   </div>
+   </StickySide>
   </div>}
   {!loadFailed&&!balances.length&&!investmentAccounts.length&&<EmptyState className="panel" icon={<Wallet aria-hidden="true"/>} description={t('Add a cash, deposit, stock or crypto account to get started.')}><Button onClick={onAddAccount}><Plus size={17} aria-hidden="true"/>{t('Add account')}</Button></EmptyState>}
   {businessHoldings.length>0&&<BusinessHoldings records={businessHoldings} market={market} onOpen={holdingActions.onOpen}/>}

@@ -629,3 +629,27 @@ test('the opening loader is a busy status that names itself and draws a left-to-
  // The dot sits on the last point of the line.
  assert.match(html, /class="boot-chart-dot" style="left:100%;top:20\.8333/);
 });
+
+test('a side column beside a longer one stays on screen: it publishes its height for the sticky rule, and stops on unmount',()=>{
+ const {StickySide,watchSideHeight}=load('sticky-side.tsx');
+ assert.equal(render(StickySide,{as:'aside',className:'recurring-side','aria-label':'Coming up'},'x'),'<aside class="sticky-side recurring-side" aria-label="Coming up">x</aside>');
+ assert.equal(render(StickySide,{},'x'),'<div class="sticky-side">x</div>');
+ const seen=[];let disconnected=false;
+ globalThis.ResizeObserver=class{constructor(callback){this.callback=callback;seen.push(this);}observe(){}disconnect(){disconnected=true;}};
+ try{
+  const style=new Map(),node={offsetHeight:640,style:{setProperty:(key,value)=>style.set(key,value)}};
+  const stop=watchSideHeight(node);
+  assert.equal(style.get('--side-height'),'640px','published at once');
+  node.offsetHeight=1180;seen[0].callback();
+  assert.equal(style.get('--side-height'),'1180px','and again when the column grows');
+  stop();assert.ok(disconnected);
+ }finally{delete globalThis.ResizeObserver;}
+ assert.equal(watchSideHeight({}),undefined,'no observer, no pin height: the column keeps the top-bar offset');
+ // The rule: a column that fits sits under the 60px top bar; a taller one holds its foot 24px above the screen's edge.
+ const shell=fs.readFileSync('app/styles/shell.css','utf8');
+ assert.match(shell,/\.sticky-side\{position:sticky;top:min\(84px,calc\(100dvh - var\(--side-height,0px\) - 24px\)\);align-self:start\}/);
+ // One column: the dashboard's first column would ride over the second, so it stops pinning there and while cards move.
+ const overview=fs.readFileSync('app/styles/overview-budget.css','utf8');
+ assert.match(overview,/@container content \(max-width:900px\)\{\.dashboard-grid\{grid-template-columns:minmax\(0,1fr\)\}\.dashboard-grid>\.dashboard-column\{position:static\}\}/);
+ assert.match(overview,/\.dashboard-grid\[data-arranging\]>\.dashboard-column\{position:static\}/);
+});

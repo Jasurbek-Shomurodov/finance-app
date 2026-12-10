@@ -17,6 +17,7 @@ export { Field, FieldRow } from './field-row';
 export { GroupedPicker, type PickerItem } from './grouped-picker';
 export { Count } from './count';
 export { EmptyState } from './empty-state';
+export { StickySide, useStickySide, watchSideHeight } from './sticky-side';
 export { InlineError } from './inline-error';
 export { fitFigure } from './fit-figure';
 export { ResourceState } from './resource-state';

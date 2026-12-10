@@ -8,6 +8,7 @@ import { PanelTitle } from '@/components/presentation-foundation/panel-title';
 import { RollingText } from '@/components/presentation-foundation/rolling-text';
 import { formatMoney, formatNumber, formatSignedMoney } from '@/lib/format';
 import type { summarizeTransactions } from '@/lib/transaction-list';
+import { StickySide } from '@/components/presentation-foundation/sticky-side';
 
 type TopCategory = { key: string; name: string; icon: string; amount: number };
 const share = (part: number, whole: number) => ({ width: `${whole > 0 ? Math.min(100, Math.max(0, part / whole * 100)) : 0}%` });
@@ -22,7 +23,7 @@ export function TransactionsSummary({ title, summary, average, top, currency }: 
  const known = !summary.missing, net = summary.received - summary.spent, scale = Math.max(summary.received, summary.spent);
  const total = (amount: number) => known ? formatMoney(amount, currency, locale) : '—';
  const signed = (amount: number) => known ? formatSignedMoney(amount, currency, locale) : '—';
- return <div className="transactions-aside">
+ return <StickySide className="transactions-aside">
   <aside className="panel transactions-summary" aria-label={t('Summary')}>
    <PanelTitle title={title}/>
    <p className="transactions-net"><span>{t('Net')}</span><strong className={known && net > 0 ? 'positive' : undefined}><RollingText text={signed(net)}/></strong></p>
@@ -46,5 +47,5 @@ export function TransactionsSummary({ title, summary, average, top, currency }: 
     <span><span><span>{row.name}</span><strong>{formatMoney(row.amount, currency, locale)}</strong></span><span className="progress-track" data-tone="expense"><span style={{ ...share(row.amount, top[0].amount), background: hueBar(categoryHue(row.icon)) }}/></span></span>
    </li>)}</ul>
   </section>}
- </div>;
+ </StickySide>;
 }

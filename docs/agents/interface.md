@@ -183,6 +183,12 @@ it instead of styling a page on its own.
   Charts over months show the whole period: months not reached yet are filled with what is planned.
   `tests/presentation-foundation.mjs` enforces this.
 - Percentages go through `formatPercent` from `lib/format.ts`.
+- **No blank strip beside a long column (the user's rule, 10 December 2026).** A side column beside a longer one
+  (Dashboard's shorter column, the Transactions and Reports summaries, Budget's side, Recurring's Coming up, the
+  selected account, Cash flow's Still to come) is a `StickySide` (`components/presentation-foundation/sticky-side.tsx`)
+  or takes `useStickySide`: one that fits the screen stays under the top bar, a taller one scrolls until its foot shows
+  and holds there. Drop the pin where the page falls to one column. Short side panels take the long page's secondary
+  blocks (Recurring's review suggestions sit under Coming up) rather than leaving the side empty under them.
 - Page children are spaced by the `.content` flex gap. Do not add outer margins
   to page sections, and give a centred child an explicit `width:100%`.
 - Size layouts with `@container content (...)` queries, because the sidebar
