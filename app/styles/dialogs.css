@@ -40,6 +40,9 @@
 [data-slot=dialog-body] .record-form-footer .primary{min-width:160px;order:1}
 .record-form-footer .form-blocked-reason{order:-2;flex-basis:100%;margin:0;text-align:end;font-size:var(--type-small);line-height:1.4;color:var(--muted-foreground)}
 .record-form-footer :is(.delete-button,.delete-button-reason){order:-1;margin-inline-end:auto}
+/* The bin in a footer stays a square the height of its neighbours, never stretched to share their width. */
+.record-form-footer .delete-button[data-slot=button]{flex:none;inline-size:44px;block-size:44px;min-height:44px;padding:0}
+.record-form-footer .delete-button-reason{flex:none}
 
 /* A question that deletes or cannot be undone leads with a tinted mark above its title (ConfirmDialog). */
 .confirm-dialog-mark{display:grid;place-items:center;width:44px;height:44px;margin-bottom:14px;border-radius:50%;background:color-mix(in srgb,var(--negative) 12%,transparent);color:var(--negative)}
@@ -58,10 +61,12 @@
  [data-slot=dialog-handle]{position:absolute;top:0;left:50%;translate:-50% 0;z-index:3;display:grid;place-items:center;width:96px;height:24px;touch-action:none;cursor:grab}
  [data-slot=dialog-handle]>span{width:36px;height:5px;border-radius:999px;background:color-mix(in srgb,var(--muted-foreground) 45%,transparent)}
  [data-slot=dialog-content]>[data-slot=dialog-close]{top:14px;inset-inline-end:12px}
- :is(.record-form-footer,[data-slot=dialog-footer]) :is(button,a)[data-slot=button]{flex:1 1 0;min-width:0;height:auto;padding-inline:12px;white-space:normal;text-wrap:balance}
+ :is(.record-form-footer,[data-slot=dialog-footer]) :is(button,a)[data-slot=button]:not(.delete-button){flex:1 1 0;min-width:0;height:auto;padding-inline:12px;white-space:normal;text-wrap:balance}
  [data-slot=dialog-body] .record-form-footer .primary{min-width:0}
  /* With three buttons (Cancel, Save and add another, Save) the main one takes a row of its own under the others. */
  [data-slot=dialog-content] .record-form-footer:has(>button:nth-of-type(3)) .primary{flex-basis:100%}
+ /* The two above it share their row by their labels, so a long one (Save and add another) keeps one line beside Cancel. */
+ [data-slot=dialog-content] .record-form-footer:has(>button:nth-of-type(3)) :is(button,a)[data-slot=button]:not(.primary,.delete-button){flex:1 1 auto}
  /* A question's buttons stack full width, the action on top. */
  [data-slot=alert-dialog-footer]{flex-direction:column-reverse;align-items:stretch}
  [data-slot=alert-dialog-footer]>*{width:100%}

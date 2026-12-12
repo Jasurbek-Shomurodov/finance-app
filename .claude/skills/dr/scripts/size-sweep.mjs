@@ -10,7 +10,8 @@ const base = process.env.BASE || 'http://localhost:5000';
 const only = process.env.ONLY ? process.env.ONLY.split(',') : null;
 const lang = process.env.LANG_CODE || 'en';
 const routes = ['/', '/accounts', '/transactions', '/income-expenses', '/reports', '/budget', '/upcoming', '/assets', '/loans-debts', '/goals', '/assistant', '/recently-deleted', '/settings'].filter(r => !only || only.includes(r));
-const touchSizes = [[280, 653], [320, 568], [375, 812], [667, 375], [768, 1024], [1024, 768]];
+const parseSizes = v => v.split(',').map(x => x.split('x').map(Number));
+const touchSizes = process.env.SIZES ? parseSizes(process.env.SIZES) : [[280, 653], [320, 568], [375, 812], [667, 375], [768, 1024], [1024, 768]];
 const fineSizes = [[768, 1024], [1024, 768], [1185, 800], [1440, 900]];
 const out = [];
 const log = (...a) => { const s = a.join(' '); out.push(s); console.log(s); };
@@ -57,6 +58,14 @@ const dialogAudit = () => {
     if (small.length) issues.push('small targets: ' + small.slice(0, 6).map(e => e.offsetHeight + 'px ' + (e.innerText || e.getAttribute('aria-label') || e.tagName).trim().slice(0, 20)).join(', '));
     const fonts = [...d.querySelectorAll('input:not([type=hidden]):not([type=checkbox]):not([type=radio]),select,textarea')].filter(e => e.offsetParent && parseFloat(getComputedStyle(e).fontSize) < 16);
     if (fonts.length) issues.push('inputs <16px: ' + fonts.slice(0, 4).map(e => getComputedStyle(e).fontSize + ' ' + (e.getAttribute('aria-label') || e.name || e.placeholder || '?')).join(', '));
+  }
+  // Footer controls share one height, and an icon-only one (the bin) stays square rather than stretched.
+  for (const f of d.querySelectorAll('.record-form-footer,[data-slot=dialog-footer],[data-slot=alert-dialog-footer]')) {
+    const ctl = [...f.querySelectorAll('button,a[data-slot=button]')].filter(b => b.offsetParent);
+    const hs = ctl.map(b => Math.round(b.getBoundingClientRect().height));
+    if (hs.length > 1 && Math.max(...hs) - Math.min(...hs) > 2) issues.push('footer heights differ: ' + ctl.map((b, i) => hs[i] + 'px ' + (b.innerText.trim() || b.getAttribute('aria-label') || '?').slice(0, 14)).join(', '));
+    const icon = ctl.filter(b => !b.innerText.trim()).find(b => { const q = b.getBoundingClientRect(); return Math.abs(q.width - q.height) > 4; });
+    if (icon) issues.push('footer icon button not square: ' + Math.round(icon.getBoundingClientRect().width) + 'x' + Math.round(icon.getBoundingClientRect().height));
   }
   // buttons in the footer: equal height, none wrapped onto two lines of text
   const btns = [...d.querySelectorAll('button')].filter(b => b.offsetParent && b.innerText.trim());
@@ -111,7 +120,7 @@ async function dialogsOn(page, route, tag) {
 
 const browser = await chromium.launch();
 const mk = async (touch) => {
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, hasTouch: touch, isMobile: touch, locale: lang, extraHTTPHeaders: { 'Accept-Language': lang } });
+  const ctx = await browser.newContext({ viewport: process.env.SIZES && touch ? { width: touchSizes[0][0], height: touchSizes[0][1] } : { width: 1440, height: 900 }, hasTouch: touch, isMobile: touch, locale: lang, colorScheme: process.env.THEME === 'dark' ? 'dark' : 'light', extraHTTPHeaders: { 'Accept-Language': lang } });
   const page = await ctx.newPage();
   page.on('pageerror', e => log('  PAGEERROR', e.message.slice(0, 160)));
   await enterDemo(page);
@@ -120,7 +129,8 @@ const mk = async (touch) => {
 for (const [touch, sizes] of [[false, fineSizes], [true, touchSizes]].filter(([t]) => !process.env.TOUCH_ONLY || t)) {
   const page = await mk(touch);
   for (const route of routes) {
-    await page.setViewportSize({ width: 1440, height: 900 });
+    // A phone-only run (SIZES) stays at its size: a script click on the drawer link works while the drawer is shut.
+    if (!(process.env.SIZES && touch)) await page.setViewportSize({ width: 1440, height: 900 });
     await page.keyboard.press('Escape');
     try { await go(page, route); } catch (error) { log(`${touch ? 'touch' : 'fine'} ${route} NOT REACHED: ${error.message.split('\n')[0]}`); await enterDemo(page); continue; }
     for (const [w, h] of sizes) {
@@ -131,7 +141,7 @@ for (const [touch, sizes] of [[false, fineSizes], [true, touchSizes]].filter(([t
       const align = await page.evaluate(alignmentProblems);
       if (align.length) r.align = align;
       if (Object.keys(r).length) log(`${touch ? 'touch' : 'fine'} ${w}x${h} ${route}`, JSON.stringify(r));
-      if (process.env.DIALOGS && (w === 320 || w === 667 || w === 1024 && !touch)) await dialogsOn(page, route, `${touch ? 'touch' : 'fine'} ${w}x${h}`);
+      if (process.env.DIALOGS && (w === 320 || w === 667 || w === 1024 && !touch || process.env.SIZES && touch)) await dialogsOn(page, route, `${touch ? 'touch' : 'fine'} ${w}x${h}`);
     }
   }
 }

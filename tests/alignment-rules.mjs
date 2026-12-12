@@ -84,3 +84,11 @@ test('the browser check walks every screen, tab, Settings section and dialog at 
  // The /dr size sweep measures the same thing at its own widths.
  assert.match(fs.readFileSync('.claude/skills/dr/scripts/size-sweep.mjs','utf8'),/alignmentProblems/);
 });
+
+test('a dialog footer keeps its bin a 44px square beside Cancel and Save, also on a phone', () => {
+  assert.match(rule('.record-form-footer .delete-button[data-slot=button]'), /flex:none;inline-size:44px;block-size:44px/);
+  // The phone rule that shares the footer's width among its buttons leaves the bin out, so it is never stretched.
+  const phoneShare=rules.find(found=>found.selector.startsWith(':is(.record-form-footer,[data-slot=dialog-footer]) :is(button,a)[data-slot=button]')&&/flex:1 1 0/.test(found.body));
+  assert.ok(phoneShare, 'no phone rule sharing the footer width');
+  assert.match(phoneShare.selector, /:not\(\.delete-button\)/);
+});
