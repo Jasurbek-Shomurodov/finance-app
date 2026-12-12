@@ -4,7 +4,7 @@
 import { unwrapSignedBackup } from './backup-envelope';
 import { isCurrency } from './currencies';
 import type { EarningSource } from './earning-sources';
-import { budgetAmountFor, monthActuals, type BudgetAmount } from './budget';
+import { emptyBudget, type BudgetState } from './budget';
 import { assets, expenses, financialTotals, income, liabilities, normalizeEntry, unitPricedKinds, value, type Entry } from './finance';
 import { convertAmount, instrumentFor, instrumentKey, marketEntry, marketRates, quotedUnitPrice, type MarketData, type Quote } from './market';
 import { incomeCardTotals, monthlyIncomeCards } from './monthly-income-cards';
@@ -28,10 +28,14 @@ export function parseFinanceBackup(signed: unknown): FinanceBackup {
 }
 /** The sample workspace in the shape of a backup, so its report is built exactly as a signed-in owner's is: its
  * records, categories, goals, scheduled payments, account activity and splits, and the category looks chosen this visit. */
-export function sampleBackup(data: PlanningData, splits: readonly TransactionSplit[], looks: { icons: Record<string, string>; colors: Record<string, string> }, exportedAt = new Date().toISOString()): FinanceBackup {
+export function sampleBackup(data: PlanningData, splits: readonly TransactionSplit[], looks: { icons: Record<string, string>; colors: Record<string, string> }, exportedAt = new Date().toISOString(), budget: BudgetState = emptyBudget): FinanceBackup {
  return { version: 1, exported_at: exportedAt, tables: {
   finance_records: data.records, savings_goals: data.goals, transaction_categories: data.categories, payment_occurrences: data.occurrences, account_activity: data.activity,
-  holding_accounts: data.holdingAccounts ?? [], transaction_splits: [...splits], workspace_preferences: [{ key: 'category_icons', data: looks }],
+  holding_accounts: data.holdingAccounts ?? [], transaction_splits: [...splits],
+  workspace_preferences: [{ key: 'category_icons', data: looks }, { key: 'removed_categories', data: { kinds: data.removedKinds ?? [] } }],
+  // The sample's Budget, saved as the database keeps it (a month is its first day).
+  budget_settings: [{ mode: budget.mode, apply_forward: budget.applyForward }], budget_categories: budget.categories,
+  budget_amounts: budget.amounts.map(amount => ({ ...amount, month: amount.month + '-01' })),
  } as unknown as FinanceBackup['tables'] };
 }
 /** A saved number, or null when it is missing or not a number (never zero in its place). */
@@ -132,24 +136,6 @@ export function consolidatedCashFlow(ledger: ReportLedger, flows: ReadonlyMap<st
  const known = ![...flows.values()].some(flow => flow.invalid) && review.missing === 0 && Number.isFinite(review.received) && Number.isFinite(review.spent);
  const received = known ? review.received : null, spent = known ? review.spent : null;
  return { received, spent, principal, net: received === null || spent === null || principal === null ? null : received - spent - principal };
-}
-
-/** The budgets in force in `month` for the spending categories `known` accepts: each category's amount saved for that
- * month, or else its latest forward amount (`budgetAmountFor`). Zero budgets are left out. */
-export function monthBudgets(rows: readonly ReportRow[], month: string, known: (key: string) => boolean): BudgetAmount[] {
- const amounts = rows.map(row => ({ category_key: String(row.category_key), month: String(row.month).slice(0, 7), amount: Number(row.amount), currency: String(row.currency), applies_forward: !!row.applies_forward }));
- return [...new Set(amounts.map(row => row.category_key))].filter(known).flatMap(key => { const saved = budgetAmountFor(amounts, key, month); return saved && saved.amount > 0 ? [saved] : []; });
-}
-
-/** A category's budget this month: its spending through `today` in the budget's currency by Budget's own rule
- * (`monthActuals`: a split counts in its own categories, a mortgage payment its interest only), and what remains.
- * Null where an amount or rate is unknown. */
-export function budgetFigures(budget: BudgetAmount, ledger: ReportLedger, { month, today }: { month: string; today: string }, market: MarketData | null) {
- const key = budget.category_key, splitIn = new Set(ledger.splits.filter(s => s.category_id === key).map(s => s.record_id));
- const unsaved = ledger.records.some(r => ((r.custom_category_id ?? r.kind) === key || splitIn.has(r.id)) && expenses.includes(r.kind) && r.frequency === 'Once' && inPeriod(r.date, month, today) && reportNumber(ledger.byId.get(r.id)?.amount) === null);
- const actuals = monthActuals({ records: ledger.records, activity: ledger.activity, investmentLinks: ledger.links }, ledger.splits, month, budget.currency, today, marketRates(market));
- const actual = unsaved || actuals.missing > 0 ? null : actuals.byCategory.get(key) ?? 0;
- return { planned: budget.amount, actual, remaining: actual === null ? null : budget.amount - actual };
 }
 
 /** The month's expected income in one currency, as the Cash flow income cards count it (`monthlyIncomeCards`: the

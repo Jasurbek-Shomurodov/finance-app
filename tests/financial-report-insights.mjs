@@ -72,7 +72,7 @@ test('the next 30 days list unpaid payments as entered, in and out, with convert
  const r=buildFinancialReport(history(),'en','',reportMarket,{currency:'USD'});
  const heading=r.blocks.find(b=>b.kind==='heading'&&b.text.startsWith('Next 30 days'));
  assert.equal(heading.text,'Next 30 days · 18 September 2026 - 18 October 2026');
- const table=tableOf(r,'Money out');
+ const table=after(r,'Next 30 days');
  assert.deepEqual(table.rows,[['1 October 2026','Salary schedule · Salary','$9,000',''],['5 October 2026','Rent · Rent expense','','$700']]);
  assert.ok(after(r,'Next 30 days').kind==='table');
  assert.ok(r.blocks.some(b=>b.text.startsWith('Expected in: $9,000 · Expected out: $700.')));
@@ -84,7 +84,10 @@ test('a loan\'s monthly installment is due in the next 30 days, as on Overview',
  const f=structuredClone(reportFixture);
  f.tables.finance_records.push(entry('Car loan','Loan',5000,'USD',{date:'2027-06-15',opened_on:'2026-06-15',estimated_monthly_payment:200}));
  f.tables.account_activity=[{id:'p',action:'repayment',account_id:'Cash account',target_id:'Car loan',amount:200,fee:0,occurred_on:'2026-09-15'}];
- assert.deepEqual(tableOf(buildFinancialReport(f,'en'),'Money out').rows.at(-1),['15 October 2026','Car loan · Loan','','$200']);
+ const r=buildFinancialReport(f,'en');
+ assert.deepEqual(after(r,'Next 30 days').rows.at(-1),['15 October 2026','Car loan · Loan','','$200']);
+ // The Recurring section counts September's installment paid by the $200 repayment, as Recurring does.
+ assert.deepEqual(tableOf(r,'Status').rows.find(row=>row[1].startsWith('Car loan')),['15 September 2026','Car loan · Loan','Paid','','$200']);
 });
 
 test('range ticks are round, cover the values and need not start at zero',()=>{

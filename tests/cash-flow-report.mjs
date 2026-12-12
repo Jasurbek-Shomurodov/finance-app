@@ -174,28 +174,26 @@ test('Cash flow shows the month only, with no tiles of its own (a quarter or a y
 
 test('the PDF budget actual follows Budget: a split counts in its own categories, a mortgage payment its interest', () => {
  // /cr 2026-10-09 DRY-001: the PDF counted the whole $100 food record although $40 of it was split to home.
- const { budgetFigures, reportLedger } = loadTS('lib/report-figures.ts');
+ const { buildFinancialReport } = loadTS('lib/financial-report.ts');
  const { monthActuals } = loadTS('lib/budget.ts');
+ const { reportLedger } = loadTS('lib/report-figures.ts');
  const rows = [
   { id: 'r1', name: 'Shop', kind: 'Living expense', currency: 'USD', amount: 100, date: '2026-08-04', frequency: 'Once', custom_category_id: 'food' },
   { id: 'r2', name: 'Lunch', kind: 'Living expense', currency: 'EUR', amount: 10, date: '2026-08-05', frequency: 'Once', custom_category_id: 'food' },
   { id: 'm', name: 'Mortgage', kind: 'Other expense', currency: 'USD', amount: 1000, date: '2026-08-06', frequency: 'Once', mortgage_payment_id: 'a1', payment_interest: 300, payment_principal: 700 },
  ];
- const tables = { finance_records: rows, transaction_splits: [{ record_id: 'r1', position: 0, category_id: 'food', amount: 60 }, { record_id: 'r1', position: 1, category_id: 'home', amount: 40 }] };
- const ledger = reportLedger(tables), period = { month: '2026-08', today: '2026-08-20' };
+ const categories = ['food', 'home', 'travel'].map(id => ({ id, name: id, direction: 'expense' }));
+ const tables = { finance_records: rows, savings_goals: [], transaction_categories: categories, user_preferences: [{ currencies: ['USD'] }], transaction_splits: [{ record_id: 'r1', position: 0, category_id: 'food', amount: 60 }, { record_id: 'r1', position: 1, category_id: 'home', amount: 40 }],
+  budget_amounts: ['food', 'home', 'travel', 'Other expense'].map(key => ({ category_key: key, month: '2026-08-01', amount: 500, currency: 'USD', applies_forward: false })) };
  const market = { rates: { USD: 1, EUR: 0.5 }, quotes: {} };
- const budget = key => ({ category_key: key, month: '2026-08', amount: 500, currency: 'USD', applies_forward: false });
- const budgetActuals = monthActuals({ records: ledger.records, activity: [], investmentLinks: [] }, ledger.splits, '2026-08', 'USD', '2026-08-20', market.rates);
- for (const key of ['food', 'home', 'Other expense']) {
-  const figures = budgetFigures(budget(key), ledger, period, market);
-  assert.equal(figures.actual, budgetActuals.byCategory.get(key) ?? 0, key + ' matches Budget');
-  assert.equal(figures.remaining, 500 - figures.actual);
- }
- assert.deepEqual(['food', 'home', 'Other expense', 'travel'].map(key => budgetFigures(budget(key), ledger, period, market).actual), [80, 40, 300, 0], '$60 split plus EUR 10 ($20); the mortgage interest; nothing spent is zero');
- const noEuro = budgetFigures(budget('food'), ledger, period, { rates: { USD: 1 }, quotes: {} });
- assert.deepEqual([noEuro.actual, noEuro.remaining], [null, null], 'an amount with no rate leaves it unknown');
- const unsaved = reportLedger({ ...tables, finance_records: [{ ...rows[0], amount: '' }, ...rows.slice(1)] });
- assert.equal(budgetFigures(budget('home'), unsaved, period, market).actual, null, 'a split record without its amount leaves it unknown');
+ const budget = (backupTables, quotes = market) => new Map(buildFinancialReport({ version: 2, exported_at: '2026-08-20T10:00:00Z', tables: backupTables }, 'en', '', quotes, { currency: 'USD' }).blocks.find(block => block.kind === 'table' && block.headers.includes('Budget plan / category')).rows.map(row => [row[0], row.slice(1)]));
+ const ledger = reportLedger(tables), actuals = monthActuals({ records: ledger.records, activity: [], investmentLinks: [] }, ledger.splits, '2026-08', 'USD', '2026-08-20', market.rates);
+ const read = budget(tables);
+ for (const key of ['food', 'home', 'Other expense']) assert.equal(read.get(key)[2], '$' + (actuals.byCategory.get(key) ?? 0), key + ' matches Budget');
+ assert.deepEqual(['food', 'home', 'Other expense', 'travel'].map(key => read.get(key).slice(2)), [['$80', '$420'], ['$40', '$460'], ['$300', '$200'], ['$0', '$500']], '$60 split plus EUR 10 ($20); the mortgage interest; nothing spent is zero');
+ assert.deepEqual(budget(tables, { rates: { USD: 1 }, quotes: {} }).get('food').slice(2), ['Not available', 'Not available'], 'an amount with no rate leaves it unknown');
+ const unsaved = budget({ ...tables, finance_records: [{ ...rows[0], amount: '' }, ...rows.slice(1)] });
+ assert.equal(unsaved.get('home')[2], 'Not available', 'a split record without its amount leaves it unknown');
 });
 
 test('the merchant grouping counts a Tracker expense on an investment under its holding’s name, so the bars add up alike by category and by merchant (CR 2026-10-23, item 55)', () => {

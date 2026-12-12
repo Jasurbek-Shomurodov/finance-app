@@ -25,19 +25,49 @@ test('actual cash flow excludes plans, deduplicates linked debt payments, and se
  assert.equal(tables(r,'Expense category')[0].rows.find(row=>row[0]==='Other expense')[1],'$40');
  assert.equal(tables(r,'Expected monthly equivalent')[0].rows[0][1],'Not available'); // variable source
 });
-test('a category budget uses its spending through today and the month\'s own amount, never future or recurring records',()=>{
+test('the budget reads as Budget does: a recurring bill or income plans its category when it comes to more, never added to the budget, and only spending through today counts',()=>{
  const f=structuredClone(reportFixture);
- f.tables.finance_records.push(entry('Purchase','Other expense',30,'USD',{custom_category_id:'leisure'}),entry('Future purchase','Other expense',999,'USD',{custom_category_id:'leisure',date:'2026-09-30'}),entry('Recurring commitment','Other expense',888,'USD',{custom_category_id:'leisure',frequency:'Monthly'}));
- const r=buildFinancialReport(f,'en');
- assert.deepEqual(tables(r,'Budget plan / category')[0].rows,[['Leisure custom','$25','$30','-$5']]);
- assert.ok(text(r).includes('Budget overspend $5'));
+ f.tables.finance_records.push(entry('Purchase','Other expense',30,'USD',{custom_category_id:'leisure'}),entry('Future purchase','Other expense',999,'USD',{custom_category_id:'leisure',date:'2026-09-30'}));
+ let r=buildFinancialReport(f,'en');
+ assert.deepEqual(tables(r,'Budget plan / category')[0].rows.find(row=>row[0]==='Leisure custom'),['Leisure custom','$25','$0','$30','-$5'],'the saved $25 plan; the future purchase is not spent yet');
+ assert.ok(text(r).includes('Leisure custom: Budget overspend $5'));
+ assert.ok(!text(r).includes('Other expense: Budget overspend'),'spending in a category with no plan is no overspend');
+ // A $40 bill under the $25 budget plans $40; a bill under it never adds to it.
+ f.tables.finance_records.push(entry('Streaming','Other expense',40,'USD',{custom_category_id:'leisure',frequency:'Monthly',date:'2026-09-20'}),entry('Gym','Living expense',15,'USD',{frequency:'Monthly',date:'2026-08-10'}));
+ r=buildFinancialReport(f,'en');
+ const rows=tables(r,'Budget plan / category')[0].rows;
+ assert.deepEqual(rows.find(row=>row[0]==='Leisure custom'),['Leisure custom','$40','$40','$30','$10']);
+ assert.deepEqual(rows.find(row=>row[0]==='Living expense'),['Living expense','$15','$15','$0','$15'],'a category with only a recurring bill is in the budget');
+ assert.deepEqual(rows.at(-1),['Total','$55','$55','$55','$0'],'$40 + $15 planned; $10 + $15 left less the $25 spent with no plan');
+ assert.deepEqual(tables(r,'Income category')[0].rows,[['Salary','$9,000','$9,000','$500']],'a recurring income plans its category too');
+ // A bill smaller than the budget leaves the budget as it is.
+ f.tables.budget_amounts.push({category_key:'Living expense',month:'2026-09-01',amount:100,currency:'USD',applies_forward:true});
+ assert.deepEqual(tables(buildFinancialReport(f,'en'),'Budget plan / category')[0].rows.find(row=>row[0]==='Living expense').slice(0,3),['Living expense','$100','$15']);
 });
-test('recurring expense commitments list the bills that run this month, as the Budget rows above count them (DRY-007)',()=>{
+test('a bill in a currency without a rate leaves its budget unknown, never counted as zero; an excluded category is left out',()=>{
  const f=structuredClone(reportFixture);
- f.tables.finance_records.push(entry('Gym','Living expense',40,'USD',{frequency:'Monthly'}),entry('Old cable','Living expense',30,'USD',{frequency:'Monthly',end_date:'2026-08-31'}),entry('Ends later','Living expense',20,'USD',{frequency:'Monthly',end_date:'2026-09-15'}),
-  entry('Paused','Living expense',10,'USD',{frequency:'Monthly',source_paused:true}),entry('Archived','Living expense',11,'USD',{frequency:'Monthly',archived:true}),entry('Archived this month','Living expense',12,'USD',{frequency:'Monthly',archived:true,archive_pauses:[{from:'2026-09-03',to:null}]}),entry('Restored','Living expense',13,'USD',{frequency:'Monthly',archived:false,archive_pauses:[{from:'2026-07-01',to:'2026-09-01'}]}));
- const rows=tables(buildFinancialReport(f,'en'),'Commitment')[0].rows.map(row=>row[0]);
- assert.deepEqual(rows,['Gym','Ends later','Restored'],'a bill that ended before this month, is paused, or is archived (now or from this month) is no commitment');
+ f.tables.finance_records.push(entry('Tuition','Other expense',1000000,'UZS',{custom_category_id:'leisure',frequency:'Monthly',date:'2026-09-20'}));
+ let row=tables(buildFinancialReport(f,'en'),'Budget plan / category')[0].rows.find(row=>row[0]==='Leisure custom');
+ assert.deepEqual(row.slice(0,3),['Leisure custom','Not available','Not available']);
+ row=tables(buildFinancialReport(f,'en','',reportMarket),'Budget plan / category')[0].rows.find(row=>row[0]==='Leisure custom');
+ assert.deepEqual(row.slice(0,3),['Leisure custom','$100','$100'],'UZS 1,000,000 at 10,000 per dollar');
+ f.tables.budget_categories=[{category_key:'leisure',budget_type:'flexible',rollover:false,rollover_start:null,excluded:true}];
+ assert.ok(!tables(buildFinancialReport(f,'en','',reportMarket),'Budget plan / category')[0].rows.some(row=>row[0]==='Leisure custom'));
+});
+test('the Recurring section lists the month as Recurring does: totals, each payment with its status as entered, and the schedules that run',()=>{
+ const f=structuredClone(reportFixture);
+ f.tables.finance_records.push(entry('Gym','Living expense',40,'USD',{frequency:'Monthly',date:'2026-08-10'}),entry('Gym paid','Living expense',40,'USD',{date:'2026-09-10'}),entry('Old cable','Living expense',30,'USD',{frequency:'Monthly',end_date:'2026-08-31'}),entry('Ends later','Living expense',20,'USD',{frequency:'Monthly',end_date:'2026-09-15'}),
+  entry('Paused','Living expense',10,'USD',{frequency:'Monthly',source_paused:true}),entry('Archived','Living expense',11,'USD',{frequency:'Monthly',archived:true}),entry('Archived this month','Living expense',12,'USD',{frequency:'Monthly',archived:true,archive_pauses:[{from:'2026-09-03',to:null}]}),entry('Restored','Living expense',13,'USD',{frequency:'Monthly',archived:false,archive_pauses:[{from:'2026-07-01',to:'2026-09-01'}]}),
+  entry('Rent','Rent expense',500000,'UZS',{frequency:'Monthly',date:'2026-08-25'}));
+ f.tables.payment_occurrences=[{id:'o1',record_id:'Gym',due_on:'2026-09-10',status:'paid',transaction_id:'Gym paid'}];
+ const r=buildFinancialReport(f,'en','',reportMarket);
+ const schedules=tables(r,'Frequency').find(table=>table.headers.includes('End date')).rows.map(row=>row[0]);
+ assert.deepEqual(schedules,['Salary schedule · Salary','Gym · Living expense','Ends later · Living expense','Restored · Living expense','Rent · Rent expense'],'a schedule that ended before this month, is paused, or is archived (now or from this month) is left out');
+ const payments=tables(r,'Status')[0].rows;
+ assert.deepEqual(payments.find(row=>row[1].startsWith('Gym')),['10 September 2026','Gym · Living expense','Paid','','$40']);
+ assert.deepEqual(payments.find(row=>row[1].startsWith('Rent')).map(cell=>cell.replace(/\s/g,' ')),['25 September 2026','Rent · Rent expense','Upcoming','','UZS 500,000'],'a payment reads in its own currency');
+ assert.deepEqual(tables(r,'Income minus bills')[0].rows,[['This month','$9,000','$123','$8,877'],['So far','$0','$40','-$40']],'$40 + $20 + $13 + UZS 500,000 ($50), in the reporting currency');
+ assert.equal(tables(buildFinancialReport(f,'en'),'Income minus bills')[0].rows[0][3],'Not available','a bill without a rate leaves the net unknown');
 });
 test('a currency without a rate is left out of the consolidated total and named, like Overview, and goals never show fake progress',()=>{
  const f=structuredClone(reportFixture);

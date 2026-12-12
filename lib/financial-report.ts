@@ -8,12 +8,13 @@ import { assets, interestKinds, liabilities, income, expenses } from './finance'
 import { formatDateTime, formatNumber, formatRate } from './format';
 import { isCurrency, currencyLabel } from './currencies';
 import type { Language } from './languages';
-import { runningSchedule, upcomingPayments, type Goal, type Occurrence, type PlanningData } from './planning';
+import { upcomingPayments, type Goal, type Occurrence, type PlanningData } from './planning';
 import { legacyEarningSources, type EarningSource } from './earning-sources';
 import { investmentGoalItems, investmentGoalPlan } from './investment-goals';
-import { consolidatedCashFlow, expectedMonthlyIncome, hasFlowHistory, inPeriod, budgetFigures, monthBudgets, parseFinanceBackup, reportCashFlow, reportLedger, reportNumber as number, wealthTotals, type FinanceBackup, type ReportRow, type WealthItem } from './report-figures';
+import { consolidatedCashFlow, expectedMonthlyIncome, hasFlowHistory, inPeriod, parseFinanceBackup, reportCashFlow, reportLedger, reportNumber as number, wealthTotals, type FinanceBackup, type ReportRow, type WealthItem } from './report-figures';
 import { reportContext, type Report, type ReportBlock, type ReportOptions } from './financial-report-context';
 import { coverBlocks, summaryBlocks } from './financial-report-visuals';
+import { budgetSection, recurringSection } from './financial-report-plan';
 import { comparisonTable, healthSection, highlightsBlock, nextDaysSection, reportInsights, trendBlock, type Insights } from './financial-report-insights';
 import { depositToday } from './deposit-interest';
 import { happened } from './transaction-rates';
@@ -143,8 +144,8 @@ function incomeSection(r:Report){
 }
 
 function expensesSection(r:Report,insights:Insights){
- const {t,add,table,money,date,records,byId,tables}=r;
- add('heading',t('Expenses and budget'));
+ const {t,add,table,money,tables}=r;
+ add('heading',t('Expenses'));
  comparisonTable(r,insights);
  const label=(row:ReportRow)=>typeof row.name==='string'&&row.name.trim()?row.name:r.na;
  const categories=new Map((tables.transaction_categories??[]).map(c=>[String(c.id),label(c)]));
@@ -154,19 +155,6 @@ function expensesSection(r:Report,insights:Insights){
   for(const category of f.review.categories)rows.set(category.id,category.amount);
   table(['Expense category','Actual expenses'],[...rows].map(([id,amount])=>[categories.get(id)??(expenses.includes(id)||liabilities.includes(id)?t(id):t('Uncategorized expense')),money(f.spent===null?null:amount,c)]),[.65,.35],[1]);
  }
- // The month's budget per spending category (Budget) beside what was spent in that category.
- const budgets=monthBudgets(tables.budget_amounts??[],r.month,key=>expenses.includes(key)||categories.has(key));
- table(['Budget plan / category','Planned full month','Actual spending','Remaining / overspend'],budgets.map(b=>{
-  const name=categories.get(b.category_key)??t(b.category_key);
-  const {planned,actual,remaining}=budgetFigures(b,r.ledger,r,r.market);
-  if(remaining!==null&&remaining<0)r.issues.add(`${name}: ${t('Budget overspend')} ${money(-remaining,b.currency)}`);
-  return [name,money(planned,b.currency),money(actual,b.currency),money(remaining,b.currency)];
- }),[.34,.22,.22,.22],[1,2,3]);
- // The bills that run this month, as the Budget rows above count them: an ended or month-archived bill is in neither.
- const commitments=records.filter(rec=>expenses.includes(rec.kind)&&runningSchedule(rec,r.month));
- if(commitments.length)add('subheading',t('Recurring expense commitments'));
- table(['Commitment','Amount','Frequency','End date'],commitments.map(rec=>[rec.name,money(number(byId.get(rec.id)?.amount),rec.currency),t(rec.frequency),date(rec.end_date)]),[.36,.24,.2,.2],[1]);
- add('text',t('Negative budget remaining = overspend. Unlinked spending has no assigned budget.'));
 }
 
 function investmentGoal(r:Report,goal:Goal){
@@ -244,6 +232,8 @@ export function buildFinancialReport(input:unknown,language:Language,context='',
  wealthSection(r);
  incomeSection(r);
  expensesSection(r,insights);
+ budgetSection(r);
+ recurringSection(r);
  nextDaysSection(r,insights);
  goalsSection(r);
  reviewSection(r);

@@ -41,11 +41,16 @@ function netWorthTrend(r: Report) {
 /** Money in or out: income, maturing deposits and money lent coming back are in; bills and debt payments are out. */
 const isIncoming = (item: DueItem) => income.includes(item.record.kind) || item.type === 'maturity' || (item.type === 'repayment' && assets.includes(item.record.kind));
 
+/** Every recorded loan and mortgage payment, so a month's installment counts as paid as Overview and Recurring count it. */
+export function reportDebtPayments(r: Report) {
+ const tracked = (r.tables.investment_history ?? []).filter(event => event.event_type === 'withdrawal' && ['Loan', 'Debt'].includes(String(r.byId.get(event.record_id)?.kind))) as unknown as TrackerRepayment[];
+ return debtPaymentsFrom(withTrackerRepayments(r.ledger.activity as Parameters<typeof debtPaymentsFrom>[0], tracked), (r.tables.mortgage_payments ?? []) as unknown as Parameters<typeof debtPaymentsFrom>[1]);
+}
+
 function nextDays(r: Report) {
  const through = shiftDay(r.today, 30);
  // Monthly loan installments count as Overview counts them: a month without a recorded payment is still due.
- const tracked = (r.tables.investment_history ?? []).filter(event => event.event_type === 'withdrawal' && ['Loan', 'Debt'].includes(String(r.byId.get(event.record_id)?.kind))) as unknown as TrackerRepayment[];
- const paid = debtPaymentsFrom(withTrackerRepayments(r.ledger.activity as Parameters<typeof debtPaymentsFrom>[0], tracked), (r.tables.mortgage_payments ?? []) as unknown as Parameters<typeof debtPaymentsFrom>[1]);
+ const paid = reportDebtPayments(r);
  const items = upcomingPayments(r.records, (r.tables.payment_occurrences ?? []) as Occurrence[], r.today, through, paid).filter(item => !item.overdue && Number(item.amount) > 0);
  const sum = (incoming: boolean) => items.filter(item => isIncoming(item) === incoming).reduce<number | null>((total, item) => {
   const value = convert(r, Number(item.amount), item.record.currency);
