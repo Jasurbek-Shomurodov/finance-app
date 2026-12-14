@@ -55,7 +55,7 @@ function HoldingRow({ account, record, accountTotal, actions }: { account: Holdi
 
 /** An investment account's holdings, opened from its card on Accounts: the account's value, result and count on top,
  * then every holding with its units, price, value, weight and profit or loss. */
-export function AccountHoldingsDialog({ account, records, actions }: { account: HoldingAccount; records: Entry[]; actions: HoldingActions }) {
+export function AccountHoldingsDialog({ account, records, actions, onClose }: { account: HoldingAccount; records: Entry[]; actions: HoldingActions; /** Opened from outside (a card's View all): shown open, with no trigger of its own. */ onClose?: () => void }) {
  const { t, locale } = useLanguage();
  const display = useDisplayMoney();
  const { holdings, total } = holdingAccountValue(account, records, actions.market);
@@ -63,8 +63,8 @@ export function AccountHoldingsDialog({ account, records, actions }: { account: 
  const earned = pnlOf(actions.pnl ?? null, holdings.map(record => record.id));
  const count = holdings.filter(isHolding).length;
  const countLabel = t('{count} holdings', { count: formatNumber(count, locale, 0) });
- return <Dialog>
-  <DialogTrigger asChild><Button variant="outline" className="account-details-trigger">{t('Holdings')}<Count value={count} label={countLabel}/></Button></DialogTrigger>
+ return <Dialog {...onClose ? { open: true, onOpenChange: (open: boolean) => { if (!open) onClose(); } } : {}}>
+  {!onClose && <DialogTrigger asChild><Button variant="outline" className="account-details-trigger">{t('Holdings')}<Count value={count} label={countLabel}/></Button></DialogTrigger>}
   <DialogContent className="account-holdings-dialog" size="xl">
    <div className="account-holdings-head"><CategoryIcon kind={account.kind}/><div><DialogTitle>{account.name}</DialogTitle><DialogDescription>{t(holdingAccountLabel(account.kind))} · {account.currency}</DialogDescription></div></div>
    <StatTiles columns={3}>

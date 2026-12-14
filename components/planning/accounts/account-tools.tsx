@@ -22,6 +22,7 @@ import type { MovementDraft } from '../asset-movement-dialog';
 import type { Operation } from '../account-operation';
 import { AccountActivity } from './account-activity';
 import { BalanceAccountCard, InvestmentAccountCard } from './account-cards';
+import { AccountHoldingsDialog } from './account-holdings-dialog';
 import { AddAccountDialog, type AccountType } from './add-account-dialog';
 import { AccountBusinessesDialog, AccountOperation, AccountOwnersDialog, AssetMovementDialog, CorporateEventDialog, HoldingAccountDialog, StatementReconciliation } from './accounts-lazy';
 import { HoldingRows, type HoldingActions } from './holding-rows';
@@ -61,6 +62,8 @@ type AccountTools = {
  manage: (record: Entry) => void;
  /** Opens an investment account's details: its value, profit and loss and the Holdings dialog with buy, sell and move. */
  manageAccount: (account: HoldingAccount) => void;
+ /** Every holding of an investment account, from its card's View all. */
+ viewHoldings: (account: HoldingAccount) => void;
  editAccount: (account: HoldingAccount) => void;
  closeAccount: (account: HoldingAccount) => void;
  deleteAccount: (account: HoldingAccount) => void;
@@ -84,7 +87,7 @@ export function AccountToolsProvider({ owner, demo, readOnly = false, onSaved, r
  const [statement, setStatement] = useState<Entry | null>(null), [corporate, setCorporate] = useState<Entry | null>(null);
  const [movement, setMovement] = useState<MovementDraft | null>(null), [operation, setOperation] = useState<Operation | null>(null);
  const [choosing, setChoosing] = useState(false), [draft, setDraft] = useState<HoldingAccount | null>(null);
- const [managing, setManaging] = useState<string | null>(null), [managingAccount, setManagingAccount] = useState<string | null>(null);
+ const [managing, setManaging] = useState<string | null>(null), [managingAccount, setManagingAccount] = useState<string | null>(null), [listing, setListing] = useState<string | null>(null);
  const [editingBusinesses, setEditingBusinesses] = useState(false), [editingOwners, setEditingOwners] = useState(false);
  const investmentAccounts = data.holdingAccounts ?? [];
  const { history, reading, story } = useAccountStory({ data, owner, demo, revision, currency, market });
@@ -102,12 +105,12 @@ export function AccountToolsProvider({ owner, demo, readOnly = false, onSaved, r
  const choose = (kind: AccountType) => { if (kind === 'Cash' || kind === 'Deposit') onAdd(kind); else setDraft({ id: crypto.randomUUID(), kind: kind === 'CashInvestment' ? 'Cash' : kind, name: '', currency }); };
  // An investment account that still names holdings is closed, not deleted: said at once, without a dialog to refuse it.
  const deleteAccount = (account: HoldingAccount) => { if (accountHasHoldings(account, data)) showError(accountHoldsMessage); else closing.onDeleteAccount(account); };
- const managed = data.records.find(record => record.id === managing && !record.closed_on), managedAccount = investmentAccounts.find(account => account.id === managingAccount);
+ const managed = data.records.find(record => record.id === managing && !record.closed_on), managedAccount = investmentAccounts.find(account => account.id === managingAccount), listedAccount = investmentAccounts.find(account => account.id === listing);
  // A dialog an investment account's details open closes them first, so the two never stack.
  const fromAccount = <T,>(run: (value: T) => void) => (value: T) => { setManagingAccount(null); run(value); };
  const menu = <RowMenu label={t('More actions')} items={[owners.length > 0 && { label: t('Edit owners'), disabled: readOnly, onSelect: () => setEditingOwners(true) }, businesses.length > 0 && { label: t('Edit businesses'), onSelect: () => setEditingBusinesses(true) }]}/>;
  const activity = <AccountActivity data={history} owner={owner} booked={reading} currency={currencies[0]} onOpen={onView}/>;
- const tools: AccountTools = { transfer, addAccount: () => setChoosing(true), manage: record => setManaging(record.id), manageAccount: account => setManagingAccount(account.id), editAccount: setDraft, closeAccount: closing.onCloseAccount, deleteAccount, menu, holdingActions, activity, readOnly };
+ const tools: AccountTools = { transfer, addAccount: () => setChoosing(true), manage: record => setManaging(record.id), manageAccount: account => setManagingAccount(account.id), viewHoldings: account => setListing(account.id), editAccount: setDraft, closeAccount: closing.onCloseAccount, deleteAccount, menu, holdingActions, activity, readOnly };
  return <AccountToolsContext.Provider value={tools}>
   {children}
   <AddAccountDialog open={choosing} onOpenChange={setChoosing} onChoose={choose}/>
@@ -128,6 +131,7 @@ export function AccountToolsProvider({ owner, demo, readOnly = false, onSaved, r
     {managedAccount && <InvestmentAccountCard account={managedAccount} records={data.records} holdingActions={holdingActions} onEditAccount={fromAccount(setDraft)} onCloseAccount={fromAccount(closing.onCloseAccount)} onDeleteAccount={fromAccount(deleteAccount)} onAdd={(kind, accountId) => { setManagingAccount(null); onAdd(kind, accountId); }}/>}
    </DialogContent>
   </Dialog>
+  {listedAccount && <AccountHoldingsDialog account={listedAccount} records={data.records} actions={holdingActions} onClose={() => setListing(null)}/>}
   {editingOwners && household && <AccountOwnersDialog records={data.records} accounts={investmentAccounts} market={market} household={household} owners={owners} onChange={onAccountOwner} onClose={() => setEditingOwners(false)}/>}
   {editingBusinesses && <AccountBusinessesDialog records={data.records} market={market} businesses={businesses} onChange={onAccountBusiness} onClose={() => setEditingBusinesses(false)}/>}
   {statement && <StatementReconciliation account={statement} owner={owner} onClose={() => setStatement(null)} onSaved={onSaved}/>}

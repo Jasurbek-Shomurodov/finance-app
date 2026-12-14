@@ -10,3 +10,14 @@ export function holdingAccountValue(account: HoldingAccount, records: Entry[], m
 }
 
 export const isInstrumentAccount = (account:HoldingAccount):account is HoldingAccount & {kind:'Stock'|'Crypto'} => account.kind==='Stock'||account.kind==='Crypto';
+
+/** How many holdings an account's card lists; the rest wait in the account's details. */
+export const cardHoldingLimit = 2;
+
+/** The indexes of an account's largest holdings by their display value, biggest first, at most `limit`. A holding
+ * without a value (no rate) comes after every valued one, in its saved order. */
+export function largestHoldings(values: readonly (number | null)[], limit = cardHoldingLimit): number[] {
+ return values.map((value, index) => ({ value, index }))
+  .sort((a, b) => (a.value === null ? 1 : 0) - (b.value === null ? 1 : 0) || (b.value ?? 0) - (a.value ?? 0) || a.index - b.index)
+  .slice(0, limit).map(item => item.index);
+}

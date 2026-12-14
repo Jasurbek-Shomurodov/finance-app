@@ -126,6 +126,8 @@
 .asset-card-details{display:flex;flex-direction:column}
 /* An investment account's holdings: one line each, its symbol, name over quantity, value and ⋯; the line opens it. */
 .asset-account-holdings{display:grid;gap:2px;margin:0;padding:2px 0 12px;list-style:none}
+/* More than two holdings: the card lists the largest two and View all opens the account with every one. */
+.asset-account-more{justify-self:start;align-self:start;margin:-8px 0 8px;margin-inline-start:-12px;color:var(--brand-ink);font-weight:500}
 .asset-account-holdings>li{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:10px;margin-inline:-8px;padding:6px 8px;border-radius:10px;transition:background-color var(--motion-quick)}
 .asset-account-holdings>li[data-clickable]{cursor:pointer}
 .asset-account-holdings>li[data-clickable]:hover{background:var(--muted)}

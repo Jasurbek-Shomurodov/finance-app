@@ -9,7 +9,8 @@ import { z } from 'zod';
 import { value } from '../lib/finance.ts';
 import { marketEntry } from '../lib/market.ts';
 const compile=path=>ts.transpileModule(fs.readFileSync(path,'utf8').replace(/^import .*;\n/gm,'').replace(/export /g,''),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
-const {holdingAccountValue}=apiFunction('value','marketEntry',compile('lib/holding-accounts.ts')+';return {holdingAccountValue};')(value,marketEntry);
+const {holdingAccountValue}=apiFunction('value','marketEntry',compile('lib/holding-accounts.ts')+';return {holdingAccountValue,largestHoldings,cardHoldingLimit};')(value,marketEntry);
+const {largestHoldings,cardHoldingLimit}=apiFunction('value','marketEntry',compile('lib/holding-accounts.ts')+';return {largestHoldings,cardHoldingLimit};')(value,marketEntry);
 const record=(id,account,kind,amount,quantity,currency='USD')=>({id,holding_account_id:account,name:kind==='Stock'?'AAPL':'Bitcoin',kind,amount,quantity,cost:0,rate:0,currency,date:'2026-09-17',frequency:'Once',notes:''});
 
 test('account containers sum only their holdings with quantities, quotes, and complete FX',()=>{
@@ -93,4 +94,17 @@ test('cash investment accounts combine currency balances once and exclude instru
  const result=holdingAccountValue(account,rows,{rates:{UZS:12000},quotes:{},fx:null});
  assert.equal(result.total,200);assert.equal(result.holdings.length,2);
  assert.equal(holdingAccountValue(account,rows,null).total,null);
+});
+
+test('an account card lists its two largest holdings by display value; one without a rate comes last',()=>{
+ assert.equal(cardHoldingLimit,2);
+ assert.deepEqual(largestHoldings([1499,6594,20]),[1,0],'Bitcoin before Tether, the small one left for View all');
+ assert.deepEqual(largestHoldings([null,5,null,7]),[3,1],'a holding without a rate never pushes out a priced one');
+ assert.deepEqual(largestHoldings([null,null,null]),[0,1],'all unpriced: saved order');
+ assert.deepEqual(largestHoldings([3,3,3]),[0,1],'ties keep their order');
+ assert.deepEqual(largestHoldings([4]),[0]);
+ assert.deepEqual(largestHoldings([]),[]);
+ const card=fs.readFileSync('components/asset-accounts.tsx','utf8');
+ assert.match(card,/const shown=largestHoldings\(holdingValues\);/);
+ assert.match(card,/holdings\.length>shown\.length&&tools&&<Button variant="ghost" className="asset-account-more" onClick=\{\(\)=>tools\.viewHoldings\(account\)\}>\{t\('View all'\)\}<\/Button>/,'View all opens every holding of the account');
 });

@@ -323,3 +323,14 @@ test('the closed dialogs are not in the tools’ first code (PERF-018)', () => {
  for (const file of ['account-businesses-dialog', 'account-owners-dialog', 'account-operation', 'asset-movement-dialog', 'corporate-event-dialog', 'holding-account-dialog', 'statement-reconciliation'])
   assert.match(fs.readFileSync('components/planning/accounts/accounts-lazy.tsx', 'utf8'), new RegExp(`import\\('[^']*${file}'\\)`));
 });
+
+test('a card’s View all opens the account’s holdings straight away, and closing it leaves no dialog behind', () => {
+ open();
+ assert.ok(!html().includes('account-holdings-dialog'), 'nothing listed before View all');
+ act(tools => tools.viewHoldings(broker));
+ const listed = r.find(node => node.type === ui.Dialog && node.props.open === true && r.all(child => child.type === ui.DialogContent && child.props.className === 'account-holdings-dialog', [node]).length > 0);
+ assert.ok(listed, 'the holdings dialog is open with no trigger to press');
+ assert.equal(r.all(child => child.type === ui.DialogTrigger, [listed]).length, 0);
+ r.fire(listed, 'onOpenChange', false);
+ assert.ok(!html().includes('account-holdings-dialog'));
+});
