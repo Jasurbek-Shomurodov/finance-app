@@ -1,0 +1,40 @@
+"use client";
+import type { CSSProperties } from 'react';
+import { Ellipsis, Plus } from 'lucide-react';
+import { AssetIcon } from '@/components/presentation-foundation/asset-icon';
+import { Button } from '@/components/ui/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { useLanguage } from '@/components/language-provider';
+import { categoryColor } from '@/lib/category-colors';
+import { holdingQuantity, isHolding } from '@/lib/asset-movements';
+import { openProps } from '@/lib/row-open';
+import type { Entry } from '@/lib/finance';
+
+type Props = {
+ holdings: Entry[];
+ /** Each holding's value, already written in the display currency ("—" without a rate). */ worths: string[];
+ onEdit: (record: Entry) => void; onTrack: (record: Entry) => void; demo: boolean;
+};
+
+/** An investment account's holdings, one line each: its symbol, name over the quantity held, its value and a ⋯ menu.
+ * A tap on the line opens its Tracker (Edit in the sample workspace, which has no Tracker). */
+export function AccountHoldingList({ holdings, worths, onEdit, onTrack, demo }: Props) {
+ const { t, locale } = useLanguage();
+ return <ul className="asset-account-holdings">{holdings.map((record, index) => {
+  const open = demo ? () => onEdit(record) : () => onTrack(record);
+  return <li key={record.id} style={{ '--asset-color': categoryColor(record.kind) } as CSSProperties} {...openProps(open, t(demo ? 'Edit {name}' : 'Open Tracker for {name}', { name: record.name }))}>
+   <span className="asset-account-holding-icon"><AssetIcon record={record}/></span>
+   <span className="asset-account-holding-name"><strong>{record.name}</strong>{isHolding(record) && <small>{holdingQuantity(t, record, record.quantity, locale)}</small>}</span>
+   <strong className="asset-account-holding-value">{worths[index]}</strong>
+   <DropdownMenu><DropdownMenuTrigger asChild><Button size="icon" variant="ghost" aria-label={t('Actions for {name}', { name: record.name })}><Ellipsis size={18} aria-hidden="true"/></Button></DropdownMenuTrigger>
+    <DropdownMenuContent align="end">{!demo && <DropdownMenuItem onSelect={() => onTrack(record)}>{t('Open Tracker for {name}', { name: record.name })}</DropdownMenuItem>}<DropdownMenuItem onSelect={() => onEdit(record)}>{t('Edit {name}', { name: record.name })}</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+  </li>;
+ })}</ul>;
+}
+
+/** An account with no holdings yet: a quiet panel that fills the card's details row, so the card beside it keeps its
+ * height without a blank gap. */
+export function AccountHoldingsEmpty() {
+ const { t } = useLanguage();
+ return <div className="asset-account-empty"><span aria-hidden="true"><Plus size={18}/></span><p>{t('Add a holding to start tracking this account.')}</p></div>;
+}

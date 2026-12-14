@@ -428,7 +428,9 @@ test('Investments spacing: allocation rows inset evenly, filters clear the cards
  assert.match(css,/\.asset-card-grid:not\(\.asset-layout-list\)>\.asset-card\{display:grid;grid-row:span 6;grid-template-rows:subgrid;row-gap:0;margin-bottom:16px\}/,'cards in a row share their lines (SCR-134)');
  assert.match(css,/\.asset-card-grid:not\(\.asset-layout-list\):has\(>\.asset-card\)\{row-gap:0;align-items:stretch;margin-bottom:-16px\}/);
  for(const [part,row] of [['facts',3],['share',4],['details',5],['actions',6]])assert.match(css,new RegExp(`>\\.asset-card>\\.asset-card-${part}\\{grid-row:${row}\\}`),`${part} keeps its row when a line above is missing`);
- assert.doesNotMatch(css,/\.asset-card-holdings dd:last-child\{[^}]*flex-basis:100%/,'Edit shares the holding line while it fits');
+ // An account's holdings are one line each, the actions behind ⋯ on that line (14 December 2026).
+ assert.match(css,/\.asset-account-holdings>li\{display:grid;grid-template-columns:auto minmax\(0,1fr\) auto auto;/,'icon, name, value and ⋯ share one line');
+ assert.match(css,/\.asset-account-empty\{display:flex;flex:1;/,'an empty account fills its details row with its panel');
 });
 
 // Full review, 3 November 2026 (SCR-131–SCR-133, COMP-049, DLG-033, DLG-034, TOK-018).

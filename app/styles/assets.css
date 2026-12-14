@@ -115,12 +115,25 @@
 .asset-card-details dl>div{display:flex;justify-content:space-between;gap:14px;align-items:baseline}
 .asset-card-details dd{min-width:0;text-align:end;overflow-wrap:anywhere}
 .asset-card-details dd:not(.positive,.negative){color:var(--foreground)}
-.asset-card-holdings>div{flex-wrap:wrap;align-items:center}
-/* Name, value and actions share a line while it has room; the actions wrap to the end otherwise. */
-.asset-card-holdings dt{flex:1 1 6rem;min-width:0;overflow-wrap:anywhere}
-.asset-card-holdings dd:last-child{display:flex;justify-content:flex-end;gap:6px;margin-inline-start:auto}
-.asset-card-holdings dd:last-child>[data-variant=ghost]:last-child{margin-inline-end:-12px}
-.asset-card-holdings [data-slot=button]{height:32px;min-height:32px;font-size:var(--type-caption)}
+/* The details fill their shared row, so an account with no holdings shows its empty panel there, not a blank gap. */
+.asset-card-details{display:flex;flex-direction:column}
+/* An investment account's holdings: one line each, its symbol, name over quantity, value and ⋯; the line opens it. */
+.asset-account-holdings{display:grid;gap:2px;margin:0;padding:2px 0 12px;list-style:none}
+.asset-account-holdings>li{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:10px;margin-inline:-8px;padding:6px 8px;border-radius:10px;transition:background-color var(--motion-quick)}
+.asset-account-holdings>li[data-clickable]{cursor:pointer}
+.asset-account-holdings>li[data-clickable]:hover{background:var(--muted)}
+.asset-account-holdings>li:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
+.asset-account-holding-icon{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:color-mix(in srgb,var(--asset-color) 12%,transparent);color:var(--asset-color)}
+.asset-account-holding-icon .asset-symbol{width:18px;height:18px}
+.asset-account-holding-name{display:grid;gap:1px;min-width:0}
+.asset-account-holding-name strong{font-size:var(--type-small);font-weight:600;color:var(--foreground);overflow-wrap:anywhere}
+.asset-account-holding-name small{font-size:var(--type-caption);color:var(--muted-foreground);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.asset-account-holding-value{font-size:var(--type-small);font-weight:600;color:var(--foreground);text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}
+.asset-account-holdings [data-slot=button]{width:32px;height:32px;min-height:32px;margin-inline-end:-4px;color:var(--muted-foreground)}
+.asset-account-empty{display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:96px;margin:2px 0 12px;padding:16px;border:1px dashed var(--border);border-radius:12px;background:color-mix(in srgb,var(--muted) 45%,transparent);text-align:center}
+.asset-account-empty>span{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:color-mix(in srgb,var(--asset-color) 12%,transparent);color:var(--asset-color)}
+.asset-account-empty p{max-width:26ch;font-size:var(--type-caption);line-height:1.5;color:var(--muted-foreground)}
+@media(pointer:coarse){.asset-account-holdings [data-slot=button]{width:44px;height:44px;min-height:44px}}
 .asset-card-actions{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin-top:auto;padding-top:12px;border-top:1px solid var(--hairline)}
 .asset-card-actions :is(button,a){height:36px;min-height:36px;font-size:var(--type-small)}
 .asset-holdings .records-pagination{margin-top:20px;padding-inline:0}

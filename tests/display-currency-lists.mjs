@@ -184,6 +184,17 @@ test('an investment account card shows its total and each holding in the display
  assert.ok(pounds.includes(eur(45)) && pounds.includes('—') && !pounds.includes('£'), pounds);
 });
 
+// An account's holdings are one line each: name over quantity, its value and a ⋯ menu; the sample workspace has no
+// Tracker, and an empty account says how to start (14 December 2026).
+test('an investment account lists each holding on one line with its actions behind ⋯, and an empty account shows its panel', () => {
+ const holdings = [entry('Bitcoin', 'Crypto', 'USD', 100, { quantity: 2 })];
+ const list = demo => mountScreen('components/asset-account-holdings.tsx', 'AccountHoldingList', { holdings, worths: [eur(180)], onEdit() {}, onTrack() {}, demo }, assetModules);
+ const live = list(false);
+ assert.ok(live.includes('Bitcoin') && live.includes(eur(180)) && live.includes('Open Tracker for Bitcoin') && live.includes('Edit Bitcoin'), live);
+ assert.ok(!list(true).includes('Open Tracker'), 'the sample workspace offers Edit only');
+ assert.equal(mountScreen('components/asset-account-holdings.tsx', 'AccountHoldingsEmpty', {}, assetModules), 'Add a holding to start tracking this account.');
+});
+
 test('a holding card converts, its converted price per unit reads to the cent, and one without a rate reads as missing (MONEY-006, MONEY-008)', () => {
  const props = { accounts: [], accountsLoading: false, accountsError: '', onRetryAccounts() {}, onAddHolding() {}, currency: 'EUR', market, netWorth: 0, debt: 0, forecast: {}, forecastReady: true, loading: false, demo: false, onAdd() {}, onEdit() {}, onTrack() {}, onDelete() {}, quoteLabel: () => 'Manual' };
  const dashboard = records => mountScreen('components/asset-dashboard.tsx', 'AssetDashboard', { ...props, records }, { ...assetModules, '@/components/asset-accounts': hostModule() });

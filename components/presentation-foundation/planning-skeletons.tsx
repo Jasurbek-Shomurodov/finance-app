@@ -64,7 +64,7 @@ export function InvestmentsSkeleton({ label, heading = false, hint }: { label: s
         </div>
       </section>
       <section className="asset-account-section"><div className="asset-holdings-heading"><div className="flex items-center gap-2"><Bar className="h-7" width={110}/>{count}</div><Bar width={120}/></div>
-        {accounts ? <AssetCardsSkeleton cards={accounts}/> : <Bar width={130}/>}</section>
+        {accounts ? <AssetCardsSkeleton cards={accounts} holdings/> : <Bar width={130}/>}</section>
       <section className="asset-holdings"><div className="asset-holdings-heading"><div className="flex items-center gap-2"><Bar className="h-7" width={130}/>{count}</div><Skeleton className="h-11 w-[78px] rounded-xl"/></div>
         <Skeleton className="asset-category-filters h-11 w-56 max-w-full rounded-xl"/>
         {assets ? <AssetCardsSkeleton cards={assets} layout="grid"/> : <div className="empty"><Skeleton className="size-10 rounded-xl"/><Skeleton className="h-5 w-40"/><Skeleton className="h-4 w-72 max-w-full"/><Skeleton className="h-10 w-44 rounded-lg"/></div>}</section>

@@ -9,7 +9,7 @@ const r = createRenderer({ attach: element => element.type === 'section' ? { scr
 const ui = stubs();
 globalThis.window ??= {};
 globalThis.window.matchMedia ??= () => ({ matches: true });
-const AssetCard = Object.assign(({ record, fact, children }) => React.createElement('article', { 'data-id': record.id }, fact?.value, children), { displayName: 'AssetCard' });
+const AssetCard = Object.assign(({ record, fact, detailsLabel, children }) => React.createElement('article', { 'data-id': record.id, detailsLabel }, fact?.value, children), { displayName: 'AssetCard' });
 const AllocationDonut = Object.assign(() => null, { displayName: 'AllocationDonut' });
 const foundation = Object.fromEntries(['count', 'inline-error', 'loading-placeholder', 'partial-total', 'empty-state', 'animated-money', 'segmented', 'pagination'].map(name => ['@/components/presentation-foundation/' + name, hostModule()]));
 const { AssetDashboard } = r.load('components/asset-dashboard.tsx', { ...ui.modules, ...foundation, '@/components/presentation-foundation/asset-card': { AssetCard }, '@/components/charts-lazy': { AllocationDonut }, 'next/link': hostModule(), 'lucide-react': hostModule(), '@/components/ui/dropdown-menu': hostModule() });
@@ -52,7 +52,8 @@ test('a link that names a kind opens Holdings on it once the records are in: fil
 test('an account card’s Holdings count is the list and total under it, cash rows included', () => {
  r.mount(React.createElement(AssetDashboard, props));
  const card = r.find(node => node.type === 'article' && node.props['data-id'] === 'broker');
- assert.equal(card.children[0], '2', 'the stock and the cash balance held in the account');
+ // The count sits beside the Holdings heading over the list (14 December 2026).
+ assert.equal(card.props.detailsLabel.props.children[1].props.value, 2, 'the stock and the cash balance held in the account');
 });
 
 test('kinds under 2% fold into one Other kinds row once there are three, and open when one of them is chosen', () => {

@@ -57,20 +57,23 @@ export function IncomeEstimatesSkeleton({ label }: { label: string }) {
 
 /** A holding or account card in the loaded `AssetCard`'s own classes, so a grid lays it on the same rows: icon, name over
  * its kind badge, menu; its worth; its one fact; the share line; then its details heading and rows, always shown. */
-export function AssetCardSkeleton() {
+/** One card loading. An investment account's (`holdings`) lists its holdings as `AccountHoldingList` draws them:
+ * the symbol tile, the name over its quantity, the value and ⋯. */
+export function AssetCardSkeleton({ holdings = false }: { holdings?: boolean }) {
  return <article className="asset-card">
   <header className="asset-card-header"><span className="asset-card-icon"><Skeleton className="size-10 rounded-xl"/></span><div><Bar width={112}/><Skeleton className="h-5 w-16 rounded-full"/></div><span className="shrink-0"><Skeleton className="size-8 rounded-lg"/></span></header>
   <div className="asset-card-worth"><Skeleton className="h-8 w-32 max-w-full"/></div>
   <div className="asset-card-facts"><div><Skeleton className="h-4 w-20"/><Skeleton className="h-4 w-24"/></div></div>
   <div className="asset-card-share"/>
   <div className="asset-card-details"><div className="asset-card-details-head"><Skeleton className="h-4 w-24"/></div>
-   <div className="grid gap-2 pt-1 pb-3">{[84, 60, 72].map(width => <div key={width} className="flex justify-between gap-3.5"><Skeleton className="h-4" style={{ width }}/><Skeleton className="h-4 w-16"/></div>)}</div></div>
+   {holdings ? <ul className="asset-account-holdings">{[96, 72].map(width => <li key={width}><Skeleton className="size-8 rounded-[10px]"/><span className="asset-account-holding-name"><Skeleton className="h-4" style={{ width }}/><Skeleton className="h-3 w-16"/></span><Skeleton className="h-4 w-16"/><Skeleton className="size-8 rounded-lg"/></li>)}</ul> : <div className="grid gap-2 pt-1 pb-3">{[84, 60, 72].map(width => <div key={width} className="flex justify-between gap-3.5"><Skeleton className="h-4" style={{ width }}/><Skeleton className="h-4 w-16"/></div>)}</div>}</div>
+  {holdings && <footer className="asset-card-actions"><Skeleton className="h-9 rounded-lg"/><Skeleton className="h-9 rounded-lg"/></footer>}
  </article>;
 }
 
 /** A grid of holding cards still loading, in the loaded grid's own class (`layout` as the Other assets switch sets it). */
-export function AssetCardsSkeleton({ label, cards = 3, layout }: { label?: string; cards?: number; layout?: string }) {
- return <Part label={label}><div className={layout ? 'asset-card-grid asset-layout-' + layout : 'asset-card-grid'}>{times(cards).map(card => <AssetCardSkeleton key={card}/>)}</div></Part>;
+export function AssetCardsSkeleton({ label, cards = 3, layout, holdings }: { label?: string; cards?: number; layout?: string; /** Investment account cards. */ holdings?: boolean }) {
+ return <Part label={label}><div className={layout ? 'asset-card-grid asset-layout-' + layout : 'asset-card-grid'}>{times(cards).map(card => <AssetCardSkeleton key={card} holdings={holdings}/>)}</div></Part>;
 }
 
 /** A holdings list row as `perf-list` draws it: the icon tile, the name over its line, then what sits at the end. */
