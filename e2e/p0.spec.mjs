@@ -1,7 +1,7 @@
 // P0 cases from .claude/skills/qa/references/cases.md, run in a browser on the fixed fixture (e2e/fixture.mjs).
 // Each test names its catalog cases. Expected figures are worked out from the fixture, never read off the screen.
 import { test, expect } from './test.mjs';
-import { accountBalance, accountsTotal, chooseOption, closeDialog, dollars, figureAfter, open, pageText, resetDatabase } from './helpers.mjs';
+import { accountBalance, chooseOption, closeDialog, dollars, figureAfter, open, pageText, resetDatabase } from './helpers.mjs';
 import { expected, ids, today } from './fixture.mjs';
 import { supabaseUrl, testAccount } from './settings.mjs';
 
@@ -85,7 +85,7 @@ test.describe('signed out', () => {
 test('SHELL-001 every drawer link opens its page with its title', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: /^Welcome( back)?, E2E Tester!$/ })).toBeVisible();
-  for (const label of ['Accounts', 'Transactions', 'Cash flow', 'Reports', 'Budget', 'Recurring', 'Investments', 'Loans & debts', 'Goals', 'Recently deleted', 'Dashboard']) await open(page, label);
+  for (const label of ['Transactions', 'Cash flow', 'Reports', 'Budget', 'Recurring', 'Investments', 'Loans & debts', 'Goals', 'Recently deleted', 'Dashboard']) await open(page, label);
 });
 
 test('XAPP-001 DASH-013 spending is one figure on the Dashboard, Cash flow, Transactions and Budget', async ({ page }) => {
@@ -114,11 +114,11 @@ test('XAPP-003 DASH-001 net worth is the same on the Dashboard and Investments',
   await expect.poll(() => figureAfter(page, 'Net worth')).toBe(dashboard);
 });
 
-test('ACC-001 a new cash account keeps its exact opening balance and adds it to the total', async ({ page }) => {
-  await page.goto('/accounts');
-  // The total also holds the euro account at the day's rate, so it is checked by how much it grows.
-  const total = () => accountsTotal(page);
-  await expect.poll(total).toBeGreaterThan(expected.usdCash);
+test('ACC-001 a new cash account keeps its exact opening balance and adds it to net worth', async ({ page }) => {
+  await page.goto('/assets');
+  // Net worth also holds the euro account at the day's rate and the debts, so it is checked by how much it grows.
+  const total = async () => Number((await figureAfter(page, 'Net worth'))?.replace(/[$,]/g, '') || NaN);
+  await expect.poll(async () => Number.isFinite(await total())).toBe(true);
   const before = await total();
   await page.getByRole('button', { name: 'Add account' }).click();
   await page.getByRole('dialog').getByRole('button', { name: /^Cash account/ }).click();
@@ -133,7 +133,7 @@ test('ACC-001 a new cash account keeps its exact opening balance and adds it to 
 });
 
 test('ACC-005 XAPP-010 a transfer with a fee moves the money once and counts only the fee as spending', async ({ page }) => {
-  await page.goto('/accounts');
+  await page.goto('/assets');
   await page.getByRole('button', { name: 'Transfer money' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.locator('select').first()).toBeVisible();
@@ -187,7 +187,7 @@ test('TX-022 editing an expense moves its account once', async ({ page }) => {
   await dialog.getByPlaceholder('0').first().fill('30');
   await dialog.getByRole('button', { name: /^Save/ }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await open(page, 'Accounts');
+  await open(page, 'Investments');
   await expect.poll(() => accountBalance(page, 'E2E Checking')).toBe(dollars(expected.checking - (30 - 12.75)));
 });
 
@@ -223,7 +223,7 @@ test('TX-061 renaming a transaction paid in another currency keeps its saved rat
   await expect(page.getByText('The exchange rate changed. Refresh the rate and review the amounts.')).toHaveCount(0);
   await expect(page.getByRole('row', { name: /View details for E2E Present/ })).toBeVisible();
   expect(saves).toEqual([200]);
-  await open(page, 'Accounts');
+  await open(page, 'Investments');
   await expect.poll(() => accountBalance(page, 'E2E Checking')).toBe(dollars(expected.checking - 100 / 0.92));
 });
 
@@ -233,13 +233,13 @@ test('TX-024 DEL-004 deleting an expense returns its money and restoring takes i
   await page.getByRole('row', { name: /View details for E2E Lunch/ }).getByText('E2E Lunch', { exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Delete E2E Lunch', exact: true }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Delete record' }).click();
-  await open(page, 'Accounts');
+  await open(page, 'Investments');
   await expect.poll(() => accountBalance(page, 'E2E Checking')).toBe(dollars(expected.checking + 12.75));
   await open(page, 'Recently deleted');
   // Restore is one press: the side panel already showed what it changes.
   await page.getByRole('button', { name: 'Restore', exact: true }).first().click();
   await expect(page.locator('main').getByText('E2E Lunch')).toHaveCount(0);
-  await open(page, 'Accounts');
+  await open(page, 'Investments');
   await expect.poll(() => accountBalance(page, 'E2E Checking')).toBe(dollars(expected.checking));
 });
 
@@ -267,7 +267,7 @@ test('REC-027 REC-003 a schedule started two years back keeps its unpaid months 
   await dialog.getByRole('button', { name: 'Save payment', exact: true }).click();
   await expect(page.getByText('Insufficient balance or invalid amount.').first()).toBeVisible();
   await closeDialog(page);
-  await open(page, 'Accounts');
+  await open(page, 'Investments');
   await expect.poll(() => accountBalance(page, 'E2E Empty')).toBe('$0');
 });
 
@@ -294,7 +294,7 @@ test('LOAN-004 LOAN-012 a loan repayment moves loan and cash together, and delet
   await dialog.getByRole('button', { name: 'Close', exact: true }).first().click();
   await expect(dialog).toBeHidden();
   await expect.poll(async () => (await pageText(page)).includes('$5,000')).toBe(true);
-  await open(page, 'Accounts');
+  await open(page, 'Investments');
   await expect.poll(() => accountBalance(page, 'E2E Checking')).toBe(dollars(expected.checking));
 });
 
@@ -315,12 +315,12 @@ test('INV-054 a bill linked to a property shows as money invested, and its bin m
   await dialog.getByRole('button', { name: 'Close', exact: true }).first().click();
   await open(page, 'Recently deleted');
   await expect(page.locator('main').getByText('E2E Roof repair').first()).toBeVisible();
-  await open(page, 'Accounts');
+  await open(page, 'Investments');
   await expect.poll(() => accountBalance(page, 'E2E Checking')).toBe(dollars(expected.checking));
 });
 
 test('INV-003 selling part of a holding adds the proceeds to cash and keeps the rest', async ({ page }) => {
-  await page.goto('/accounts');
+  await page.goto('/assets');
   await page.getByRole('button', { name: 'Account actions: AAPL' }).click();
   await page.getByRole('menuitem', { name: 'Sell / convert' }).click();
   const dialog = page.getByRole('dialog');
@@ -363,7 +363,7 @@ test('INV-053 tapping a property card records money invested from cash, and the 
   await expect(dialog.locator('.tracker-history li').first().locator('.tracker-event-amount strong')).toHaveText('$1,200');
   await closeDialog(page);
   await expect(card.locator('.asset-card-worth')).toContainText('$60,000');
-  await open(page, 'Accounts');
+  await open(page, 'Investments');
   await expect.poll(() => accountBalance(page, 'E2E Checking')).toBe(dollars(expected.checking - 1200));
 });
 

@@ -41,17 +41,6 @@ function monthMoves(month: string, context: StoryContext) {
  return { into, outOf, corrected, missing: unknown };
 }
 
-/** How each account's balance moved this month, in the display currency; null when an amount has no rate. */
-export function monthChanges(context: StoryContext): Map<string, number> | null {
- const { into, outOf, corrected, missing } = monthMoves(context.today.slice(0, 7), context);
- if (missing) return null;
- const changes = new Map<string, number>();
- for (const [id, amount] of into) add(changes, id, amount);
- for (const [id, amount] of outOf) add(changes, id, -amount);
- for (const [id, amount] of corrected) add(changes, id, amount);
- return changes;
-}
-
 /** An account's last `months` months, from today's `balance` (in the display currency) backwards: each earlier month
  * ended with the balance less everything recorded since. Null when an amount has no rate, so no figure is guessed. */
 export function accountStory(accountId: string, balance: number, context: StoryContext, months = 6): AccountStory | null {

@@ -1,4 +1,4 @@
-import { ArrowLeftRight, CalendarClock, ChartBarBig, ChartColumn, ChartPie, ChartNoAxesCombined, HandCoins, LayoutDashboard, Settings, Sparkles, Target, Trash2, Wallet } from 'lucide-react';
+import { ArrowLeftRight, CalendarClock, ChartBarBig, ChartColumn, ChartPie, ChartNoAxesCombined, HandCoins, LayoutDashboard, Settings, Sparkles, Target, Trash2 } from 'lucide-react';
 
 /** Every workspace destination, in drawer order. `name` identifies the section; `label` is the short drawer word.
  * `group` places it: WORKSPACE in the main list, Manage at the drawer foot above the account, and Account behind the
@@ -7,7 +7,6 @@ import { ArrowLeftRight, CalendarClock, ChartBarBig, ChartColumn, ChartPie, Char
 export const sections = [
  { name: 'Overview', label: 'Dashboard', icon: LayoutDashboard, path: '/', group: 'WORKSPACE' },
  { name: 'Assistant', label: 'Assistant', icon: Sparkles, path: '/assistant', group: 'WORKSPACE' },
- { name: 'Accounts', label: 'Accounts', icon: Wallet, path: '/accounts', group: 'WORKSPACE', heading: 'Money' },
  { name: 'Transactions', label: 'Transactions', icon: ArrowLeftRight, path: '/transactions', group: 'WORKSPACE', heading: 'Money' },
  { name: 'Income & expenses', label: 'Cash flow', icon: ChartColumn, path: '/income-expenses', group: 'WORKSPACE', heading: 'Money' },
  { name: 'Reports', label: 'Reports', icon: ChartBarBig, path: '/reports', group: 'WORKSPACE', heading: 'Money' },

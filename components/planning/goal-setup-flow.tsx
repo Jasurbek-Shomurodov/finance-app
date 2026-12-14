@@ -92,7 +92,7 @@ export function GoalSetupFlow({ goals, accounts, currency, currencies, netWorth,
    <div className="goal-setup-body" ref={stepRef}>
     {name === 'select' && <section className="goal-setup-select">
      <h1>{t('Select goals to add')}</h1>
-     {!accounts.length && <p className="goal-funding-notice">{t('Savings goals keep money in a cash account. Add one first, or pick a net-worth goal.')} <Link href="/accounts">{t('Accounts')}</Link></p>}
+     {!accounts.length && <p className="goal-funding-notice">{t('Savings goals keep money in a cash account. Add one first, or pick a net-worth goal.')} <Link href="/assets">{t('Accounts')}</Link></p>}
      <ul className="goal-template-grid">{goalTemplates.map(template => {
       const count = counts[template.id] ?? 0, added = alreadyAdded(template, goals);
       const disabled = template.kind === 'savings' && !accounts.length;

@@ -147,8 +147,8 @@ test('a dated list names a category on its first row and wherever it differs fro
 });
 
 test('an allocation row opens where its kind is kept, Investments filtered to it',()=>{
- assert.equal(allocationHref('Cash'),'/accounts');
- assert.equal(allocationHref('Deposit'),'/accounts');
+ assert.equal(allocationHref('Cash'),'/assets?kind=Cash');
+ assert.equal(allocationHref('Deposit'),'/assets?kind=Deposit');
  assert.equal(allocationHref('Money lent'),'/loans-debts');
  assert.equal(allocationHref('Stock'),'/assets?kind=Stock');
  assert.equal(allocationHref('Treasury bill'),'/assets?kind=Treasury%20bill');

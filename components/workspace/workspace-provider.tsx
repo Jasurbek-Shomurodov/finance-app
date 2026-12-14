@@ -91,7 +91,7 @@ function useWorkspaceState() {
     const price = usePriceFetch(editing, setEditing);
     const money = (n: number, c = currency) => formatMoney(n, c, locale);
     const [forecastMonth,setForecastMonth] = useState(() => depositMonth());
-    const basePlanning = usePlanning(user, demo, rows, reload, refreshRecords, demoHoldingAccounts, section==='Accounts'?'accounts':section==='Income & expenses'?'review':'workspace',section==='Income & expenses'?forecastMonth:undefined,sample.demoPlanning);
+    const basePlanning = usePlanning(user, demo, rows, reload, refreshRecords, demoHoldingAccounts, section==='Assets & investments'?'accounts':section==='Income & expenses'?'review':'workspace',section==='Income & expenses'?forecastMonth:undefined,sample.demoPlanning);
     const { market: liveMarket, loading: marketLoading, error: marketError, refresh } = useMarket(quotedRecords(section, summary, basePlanning.data.records), !!user && !demo);
     const market = demo ? demoMarket : liveMarket;
     const quoteLabel = (entry: Entry) => describeQuote(entry, market, currency, t, locale);

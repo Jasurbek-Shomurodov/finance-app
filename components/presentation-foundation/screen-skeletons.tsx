@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { ShimmerHints } from '@/lib/shimmer-hints';
 import { Skeleton } from '@/components/ui/skeleton';
-import { AccountsSkeleton, CashFlowReportSkeleton, CashflowPreviewSkeleton, SankeySkeleton, SkeletonRows, StatTilesSkeleton, WorkspaceSkeleton } from './loading-placeholder';
+import { CashFlowReportSkeleton, CashflowPreviewSkeleton, SankeySkeleton, SkeletonRows, StatTilesSkeleton, WorkspaceSkeleton } from './loading-placeholder';
 import { Bar, Figures, Heading, Loading, Merchant, Switches, Tiles, Toolbar, Track, times } from './skeleton-kit';
 import { AssistantSkeleton, GoalsSkeleton, InvestmentsSkeleton, LoansSkeleton, RecentlyDeletedSkeleton, SettingsSkeleton } from './planning-skeletons';
 import { CalendarSkeleton, ForecastSkeleton } from './tab-skeletons';
@@ -154,14 +154,13 @@ type DashboardColumns = { left: readonly string[]; right: readonly string[] };
 export const screenSkeletons: Record<string, (label: string, dashboard?: DashboardColumns, hints?: ShimmerHints) => ReactNode> = {
   '/': (label, dashboard) => <WorkspaceSkeleton label={label} columns={dashboard}/>,
   '/assistant': label => <AssistantSkeleton label={label}/>,
-  '/accounts': (label, _dashboard, hints) => <AccountsSkeleton label={label} menu={hints?.accountsMenu}/>,
   '/transactions': label => <TransactionsSkeleton label={label}/>,
   '/income-expenses': label => <CashFlowSkeleton label={label} monthBar/>,
   '/reports': label => <ReportsSkeleton label={label} heading/>,
   '/budget': label => <BudgetSkeleton label={label} heading/>,
   '/upcoming': label => <RecurringSkeleton label={label}/>,
   '/goals': (label, _dashboard, hints) => <GoalsSkeleton label={label} empty={hints?.goals === false}/>,
-  '/assets': (label, _dashboard, hints) => <InvestmentsSkeleton label={label} heading hint={hints?.investments}/>,
+  '/assets': (label, _dashboard, hints) => <InvestmentsSkeleton label={label} heading hint={hints?.investments} menu={hints?.accountsMenu}/>,
   '/loans-debts': (label, _dashboard, hints) => <LoansSkeleton label={label} heading side={hints?.debts ?? true}/>,
   '/recently-deleted': label => <RecentlyDeletedSkeleton label={label}/>,
   '/settings': label => <SettingsSkeleton label={label}/>,

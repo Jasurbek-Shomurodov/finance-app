@@ -55,7 +55,7 @@ when a route is missing here or its area has no cases.
 | AUTH | `/` (signed out), `/sign-in`, `/terms`, `/privacy`, `/auth/access`, `/auth/confirm`, `/auth/telegram`, `/connect/telegram`, `/benchmarks` |
 | ONB | `/` (first sign-in) |
 | DASH | `/` |
-| ACC | `/accounts` |
+| ACC | `/assets` (Accounts section, Recent activity tab), `/accounts` (redirects) |
 | TX | `/transactions` |
 | CF | `/income-expenses` |
 | REP | `/reports` |

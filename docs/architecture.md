@@ -70,7 +70,6 @@ Routes and drawer order come from `components/workspace/navigation.ts`; what eac
 | Route | Screen |
 |---|---|
 | `/` | Dashboard (`overview-screen.tsx`) |
-| `/accounts` | Accounts |
 | `/transactions` | Transactions |
 | `/income-expenses` | Cash flow |
 | `/reports` | Reports |

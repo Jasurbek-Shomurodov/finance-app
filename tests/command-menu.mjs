@@ -33,11 +33,11 @@ test('a label match outranks a keyword match, ties keep their order and each gro
 });
 
 test('choosing a saved record opens the page that lists it',()=>{
- assert.equal(recordPath({kind:'Cash',frequency:'Once'}),'/accounts');
+ assert.equal(recordPath({kind:'Cash',frequency:'Once'}),'/assets?kind=Cash');
  assert.equal(recordPath({kind:'Cash',frequency:'Once',holding_account_id:'h1'}),'/assets');
  assert.equal(recordPath({kind:'Stock',frequency:'Once'}),'/assets');
- // A deposit lives on Accounts, where the Dashboard's allocation row also opens it.
- assert.equal(recordPath({kind:'Deposit',frequency:'Once'}),'/accounts');
+ // A deposit lives in Investments › Accounts, where the Dashboard's allocation row also opens it.
+ assert.equal(recordPath({kind:'Deposit',frequency:'Once'}),'/assets?kind=Deposit');
 {const {allocationHref}=loadTS('lib/overview.ts');assert.equal(allocationHref('Deposit'),recordPath({kind:'Deposit',frequency:'Once'}));}
  assert.equal(recordPath({kind:'Property',frequency:'Once'}),'/assets');
  assert.equal(recordPath({kind:'Mortgage',frequency:'Monthly'}),'/loans-debts');
@@ -111,7 +111,7 @@ test('the menu opens with ⌘K, Ctrl+K, "/" and the search button, and closes ag
 test('unsearched it lists every page and the actions; a page opens as a drawer tap does',()=>{
  const view=menu();
  assert.deepEqual(view.groups(),['Go to','Actions']);
- assert.deepEqual(view.labels().slice(0,3),['Dashboard','Assistant','Accounts']);
+ assert.deepEqual(view.labels().slice(0,3),['Dashboard','Assistant','Transactions']);
  assert.ok(view.labels().includes('Settings'));
  assert.deepEqual(view.labels().slice(-7),['Add expense','Add income','Transfer money','Add account','Add asset','Switch to dark mode','Show amounts in EUR']);
  view.key('k',{metaKey:true});view.type('bud');
@@ -125,7 +125,7 @@ test('unsearched it lists every page and the actions; a page opens as a drawer t
 test('actions run what the workspace offers; a viewer keeps the pages and the display choices only',()=>{
  const view=menu();
  view.choose('Add expense');view.choose('Add income');view.choose('Transfer money');view.choose('Add account');view.choose('Show amounts in EUR');view.choose('Switch to dark mode');
- assert.deepEqual(view.ran,['expense','income:Other income','account:Cash','currency:EUR']);assert.deepEqual(view.opened,['/accounts#transfer'],'a transfer opens on Accounts');
+ assert.deepEqual(view.ran,['expense','income:Other income','account:Cash','currency:EUR']);assert.deepEqual(view.opened,['/assets#transfer'],'a transfer opens on Investments');
  assert.deepEqual(view.themes,[undefined],'the theme opens from the top of the page');
  const dark=menu({theme:'dark',workspace:{readOnly:true,preferencesData:{currencies:['USD']}}});
  assert.deepEqual(dark.labels().slice(-2),['Settings','Switch to light mode']);
@@ -142,7 +142,7 @@ test('a search finds saved records and goals by name or kind, and always offers 
  view.type('coffee & tea');
  assert.deepEqual(view.labels(),['Search transactions for “coffee & tea”'],'a one-time transaction is found on Transactions');
  view.choose('Search transactions');
- assert.deepEqual(view.opened,['/goals','/upcoming','/accounts','/transactions?q=coffee%20%26%20tea']);
+ assert.deepEqual(view.opened,['/goals','/upcoming','/assets?kind=Cash','/transactions?q=coffee%20%26%20tea']);
 });
 
 test('the shell holds one command menu, the top bar its search button, and the styles follow the motion rules',()=>{

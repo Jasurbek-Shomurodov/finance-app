@@ -87,5 +87,5 @@ test('Payouts & alerts shimmers as its own two panels, in the screen and while t
  assert.match(view, /if \(!history\) return <PayoutsAlertsSkeleton label=\{t\('Loading history…'\)\}\/>/);
  assert.match(assets, /view === 'payouts'[^\n]*workspaceLoading \? <PayoutsAlertsSkeleton /, 'the tab never falls back to a generic panel');
  assert.doesNotMatch(assets, /PanelSkeleton/);
- assert.equal(read('components/presentation-foundation/page-heading-skeleton.tsx').match(/'\/assets': \{ tabs: \[([^\]]*)\]/)[1].split(',').length, 4, 'the heading shimmer reserves all four Investments tabs');
+ assert.equal(read('components/presentation-foundation/page-heading-skeleton.tsx').match(/'\/assets': \{ tabs: \[([^\]]*)\]/)[1].split(',').length, 5, 'the heading shimmer reserves all five Investments tabs, Recent activity included');
 });

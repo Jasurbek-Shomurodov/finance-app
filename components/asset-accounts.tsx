@@ -1,5 +1,5 @@
 "use client";
-import Link from 'next/link';
+import { AccountSectionActions, useAccountTools } from '@/components/planning/accounts/account-tools';
 import type { ReactNode, Ref } from 'react';
 import { AssetCard } from '@/components/presentation-foundation/asset-card';
 import { Button } from '@/components/ui/button';
@@ -24,8 +24,10 @@ export function AssetAccounts({ref,pnl=null,accounts,records,market,loading,erro
  
 }) {
  const {t,locale}=useLanguage();
+ // Transfer money, Add account and each account's details live in the screen's account tools.
+ const tools=useAccountTools();
  return <section ref={ref} className="asset-account-section">
-  <div className="asset-holdings-heading"><h2>{t('Accounts')}<Count value={accounts.length+accountCount} label={t('{count} accounts',{count:formatNumber(accounts.length+accountCount,locale,0)})}/></h2><Link className="panel-link" href="/accounts">{t('Manage accounts')}</Link></div>
+  <div className="asset-holdings-heading"><h2>{t('Accounts')}<Count value={accounts.length+accountCount} label={t('{count} accounts',{count:formatNumber(accounts.length+accountCount,locale,0)})}/></h2><AccountSectionActions/></div>
   {error ? <InlineError message={t(error)} onRetry={onRetry}/> : loading ? <AssetCardsSkeleton label={t('Loading records…')} holdings/> : !accounts.length&&!accountCount ? <p className="muted">{t('No accounts yet.')}</p> : <div className="asset-card-grid">{children}{accounts.map(account=>{
    const {holdings,total}=holdingAccountValue(account,records,market);
    const converted=total===null?null:convertAmount(total,account.currency,currency,marketRates(market));
@@ -41,7 +43,7 @@ export function AssetAccounts({ref,pnl=null,accounts,records,market,loading,erro
     note={(converted===null||holdingValues.includes(null))&&<small>{t(total===null?'Exchange rates are missing. The account total is unavailable.':'Exchange rate unavailable.')}</small>}
     detailsLabel={<>{t('Holdings')}{holdings.length>0&&<Count value={holdings.length} label={t('{count} holdings',{count})}/>}</>}
     details={holdings.length?<AccountHoldingList holdings={holdings} worths={holdingValues.map(worth=>worth===null?'—':formatMoney(worth,currency,locale))} onEdit={onEdit} onTrack={onTrack} demo={demo}/>:<AccountHoldingsEmpty/>}>
-    <Button variant="ghost" asChild><Link href="/accounts">{t('Manage account')}</Link></Button><Button variant="outline" onClick={()=>onAdd(account.kind,account.id)}>{t(account.kind==='Cash'?'Add cash balance':'Add holding')}</Button>
+    {tools&&<Button variant="ghost" onClick={()=>tools.manageAccount(account)}>{t('Manage account')}</Button>}<Button variant="outline" onClick={()=>onAdd(account.kind,account.id)}>{t(account.kind==='Cash'?'Add cash balance':'Add holding')}</Button>
    </AssetCard>;
   })}</div>}
  </section>;

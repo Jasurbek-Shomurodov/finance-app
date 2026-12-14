@@ -97,13 +97,6 @@ test('loading skeletons keep the shape of the content they replace, so the page 
  // Every shown card stands in its place (the loaded board draws them all), so nothing appears from nowhere.
  assert.equal(right.match(/<section/g).length,4,'every card in the column');
  assert.ok(right.indexOf('overview-hero')<right.indexOf('data-card="a"')&&right.indexOf('data-card="a"')<right.indexOf('data-card="b"')&&right.indexOf('data-card="b"')<right.indexOf('data-card="c"'),'in the saved order');
- const {AccountsSkeleton}=load('loading-placeholder.tsx',{'@/components/ui/skeleton':{Skeleton:element('span')}});
- const accounts=render(AccountsSkeleton,{label:'Loading records…'});
- assert.match(accounts,/^<div role="status" aria-busy="true" class="overview-content-loading"><span class="sr-only">Loading records…<\/span>/);
- assert.ok(accounts.indexOf('accounts-hero-figure')<accounts.indexOf('accounts-mix')&&accounts.indexOf('accounts-mix')<accounts.indexOf('accounts-master-detail'),'the total, its mix bar, then the list');
- assert.ok(accounts.indexOf('account-group')<accounts.indexOf('account-selected-panel'),'the account list with the selected account beside it');
- assert.equal(accounts.match(/class="account-list-row"/g).length,5);
- assert.ok(!accounts.includes('accounts-hero-tools'));assert.ok(render(AccountsSkeleton,{label:'L',filters:true}).includes('accounts-hero-tools'),'filters only for a shared workspace');
 });
 
 test('every drawer destination shimmers in its own layout',()=>{
@@ -118,7 +111,6 @@ test('every drawer destination shimmers in its own layout',()=>{
  // Each loaded screen's blocks in page order (docs/agents/interface.md, Shimmer follows the screen), so its shimmer
  // stands where the records will.
  const shapes={'/':['stat-tiles','dashboard-grid','dashboard-column','overview-hero','dashboard-lead'],'/assistant':['assistant-layout','assistant-panel','assistant-log','assistant-form'],
-  '/accounts':['accounts-hero','accounts-mix','accounts-master-detail','account-directory','account-selected-panel'],
   '/transactions':['transactions-tools','transactions-layout','transactions-table','transaction-day-row','transaction-row','transaction-category-cell','records-pagination','transactions-aside','transactions-summary','transactions-net','transactions-flow','transactions-top'],
   '/income-expenses':['cashflow-month-bar','cashflow-summary','cash-flow-report-grid','cash-flow-trend','cash-flow-where','cashflow-income-preview','cashflow-still-to-come'],
   '/reports':['page-heading-actions','data-columns="4"','sankey-skeleton','report-transactions','transactions-summary'],

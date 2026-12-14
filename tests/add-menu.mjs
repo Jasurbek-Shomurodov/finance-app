@@ -12,12 +12,12 @@ test('the bar’s Add offers an expense, an income and a transfer', () => {
  assert.deepEqual(items.map(text),['Expense','Income','Transfer']);
  items[0].props.onSelect();items[1].props.onSelect();
  assert.deepEqual(ran,['expense','income']);
- assert.equal(r.find(byType('Link')).props.href,'/accounts#transfer','a transfer opens on Accounts');
+ assert.equal(r.find(byType('Link')).props.href,'/assets#transfer','a transfer opens on Investments, where the accounts are');
 });
 
 test('the transfer link is recognised by its hash alone', () => {
  const {transferLink,transferRequested}=loadTS('lib/add-links.ts');
- assert.equal(transferLink,'/accounts#transfer');
+ assert.equal(transferLink,'/assets#transfer');
  assert.equal(transferRequested('#transfer'),true);
  assert.equal(transferRequested(''),false);
  assert.equal(transferRequested('#transfers'),false);

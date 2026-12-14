@@ -67,7 +67,7 @@ function ActivityTable({ rows, onOpen }: { rows: ActivityRow[]; onOpen?: (record
 }
 
 /** The loading Recent activity: the same header, a day heading and rows shaped like the loaded ones. */
-function ActivityTableSkeleton({ label }: { label: string }) {
+export function ActivityTableSkeleton({ label }: { label: string }) {
  const { t } = useLanguage();
  return <div role="status" aria-busy="true" className="table-scroll"><span className="sr-only">{label}</span><table aria-hidden="true" className="account-activity-table"><ActivityHead t={t}/>
   {[3,3].map((count,day)=><tbody key={day}><tr className="activity-day"><th colSpan={3}><Skeleton className="h-4 w-32"/></th></tr>

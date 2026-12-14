@@ -29,6 +29,6 @@ export function GoalInvestmentEditor({targets,accounts,onChange,busy}:{targets:I
    </fieldset>;
   })}
   <Button type="button" variant="outline" disabled={busy||!accounts.length||targets.length>=50} onClick={add}><Plus size={16} aria-hidden="true"/>{t('Add another holding')}</Button>
-  {!accounts.length&&<p className="muted">{t('Add a stock or crypto account first. You can set a goal before buying any holdings.')} <Link href="/accounts">{t('Accounts')}</Link></p>}
+  {!accounts.length&&<p className="muted">{t('Add a stock or crypto account first. You can set a goal before buying any holdings.')} <Link href="/assets">{t('Accounts')}</Link></p>}
  </div>;
 }

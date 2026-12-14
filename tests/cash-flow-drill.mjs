@@ -314,14 +314,14 @@ test('an account lists its transfers and repayments; a tap opens one with what w
  r.fire(r.all(node => node.type === 'Button' && node.props.className === 'cash-flow-drill-back')[0], 'onClick');
  router.pushed.length = 0;
  row('Notes').props.onClick();
- assert.deepEqual(router.pushed, ['/accounts']);
+ assert.deepEqual(router.pushed, ['/assets']);
  assert.deepEqual(shape(r.find(node => node.type === 'Sankey').props.data), [['Card', 'Euro', 100]]);
  r.fire(r.all(node => node.type === 'Button' && node.props.className === 'cash-flow-drill-back')[0], 'onClick');
  assert.equal(r.find(node => node.type === 'DialogTitle').props.children[0], 'Card');
 });
 
 test('transfers, buys and sales recorded on Accounts count in the Sankeys and open like any transfer', () => {
- // 20 October 2026: Accounts › Transfer money records an asset movement, which the drill-down did not read at all.
+ // 20 October 2026: Transfer money (then on Accounts) records an asset movement, which the drill-down did not read at all.
  const movement = (id, kind, source_id, target_id, source_value, target_value, occurred_on, extra = {}) => ({ id, kind, source_id, target_id, sent: source_value, received: target_value, source_value, target_value, fee: 0, occurred_on, notes: '', realized_gain: null, ...extra });
  const vt = record('vt', 'VT', 'Stock', 100, '2026-01-01', { frequency: 'Monthly', quantity: 3 });
  const movements = [
@@ -493,7 +493,7 @@ test('an account’s balance opens where it stands today: opening balance and th
  const ctx = { ...context([]), data: { records, activity: [], investmentLinks: [], goals } };
  const account = drillFlows({ side: 'account', key: 'card' }, 'Card', 0, ctx);
  assert.deepEqual(account.nodes.find(node => node.name === 'Balance').open, { side: 'balance', key: 'card' }, 'Balance opens, in a period running to this month');
- assert.deepEqual(drillFlows({ side: 'account', key: 'card' }, 'Card', 0, { ...ctx, today: '2026-10-20', throughToday: false }).nodes.find(node => node.name === 'Balance').open, { side: 'link', href: '/accounts' }, 'when the data stops before today the balance at the period’s end cannot be told: it opens Accounts');
+ assert.deepEqual(drillFlows({ side: 'account', key: 'card' }, 'Card', 0, { ...ctx, today: '2026-10-20', throughToday: false }).nodes.find(node => node.name === 'Balance').open, { side: 'link', href: '/assets' }, 'when the data stops before today the balance at the period’s end cannot be told: it opens the accounts on Investments');
  const { balanceFlows } = loadTS('lib/cash-flow-balance.ts');
  assert.deepEqual(shape(balanceFlows('card', ctx)), [['Opening balance', 'Card', 1700], ['This period', 'Card', 800], ['Card', 'Holiday', 600], ['Card', 'Euro trip', 200], ['Card', 'Available', 1700]], '$2,500 today: $1,700 before the period’s $800; goals hold $800 (EUR 100 at 0.5), archived ones nothing');
  const spent = { ...ctx, data: { ...ctx.data, records: [card, record('food', 'Market', 'Living expense', 300, '2026-08-06', { account_id: 'card' })], goals: [] } };
@@ -556,7 +556,7 @@ test('a past period’s balance is today’s less what moved since; Cash flow an
  const index = sankey.data.nodes.findIndex(node => node.name === 'Opening balance');
  router.pushed.length = 0;
  sankey.node({ x: 0, y: 0, width: 10, height: 20, index, payload: { name: 'Opening balance', value: 1 } }).props.onClick();
- assert.deepEqual([router.pushed, closed], [['/accounts'], 1], 'a page link closes the dialog and opens Accounts');
+ assert.deepEqual([router.pushed, closed], [['/assets'], 1], 'a page link closes the dialog and opens the accounts on Investments');
  r.mount(React.createElement(CashFlowDrillDialog, { target: { side: 'untraced', key: 'card' }, title: 'Not traced', period: 'August 2026', savings: 0, context: ctx, onClose() {}, onOpenRecord() {} }));
  assert.match(r.html(), /<strong>Transfer<\/strong><small>20 August 2026 · → Savings account<\/small>/, 'Not traced lists its transfers');
 });
@@ -668,7 +668,7 @@ test('a Cash flow link opens the goal’s Sankey for that month', () => {
  assert.deepEqual([title[0], text(title[2])], ['Holiday', 'August 2026'], 'the goal’s Sankey for the row’s month, not the page’s');
 });
 
-test('a Cash flow link keeps its target, and Accounts › Recent activity opens a transaction’s details, never a Sankey', () => {
+test('a Cash flow link keeps its target, and Investments › Recent activity opens a transaction’s details, never a Sankey', () => {
  const { drillLink, linkedTitle, readRange } = loadTS('lib/cash-flow-link.ts');
  const drillHref = (target, month) => `/income-expenses?open=${target.side}&key=${encodeURIComponent(target.key)}&month=${month}${target.side === 'merchant' && target.income ? '&income=1' : ''}`;
  for (const target of [{ side: 'goal', key: 'g' }, { side: 'account', key: 'card' }, { side: 'merchant', key: 'EPAM', income: true }, { side: 'merchant', key: 'Cafe', income: false }, { side: 'operation', key: 't' }, { side: 'payment', key: 'mp' }]) {
@@ -704,7 +704,7 @@ test('a Cash flow link keeps its target, and Accounts › Recent activity opens 
  assert.deepEqual([opened, pushed], [['pay', 'pay'], []], 'a click and Enter open its details; nothing goes to Cash flow');
  r.mount(React.createElement(AccountActivity, { data: planning, owner: null, booked, currency: 'USD' }));
  assert.equal(r.all(node => node.type === 'tr' && node.props.className === 'clickable-row').length, 0, 'without a handler the rows stay plain');
- assert.match(fs.readFileSync('components/workspace/screens/accounts-screen.tsx', 'utf8'), /<AccountsPage onView=\{record => setViewing\(storedRecord\(record\)\)\}/);
+ assert.match(fs.readFileSync('components/workspace/screens/assets-screen.tsx', 'utf8'), /onView: \(record: Entry\) => setViewing\(storedRecord\(record\)\)/);
 });
 
 test('a Money flow Sankey opens over the page for its month, a transaction in it one tap from its details', () => {
@@ -898,7 +898,7 @@ test('a holdings Sankey shows what bought them; an Investments card always shows
  const { holdingsFlows } = loadTS('lib/cash-flow-holdings.ts');
  const broker = holdingsFlows({ side: 'holdings', keys: ['vt', 'btc'] }, 'Broker', ctx);
  assert.deepEqual(shape(broker), [['Card', 'Broker', 220], ['Savings account', 'Broker', 200], ['Broker', 'VT', 250], ['Broker', 'Bitcoin', 170]], 'bought $500, sold $80 back to the card; the $50 between its own holdings stays inside');
- assert.deepEqual(broker.nodes.map(node => node.open?.side ?? null), ['account', 'account', 'link', 'account', 'account'], 'each source and holding opens; the account itself opens Accounts');
+ assert.deepEqual(broker.nodes.map(node => node.open?.side ?? null), ['account', 'account', 'link', 'account', 'account'], 'each source and holding opens; the account itself opens the accounts on Investments');
 
  const r = createRenderer();
  const { AssetCard } = r.load('components/presentation-foundation/asset-card.tsx', { '@/components/language-provider': language('en-US'), 'lucide-react': hostModule(), '@/components/presentation-foundation/asset-icon': hostModule(), '@/components/presentation-foundation/category-badge': hostModule() });
@@ -929,7 +929,7 @@ test('a card with onOpen runs it on a tap, and its own controls do not', () => {
  assert.equal(opened, 2);
 });
 
-test('picking an account shows its card; a holding or other asset opens its details, never a Sankey', () => {
+test('tapping an account’s card shows its details; a holding or other asset opens its details, never a Sankey', () => {
  const { openProps } = loadTS('lib/row-open.ts');
  let opened = 0;
  const props = openProps(() => { opened += 1; }, 'Open Card');
@@ -941,12 +941,12 @@ test('picking an account shows its card; a holding or other asset opens its deta
  props.onKeyDown({ key: 'Enter', target: 1, currentTarget: 2, preventDefault() {} });
  assert.equal(opened, 2, 'a tap on the row and Enter on it; never from its own controls, a portaled menu, or a key meant for a control inside');
  assert.deepEqual(openProps(undefined, 'x'), {});
- const page = fs.readFileSync('components/planning/accounts-page.tsx', 'utf8');
- assert.match(page, /selected=\{selected\} onSelect=\{setSelected\}/, 'the directory selects the account, whose card shows beside it');
- assert.match(page, /onCorporate:setCorporate,onOpen:onEdit[,}]/, 'a holding opens its details');
- assert.doesNotMatch(page, /onSankey/);
+ const tools = fs.readFileSync('components/planning/accounts/account-tools.tsx', 'utf8');
+ assert.match(tools, /manage: record => setManaging\(record\.id\)/, 'a cash account’s card opens its details');
+ assert.match(tools, /onCorporate: setCorporate, onOpen: onEdit[,}]/, 'a holding opens its details');
+ assert.doesNotMatch(tools, /onSankey/);
  assert.match(fs.readFileSync('components/planning/accounts/holding-rows.tsx', 'utf8'), /<li className="account-holding-row" \{\.\.\.openProps\(onOpen && \(\(\) => onOpen\(record\)\)/);
- assert.match(fs.readFileSync('components/planning/accounts/accounts-overview.tsx', 'utf8'), /<BusinessHoldings records=\{businessHoldings\} market=\{market\} onOpen=\{holdingActions\.onOpen\}\/>/);
+ assert.match(fs.readFileSync('components/asset-dashboard.tsx', 'utf8'), /onOpen=\{isAccount \? tools \? \(\) => tools\.manage\(original\)/, 'Investments’ cash cards open their details');
 });
 
 test('a goal row on Goals shows the goal in the panel beside the list, investment goals too (redesign, 14 November 2026)', () => {

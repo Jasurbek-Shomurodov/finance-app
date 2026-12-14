@@ -193,9 +193,8 @@ test('the shell, top bar and screens show sharing only where it applies',()=>{
  assert.match(transactions,/const owners = useMemo\(\(\) => homes && sharedWorkspace\(homes\) \? ownerChoices\(/);
  assert.match(transactions,/\{owners\.length > 0 && <OwnerFilter owners=\{owners\} value=\{ownerFilter\} onChange=\{setOwnerFilter\}\/>\}/);
  assert.match(transactions,/\{owner && owner\.id !== SHARED && <OwnerPicker record=\{record\}/,'an owner shows on a row only when it is not the shared default');
- const accountsPage=fs.readFileSync('components/planning/accounts-page.tsx','utf8');
- assert.match(accountsPage,/owners\.length>0&&\{label:t\('Edit owners'\),disabled:readOnly,onSelect:\(\)=>setEditingOwners\(true\)\}/,'Edit owners sits in the page menu, only with someone to share with');
- assert.match(fs.readFileSync('components/planning/accounts/accounts-overview.tsx','utf8'),/\{owners\.length>0&&<OwnerFilter owners=\{owners\} value=\{ownerFilter\} onChange=\{setOwnerFilter\}\/>\}/);
+ const accountTools=fs.readFileSync('components/planning/accounts/account-tools.tsx','utf8');
+ assert.match(accountTools,/owners\.length > 0 && \{ label: t\('Edit owners'\), disabled: readOnly, onSelect: \(\) => setEditingOwners\(true\) \}/,'Edit owners sits in the Accounts menu, only with someone to share with');
  assert.match(fs.readFileSync('components/reports/report-filters.tsx','utf8'),/owners\.length > 0 && <OwnerFilter owners=\{owners\}/);
  const settings=fs.readFileSync('components/settings-layout.tsx','utf8');
  // "Household" alone reads as household spending in several languages (Russian "Домашние расходы"); the tab names the sharing.

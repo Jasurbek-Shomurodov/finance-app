@@ -5,8 +5,7 @@ import { createRenderer, stubs } from './helpers/component-tree.mjs';
 import { loadTS } from './helpers/load-ts.mjs';
 import { chartPart, recharts } from './helpers/recharts-stub.mjs';
 
-const { accountStory, monthChanges, latestActivity } = loadTS('lib/account-story.ts');
-const { accountMix, directoryItems } = loadTS('lib/account-directory.ts');
+const { accountStory, latestActivity } = loadTS('lib/account-story.ts');
 
 const base = { frequency: 'Once', notes: '', rate: 0 };
 const card = { ...base, id: 'card', name: 'Card', kind: 'Cash', currency: 'USD', amount: 1000, date: '2026-01-01' };
@@ -47,11 +46,9 @@ test('interest a bank added to a deposit and a reconciliation’s correction mov
  assert.equal(accountStory('card', 1000, context).points[2].balance, accountStory('card', 1000, context).points[3].balance);
 });
 
-test('each account’s change this month is in the display currency, and no figure is guessed without a rate', () => {
- assert.deepEqual(Object.fromEntries(monthChanges(context)), { card: 2100, save: 500 });
+test('no balance line is guessed without a rate', () => {
  const som = { ...booked('uzs', 'Bazaar', 'Living expense', 100000, '2026-11-03', 'card'), currency: 'UZS' };
  const unpriced = { ...context, data: { ...data, records: [...records, som] } };
- assert.equal(monthChanges(unpriced), null);
  assert.equal(accountStory('card', 1000, unpriced), null);
 });
 
@@ -65,7 +62,6 @@ test('a mortgage payment leaves the account that paid it: its transaction names 
  const story = accountStory('card', 1000, withPayment);
  assert.deepEqual([story.moneyIn, story.moneyOut], [3000, 2500], 'principal and interest both left the account');
  assert.equal(story.points.at(-2).balance, 500, 'October ended 1,600 higher than without the payment');
- assert.deepEqual(Object.fromEntries(monthChanges(withPayment)), { card: 500, save: 500, home: 400 });
  // Without the copy the payment moves nothing, which is what the read's filter is there to prevent.
  const without = { ...withPayment, data: { ...withPayment.data, records: [...records, home] } };
  assert.equal(accountStory('card', 1000, without).moneyOut, 900);
@@ -87,21 +83,6 @@ test('the latest activity of an account lists its transactions as entered and it
  const mortgage = { id: 'mp', action: 'mortgage', account_id: 'card', target_id: 'home', amount: 1000, received: 1000, fee: 15, occurred_on: '2026-11-10', notes: '' };
  assert.equal(latestActivity('card', { ...data, activity: [mortgage] }, 99).find(entry => entry.id === 'mp').amount, -1015, 'a mortgage payment leaves with its fee');
  assert.ok(!latestActivity('card', { ...data, activity: [{ ...mortgage, id: 'food-nov' }] }, 99).some(entry => entry.label), 'a transaction saved by an operation is listed once');
-});
-
-test('the mix adds accounts by type in one currency and leaves out of Available what savings goals hold', () => {
- const broker = { id: 'broker', name: 'Broker', kind: 'Stock', currency: 'USD' }, wallet = { id: 'coins', name: 'Coins', kind: 'Crypto', currency: 'USD' }, idle = { id: 'idle', name: 'Idle', kind: 'Cash', currency: 'USD' };
- const holding = { ...base, id: 'spy', name: 'SPY', kind: 'Stock', currency: 'USD', amount: 100, quantity: 3, holding_account_id: 'broker' };
- const parked = { ...base, id: 'parked', name: 'Parked cash', kind: 'Cash', currency: 'USD', amount: 40, holding_account_id: 'idle' };
- const items = directoryItems({ records: [card, save, cd, euro, holding, parked], holdingAccounts: [broker, wallet, idle] }, null);
- const goals = [{ id: 'g', account_id: 'save', allocated: 1500, archived: false }, { id: 'old', account_id: 'save', allocated: 900, archived: true }, { id: 'e', account_id: 'euro', allocated: 45, archived: false }];
- const convert = (amount, from) => from === 'EUR' ? amount / 0.9 : amount;
- const mix = accountMix(items, goals, convert);
- // An empty crypto account has nothing to draw.
- assert.deepEqual(mix.segments, [{ kind: 'Cash', amount: 6100 }, { kind: 'Deposit', amount: 2050 }, { kind: 'Stock', amount: 300 }, { kind: 'Cash investment account', amount: 40 }]);
- assert.equal(mix.available, 6100 - 1500 - 50);
- assert.equal(accountMix(items, goals, (amount, from) => from === 'EUR' ? null : amount), null, 'no share from a partial total');
- assert.equal(accountMix([{ ...items[0], total: null }], goals, convert), null);
 });
 
 test('the balance chart draws each month-end balance with its month as the tick and the account named in the tooltip', () => {

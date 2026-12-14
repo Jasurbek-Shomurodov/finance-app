@@ -205,7 +205,7 @@ test('Investments folds closed holdings and investment accounts under its cards,
  const view = createRenderer(), calls = [];
  const open = record('AAPL', 'Stock', 10), sold = record('TSLA', 'Stock', 10, { quantity: 0, closed_on: '2026-10-01' }), shutWallet = record('Old wallet', 'Cash', 0, { closed_on: '2026-09-01' }), lent = record('Lent', 'Money lent', 0, { closed_on: '2026-08-01' });
  const dashboards = [];
- const workspace = { user: 'me', demo: false, rows: [open, sold], currency: 'USD', market: null, preferencesData: { currencies: ['USD'] }, excludedCurrencies: [], workspacePreferences: {}, reload: 0, workspaceLoading: false, tableLoading: false, businessList: [], readOnly: false,
+ const workspace = { user: 'me', demo: false, rows: [open, sold], currency: 'USD', market: null, preferencesData: { currencies: ['USD'] }, excludedCurrencies: [], workspacePreferences: {}, reload: 0, workspaceLoading: false, tableLoading: false, businessList: [], readOnly: false, household: { state: null },
   planning: { loading: false, error: '', data: { records: [open], closed: [sold, shutWallet, lent], closedAccounts: [{ id: 'gone', name: 'Old broker', kind: 'Stock', currency: 'USD', closed_on: '2026-10-02' }], holdingAccounts: [] } },
   requestClose: item => calls.push(['close', item.id]), reopenRecord: item => calls.push(['reopen', item.id]), reopenAccount: item => calls.push(['reopenAccount', item.id]), requestDelete: item => calls.push(['delete', item.id]), setSettingUpBusinesses() {} };
  const { AssetsScreen } = view.load('components/workspace/screens/assets-screen.tsx', {
@@ -213,6 +213,8 @@ test('Investments folds closed holdings and investment accounts under its cards,
   '@/components/workspace/workspace-provider': { useWorkspace: () => workspace },
   '@/components/presentation-foundation/segmented': hostModule(), '@/components/presentation-foundation/page-header': hostModule(), '@/components/presentation-foundation/screen-skeletons': hostModule(),
   '@/components/presentation-foundation/category-icon': hostModule(), '@/components/presentation-foundation/count': hostModule(), '@/components/presentation-foundation/row-menu': hostModule(),
+  // The accounts' tools hold their dialogs; the fold is the screen's own.
+  '@/components/planning/accounts/account-tools': { AccountToolsProvider: ({ children }) => children, AccountActivityView: () => null }, '@/components/planning/accounts/account-activity': hostModule(),
   '@/components/asset-dashboard': { AssetDashboard: props => { dashboards.push(props); return h('div', { 'data-part': 'dashboard' }); } },
   '@/components/planning/add-asset-dialog': { AddAssetDialog: () => null }, '@/components/workspace/screen-notices': hostModule(),
   '@/components/portfolio-allocation-plan': hostModule(), '@/components/performance/performance-lazy': hostModule(),

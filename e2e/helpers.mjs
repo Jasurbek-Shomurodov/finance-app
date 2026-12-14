@@ -30,17 +30,12 @@ export async function open(page, label) {
   await expect(page).toHaveTitle(`${label} · Hoggish Finance`);
 }
 
-/** An account's balance as its Accounts row shows it, or null until the row is on screen. Poll it: the page refreshes after a save. */
+/** A cash account's balance on its card in Investments › Accounts, as shown, or null until it is on screen. */
 export async function accountBalance(page, name) {
-  const row = page.locator('.account-list-row').filter({ has: page.locator('.account-list-title').getByText(name, { exact: true }) });
-  if (await row.count() !== 1) return null;
-  return (await row.locator('.account-list-amount strong').innerText()).trim();
-}
-
-/** The total across all accounts at the top of Accounts, as a number, or NaN until it is on screen. */
-export async function accountsTotal(page) {
-  const figure = (await pageText(page)).match(/\nTotal across [\d,]+ accounts?\n([^\n]+)/)?.[1];
-  return Number(figure?.replace(/[$,]/g, '') || NaN);
+  const card = page.locator('.asset-card').filter({ has: page.locator('h3').getByText(name, { exact: true }) });
+  if (await card.count() !== 1) return null;
+  // The figure follows its screen-reader label ("Current value"): the last line is the amount.
+  return (await card.locator('.asset-card-worth').innerText()).trim().split('\n').at(-1).trim();
 }
 
 /** Chooses the option of a native select whose label contains `text` (labels carry live balances). */

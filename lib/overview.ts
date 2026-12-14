@@ -22,7 +22,7 @@ export function allocationRows(items: ReturnType<typeof assetAllocation>, limit 
 /** Where a kind of asset is kept: cash and deposits on Accounts, money lent on Loans & debts, everything else on
  * Investments, filtered to that kind (`assetKindOf` reads the link there); the merged "Other" row opens Investments
  * whole. An allocation row or slice opens it. */
-export const allocationHref = (kind: string) => kind === 'Cash' || kind === 'Deposit' ? '/accounts' : kind === 'Money lent' ? '/loans-debts' : kind === otherShareKey ? '/assets' : '/assets?kind=' + encodeURIComponent(kind);
+export const allocationHref = (kind: string) => kind === 'Money lent' ? '/loans-debts' : kind === otherShareKey ? '/assets' : '/assets?kind=' + encodeURIComponent(kind);
 /** The kind an Investments link asks for (`/assets?kind=Stock`), when it is one of `kinds`. */
 export const assetKindOf = (search: string, kinds: readonly string[]) => { const kind = new URLSearchParams(search).get('kind'); return kind && kinds.includes(kind) ? kind : undefined; };
 

@@ -1,4 +1,4 @@
-import { assets, expenses, income, liabilities, type Entry } from './finance';
+import { expenses, income, liabilities, type Entry } from './finance';
 
 /** The window event that opens the command menu. */
 export const commandMenuEvent = 'hoggish:command-menu';
@@ -30,9 +30,10 @@ export function matchCommands<T extends Command>(commands: readonly T[], query: 
 export function recordPath(record: Pick<Entry, 'kind' | 'frequency' | 'holding_account_id'>) {
  if (income.includes(record.kind) || expenses.includes(record.kind)) return record.frequency === 'Once' ? '/transactions' : '/upcoming';
  if (liabilities.includes(record.kind) || record.kind === 'Money lent') return '/loans-debts';
- // Accounts lists cash outside an investment account and every deposit (`balanceAccounts`), as the Dashboard links them.
- if ((record.kind === 'Cash' && !record.holding_account_id) || record.kind === 'Deposit') return '/accounts';
- return assets.includes(record.kind) ? '/assets' : '/accounts';
+ // Every account and holding is listed on Investments; a cash account or deposit opens at its Accounts, as the
+ // Dashboard's allocation row does.
+ if ((record.kind === 'Cash' && !record.holding_account_id) || record.kind === 'Deposit') return '/assets?kind=' + record.kind;
+ return '/assets';
 }
 
 /** What the person saved that a search can find: accounts, holdings, loans and schedules by name, each once, never a

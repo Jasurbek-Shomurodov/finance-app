@@ -31,7 +31,7 @@ function movedSince(key: string, context: DrillContext) {
 function accountBalance(account: Entry, now: number, change: number, ended: number, context: DrillContext): DrillFlows {
  const { t, currency, rates } = context, current = ended === now;
  const back: DrillNode = { name: t('This period'), kind: change >= 0 ? 'income' : 'expense', open: { side: 'account', key: account.id } };
- const accounts: DrillNode['open'] = { side: 'link', href: '/accounts' };
+ const accounts: DrillNode['open'] = { side: 'link', href: '/assets' };
  let unknown = 0;
  const goals = current ? (context.data.goals ?? []).filter(goal => goal.account_id === account.id && !goal.archived && Number(goal.allocated) > 0).flatMap(goal => {
   const held = convertAmount(Number(goal.allocated), goal.currency ?? account.currency, currency, rates);

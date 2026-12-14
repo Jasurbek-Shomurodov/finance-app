@@ -185,6 +185,9 @@
 .account-card-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:8px;margin-top:16px}
 .account-card-actions>button{width:100%;height:42px;min-height:42px}
 .account-card .account-details-trigger{align-self:stretch;margin-top:auto;color:var(--muted-foreground)}
+/* An account's details open from its card on Investments: the dialog is the surface, and its Close keeps the corner. */
+.account-details-dialog .account-card{border:0;background:none;box-shadow:none;padding:0}
+.account-details-dialog .account-card>header{padding-inline-end:40px}
 .account-holdings{list-style:none;padding:0;margin:12px 0 0}
 .account-holding-row{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(170px,240px) minmax(max-content,.4fr) auto;align-items:center;gap:8px 14px;padding:14px 0;border-top:1px solid var(--hairline);font-size:var(--type-small)}
 .account-holding-row>div:nth-child(2){min-width:0}

@@ -152,13 +152,6 @@ test('Transactions suggestions show the first five and keep the rest behind Show
  assert.ok(shown.includes('Show more'), shown);
 });
 
-test('a business’s other assets and debts read in the display currency, a debt with its minus (MONEY-008)', () => {
- const shown = mountScreen('components/planning/accounts/business-holdings.tsx', 'BusinessHoldings', { records: [entry('Van', 'Vehicle', 'USD', 1000), entry('Credit', 'Loan', 'USD', 500), entry('Shop', 'Property', 'GBP', 100)], market }, foundation('category-icon', 'count', 'panel-title'));
- assert.ok(shown.includes(eur(900)) && shown.includes('−' + eur(450)), shown);
- assert.ok(!shown.includes('−—'), 'a debt without a rate is just missing');
- missingRate(shown);
-});
-
 test('monthly mortgage payments show each loan as entered, in its own currency', () => {
  const props = { records: [entry('Home', 'Mortgage', 'USD', 100000, { estimated_monthly_payment: 1000 }), entry('Flat', 'Mortgage', 'GBP', 80000, { estimated_monthly_payment: 700 })], currency: 'EUR', market, loading: false, error: '', onPay() {}, onEdit() {} };
  const shown = mountScreen('components/monthly-mortgage-payments.tsx', 'MonthlyMortgagePayments', props, foundation('category-icon', 'inline-error', 'panel-title', 'row-menu', 'loading-placeholder'));
@@ -217,14 +210,9 @@ test('Cash flow’s income headline shows neither its received nor its estimate 
  assert.ok(text(r.tree).includes('Exchange rate unavailable.'));
 });
 
-test('an account’s balance and the directory totals are display-currency figures, — with the note without a rate (MONEY-008)', () => {
+test('an account’s balance and what goals hold of it are display-currency figures, — with the note without a rate (MONEY-008)', () => {
  const foundationStubs = foundation('category-icon', 'count', 'sortable', 'rolling-text', 'animated-money');
  const account = currency => entry('Wallet', 'Cash', currency, 1000, { date: '2026-01-01' });
- const directoryItem = currency => ({ key: 'record:Wallet', id: 'Wallet', account: account(currency), total: 1000, group: 'cash', count: null });
- const details = { business: () => null, owner: () => null };
- const directory = currency => mountScreen('components/planning/accounts/account-directory.tsx', 'AccountDirectory', { visible: [directoryItem(currency)], onSelect() {}, order: { reorder() {}, disabled: true }, details, goals: [], changes: null }, { ...foundationStubs, 'lucide-react': hostModule() });
- assert.ok(directory('USD').includes(eur(900)) && !directory('USD').includes('Exchange rate unavailable.'), directory('USD'));
- missingRate(directory('GBP'));
  const r = createRenderer(), ui = stubs();
  const { BalanceAccountCard } = r.load('components/planning/accounts/account-cards.tsx', { ...ui.modules, ...inEuros, ...foundationStubs, 'lucide-react': hostModule(), '@/components/ui/dropdown-menu': hostModule(), './account-menu': { AccountMenu: ({ children }) => children }, './holding-rows': hostModule(), './accounts-lazy': hostModule(), ...foundation('resource-state') });
  const story = { context: { data: { records: [], activity: [] }, currency: 'EUR', today: '2026-11-14', rates: { USD: 1, EUR: 0.9 } }, loading: false, error: null, retry() {}, onViewAll() {} };

@@ -24,6 +24,8 @@ import { OwnershipBar } from '@/components/presentation-foundation/ownership-bre
 import { assetRecordKinds, fullValue, interestKinds, isCounted, ownedPercent, unitPricedKinds, value, totalValue, type Entry, type estimatedCashFlow } from '@/lib/finance';
 import { sortAssetsByWorth } from '@/lib/asset-sort';
 import { portfolioHoldings } from '@/lib/portfolio-performance';
+import { isInvestmentRecord } from '@/lib/comparison-profile';
+import { UnassignedHoldings, useAccountTools } from '@/components/planning/accounts/account-tools';
 import { marketEntry, type MarketData } from '@/lib/market';
 import { Segmented } from '@/components/presentation-foundation/segmented';
 import { Pagination } from '@/components/presentation-foundation/pagination';
@@ -134,7 +136,10 @@ export function AssetDashboard({ excludedCurrencies=[], accounts, accountsLoadin
  const total = totalValue(holdings.flatMap(holding => holding.converted ? [holding.converted] : []));
  const categories = assetRecordKinds.map(kind => ({ kind, count: holdings.filter(h => h.original.kind === kind).length, amount: totalValue(holdings.flatMap(holding => holding.converted ? [holding.converted] : []), [kind]) })).filter(group => group.count).sort((a, b) => b.amount - a.amount);
  const groupedIds = new Set(records.filter(record=>accounts.some(account=>account.id===record.holding_account_id&&(record.kind===account.kind||record.kind==='Cash'))).map(record=>record.id));
- const accountRecords = holdings.filter(({original})=>['Cash','Deposit'].includes(original.kind)&&!groupedIds.has(original.id));
+ // Spending cash accounts are not holdings, so they stay out of the total above, but they are accounts: listed first.
+ const cashAccounts = useMemo(() => records.filter(record => record.kind === 'Cash' && !record.holding_account_id && !isInvestmentRecord(record)).map(original => ({ original, converted: marketEntry(original, currency, market) })), [records, currency, market]);
+ const accountRecords = [...cashAccounts, ...holdings.filter(({original})=>['Cash','Deposit'].includes(original.kind)&&!groupedIds.has(original.id))];
+ const tools = useAccountTools();
  const otherHoldings = holdings.filter(({original})=>!['Cash','Deposit'].includes(original.kind)&&!groupedIds.has(original.id));
  const otherCategories = categories.map(group=>({...group,count:otherHoldings.filter(({original})=>original.kind===group.kind).length})).filter(group=>group.count);
  const filtered = otherHoldings.filter(({ original }) => category === 'all' || original.kind === category);
@@ -166,12 +171,12 @@ export function AssetDashboard({ excludedCurrencies=[], accounts, accountsLoadin
     const earned = pnlOf(pnl, [original.id]);
     const fact = cardFact(record, earned, shown, { currency, locale, t });
     return <AssetCard key={original.id} record={original} label={t(record.kind)} worth={shown(worth)} fact={fact}
-     onOpen={!isAccount && !demo && onInvest ? () => onInvest(original) : undefined} openLabel={t('Open Tracker for {name}', { name: original.name })}
-     share={converted && total > 0 ? worth / total * 100 : null}
+     onOpen={isAccount ? tools ? () => tools.manage(original) : undefined : !demo && onInvest ? () => onInvest(original) : undefined} openLabel={t(isAccount ? 'View details for {name}' : 'Open Tracker for {name}', { name: original.name })}
+     share={converted && total > 0 && !cashAccounts.some(cash => cash.original.id === original.id) ? worth / total * 100 : null}
      note={converted ? <OwnedNote record={record} shown={shown}/> : <small>{t('Exchange rate unavailable.')}</small>}
      menu={<DropdownMenu><DropdownMenuTrigger asChild><Button size="icon" variant="ghost" aria-label={t('Actions for {name}', { name: original.name })}><Ellipsis size={18}/></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem onSelect={() => onEdit(original)}>{t('Edit {name}', { name: original.name })}</DropdownMenuItem>{!demo && <DropdownMenuItem onSelect={() => onTrack(original)}>{t('Open Tracker for {name}', { name: original.name })}</DropdownMenuItem>}{onClose && <DropdownMenuItem onSelect={() => onClose(original)}>{t('Close {name}', { name: original.name })}</DropdownMenuItem>}{!original.history_event_id && <DropdownMenuItem variant="destructive" onSelect={() => onDelete(original)}><Trash2 aria-hidden="true"/>{t('Delete {name}', { name: original.name })}</DropdownMenuItem>}</DropdownMenuContent></DropdownMenu>}
      detailsLabel={t(isAccount?'Account details':'Asset details')}
-     details={<dl><div><dt>{t('Date / due date')}</dt><dd>{formatDate(original.date, locale)}</dd></div>{(record.kind === 'Business' || ownedPercent(record) < 100) && <div><dt>{t('Ownership')}</dt><dd>{formatPercent(ownedPercent(record), locale, 8)}</dd></div>}{coOwnersOf(record).length > 0 && <div><dt>{t('Co-owners')}</dt><dd>{coOwnerLine(record, locale)}</dd></div>}{earned && <EarningFacts record={record} shown={shown}/>}{hasQuote && <><div><dt>{t('Quantity')}</dt><dd>{formatNumber(record.quantity, locale)}</dd></div><div><dt>{t('Price per unit')}</dt><dd>{quote}</dd></div><div><dt>{t('Price source')}</dt><dd>{quoteLabel(record)}</dd></div></>}{original.kind === 'Property' && <PropertyYear totals={propertyTotals?.get(original.id)} money={money}/>}{original.currency !== currency && <div><dt>{t('Saved value')}</dt><dd>{money(value(original), original.currency)}</dd></div>}{original.notes && <div><dt>{t('Notes')}</dt><dd>{original.notes}</dd></div>}</dl>}/>;
+     details={<dl><div><dt>{t(cashAccounts.some(cash => cash.original.id === original.id) ? 'Start date' : 'Date / due date')}</dt><dd>{formatDate(original.date, locale)}</dd></div>{(record.kind === 'Business' || ownedPercent(record) < 100) && <div><dt>{t('Ownership')}</dt><dd>{formatPercent(ownedPercent(record), locale, 8)}</dd></div>}{coOwnersOf(record).length > 0 && <div><dt>{t('Co-owners')}</dt><dd>{coOwnerLine(record, locale)}</dd></div>}{earned && <EarningFacts record={record} shown={shown}/>}{hasQuote && <><div><dt>{t('Quantity')}</dt><dd>{formatNumber(record.quantity, locale)}</dd></div><div><dt>{t('Price per unit')}</dt><dd>{quote}</dd></div><div><dt>{t('Price source')}</dt><dd>{quoteLabel(record)}</dd></div></>}{original.kind === 'Property' && <PropertyYear totals={propertyTotals?.get(original.id)} money={money}/>}{original.currency !== currency && <div><dt>{t('Saved value')}</dt><dd>{money(value(original), original.currency)}</dd></div>}{original.notes && <div><dt>{t('Notes')}</dt><dd>{original.notes}</dd></div>}</dl>}/>;
    };
 
  return <div className="asset-dashboard" aria-busy={loading}>
@@ -194,6 +199,7 @@ export function AssetDashboard({ excludedCurrencies=[], accounts, accountsLoadin
   </section>
 
   <AssetAccounts ref={accountsRef} pnl={pnl} accounts={accounts} records={records} market={market} loading={accountsLoading || loading} error={accountsError} onRetry={onRetryAccounts} onAdd={onAddHolding} currency={currency} portfolioTotal={total} accountCount={accountRecords.length} onEdit={onEdit} onTrack={onTrack} demo={demo}>{accountRecords.map(renderCard)}</AssetAccounts>
+  <UnassignedHoldings records={records}/>
 
   <section ref={holdingsRef} className="asset-holdings" aria-label={t('Assets & investments')}>
    <div className="asset-holdings-heading"><h2>{t('Other assets')}<Count value={otherHoldings.length} label={counted('{count} assets', otherHoldings.length)}/></h2><div className="asset-layout-switch" role="group" aria-label={t('Asset layout')}><Button variant="ghost" size="icon" aria-label={t('Card view')} aria-pressed={layout === 'grid'} onClick={() => setLayout('grid')}><LayoutGrid size={17}/></Button><Button variant="ghost" size="icon" aria-label={t('Compact view')} aria-pressed={layout === 'list'} onClick={() => setLayout('list')}><List size={18}/></Button></div></div>

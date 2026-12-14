@@ -55,14 +55,13 @@ export function PageHeadingSkeleton({ tabs = [], actions = [], hint = false }: H
 // Widths measured in English at 1280px (23 November 2026). Accounts' ⋯ (owners, businesses) and Reports' business
 // filter appear only for accounts that have them, so they are left out, as most accounts have neither.
 export const pageHeadings: Record<string, Heading> = {
- '/accounts': { tabs: [72, 107], actions: [155, 133] },
  '/transactions': { tabs: [25, 57, 73], actions: [87, 132, 162], hint: true },
  '/income-expenses': { tabs: [72, 57, 72, 66], actions: [130] },
  '/reports': { tabs: [75, 72, 57, 127], actions: [256, 304], hint: true },
  '/budget': { tabs: [51, 38], actions: [304, 128, 105], hint: true },
  '/upcoming': { tabs: [32, 68, 100, 79], actions: [171, 147], hint: true },
  '/goals': { tabs: [72, 93, 56], actions: [108] },
- '/assets': { tabs: [67, 88, 116, 119], actions: [115] },
+ '/assets': { tabs: [67, 88, 116, 119, 107], actions: [115] },
  '/loans-debts': { tabs: [72, 141], actions: [159] },
  '/recently-deleted': { tabs: [25, 94, 73, 46, 71], hint: true },
 };

@@ -63,6 +63,13 @@
 .asset-holdings-heading h2{font-size:var(--type-heading);font-weight:650;letter-spacing:-.02em}
 .asset-holdings-heading a{font-size:var(--type-small);font-weight:500;color:var(--brand-ink);white-space:nowrap}
 .asset-holdings-heading a:hover{text-decoration:underline;text-underline-offset:3px}
+/* The Accounts section's own actions: owners and businesses behind ⋯, Transfer money and Add account; they wrap under
+   the heading when the row is narrow. */
+.asset-account-section .asset-holdings-heading{flex-wrap:wrap}
+.asset-account-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px}
+/* ⋯ is a bordered square as tall as its neighbours, never a glyph floating beside them. */
+.asset-account-actions>.row-menu{flex:none;inline-size:var(--control-height);block-size:var(--control-height);border:1px solid var(--border)}
+@media (max-width:640px){.asset-account-actions{inline-size:100%;justify-content:flex-start}.asset-account-actions>button:not(.row-menu){flex:1 1 0}}
 /* The switch (42px) overhangs the 32px heading row equally above and below, so Other assets keeps the same space under its title as Accounts. */
 .asset-layout-switch{display:flex;gap:2px;flex-shrink:0;padding:3px;border:1px solid var(--border);border-radius:12px;background:var(--muted);margin-block:-5px}
 .asset-layout-switch button{width:34px;height:34px;min-height:34px;border-radius:9px;color:var(--muted-foreground)}

@@ -47,7 +47,7 @@ const Metric = ({ width }: { width: number }) => <div><Bar className="h-3.5" wid
  * amount, share, bar); Accounts with Manage accounts over its cards or the "No accounts yet." line; then Other assets
  * with the layout switch, the category filter and the cards. `hint` (lib/shimmer-hints.ts) says how many of each the
  * workspace will draw; without one the usual shape is drawn. */
-export function InvestmentsSkeleton({ label, heading = false, hint }: { label: string; heading?: boolean; hint?: InvestmentsHint }) {
+export function InvestmentsSkeleton({ label, heading = false, hint, menu = false }: { label: string; heading?: boolean; hint?: InvestmentsHint; /** The Accounts open with ⋯ (owners or businesses to edit). */ menu?: boolean }) {
   const { accounts = 2, kinds = 3, assets = 3 } = hint ?? {};
   const count = <Skeleton className="h-5 w-6 rounded-full"/>;
   return <Loading label={label} heading={heading ? '/assets' : undefined}>
@@ -63,7 +63,8 @@ export function InvestmentsSkeleton({ label, heading = false, hint }: { label: s
             <ul className="overview-list">{times(Math.max(kinds, 1)).map(row => <li key={row}><div className="allocation-option"><Skeleton className="size-2 rounded-full"/><Bar width={[72, 96, 60][row % 3]}/><Bar width={56}/><Bar className="h-3.5" width={36}/><span className="allocation-share"/></div></li>)}</ul></div>
         </div>
       </section>
-      <section className="asset-account-section"><div className="asset-holdings-heading"><div className="flex items-center gap-2"><Bar className="h-7" width={110}/>{count}</div><Bar width={120}/></div>
+      <section className="asset-account-section"><div className="asset-holdings-heading"><div className="flex items-center gap-2"><Bar className="h-7" width={110}/>{count}</div>
+        <div className="asset-account-actions">{menu && <Skeleton className="size-11 rounded-xl"/>}<Skeleton className="h-11 w-[155px] rounded-xl"/><Skeleton className="h-11 w-[133px] rounded-xl"/></div></div>
         {accounts ? <AssetCardsSkeleton cards={accounts} holdings/> : <Bar width={130}/>}</section>
       <section className="asset-holdings"><div className="asset-holdings-heading"><div className="flex items-center gap-2"><Bar className="h-7" width={130}/>{count}</div><Skeleton className="h-11 w-[78px] rounded-xl"/></div>
         <Skeleton className="asset-category-filters h-11 w-56 max-w-full rounded-xl"/>

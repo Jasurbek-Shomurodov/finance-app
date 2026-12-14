@@ -24,11 +24,9 @@ function screenReads(section: string, today: string): SectionRead[] {
  switch (section) {
   // The Budget card and the headline row read this month's budget as Budget does; the forecast reads the payouts in the history.
   case 'Overview': { const { from, to } = budgetReadRange(month, 'month', []); return [{ url: '/api/planning?scope=review&month=' + month }, { url: '/api/portfolio-history' }, { url: '/api/comparison-profile', session: true, revision: 0 }, { url: budgetRead(from, to) }, telegramRead]; }
-  // Holdings shows each holding's result from the history, and Profit & loss and Payouts read nothing else.
-  case 'Assets & investments': return [{ url: '/api/portfolio-history' }];
-  // Accounts draws its list only once the workspace's planning read is in, and only then asks for what is booked to the
-  // accounts and for the holdings' history; asked here, both are on their way beside the planning read.
-  case 'Accounts': return [{ url: '/api/planning?scope=account-activity' }, { url: '/api/portfolio-history' }];
+  // Holdings shows each holding's result from the history, and Profit & loss and Payouts read nothing else. Its accounts
+  // tell their story from what is booked to them; asked here, that read is on its way beside the planning read.
+  case 'Assets & investments': return [{ url: '/api/planning?scope=account-activity' }, { url: '/api/portfolio-history' }];
   // The paid-off bars read the same history.
   case 'Loans & debts': return [{ url: '/api/portfolio-history' }];
   // A savings goal's chart reads its contributions; Goals opens on the overview of the first goal.

@@ -13,7 +13,7 @@ const importing = (pattern, files = walk('components')) => files.filter(file => 
 
 test('every link to a feature\'s home is one constant, and the home answers it', () => {
  assert.deepEqual({ ...links, transferRequested: undefined }, {
-  transferLink: '/accounts#transfer', transferRequested: undefined,
+  transferLink: '/assets#transfer', transferRequested: undefined,
   flowHash: '#flow', flowLink: '/income-expenses#flow',
   rulesHash: '#rules', rulesLink: '/transactions#rules',
   watchlistsLink: '/budget#watchlists', benchmarksLink: '/settings#benchmarks',

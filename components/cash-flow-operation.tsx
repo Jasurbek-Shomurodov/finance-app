@@ -35,7 +35,7 @@ export function OperationDetails({ id, context, onOpen }: { id: string; context:
  // The fee opens the untraced amounts of the account the gap falls on: the sender when less arrived than left.
  const out = convertAmount(sent.amount, sent.currency, context.currency, context.rates), arrived = convertAmount(received.amount, received.currency, context.currency, context.rates);
  const gapOn = out !== null && out !== undefined && arrived !== null && arrived !== undefined && arrived > out ? row.target_id : row.source_id;
- const from: DrillTarget = { side: 'account', key: row.source_id }, to: DrillTarget = { side: 'account', key: row.target_id }, accounts: DrillTarget = { side: 'link', href: '/accounts' };
+ const from: DrillTarget = { side: 'account', key: row.source_id }, to: DrillTarget = { side: 'account', key: row.target_id }, accounts: DrillTarget = { side: 'link', href: '/assets' };
  const rows: Array<{ label: string; value: string; open: DrillTarget; title: string }> = [
   { label: t('From'), value: name(source), open: from, title: name(source) },
   { label: t('To'), value: name(target), open: to, title: name(target) },

@@ -35,7 +35,7 @@ export function accountNode(key: string, byId: Map<string, Entry>, t: (key: stri
 
 /** The page a view's own node opens, so every node of every Sankey responds: an account's on Accounts, a holding's on
  * Investments, a debt's on Loans & debts, and transactions (no account, a category, a merchant) on Transactions. */
-export const pageOf = (kind: DrillNode['kind'] | 'transactions'): DrillTarget => ({ side: 'link', href: kind === 'holding' ? '/assets' : kind === 'debt' ? '/loans-debts' : kind === 'account' ? '/accounts' : kind === 'savings' ? '/goals' : '/transactions' });
+export const pageOf = (kind: DrillNode['kind'] | 'transactions'): DrillTarget => ({ side: 'link', href: kind === 'holding' ? '/assets' : kind === 'debt' ? '/loans-debts' : kind === 'account' ? '/assets' : kind === 'savings' ? '/goals' : '/transactions' });
 /** Transactions filtered to what a view's own node shows (a merchant by search, a category, income or spending) over the
  * view's period, so the list opens on exactly those transactions. */
 export const transactionsOf = (link: TransactionLink, context: Pick<DrillContext, 'months' | 'today'>): DrillTarget => ({ side: 'link', href: transactionsHref({ ...link, range: span(context.months, context.today) }) });

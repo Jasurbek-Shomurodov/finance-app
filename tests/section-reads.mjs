@@ -27,8 +27,7 @@ test('each screen warms what it reads when it opens as it opens by default (PERF
  assert.deepEqual(urls('Upcoming payments'), shell, 'Recurring opens on the list, which reads nothing of its own');
  assert.deepEqual(sectionReads('Recently deleted', today), [{ url: '/api/deleted-items?page=1', session: true, revision: 0 }, { url: '/api/planning?scope=review&month=2026-11' }, { url: '/api/database-status', revision: 0 }]);
  assert.deepEqual(urls('Overview'), ['/api/planning?scope=review&month=2026-11', '/api/portfolio-history', '/api/comparison-profile', budgetUrl, '/api/telegram', ...shell], 'the Budget card no longer waits for the saved budget before asking');
- assert.deepEqual(urls('Assets & investments'), ['/api/portfolio-history', ...shell], 'Investments starts its history beside the workspace reads');
- assert.deepEqual(urls('Accounts'), ['/api/planning?scope=account-activity', '/api/portfolio-history', ...shell], 'Accounts no longer waits for the planning read before asking');
+ assert.deepEqual(urls('Assets & investments'), ['/api/planning?scope=account-activity', '/api/portfolio-history', ...shell], 'Investments starts what is booked to its accounts and its history beside the workspace reads');
  assert.deepEqual(urls('Loans & debts'), ['/api/portfolio-history', ...shell]);
  assert.deepEqual(urls('Savings goals'), ['/api/goal-tools', ...shell]);
  assert.deepEqual(sectionReads('Settings', today), [{ url: '/api/telegram', session: true, revision: 0 }, { url: '/api/account-access', session: true, revision: 0 }, { url: '/api/comparison-profile', session: true, revision: 0 }, { url: '/api/import' }, { url: '/api/database-status', revision: 0 }], 'Settings panels no longer wait for preferences before asking');

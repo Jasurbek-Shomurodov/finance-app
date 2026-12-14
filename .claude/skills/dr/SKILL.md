@@ -1,6 +1,6 @@
 ---
 name: dr
-description: Precise design review of Hoggish screens against AGENTS.md, UI-AGENT.md and the reference app, using the design regression catalog. Use for "/dr", "design review", "check the UI", or before shipping a UI change. Arguments - empty or "full" (every screen), a screen name (dashboard, accounts, transactions, cash-flow, reports, budget, recurring, investments, loans, goals, assistant, recently-deleted, settings, onboarding, sign-in, landing, legal, account-access, connect), "diff" (screens touched by uncommitted or the last commit's changes), or a case-area code (TOK, TYPE, HEAD, FMT, COMP, LIST, DND, STATE, DLG, RESP, THEME, RTL, I18N, A11Y, MOT, REF, SCR).
+description: Precise design review of Hoggish screens against AGENTS.md, UI-AGENT.md and the reference app, using the design regression catalog. Use for "/dr", "design review", "check the UI", or before shipping a UI change. Arguments - empty or "full" (every screen), a screen name (dashboard, transactions, cash-flow, reports, budget, recurring, investments, loans, goals, assistant, recently-deleted, settings, onboarding, sign-in, landing, legal, account-access, connect), "diff" (screens touched by uncommitted or the last commit's changes), or a case-area code (TOK, TYPE, HEAD, FMT, COMP, LIST, DND, STATE, DLG, RESP, THEME, RTL, I18N, A11Y, MOT, REF, SCR).
 argument-hint: "[empty = full | screen name | diff | case-area code] [fix]"
 ---
 
@@ -38,13 +38,12 @@ include it; a change to `app/globals.css` or `app/styles/`, `components/presenta
 | Screen | Routes | Files |
 |---|---|---|
 | dashboard | `/` | `components/workspace/screens/overview-screen.tsx`, `components/overview-page.tsx`, `components/dashboard-cards.tsx`, `components/dashboard-board.tsx` |
-| accounts | `/accounts` | `components/workspace/screens/accounts-screen.tsx`, `components/planning/accounts-page.tsx`, `components/planning/accounts/account-cards.tsx`, `components/planning/accounts/account-directory.tsx`, `components/planning/accounts/account-activity.tsx` |
 | transactions | `/transactions` | `components/workspace/screens/transactions-screen.tsx`, `components/transactions/pickers.tsx`, `components/transactions/bulk-edit.tsx`, `components/transactions/rule-dialog.tsx`, `components/transactions/rules-list.tsx` |
 | reports | `/reports` | `components/workspace/screens/reports-screen.tsx`, `components/reports/cash-flow-tab.tsx`, `components/reports/attribute-tab.tsx`, `components/reports/report-filters.tsx`, `components/business-reports.tsx`, `components/tax-prep-sheet.tsx`, `components/business-setup-flow.tsx` |
 | cash-flow | `/income-expenses` | `components/workspace/screens/cash-flow-screen.tsx`, `components/cash-flow-report.tsx`, `components/cash-forecast.tsx` |
 | budget | `/budget` | `components/workspace/screens/budget-screen.tsx`, `components/budget/budget-rows.tsx`, `components/budget/planned-input.tsx`, `components/budget/left-to-budget-card.tsx`, `components/budget/settings-dialogs.tsx` |
 | recurring | `/upcoming` | `components/workspace/screens/upcoming-screen.tsx`, `components/planning/upcoming-page.tsx` |
-| investments | `/assets` | `components/workspace/screens/assets-screen.tsx`, `components/asset-dashboard.tsx`, `components/portfolio-allocation-plan.tsx` |
+| investments | `/assets` | `components/workspace/screens/assets-screen.tsx`, `components/asset-dashboard.tsx`, `components/asset-accounts.tsx`, `components/planning/accounts/account-tools.tsx`, `components/planning/accounts/account-cards.tsx`, `components/planning/accounts/account-activity.tsx`, `components/portfolio-allocation-plan.tsx` |
 | loans | `/loans-debts` | `components/workspace/screens/loans-debts-screen.tsx`, `components/planning/debt-payoff-panel.tsx` |
 | goals | `/goals` | `components/workspace/screens/goals-screen.tsx`, `components/planning/goals-page.tsx`, `components/planning/goal-setup-flow.tsx` |
 | assistant | `/assistant` | `components/workspace/screens/assistant-screen.tsx` |

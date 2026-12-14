@@ -6,7 +6,7 @@ import {loadTS} from './helpers/load-ts.mjs';
 const {shimmerHints}=await loadTS('lib/shimmer-hints.ts');
 const workspace={loading:false,records:[],goals:[],shared:false,businesses:0};
 
-test('while records load only what is known before them is told: ⋯ on Accounts', () => {
+test('while records load only what is known before them is told: ⋯ on the Accounts of Investments', () => {
  assert.deepEqual(shimmerHints({...workspace,loading:true}),{accountsMenu:false});
  assert.deepEqual(shimmerHints({...workspace,loading:true,shared:true}),{accountsMenu:true});
 });
@@ -24,7 +24,7 @@ test('Goals is its empty state when no active goal exists; archived goals do not
  assert.equal(shimmerHints({...workspace,goals:[{archived:false},{archived:true}]}).goals,true);
 });
 
-test('Accounts opens with ⋯ for a shared workspace or any business, never otherwise', () => {
+test('the Accounts of Investments open with ⋯ for a shared workspace or any business, never otherwise', () => {
  assert.equal(shimmerHints(workspace).accountsMenu,false);
  assert.equal(shimmerHints({...workspace,shared:true}).accountsMenu,true);
  assert.equal(shimmerHints({...workspace,businesses:2}).accountsMenu,true);
@@ -34,7 +34,7 @@ test('Investments draws as many account cards, allocation rows and asset cards a
  const record=(kind,extra={})=>({kind,amount:100,...extra});
  assert.deepEqual(shimmerHints(workspace).investments,{accounts:0,kinds:0,assets:0},'an empty workspace: no accounts line, no cards');
  const records=[record('Cash',{is_investment:true}),record('Cash'),record('Stock',{holding_account_id:'broker'}),record('Crypto'),record('Property'),record('Loan')];
- assert.deepEqual(shimmerHints({...workspace,records,holdingAccounts:[{id:'broker',kind:'Stock'}]}).investments,{accounts:2,kinds:4,assets:2},'a share held in an account is that account\'s card; an everyday cash account is not an investment');
+ assert.deepEqual(shimmerHints({...workspace,records,holdingAccounts:[{id:'broker',kind:'Stock'}]}).investments,{accounts:3,kinds:4,assets:2},'a share held in an account is that account\'s card; an everyday cash account is an account card too, though not an investment');
  const many=Array.from({length:9},(_,index)=>record(['Stock','Crypto','Property','Valuables','Business','Metal','Deposit'][index%7]));
  const hint=shimmerHints({...workspace,records:many}).investments;
  assert.ok(hint.accounts<=3&&hint.kinds<=6&&hint.assets<=6);

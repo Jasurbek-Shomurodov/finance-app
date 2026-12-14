@@ -12,15 +12,21 @@ other screens link to it.
 | Screen | The question | Leads with |
 |---|---|---|
 | Dashboard | Am I fine, and what needs me today? | Net worth over time, safe to spend, what is due |
-| Accounts | Where is my money right now? | Balances per account |
 | Transactions | What exactly happened? | The ledger, search and bulk edit |
 | Cash flow | Where does my money come from and go this month, and what is ahead? | This month, then the forecast |
 | Reports | How did a period, a business or a category do? | Any period, any business, export |
 | Budget | How much may I still spend, per category? | Left to budget |
 | Recurring | What repeats, and what is due? | The schedule list and calendar |
 | Goals | Am I on track for what I am saving for? | Goal progress |
-| Investments | What do I own and how is it doing? | Holdings, businesses and their shares |
+| Investments | Where is my money, what do I own and how is it doing? | Accounts (cash, deposits, investment accounts), then holdings, businesses and their shares |
 | Loans & debts | What do I owe and when am I free of it? | Debt-free date |
+
+The Accounts screen was removed on 14 December 2026 (the owner's choice): its accounts, Transfer money, Add account,
+each account's details (balance chart, goal allocation, this month, recent activity, Reconcile statement, Adjust
+balance), the owners and businesses dialogs and Recent activity moved to Investments (`AccountToolsProvider` in
+`components/planning/accounts/account-tools.tsx`; Recent activity is an Investments tab). `/accounts` redirects to
+`/assets` (`next.config.ts`). Left out on purpose: the accounts' own search, business and owner filters, the mix bar and
+dragging accounts into an order (a saved order still orders the account pickers).
 
 ## Feature groups
 
@@ -56,10 +62,10 @@ pins the built rows).
 | Profit & loss period (this month, 3, 6 and 12 months, this year, all history, from a picked day) | Investments › Profit & loss, over the headline | One switch recounts every figure and chart on the tab (`lib/pnl-periods.ts`); realized gains by year and rental yield keep the whole history | Done |
 | Investment benchmarks | Settings › Investment benchmarks (`/settings#benchmarks`) | The net worth chart's details link there | Done (edited in Settings, not on the chart) |
 | Transfer | `AssetMovementDialog` | The unused `AccountOperation` transfer branch is removed | Done |
-| Add an asset | One Add asset flow (`components/add-asset/`, opened with `startAsset`; rules in `lib/add-asset.ts`) | Investments › Add asset, an investment account's Add holding (Investments and Accounts) and ⌘K; editing a saved record keeps the record form | Done |
-| Close or delete an account or holding | One Close dialog and one delete confirmation (`components/closing/`, opened with `requestClose` / `requestDelete`) | Accounts and Investments menus; the Closed fold on both | Done |
-| An investment account's holdings | Accounts › an investment account's card › Holdings (`components/planning/accounts/account-holdings-dialog.tsx`, a wide dialog): the account's value, profit & loss and count, then each holding's quantity, price, value, weight and profit & loss; buy, sell, events, Tracker, edit, moving it to another account, Close and Delete sit behind each row's ⋯ (also on Holdings without an account) | Investments › Accounts summarises each account and links to Accounts; Holdings without an account keep their account picker on Accounts | Done |
-| Statement reconciliation | Accounts › an account card's Reconcile statement (`components/planning/statement-reconciliation.tsx`, figures in `lib/statement-reconciliation.ts`, migrations 066 and 172) | None; `reconciliation_status()` is ready for a data-health view | Done: cleared/pending/reconciled entries, next period and opening balance carried from the last reconciled statement, the app balance explained, a changed reconciled entry reopens its statement |
+| Add an asset | One Add asset flow (`components/add-asset/`, opened with `startAsset`; rules in `lib/add-asset.ts`) | Investments › Add asset, an investment account's Add holding and ⌘K; editing a saved record keeps the record form | Done |
+| Close or delete an account or holding | One Close dialog and one delete confirmation (`components/closing/`, opened with `requestClose` / `requestDelete`) | Investments menus and account details; the Closed fold on Investments | Done |
+| An investment account's holdings | Investments › Accounts › an investment account's details › Holdings (`components/planning/accounts/account-holdings-dialog.tsx`, a wide dialog): the account's value, profit & loss and count, then each holding's quantity, price, value, weight and profit & loss; buy, sell, events, Tracker, edit, moving it to another account, Close and Delete sit behind each row's ⋯ (also on Holdings without an account) | Investments › Accounts lists each account's holdings on its card; Holdings without an account keep their account picker under the accounts | Done |
+| Statement reconciliation | Investments › Accounts › a cash account's details › Reconcile statement (`components/planning/statement-reconciliation.tsx`, figures in `lib/statement-reconciliation.ts`, migrations 066 and 172) | None; `reconciliation_status()` is ready for a data-health view | Done: cleared/pending/reconciled entries, next period and opening balance carried from the last reconciled statement, the app balance explained, a changed reconciled entry reopens its statement |
 | A recorded payment's transaction | Its transaction details (`setViewing`), with Edit there | A schedule's details on Recurring open each paid payment's transaction (`onOpenPayment`); the dialog's totals and chart are in the display currency, each payment as entered | Done |
 | A transaction's comment | Its transaction details' Comment row (`components/transactions/transaction-comment.tsx`, `set_transaction_note`, migration 176): the text, or Add a comment, written in place | The record form's Notes field; a mortgage payment's comment changes in its own Edit | Done |
 | Record a payment (loan, mortgage, scheduled bill or income) | One Record payment dialog (`components/payments/`, opened with `openPayment`) | Loans, Recurring, Cash flow, Dashboard, the records table and the expense form's Debt / mortgage tab | Done (see `docs/agents/scheduled-payments.md`) |
@@ -78,7 +84,7 @@ pins the built rows).
 ## Decisions taken (21 November 2026, on the owner's "decide and build")
 
 1. **Add on every screen.** Done. The top bar's Add offers Expense, Income and Transfer everywhere; Transfer opens
-   Accounts with the dialog ready (`/accounts#transfer`, also in ⌘K). Add income always opens on a one-time "Other
+   Investments with the dialog ready (`/assets#transfer`, also in ⌘K). Add income always opens on a one-time "Other
    income" and saves with only an amount and an account; a blank name falls back to its category.
 2. **Fast entry.** Done. Expense and income forms have Save and add another (⌘/Ctrl+Enter), which keeps the category or
    income source, date, account and currency. Problems are said under their field and the first one is focused; a
@@ -137,7 +143,7 @@ Built 23 November 2026 (migration 168 is a file; the owner applies it). Two acti
 - **Where closed things are.** The planning read's records pass through `splitClosed` (`lib/closed-records.ts`) in
   `usePlanning`: closed records and investment accounts leave `records` and `holdingAccounts`, so no picker, list or
   "what is left" figure offers them, and wait in `closed` / `closedAccounts` for the Closed fold at the foot of
-  Accounts and Investments (`ClosedFold`, with Reopen) and for naming the account of a past transaction
+  Investments (`ClosedFold`, with Reopen) and for naming the account of a past transaction
   (`recordAmong`). The Telegram bot and the assistant leave them out of their account lists the same way.
 - **The dialogs predict the database.** Delete on an account or holding asks `/api/closing?id=` what still points at
   it before it offers Delete (`DeleteHeldDialog`); with a blocker it names it and offers Close instead. Both dialogs

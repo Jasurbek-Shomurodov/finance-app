@@ -8,6 +8,8 @@ const nextConfig: NextConfig = {
  webpack(config,{dev}){if(!dev)config.cache=false;return config;},
  // The scheduled Telegram reports are drawn on the server in the bundled font (lib/report-card-render.ts).
  outputFileTracingIncludes:{'/api/cron/telegram-*':['./public/fonts/NotoSans-Regular.ttf']},
+ // The Accounts page became the Accounts section of Investments (14 December 2026); old links and bookmarks land there.
+ async redirects(){return [{source:'/accounts',destination:'/assets',permanent:false}];},
  async headers(){return [{source:'/:path*',headers:[
  {key:'X-Content-Type-Options',value:'nosniff'},
  // Only this site may frame its pages: the public pages show the app's sample workspace in a frame (lib/app-preview.ts).

@@ -1,5 +1,5 @@
 /** A link that opens Accounts with Transfer money already open: the bar's Add and the command menu use it. */
-export const transferLink = '/accounts#transfer';
+export const transferLink = '/assets#transfer';
 export const transferRequested = (hash: string) => hash === '#transfer';
 
 // One home per feature: another page links to it with an anchor, and the home page opens it (`useHashRequest`).

@@ -20,6 +20,9 @@ import { useLocationSearch } from '@/hooks/use-location-search';
 import { assetRecordKinds, type Entry } from '@/lib/finance';
 import { assetKindOf } from '@/lib/overview';
 import { investmentsHint } from '@/lib/shimmer-hints';
+import { sharedWorkspace } from '@/lib/household';
+import { AccountActivityView, AccountToolsProvider } from '@/components/planning/accounts/account-tools';
+import { ActivityTableSkeleton } from '@/components/planning/accounts/account-activity';
 
 /** What was closed among the holdings and investment accounts, folded under the cards with the way back. */
 function ClosedHoldings() {
@@ -28,14 +31,37 @@ function ClosedHoldings() {
  return <ClosedFold records={closed} accounts={planning.data.closedAccounts} onReopen={reopenRecord} onReopenAccount={reopenAccount} onDelete={requestDelete}/>;
 }
 
+/** The accounts' tools (Transfer money, Add account, each account's details, reconcile and adjust balance) and their
+ * dialogs, wired to the workspace. */
+function useAccountToolsProps(onShowActivity: () => void) {
+ const { user, demo, readOnly, refreshRecords, reload, planning, addAccountRecord, editRecord, setTracking, requestDelete, market, preferencesData, currency, saveHoldingAccount, assignHolding, businessList, setAccountBusiness, household, setAccountOwner, setViewing, storedRecord, requestClose, requestCloseAccount, requestDeleteAccount } = useWorkspace();
+ return { owner: demo ? null : user, demo, readOnly, onSaved: refreshRecords, revision: reload, data: planning.data, save: planning.save, onAdd: addAccountRecord, onEdit: editRecord, onTrack: demo ? undefined : setTracking, onDelete: requestDelete, market, currencies: preferencesData.currencies, currency, saveAccount: saveHoldingAccount, assignHolding, businesses: businessList, onAccountBusiness: setAccountBusiness, household: household.state, onAccountOwner: setAccountOwner, onView: (record: Entry) => setViewing(storedRecord(record)), onShowActivity, closing: { onClose: requestClose, onCloseAccount: requestCloseAccount, onDeleteAccount: requestDeleteAccount } };
+}
+
+/** Target allocation: the mix the holdings aim for, once the planning read has them. */
+function TargetAllocation() {
+ const { t } = useLanguage();
+ const { user, planning, preferencesData, currency, market, workspacePreferences } = useWorkspace();
+ if (planning.loading) return <div className="content review-content"><AllocationSkeleton label={t('Loading records…')}/></div>;
+ if (planning.error) return <div className="content review-content"><PlanningError/></div>;
+ return <div className="content review-content" key={user ?? 'demo'}><PortfolioAllocationPlan currencies={preferencesData.currencies} records={planning.data.records} currency={currency} market={market} preferences={workspacePreferences}/></div>;
+}
+
+/** Recent activity: what was booked to the accounts and moved between them, once the planning read has it. */
+function AccountsActivity() {
+ const { t } = useLanguage();
+ const { planning } = useWorkspace();
+ return <div className="content review-content">{planning.loading ? <ActivityTableSkeleton label={t('Loading records…')}/> : planning.error ? <PlanningError/> : <AccountActivityView/>}</div>;
+}
+
 const holdingsHint = ({ loading, error, data }: { loading: boolean; error: unknown; data: { records: Entry[]; holdingAccounts?: { id: string; kind: string }[] } }) => loading || error ? undefined : investmentsHint(data.records, data.holdingAccounts ?? []);
 
 export function AssetsScreen() {
  const { t } = useLanguage();
- // Four views switched from the top bar: what you hold, what it earned, what it is expected to pay with the price
- // alerts, and the target mix with its suggested contributions.
- const [view, setView] = useState<'holdings' | 'pnl' | 'payouts' | 'allocation'>('holdings');
- const { user, demo, rows, currency, market, preferencesData, excludedCurrencies, planning, workspacePreferences, netWorth, totalDebt, forecast, forecastReady, tableLoading, workspaceLoading, startAsset, addAccountRecord, editRecord, setTracking, investIn, requestDelete, quoteLabel, refreshRecords, reload, requestClose } = useWorkspace();
+ // Five views switched from the top bar: what you hold (the accounts first), what it earned, what it is expected to
+ // pay with the price alerts, the target mix with its suggested contributions, and the money moved in the accounts.
+ const [view, setView] = useState<'holdings' | 'pnl' | 'payouts' | 'allocation' | 'activity'>('holdings');
+ const { user, demo, rows, currency, market, excludedCurrencies, planning, workspacePreferences, netWorth, totalDebt, forecast, forecastReady, tableLoading, workspaceLoading, startAsset, addAccountRecord, editRecord, setTracking, investIn, requestDelete, quoteLabel, refreshRecords, reload, requestClose, businessList, household } = useWorkspace();
  // Closed holdings leave the cards and wait in the fold under them.
  const open = openOnly(rows);
  const properties = usePropertyTotals({ owner: user, demo, revision: reload, records: rows, sample: planning.data.records, currency, market });
@@ -46,16 +72,16 @@ export function AssetsScreen() {
  // What the in-screen shimmer draws, once the planning read knows the holdings (lib/shimmer-hints.ts).
  const hint = holdingsHint(planning);
  const earned = useInvestmentPnl({ owner: user, demo, revision: reload, records: rows, currency, market });
- return <>
+ const tools = useAccountToolsProps(() => setView('activity'));
+ return <AccountToolsProvider {...tools}>
   <div data-page="Assets & investments" className="content assets-content">
-   <PageHeader title={t('Investments')} tabs={<Segmented className="page-tabs" as="nav" label={t('Investments')} options={[{ value: 'holdings', label: t('Holdings') }, { value: 'pnl', label: t('Profit & loss') }, { value: 'payouts', label: t('Payouts & alerts') }, { value: 'allocation', label: t('Target allocation') }] as const} value={view} onChange={setView}/>}><Button onClick={() => startAsset()}><Plus size={17} aria-hidden="true"/>{t("Add asset")}</Button></PageHeader>
+   <PageHeader title={t('Investments')} tabs={<Segmented className="page-tabs" as="nav" label={t('Investments')} options={[{ value: 'holdings', label: t('Holdings') }, { value: 'pnl', label: t('Profit & loss') }, { value: 'payouts', label: t('Payouts & alerts') }, { value: 'allocation', label: t('Target allocation') }, { value: 'activity', label: t('Recent activity') }] as const} value={view} onChange={setView}/>}><Button onClick={() => startAsset()}><Plus size={17} aria-hidden="true"/>{t("Add asset")}</Button></PageHeader>
    <ScreenNotices/>
-   {view === 'holdings' && (workspaceLoading ? <InvestmentsSkeleton label={t("Loading your workspace…")} hint={hint}/> : <><AssetDashboard excludedCurrencies={excludedCurrencies} accounts={planning.data.holdingAccounts??[]} accountsLoading={planning.loading} accountsError={planning.error} onRetryAccounts={refreshRecords} onAddHolding={addAccountRecord} records={open} currency={currency} market={market} netWorth={netWorth} debt={totalDebt} forecast={forecast} forecastReady={forecastReady} loading={tableLoading} demo={demo} onAdd={() => startAsset()} onEdit={editRecord} onTrack={setTracking} onInvest={investIn} onDelete={requestDelete} onClose={requestClose} quoteLabel={quoteLabel} propertyTotals={properties} pnl={earned.pnl} pnlError={earned.error} onShowPnl={() => setView('pnl')} openKind={openKind}/><ClosedHoldings/></>)}
+   {view === 'holdings' && (workspaceLoading ? <InvestmentsSkeleton label={t("Loading your workspace…")} hint={hint} menu={sharedWorkspace(household.state) || businessList.length > 0}/> : <><AssetDashboard excludedCurrencies={excludedCurrencies} accounts={planning.data.holdingAccounts??[]} accountsLoading={planning.loading} accountsError={planning.error} onRetryAccounts={refreshRecords} onAddHolding={addAccountRecord} records={open} currency={currency} market={market} netWorth={netWorth} debt={totalDebt} forecast={forecast} forecastReady={forecastReady} loading={tableLoading} demo={demo} onAdd={() => startAsset()} onEdit={editRecord} onTrack={setTracking} onInvest={investIn} onDelete={requestDelete} onClose={requestClose} quoteLabel={quoteLabel} propertyTotals={properties} pnl={earned.pnl} pnlError={earned.error} onShowPnl={() => setView('pnl')} openKind={openKind}/><ClosedHoldings/></>)}
   </div>
   {view === 'pnl' && <div className="content review-content" key={'pnl:' + (user ?? 'demo')}>{workspaceLoading ? <PerformanceSkeleton label={t('Loading your workspace…')}/> : <PerformanceView history={earned.history} rate={earned.rate} error={earned.error} onRetry={earned.retry} currency={currency} market={market} accounts={planning.data.holdingAccounts ?? []}/>}</div>}
   {view === 'payouts' && <div className="content review-content" key={'payouts:' + (user ?? 'demo')}>{workspaceLoading ? <PayoutsAlertsSkeleton label={t('Loading your workspace…')}/> : <PayoutsAlertsView history={earned.history} error={earned.error} onRetry={earned.retry} currency={currency} market={market} preferences={workspacePreferences} demo={demo}/>}</div>}
-  {view === 'allocation' && planning.loading&&<div className="content review-content"><AllocationSkeleton label={t('Loading records…')}/></div>}
-  {view === 'allocation' && planning.error&&<div className="content review-content"><PlanningError/></div>}
-  {view === 'allocation' && !planning.loading&&!planning.error&&<div className="content review-content" key={user??'demo'}><PortfolioAllocationPlan currencies={preferencesData.currencies} records={planning.data.records} currency={currency} market={market} preferences={workspacePreferences}/></div>}
- </>;
+  {view === 'allocation' && <TargetAllocation/>}
+  {view === 'activity' && <AccountsActivity/>}
+ </AccountToolsProvider>;
 }

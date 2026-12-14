@@ -26,7 +26,7 @@ export function holdingsFlows(target: Extract<DrillTarget, { side: 'holdings' }>
  const fromSources = [...sources.values()].map(part => ({ node: node(part.end), value: part.value })), toHoldings = [...holdings].map(([key, value]) => ({ node: accountNode(key, byId, t), value }));
  // Money in: its sources on the left, the holdings it bought on the right. A sale: the holding on the left, where it went on the right.
  const left = [...parts(fromSources, 1), ...parts(toHoldings, -1)], right = [...parts(toHoldings, 1), ...parts(fromSources, -1)];
- const hub: DrillNode = { name: title, kind: 'holding', open: { side: 'link', href: '/accounts' } };
+ const hub: DrillNode = { name: title, kind: 'holding', open: { side: 'link', href: '/assets' } };
  return {
   nodes: [...left.map(part => part.node), hub, ...right.map(part => part.node)],
   links: [...left.map((part, index) => ({ source: index, target: left.length, value: part.value })), ...right.map((part, index) => ({ source: left.length, target: left.length + 1 + index, value: part.value }))],

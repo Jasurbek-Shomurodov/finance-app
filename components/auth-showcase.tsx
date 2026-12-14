@@ -7,7 +7,7 @@ import styles from './sign-in-screen.module.css';
 
 // The real app in its sample workspace, stepping through the screens people use most. It is laid out wide enough that
 // the dashboard sets its net worth chart first, beside the tiles, and all of the chart is in the window.
-const showcaseTour = ['/', '/accounts', '/income-expenses', '/budget', '/goals'] as const;
+const showcaseTour = ['/', '/assets', '/income-expenses', '/budget', '/goals'] as const;
 const showcaseSize = { width: 1280, height: 800 };
 // What sets Hoggish apart, each a feature that exists.
 const features: readonly { icon: LucideIcon; label: string }[] = [

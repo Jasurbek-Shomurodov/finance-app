@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { dashboardColumns, defaultDashboardLayout } from '@/lib/dashboard-layout';
-import { PageHeadingSkeleton, pageHeadings } from './page-heading-skeleton';
 
 export function LoadingPlaceholder({ label, rows = 4 }: { label: string; rows?: number }) {
   return <div role="status" aria-busy="true" className="loading-placeholder">
@@ -75,34 +74,6 @@ export function WorkspaceSkeleton({ label, columns = defaultDashboardSkeleton }:
     {/* The key figures, as the loaded page places them: atop the column beside Net worth over time, or above the board. */}
     <div className="dashboard-headline" data-beside={beside >= 0 || undefined}><StatTilesSkeleton columns={beside >= 0 ? 2 : 4} count={4}/></div>
     <div aria-hidden="true" className="dashboard-grid">{[columns.left, columns.right].map((cards, index) => <div className="dashboard-column" key={index}>{index === beside && <div className="dashboard-lead"><StatTilesSkeleton columns={2} count={4}/></div>}{cards.map(card => <DashboardCardSkeleton card={card} key={card}/>)}</div>)}</div>
-  </div>;
-}
-
-/** Accounts while records load, in the loaded page's shape: on a phone the tabs and actions the page opens with (its `PageHeader` loads with the page), the Total tile, one account group with its cards, and the selected account's card beside it. */
-export function AccountsSkeleton({ label, filters = false, menu = false }: { label: string; filters?: boolean; /** The page opens with ⋯ (owners or businesses to edit). */ menu?: boolean }) {
-  const heading = pageHeadings['/accounts'];
-  return <div role="status" aria-busy="true" className="overview-content-loading">
-    <span className="sr-only">{label}</span>
-    <div aria-hidden="true" className="contents"><PageHeadingSkeleton {...heading} actions={menu ? [42, ...heading.actions ?? []] : heading.actions}/></div>
-    <div aria-hidden="true" className="accounts-hero"><div className="accounts-hero-figure"><Skeleton className="h-5 w-44"/><Skeleton className="h-10 w-52 max-w-full"/></div>
-      {filters && <div className="accounts-hero-tools"><Skeleton className="h-11 w-44 rounded-xl"/><Skeleton className="h-11 w-36 rounded-xl"/></div>}</div>
-    <div aria-hidden="true" className="panel accounts-mix"><Skeleton className="h-2.5 w-full"/><Skeleton className="mt-3 h-5 w-64 max-w-full"/></div>
-    <div aria-hidden="true" className="accounts-master-detail">
-      <section className="panel account-directory"><div className="account-group">
-        <div className="account-group-skeleton-head"><Skeleton className="h-6 w-28"/><Skeleton className="ms-auto h-6 w-36"/></div>
-        <div className="account-rows">{Array.from({ length: 5 }, (_, index) => <div className="account-sortable-row" key={index}><div className="account-list-row"><Skeleton className="size-[38px] rounded-[10px]"/><span className="account-list-name"><Skeleton className="h-5 w-36 max-w-full"/><Skeleton className="mt-1.5 h-[18px] w-24"/></span><span className="account-list-amount"><Skeleton className="h-6 w-24"/></span></div></div>)}</div>
-      </div></section>
-      <div className="account-selected-panel"><article className="panel account-card">
-        <header><Skeleton className="size-[38px] rounded-[10px]"/><Skeleton className="h-6 w-32"/><Skeleton className="ms-auto size-9 rounded-lg"/><Skeleton className="size-9 rounded-lg"/></header>
-        <div className="account-card-balance"><Skeleton className="h-4 w-16"/><Skeleton className="h-9 w-40 max-w-full"/></div>
-        <Skeleton className="mt-1 h-[150px] w-full"/>
-        {/* Allocated to goals, Available, In and Out this month; then Recent activity with its newest three. */}
-        <div className="account-balance-facts">{[120, 80, 96, 104].map(width => <div key={width}><Skeleton className="h-4" style={{ width }}/><Skeleton className="h-4 w-16"/></div>)}</div>
-        <div className="account-card-activity"><header><Skeleton className="h-4 w-28"/><Skeleton className="h-4 w-14"/></header>
-          <div className="mt-1 grid">{[0, 1, 2].map(row => <div key={row} className="flex min-h-[52px] items-center gap-3"><Skeleton className="size-7 shrink-0 rounded-lg"/><span className="grid flex-1 gap-1.5"><Skeleton className="h-4 w-24"/><Skeleton className="h-3 w-20"/></span><Skeleton className="h-4 w-14"/></div>)}</div></div>
-        <div className="account-card-actions"><Skeleton className="h-[42px] w-full"/><Skeleton className="h-[42px] w-full"/></div>
-      </article></div>
-    </div>
   </div>;
 }
 

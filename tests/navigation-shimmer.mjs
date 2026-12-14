@@ -25,9 +25,9 @@ test('the navigation shimmer is the destination layout, never the workspace bann
  const shimmer = placeholders.slice(placeholders.indexOf('export function NavigationShimmer'));
  assert.match(shell, /<NavigationShimmer label=\{t\("Loading records…"\)\} path=\{destination\} dashboard=\{savedDashboardColumns\(workspacePreferences\.data\.preferences\)\} hints=\{hints\}\/>/, 'the shimmer is drawn for the tapped destination, the dashboard in its saved order');
  assert.match(shell, /const hints = shimmerHints\(\{ loading: planning\.loading, records: planning\.data\.records, goals: planning\.data\.goals, shared: sharedWorkspace\(household\.state\), businesses: businessList\.length, holdingAccounts: planning\.data\.holdingAccounts \}\);/);
- // Goals without an active goal is its empty state alone; Accounts opens with ⋯ only when it has owners or businesses.
+ // Goals without an active goal is its empty state alone; Investments' Accounts open with ⋯ only with owners or businesses.
  assert.match(placeholders, /'\/goals': \(label, _dashboard, hints\) => <GoalsSkeleton label=\{label\} empty=\{hints\?\.goals === false\}\/>/);
- assert.match(placeholders, /'\/accounts': \(label, _dashboard, hints\) => <AccountsSkeleton label=\{label\} menu=\{hints\?\.accountsMenu\}\/>/);
+ assert.match(placeholders, /'\/assets': \(label, _dashboard, hints\) => <InvestmentsSkeleton label=\{label\} heading hint=\{hints\?\.investments\} menu=\{hints\?\.accountsMenu\}\/>/);
  // Loans draws its side column only when a debt is owed (loans-overview.tsx), so its shimmer does too; unknown counts as yes.
  assert.match(placeholders, /'\/loans-debts': \(label, _dashboard, hints\) => <LoansSkeleton label=\{label\} heading side=\{hints\?\.debts \?\? true\}\/>/);
  assert.match(fs.readFileSync('components/loans/loans-overview.tsx', 'utf8'), /const debts = planning\.data\.records\.filter\(record => liabilities\.includes\(record\.kind\) && record\.amount > 0\);[\s\S]*\{debts\.length > 0 && <div className="loans-side">/);

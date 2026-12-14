@@ -27,7 +27,7 @@ export function createRenderer({ attach = () => null } = {}) {
    const state = instance.hooks[index];
    return [state.value, next => { const value = typeof next === 'function' ? next(state.value) : next; if (!Object.is(value, state.value)) { state.value = value; dirty = true; } }];
   },
-  // No providers here: a context reads its default value, as React does outside a provider.
+  // A context reads the nearest provider's value, else its default, as React does.
   useContext(context) { return context._currentValue; },
   useRef(initial) { const [instance, index] = slot(); return instance.hooks[index] ?? (instance.hooks[index] = { current: initial }); },
   useId() { const [instance, index] = slot(); return (instance.hooks[index] ??= { id: ':r' + (ids++) + ':' }).id; },
@@ -74,6 +74,13 @@ export function createRenderer({ attach = () => null } = {}) {
   if (type === React.Fragment) return expand(props.children, path + '~');
   if (type?.[hostTag]) return expand(type(props), path);
   if (typeof type === 'function') return component(node, type, props, path, () => type(props));
+  // A context's provider: what it holds is the context's value while its children render, then the outer one again.
+  const context = type?.$$typeof === Symbol.for('react.context') ? type : type?.$$typeof === Symbol.for('react.provider') ? type._context : null;
+  if (context && 'value' in props) {
+   const outer = context._currentValue;
+   context._currentValue = props.value;
+   try { return [{ type, key: node.key, props, children: expand(props.children, path + '/provider') }]; } finally { context._currentValue = outer; }
+  }
   // Host elements, and components from outside the loaded modules (a library's forwardRef icon), which keep their
   // props and children but are not run: they would need React's own hooks.
   const host = { type, key: node.key, props, children: expand(props.children, path + '/' + String(type)) };
@@ -121,6 +128,8 @@ export function createRenderer({ attach = () => null } = {}) {
 const toElement = item => {
  if (Array.isArray(item)) return item.map(toElement);
  if (typeof item === 'string') return item;
+ // A provider's children were rendered here already: its markup is theirs.
+ if ([Symbol.for('react.context'), Symbol.for('react.provider')].includes(item.type?.$$typeof)) return React.createElement(React.Fragment, null, ...item.children.map(toElement));
  if (typeof item.type === 'object') return React.createElement(item.type, item.props);
  const children = item.children.map(toElement);
  if (typeof item.type !== 'string') return React.createElement(React.Fragment, null, ...children);
