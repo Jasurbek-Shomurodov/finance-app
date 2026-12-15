@@ -6,6 +6,7 @@ import { ArrowRightLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { AssetCardsSkeleton } from '@/components/presentation-foundation/screen-skeletons';
 import { Count } from '@/components/presentation-foundation/count';
+import { RowMenu } from '@/components/presentation-foundation/row-menu';
 import { InlineError } from '@/components/presentation-foundation/inline-error';
 import { useLanguage } from '@/components/language-provider';
 import { holdingAccountLabel, holdingAccountValue, isInstrumentAccount, largestHoldings, type HoldingAccount } from '@/lib/holding-accounts';
@@ -19,10 +20,17 @@ import { signTone } from '@/components/presentation-foundation/tone';
 import { convertAmount, marketEntry, type MarketData, marketRates } from '@/lib/market';
 
 /** An investment account card's foot: its details, Trade for a crypto or stock account, and Add holding. */
+/** The card's ⋯: Manage account, kept out of the foot so Trade and Add holding have the room to read in full. */
+function AccountCardMenu({account}:{account:HoldingAccount}){
+ const {t}=useLanguage();
+ const tools=useAccountTools();
+ return tools?<RowMenu label={t('Actions for {name}',{name:account.name})} items={[{label:t('Manage account'),onSelect:()=>tools.manageAccount(account)}]}/>:null;
+}
+
 function AccountCardActions({account,onAdd}:{account:HoldingAccount;onAdd:(kind:'Cash'|'Stock'|'Crypto',accountId:string)=>void}){
  const {t}=useLanguage();
  const tools=useAccountTools();
- return <>{tools&&<Button variant="ghost" onClick={()=>tools.manageAccount(account)}>{t('Manage account')}</Button>}{tools&&!tools.readOnly&&isInstrumentAccount(account)&&<Button variant="outline" onClick={()=>tools.trade(account)}><ArrowRightLeft size={16} aria-hidden="true"/>{t('Trade')}</Button>}<Button variant="outline" onClick={()=>onAdd(account.kind,account.id)}>{t(account.kind==='Cash'?'Add cash balance':'Add holding')}</Button></>;
+ return <>{tools&&!tools.readOnly&&isInstrumentAccount(account)&&<Button variant="outline" onClick={()=>tools.trade(account)}><ArrowRightLeft size={16} aria-hidden="true"/>{t('Trade')}</Button>}<Button variant="outline" onClick={()=>onAdd(account.kind,account.id)}>{t(account.kind==='Cash'?'Add cash balance':'Add holding')}</Button></>;
 }
 
 export function AssetAccounts({ref,pnl=null,accounts,records,market,loading,error,onRetry,onAdd,children,accountCount,onEdit,onTrack,demo,currency,portfolioTotal}: {
@@ -48,7 +56,7 @@ export function AssetAccounts({ref,pnl=null,accounts,records,market,loading,erro
    const share=converted!==null&&portfolioTotal>0?converted/portfolioTotal*100:null;
    // The card lists the two largest holdings; View all opens the account's holdings, every one.
    const shown=largestHoldings(holdingValues);
-   return <AssetCard key={account.id} record={account} label={t(holdingAccountLabel(account.kind))} worth={converted===null?'—':formatMoney(converted,currency,locale)}
+   return <AssetCard key={account.id} record={account} menu={<AccountCardMenu account={account}/>} label={t(holdingAccountLabel(account.kind))} worth={converted===null?'—':formatMoney(converted,currency,locale)}
     fact={earned?pnlFact(earned,currency,locale,t):gain.count?{label:t('Gain/loss'),value:gain.amount===null?'—':formatMoney(gain.amount,currency,locale),tone:gain.amount===null?undefined:signTone(gain.amount)}:{label:t('Share of holdings'),value:share===null?'—':formatPercent(share,locale,1)}} share={share}
     note={(converted===null||holdingValues.includes(null))&&<small>{t(total===null?'Exchange rates are missing. The account total is unavailable.':'Exchange rate unavailable.')}</small>}
     detailsLabel={<>{t('Holdings')}{holdings.length>0&&<Count value={holdings.length} label={t('{count} holdings',{count})}/>}</>}

@@ -107,4 +107,8 @@ test('an account card lists its two largest holdings by display value; one witho
  const card=fs.readFileSync('components/asset-accounts.tsx','utf8');
  assert.match(card,/const shown=largestHoldings\(holdingValues\);/);
  assert.match(card,/holdings\.length>shown\.length&&tools&&<Button variant="ghost" className="asset-account-more" onClick=\{\(\)=>tools\.viewHoldings\(account\)\}>\{t\('View all'\)\}<\/Button>/,'View all opens every holding of the account');
+ // Manage account sits in the card's ⋯ (15 December 2026): three buttons in the foot cut "Manage account" short.
+ assert.match(card,/menu=\{<AccountCardMenu account=\{account\}\/>\}/);
+ assert.match(card,/items=\{\[\{label:t\('Manage account'\),onSelect:\(\)=>tools\.manageAccount\(account\)\}\]\}/);
+ assert.doesNotMatch(card,/<Button variant="ghost" onClick=\{\(\)=>tools\.manageAccount/);
 });
