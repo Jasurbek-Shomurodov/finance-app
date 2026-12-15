@@ -3204,6 +3204,6 @@
   "Choose a date that is not in the future.": "ভবিষ্যতের নয় এমন একটি তারিখ বেছে নিন।",
   "Price unavailable. Enter the quantity received.": "দাম পাওয়া যাচ্ছে না। প্রাপ্ত পরিমাণ লিখুন।",
   "Loading the current price…": "বর্তমান দাম লোড হচ্ছে…",
-  "{unit} sold at {price}": "{unit} {price} দামে বিক্রি",
-  "{unit} bought at {price}": "{unit} {price} দামে কেনা"
+  "Price per {unit} in {currency}": "প্রতি {unit} দাম, {currency}-এ",
+  "Use all": "সব ব্যবহার করুন"
 }

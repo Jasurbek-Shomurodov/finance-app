@@ -3204,6 +3204,6 @@
   "Choose a date that is not in the future.": "Choose a date that is not in the future.",
   "Price unavailable. Enter the quantity received.": "Price unavailable. Enter the quantity received.",
   "Loading the current price…": "Loading the current price…",
-  "{unit} sold at {price}": "{unit} sold at {price}",
-  "{unit} bought at {price}": "{unit} bought at {price}"
+  "Price per {unit} in {currency}": "Price per {unit} in {currency}",
+  "Use all": "Use all"
 }

@@ -3204,6 +3204,6 @@
   "Choose a date that is not in the future.": "ایسی تاریخ منتخب کریں جو مستقبل میں نہ ہو۔",
   "Price unavailable. Enter the quantity received.": "قیمت دستیاب نہیں۔ موصول شدہ مقدار درج کریں۔",
   "Loading the current price…": "موجودہ قیمت لوڈ ہو رہی ہے…",
-  "{unit} sold at {price}": "{unit} {price} پر فروخت ہوا",
-  "{unit} bought at {price}": "{unit} {price} پر خریدا گیا"
+  "Price per {unit} in {currency}": "فی {unit} قیمت، {currency} میں",
+  "Use all": "سب استعمال کریں"
 }

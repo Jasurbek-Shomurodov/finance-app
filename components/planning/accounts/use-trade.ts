@@ -46,11 +46,12 @@ function sidePrices(mode: TradeMode, sides: TradeSides, market: MarketData | nul
  return { from: mode === 'buy' ? null : knownPrice(sides.from, market), to: sides.created ? picked?.price ?? null : knownPrice(sides.to, market) };
 }
 
-/** The line under the coin: its current price, or that it is on its way or unavailable. */
-function usePriceNote(sides: TradeSides, price: number | null, picked: Fetched | null) {
+/** The line under the coin: that its price is on its way or unavailable, or its current price once the price field
+ * reads another (typed, or made by the units typed); while the field shows the market's, it would only repeat it. */
+function usePriceNote(sides: TradeSides, price: number | null, picked: Fetched | null, overridden: boolean) {
  const { t, locale } = useLanguage();
  if (picked && !picked.price) return t(picked.failed ? 'Price unavailable. Enter the quantity received.' : 'Loading the current price…');
- return price && sides.to ? t('Current price: {price}', { price: formatMoney(price, sides.to.currency, locale, true) }) : undefined;
+ return price && sides.to && overridden ? t('Current price: {price}', { price: formatMoney(price, sides.to.currency, locale, true) }) : undefined;
 }
 
 /** The Trade dialog's state: the draft, both sides, what follows the price, the movement it saves and why it cannot
@@ -72,7 +73,7 @@ export function useTrade(start: TradeStart, records: readonly Entry[], market: M
  const fromSymbol = sides.from ? instrumentFor(sides.from)?.symbol : undefined;
  const change = (next: Partial<TradeDraft>) => setDraft(now => ({ ...now, ...next }));
  const pickCoin = (coin: string) => {
-  change({ coin, received: null, cost: 0 });
+  change({ coin, received: null, toPrice: null, cost: 0 });
   const from = records.find(record => record.id === draft.from), symbol = instrumentFor({ kind: account.kind, name: coin })?.symbol;
   if (from && !accountHoldings(account, records).some(record => instrumentFor(record)?.symbol === symbol)) picked.ask({ ...from, kind: account.kind, name: coin, quantity: 0 });
  };
@@ -85,7 +86,7 @@ export function useTrade(start: TradeStart, records: readonly Entry[], market: M
   sources: tradeSources(draft.mode, account, records), cash: tradeCash(account, records),
   held: heldSymbols(account, records).filter(symbol => draft.mode !== 'swap' || symbol !== fromSymbol),
   excluded: draft.mode === 'swap' && fromSymbol ? [fromSymbol] : [],
-  priceNote: usePriceNote(sides, prices.to, fetched),
+  priceNote: usePriceNote(sides, prices.to, fetched, draft.toPrice !== null || draft.received !== null),
   blocked: tradeBlocker(draft, sides, movement, today),
   gain: draft.mode !== 'buy' && sides.from && movement && draft.sent > 0 ? realizedGain(sides.from, draft.sent, movement.source_value) : null,
  };

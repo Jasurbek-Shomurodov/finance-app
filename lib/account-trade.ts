@@ -15,7 +15,7 @@ export type TradeMode = 'buy' | 'sell' | 'swap';
 /** The modes an account offers: a crypto account also swaps one coin for another. */
 export const tradeModes = (account: Pick<HoldingAccount, 'kind'>): TradeMode[] => account.kind === 'Crypto' ? ['buy', 'sell', 'swap'] : ['buy', 'sell'];
 
-/** What the Trade dialog holds. `received` and `value` are null while they follow the live price. */
+/** What the Trade dialog holds. `received`, `value` and both prices are null while they follow the live price. */
 export type TradeDraft = {
  mode: TradeMode;
  /** The movement's id, kept across retries so a trade is never recorded twice. */ id: string;
@@ -25,17 +25,18 @@ export type TradeDraft = {
  /** The coin or share bought or received, as the instrument picker names it. */ coin: string;
  sent: number; received: number | null;
  /** A swap's or sale's value in the paying side's currency; null follows the price. */ value: number | null;
+ /** The price of one unit given, or of one received, as typed; null takes the market's. */ fromPrice: number | null; toPrice: number | null;
  /** The cost in the received holding's currency, only when it differs from the paying side's. */ cost: number;
  fee: number; date: string; notes: string;
 };
 
 export const newTradeDraft = (mode: TradeMode, date: string, ids: () => string, preset: { from?: string; coin?: string } = {}): TradeDraft =>
- ({ mode, id: ids(), newId: ids(), from: preset.from ?? '', to: '', coin: preset.coin ?? '', sent: 0, received: null, value: null, cost: 0, fee: 0, date, notes: '' });
+ ({ mode, id: ids(), newId: ids(), from: preset.from ?? '', to: '', coin: preset.coin ?? '', sent: 0, received: null, value: null, fromPrice: null, toPrice: null, cost: 0, fee: 0, date, notes: '' });
 
 /** Another mode starts the amounts again, and keeps the paying side only where it can still pay. */
 export function withMode(draft: TradeDraft, mode: TradeMode, sources: readonly Entry[]): TradeDraft {
  if (draft.mode === mode) return draft;
- return { ...draft, mode, from: sources.some(record => record.id === draft.from) ? draft.from : '', to: '', sent: 0, received: null, value: null, cost: 0, fee: 0 };
+ return { ...draft, mode, from: sources.some(record => record.id === draft.from) ? draft.from : '', to: '', sent: 0, received: null, value: null, fromPrice: null, toPrice: null, cost: 0, fee: 0 };
 }
 
 const isCash = (record: Pick<Entry, 'kind'>) => record.kind === 'Cash' || record.kind === 'Deposit';
@@ -84,42 +85,43 @@ export function tradeSides(draft: TradeDraft, account: Pick<HoldingAccount, 'id'
 
 const units = (value: number) => Math.round(value * 1e8) / 1e8;
 const cents = (value: number) => Math.round(value * 100) / 100;
-/** A value filled in from the price reads whole (1,499, never 1,498.6); under one unit of money it keeps its cents. */
-const wholeValue = (value: number) => value >= 1 ? Math.round(value) : cents(value);
 /** The live prices of one unit, in each holding's own currency, when they are known. */
 export type TradePrices = { from?: number | null; to?: number | null };
+/** What the dialog shows and saves: the trade's value, the units (or money) received, and the price of one unit on each
+ * side, which reads what was typed, else what the typed amounts make it, else the market's. */
+export type TradeFigures = { same: boolean; value: number; received: number; fromPrice: number | null; toPrice: number | null };
 
-/** What follows the price while the person has not typed it: the units received and a trade's value. */
-export function tradeFigures(draft: TradeDraft, sides: TradeSides, prices: TradePrices) {
+/** A trade's figures. The price given sets the value (units given × price); the price received sets the units
+ * received (value ÷ price) until they are typed, and then reads what they make it. A sale's money received works the
+ * same way against the price of what was sold. */
+export function tradeFigures(draft: TradeDraft, sides: TradeSides, prices: TradePrices): TradeFigures {
  const { from, to } = sides, same = !!from && !!to && from.currency === to.currency;
- const fromPrice = prices.from ?? null, toPrice = prices.to ?? null;
- // A sale or a swap is worth the units given at their price; a buy is worth what was spent.
- const valueGuess = draft.mode === 'buy' ? draft.sent : fromPrice && draft.sent > 0 ? wholeValue(draft.sent * fromPrice) : 0;
- const value = draft.mode === 'buy' ? draft.sent : draft.value ?? valueGuess;
- const receivedGuess = draft.mode === 'sell' ? (same ? value : 0) : same && toPrice && value > 0 ? units(value / toPrice) : 0;
- const received = draft.received ?? receivedGuess;
- return { same, value, received };
+ const fromPrice = draft.mode === 'buy' ? null : draft.fromPrice ?? prices.from ?? null;
+ const priced = fromPrice && draft.sent > 0 ? cents(draft.sent * fromPrice) : 0;
+ return draft.mode === 'sell' ? saleFigures(draft, same, priced, fromPrice) : receivedFigures(draft, same, priced, fromPrice, draft.toPrice ?? prices.to ?? null);
+}
+
+/** A sale: in one currency the money received is its value, and typed it makes the price of what was sold. */
+function saleFigures(draft: TradeDraft, same: boolean, priced: number, fromPrice: number | null): TradeFigures {
+ if (!same) return { same, value: draft.value ?? priced, received: draft.received ?? 0, fromPrice, toPrice: null };
+ const received = draft.received ?? priced;
+ return { same, value: received, received, fromPrice: draft.received !== null && draft.sent > 0 ? received / draft.sent : fromPrice, toPrice: null };
+}
+
+/** A buy or a swap: the units received follow the price received until they are typed, and then make that price. */
+function receivedFigures(draft: TradeDraft, same: boolean, priced: number, fromPrice: number | null, toPrice: number | null): TradeFigures {
+ const value = draft.mode === 'buy' ? draft.sent : same ? priced : draft.value ?? priced;
+ const received = draft.received ?? (same && toPrice && value > 0 ? units(value / toPrice) : 0);
+ return { same, value, received, fromPrice, toPrice: draft.received !== null && received > 0 && same ? value / received : toPrice };
 }
 
 /** The movement the trade saves, as `/api/asset-movements` takes it. */
-export function tradeMovement(draft: TradeDraft, sides: Required<Pick<TradeSides, 'from' | 'to'>>, figures: { same: boolean; value: number; received: number }): AssetMovement {
+export function tradeMovement(draft: TradeDraft, sides: Required<Pick<TradeSides, 'from' | 'to'>>, figures: Pick<TradeFigures, 'same' | 'value' | 'received'>): AssetMovement {
  const { from, to } = sides, { same, value, received } = figures;
  // The cash side's value is its own amount; a holding's is the trade's value in its currency.
  const sourceValue = draft.mode === 'buy' ? draft.sent : draft.mode === 'sell' && same ? received : value;
  const targetValue = draft.mode === 'sell' ? received : same ? sourceValue : draft.cost;
  return { id: draft.id, kind: draft.mode === 'buy' ? 'buy' : 'sell', source_id: from.id, target_id: to.id, sent: draft.sent, received, source_value: sourceValue, target_value: targetValue, fee: draft.fee, date: draft.date, notes: draft.notes.trim() };
-}
-
-/** The price one unit changed hands at, in that holding's own currency: what was given went at the trade's value over
- * its units, what was received came at its cost over its units. Cash has no price of its own, so a buy shows only the
- * bought price and a sale only the sold one. */
-export type TradePrice = { record: Entry; price: number };
-export function tradePrices(movement: AssetMovement | null, sides: TradeSides): { sold?: TradePrice; bought?: TradePrice } {
- const { from, to } = sides;
- if (!movement) return {};
- const sold = from && isHolding(from) && movement.sent > 0 && movement.source_value > 0 ? { record: from, price: movement.source_value / movement.sent } : undefined;
- const bought = to && isHolding(to) && movement.received > 0 && movement.target_value > 0 ? { record: to, price: movement.target_value / movement.received } : undefined;
- return { sold, bought };
 }
 
 /** What a holding given up gains or loses: the trade's value less the cost of the units given (the database's own sum). */

@@ -3204,6 +3204,6 @@
   "Choose a date that is not in the future.": "Kies een datum die niet in de toekomst ligt.",
   "Price unavailable. Enter the quantity received.": "Prijs niet beschikbaar. Vul de ontvangen hoeveelheid in.",
   "Loading the current price…": "Huidige prijs laden…",
-  "{unit} sold at {price}": "{unit} verkocht voor {price}",
-  "{unit} bought at {price}": "{unit} gekocht voor {price}"
+  "Price per {unit} in {currency}": "Prijs per {unit} in {currency}",
+  "Use all": "Alles gebruiken"
 }

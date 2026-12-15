@@ -4,16 +4,16 @@ import { FormattedNumberInput } from '@/components/presentation-foundation/forma
 import { InstrumentPicker } from '@/components/instrument-picker';
 import { useLanguage } from '@/components/language-provider';
 import { NativeSelect } from '@/components/ui/native-select';
-import { formatAccountOption, formatConvertedQuote, formatMoney, formatSignedMoney } from '@/lib/format';
-import { available, type TradeDraft, type TradePrice, type TradeSides } from '@/lib/account-trade';
+import { formatAccountOption, formatMoney, quoteFractionDigits } from '@/lib/format';
+import { available, type TradeDraft, type TradeFigures, type TradeSides } from '@/lib/account-trade';
 import { holdingQuantity, holdingTicker, isHolding } from '@/lib/asset-movements';
 import type { Entry } from '@/lib/finance';
 import type { HoldingAccount } from '@/lib/holding-accounts';
-import { signTone } from '@/components/presentation-foundation/tone';
+import { Button } from '@/components/ui/button';
 
 export type TradeFieldProps = {
  account: HoldingAccount; draft: TradeDraft; sides: TradeSides;
- /** The figures that follow the price until they are typed. */ figures: { same: boolean; value: number; received: number };
+ /** The figures that follow the prices until they are typed. */ figures: TradeFigures;
  /** What can pay in this mode, and where a sale's money can go. */ sources: readonly Entry[]; cash: readonly Entry[];
  /** The account's holdings, listed first in the coin picker. */ held: readonly string[];
  /** What a swap gives, which it cannot also receive. */ excluded: readonly string[];
@@ -46,12 +46,21 @@ function SideSelect({ label, value, records, accounts, onChange, disabled, place
  return <Field label={label}><NativeSelect required value={value} disabled={disabled} onChange={event => onChange(event.target.value)}><option value="">{placeholder ?? t('Select account')}</option><SideOptions records={records} accounts={accounts}/></NativeSelect></Field>;
 }
 
-/** What the paying side holds, under its field; gone once all of it is given, where the amount says so itself (and a
- * larger one is cut back with "Only … available" under it, which this line would only repeat). */
-function Available({ record, sent }: { record?: Entry; sent: number }) {
+/** What the paying side holds, under its field, with Use all to give every unit of it; gone once all of it is given,
+ * where the amount says so itself (and a larger one is cut back with "Only … available", which this would repeat). */
+function Available({ record, sent, onUseAll }: { record?: Entry; sent: number; onUseAll: (all: number) => void }) {
  const { t } = useLanguage();
  const amount = useHoldingAmount();
- return record && sent < available(record) ? <p className="muted trade-available">{t(isHolding(record) ? 'Available' : 'Balance')}: {amount(record, available(record))}</p> : null;
+ if (!record || sent >= available(record)) return null;
+ return <p className="muted trade-available">{t(isHolding(record) ? 'Available' : 'Balance')}: {amount(record, available(record))}<Button type="button" variant="link" size="sm" onClick={() => onUseAll(available(record))}>{t('Use all')}</Button></p>;
+}
+
+/** The price of one unit of a holding, in its currency: "Price per BTC in USD". It shows the currency's minor unit
+ * from one up and eight decimals below (52,612.18, 0.99870000), whatever the sum behind it carries. */
+function Price({ record, value, onChange }: { record?: Entry; value: number | null; onChange: (price: number) => void }) {
+ const { t } = useLanguage();
+ const currency = record?.currency ?? '';
+ return <Field label={record ? t('Price per {unit} in {currency}', { unit: unitOf(record), currency }) : t('Price per unit')}><FormattedNumberInput value={value ?? 0} displayFractionDigits={quoteFractionDigits(value ?? 0, currency || 'USD')} onValueChange={onChange}/></Field>;
 }
 
 /** The units given and received, or the money spent: one amount field with its unit in the label. */
@@ -67,56 +76,41 @@ const coinPlaceholder = (account: HoldingAccount, t: (key: string) => string) =>
 /** The unit an amount is in: a holding's ticker (SOL), or its name without one; cash by its currency code. */
 const unitOf = (record?: Entry) => record ? (isHolding(record) ? holdingTicker(record) ?? record.name : record.currency) : '';
 
-/** Buy: what pays (the account's cash first), how much, the coin or share and the units received. */
+/** Buy: what pays (the account's cash first) and how much; then the coin or share, its price and the units received. */
 export function BuyFields({ account, draft, sides, figures, sources, held, accounts, locked, change, pickCoin, priceNote }: TradeFieldProps) {
  const { t } = useLanguage();
  const { from, to } = sides;
+ const coinLabel = t(account.kind === 'Crypto' ? 'Coin' : 'Stock or ETF (USD-listed)');
  return <>
   <FieldRow><SideSelect label={t('Pay with')} value={draft.from} records={sources} accounts={accounts} disabled={locked} onChange={id => change({ from: id, sent: 0, received: null })}/><Amount label={t('Amount spent')} unit={from?.currency ?? ''} value={draft.sent} limit={from} onChange={sent => change({ sent })}/></FieldRow>
-  <Available record={from} sent={draft.sent}/>
-  <FieldRow><Field label={t(account.kind === 'Crypto' ? 'Coin' : 'Stock or ETF (USD-listed)')} group><InstrumentPicker kind={account.kind === 'Stock' ? 'Stock' : 'Crypto'} label={t(account.kind === 'Crypto' ? 'Coin' : 'Stock or ETF (USD-listed)')} hideLabel value={draft.coin} firstSymbols={held} disabled={locked} onChange={pickCoin}/></Field><Amount label={t('Quantity received')} unit={unitOf(to)} value={figures.received} onChange={received => change({ received })}/></FieldRow>
+  <Available record={from} sent={draft.sent} onUseAll={sent => change({ sent })}/>
+  <FieldRow><Field label={coinLabel} group><InstrumentPicker kind={account.kind === 'Stock' ? 'Stock' : 'Crypto'} label={coinLabel} hideLabel value={draft.coin} firstSymbols={held} disabled={locked} onChange={pickCoin}/></Field><Price record={to} value={figures.toPrice} onChange={toPrice => change({ toPrice, received: null })}/><Amount label={t('Quantity received')} unit={unitOf(to)} value={figures.received} onChange={received => change({ received })}/></FieldRow>
   {priceNote && <p className="muted trade-price" role="status">{priceNote}</p>}
   {from && to && !figures.same && <FieldRow><Amount label={t('Total purchase cost (including fees)')} unit={to.currency} value={draft.cost} onChange={cost => change({ cost })}/></FieldRow>}
  </>;
 }
 
-/** Sell: the holding, the units sold, where the money goes and how much arrives. */
+/** Sell: the holding, the units sold and their price; where the money goes and how much arrives. */
 export function SellFields({ account, draft, sides, figures, sources, cash, accounts, change }: TradeFieldProps) {
  const { t } = useLanguage();
  const { from, to } = sides;
  return <>
-  <FieldRow><SideSelect label={t('Sell')} value={draft.from} records={sources} accounts={accounts} placeholder={coinPlaceholder(account, t)} onChange={id => change({ from: id, sent: 0, received: null, value: null })}/><Amount label={t('Quantity sold')} unit={unitOf(from)} value={draft.sent} limit={from} onChange={sent => change({ sent })}/></FieldRow>
-  <Available record={from} sent={draft.sent}/>
+  <FieldRow><SideSelect label={t('Sell')} value={draft.from} records={sources} accounts={accounts} placeholder={coinPlaceholder(account, t)} onChange={id => change({ from: id, sent: 0, received: null, value: null, fromPrice: null })}/><Amount label={t('Quantity sold')} unit={unitOf(from)} value={draft.sent} limit={from} onChange={sent => change({ sent, received: null })}/><Price record={from} value={figures.fromPrice} onChange={fromPrice => change({ fromPrice, received: null, value: null })}/></FieldRow>
+  <Available record={from} sent={draft.sent} onUseAll={sent => change({ sent, received: null })}/>
   <FieldRow><SideSelect label={t('Receive into')} value={draft.to} records={cash} accounts={accounts} onChange={id => change({ to: id, received: null })}/><Amount label={t('Net amount received')} unit={to?.currency ?? ''} value={figures.received} onChange={received => change({ received })}/></FieldRow>
   {from && to && !figures.same && <FieldRow><Amount label={t('Net sale proceeds (after fees)')} unit={from.currency} value={figures.value} onChange={value => change({ value })}/></FieldRow>}
  </>;
 }
 
-/** Swap: the coin given and how much, the coin received (any coin) and how much, and what the trade was worth. */
-export function SwapFields({ account, draft, sides, figures, sources, held, excluded, accounts, locked, change, pickCoin, priceNote }: TradeFieldProps) {
+/** Swap: the coin given, how many and at what price; the coin received (any coin), at what price and how many. */
+export function SwapFields({ draft, sides, figures, sources, held, excluded, accounts, locked, change, pickCoin, priceNote }: TradeFieldProps) {
  const { t } = useLanguage();
  const { from, to } = sides;
  return <>
-  <FieldRow><SideSelect label={t('Give')} value={draft.from} records={sources} accounts={accounts} placeholder={coinPlaceholder(account, t)} disabled={locked} onChange={id => change({ from: id, sent: 0, received: null, value: null })}/><Amount label={t('Quantity given')} unit={unitOf(from)} value={draft.sent} limit={from} onChange={sent => change({ sent })}/></FieldRow>
-  <Available record={from} sent={draft.sent}/>
-  <FieldRow><Field label={t('Get')} group><InstrumentPicker kind="Crypto" label={t('Get')} hideLabel value={draft.coin} firstSymbols={held} excludedSymbols={[...excluded]} disabled={locked} onChange={pickCoin}/></Field><Amount label={t('Quantity received')} unit={unitOf(to)} value={figures.received} onChange={received => change({ received })}/></FieldRow>
+  <FieldRow><SideSelect label={t('Give')} value={draft.from} records={sources} accounts={accounts} placeholder={t('Select a coin')} disabled={locked} onChange={id => change({ from: id, sent: 0, received: null, value: null, fromPrice: null })}/><Amount label={t('Quantity given')} unit={unitOf(from)} value={draft.sent} limit={from} onChange={sent => change({ sent, received: null })}/><Price record={from} value={figures.fromPrice} onChange={fromPrice => change({ fromPrice, received: null })}/></FieldRow>
+  <Available record={from} sent={draft.sent} onUseAll={sent => change({ sent, received: null })}/>
+  <FieldRow><Field label={t('Get')} group><InstrumentPicker kind="Crypto" label={t('Get')} hideLabel value={draft.coin} firstSymbols={held} excludedSymbols={[...excluded]} disabled={locked} onChange={pickCoin}/></Field><Price record={to} value={figures.toPrice} onChange={toPrice => change({ toPrice, received: null })}/><Amount label={t('Quantity received')} unit={unitOf(to)} value={figures.received} onChange={received => change({ received })}/></FieldRow>
   {priceNote && <p className="muted trade-price" role="status">{priceNote}</p>}
-  <FieldRow><Amount label={t('Trade value')} unit={from?.currency ?? account.currency} value={figures.value} onChange={value => change({ value, received: draft.received })}/>{from && to && !figures.same && <Amount label={t('Total purchase cost (including fees)')} unit={to.currency} value={draft.cost} onChange={cost => change({ cost })}/>}</FieldRow>
+  {from && to && !figures.same && <FieldRow><Amount label={t('Trade value')} unit={from.currency} value={figures.value} onChange={value => change({ value })}/><Amount label={t('Total purchase cost (including fees)')} unit={to.currency} value={draft.cost} onChange={cost => change({ cost })}/></FieldRow>}
  </>;
-}
-
-/** What giving a holding up gains or loses against its average cost, before it is saved. */
-export function GainPreview({ from, gain }: { from?: Entry; gain: number | null }) {
- const { t, locale } = useLanguage();
- if (!from || gain === null) return null;
- return <p className="trade-gain">{t('Gain/loss on {name}', { name: from.name })}: <strong className={signTone(gain)}>{formatSignedMoney(gain, from.currency, locale)}</strong></p>;
-}
-
-/** The price each holding in the trade went at, from the amounts entered: "USDT sold at $0.99907", "BTC bought at
- * $44,190.94" (lib/account-trade.ts, tradePrices). */
-export function TradePrices({ sold, bought }: { sold?: TradePrice; bought?: TradePrice }) {
- const { t, locale } = useLanguage();
- if (!sold && !bought) return null;
- const line = (key: string, { record, price }: TradePrice) => <p className="muted">{t(key, { unit: holdingTicker(record) ?? record.name, price: formatConvertedQuote(price, record.currency, locale) })}</p>;
- return <div className="trade-prices">{sold && line('{unit} sold at {price}', sold)}{bought && line('{unit} bought at {price}', bought)}</div>;
 }

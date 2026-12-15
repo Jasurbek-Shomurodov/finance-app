@@ -3204,6 +3204,6 @@
   "Choose a date that is not in the future.": "Pumili ng petsang hindi sa hinaharap.",
   "Price unavailable. Enter the quantity received.": "Walang presyo. Ilagay ang dami na natanggap.",
   "Loading the current price…": "Nilo-load ang kasalukuyang presyo…",
-  "{unit} sold at {price}": "Naibenta ang {unit} sa {price}",
-  "{unit} bought at {price}": "Nabili ang {unit} sa {price}"
+  "Price per {unit} in {currency}": "Presyo bawat {unit} sa {currency}",
+  "Use all": "Gamitin lahat"
 }

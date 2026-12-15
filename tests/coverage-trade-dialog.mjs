@@ -49,9 +49,16 @@ test('a buy pays with the account’s own dollars and fills a coin the account d
  assert.equal(view.footer().props.blocked, 'Choose a coin or a share to buy.');
  view.picker().props.onChange('Cardano');
  await r.flush();
- assert.match(r.html(), /Current price/);
+ // The fetched price fills the price field; the note under it would only repeat it.
+ assert.equal(view.amount('Price per ADA in USD').props.value, 0.5);
+ assert.doesNotMatch(r.html(), /Current price/);
  view.enter('Amount spent', 500);
  assert.equal(view.amount('Quantity received').props.value, 1000);
+ // A price typed over it buys fewer, and the note keeps the market's beside it.
+ view.enter('Price per ADA in USD', 0.625);
+ assert.equal(view.amount('Quantity received').props.value, 800);
+ assert.match(r.html(), /Current price: \$0\.5/);
+ view.enter('Price per ADA in USD', 0.5);
  assert.equal(view.footer().props.blocked, undefined);
  assert.match(r.html(), /Balances after this transaction/);
  await view.submit();
@@ -83,14 +90,26 @@ test('a swap gives SOL for BTC at their prices and shows the gain on what was gi
  assert.deepEqual(view.picker().props.excludedSymbols, ['SOL']);
  assert.deepEqual(view.picker().props.firstSymbols, ['BTC']);
  view.enter('Quantity given', 40);
- assert.equal(view.amount('Trade value').props.value, 6000);
+ // Both prices start at the market's and can be typed over.
+ assert.equal(view.amount('Price per SOL in USD').props.value, 150);
+ assert.equal(view.amount('Price per BTC in USD').props.value, 60000);
  assert.equal(view.amount('Quantity received').props.value, 0.1);
- assert.match(r.html(), /SOL sold at \$150/);
- assert.match(r.html(), /BTC bought at \$60,000\b/);
+ assert.match(r.html(), /Trade value: <strong>\$6,000<\/strong>/);
+ view.enter('Price per BTC in USD', 50000);
+ assert.equal(view.amount('Quantity received').props.value, 0.12);
+ view.enter('Quantity received', 0.1);
+ assert.equal(view.amount('Price per BTC in USD').props.value, 60000);
  assert.match(r.html(), new RegExp(`Gain/loss on Solana: <strong[^>]*>${formatSignedMoney(2000, 'USD', 'en-US').replace(/[+$]/g, '\\$&')}`));
  view.enter('Quantity given', 200);
  assert.match(view.footer().props.blocked, /^Only .* available$/);
+ // Use all gives every unit, and then the Available line has nothing left to add.
  view.enter('Quantity given', 40);
+ const useAll = r.find(node => node.type === ui.Button && text(node) === 'Use all');
+ r.fire(useAll, 'onClick');
+ assert.equal(view.amount('Quantity given').props.value, 150);
+ assert.equal(r.all(node => node.type === ui.Button && text(node) === 'Use all').length, 0);
+ view.enter('Quantity given', 40);
+ view.enter('Quantity received', 0.1);
  await view.submit();
  const [{ movement, created }] = view.calls.trades;
  assert.deepEqual([movement.source_id, movement.target_id, movement.sent, movement.received, movement.source_value, movement.target_value], ['sol', 'btc', 40, 0.1, 6000, 6000]);

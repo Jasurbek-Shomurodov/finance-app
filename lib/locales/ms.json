@@ -3204,6 +3204,6 @@
   "Choose a date that is not in the future.": "Pilih tarikh yang bukan pada masa hadapan.",
   "Price unavailable. Enter the quantity received.": "Harga tidak tersedia. Masukkan kuantiti yang diterima.",
   "Loading the current price…": "Memuatkan harga semasa…",
-  "{unit} sold at {price}": "{unit} dijual pada {price}",
-  "{unit} bought at {price}": "{unit} dibeli pada {price}"
+  "Price per {unit} in {currency}": "Harga setiap {unit} dalam {currency}",
+  "Use all": "Guna semua"
 }

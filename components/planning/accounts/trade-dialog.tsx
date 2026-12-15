@@ -10,24 +10,31 @@ import { Segmented } from '@/components/presentation-foundation/segmented';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
-import { available, tradeModes, tradePrices, type TradeDraft, type TradeMode } from '@/lib/account-trade';
+import { available, tradeModes, type TradeDraft, type TradeMode } from '@/lib/account-trade';
+import { formatMoney, formatSignedMoney } from '@/lib/format';
+import { signTone } from '@/components/presentation-foundation/tone';
 import type { AssetMovement } from '@/lib/asset-movements';
 import type { Entry } from '@/lib/finance';
 import type { HoldingAccount } from '@/lib/holding-accounts';
 import type { MarketData } from '@/lib/market';
-import { BuyFields, GainPreview, SellFields, SwapFields, TradePrices, useHoldingAmount, type TradeFieldProps } from './trade-fields';
+import { BuyFields, SellFields, SwapFields, useHoldingAmount, type TradeFieldProps } from './trade-fields';
 import { useTrade, useTradeSubmit, type TradeSavers, type TradeStart } from './use-trade';
 
 export type { TradeSavers, TradeStart } from './use-trade';
 type Props = TradeSavers & { start: TradeStart; records: Entry[]; accounts: readonly HoldingAccount[]; market: MarketData | null; onClose: () => void };
 
-/** What both sides hold once the trade is saved. */
-function AfterBalances({ sides, movement }: { sides: { from?: Entry; to?: Entry }; movement: AssetMovement }) {
- const { t } = useLanguage();
+/** The trade at a glance before it is saved: what it is worth, what giving a holding up gains or loses against its
+ * average cost, and what both sides hold afterwards. */
+function TradeSummary({ draft, sides, movement, gain }: { draft: TradeDraft; sides: { from?: Entry; to?: Entry }; movement: AssetMovement; gain: number | null }) {
+ const { t, locale } = useLanguage();
  const amount = useHoldingAmount();
  const { from, to } = sides;
  if (!from || !to) return null;
- return <div className="ownership-summary"><p>{from.name}: {amount(from, available(from) - movement.sent)}</p><p>{to.name}: {amount(to, available(to) + movement.received)}</p><small>{t('Balances after this transaction')}</small></div>;
+ return <div className="ownership-summary trade-summary">
+  {draft.mode !== 'buy' && <p>{t('Trade value')}: <strong>{formatMoney(movement.source_value, from.currency, locale)}</strong></p>}
+  {draft.mode !== 'buy' && gain !== null && <p>{t('Gain/loss on {name}', { name: from.name })}: <strong className={signTone(gain)}>{formatSignedMoney(gain, from.currency, locale)}</strong></p>}
+  <p>{from.name}: {amount(from, available(from) - movement.sent)}</p><p>{to.name}: {amount(to, available(to) + movement.received)}</p><small>{t('Balances after this transaction')}</small>
+ </div>;
 }
 
 /** The fee and the note, folded away until there is one. */
@@ -64,12 +71,10 @@ export function TradeDialog({ start, records, accounts, market, saveRecord, save
    <fieldset className="tracker-fields" disabled={saving.busy || saving.sent}>
     <Segmented label={t('Trade')} options={tradeModes(account).map(mode => ({ value: mode, label: modeLabel[mode] }))} value={draft.mode} onChange={trade.setMode}/>
     <Fields {...props}/>
-    <TradePrices {...tradePrices(movement, sides)}/>
-    <GainPreview from={draft.mode === 'buy' ? undefined : sides.from} gain={trade.gain}/>
     <label>{t('Date')}<DatePicker value={draft.date} max={trade.today} onChange={date => trade.change({ date })}/></label>
     <TradeDetails draft={draft} currency={draft.mode === 'buy' ? sides.to?.currency : sides.from?.currency} change={trade.change}/>
    </fieldset>
-   {movement && !blocked && <AfterBalances sides={sides} movement={movement}/>}
+   {movement && !blocked && <TradeSummary draft={draft} sides={sides} movement={movement} gain={trade.gain}/>}
    <ErrorPopup message={saving.error}/>
    <FormFooter busy={saving.busy} blocked={reason} onCancel={guard.close}><Button disabled={saving.busy || !ready}>{t(saving.busy ? 'Saving…' : saving.sent ? 'Retry' : 'Save')}</Button></FormFooter>
   </form>

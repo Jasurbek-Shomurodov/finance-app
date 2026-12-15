@@ -3204,6 +3204,6 @@
   "Choose a date that is not in the future.": "เลือกวันที่ที่ไม่ใช่อนาคต",
   "Price unavailable. Enter the quantity received.": "ไม่มีราคา ป้อนจำนวนที่ได้รับ",
   "Loading the current price…": "กำลังโหลดราคาปัจจุบัน…",
-  "{unit} sold at {price}": "ขาย {unit} ที่ราคา {price}",
-  "{unit} bought at {price}": "ซื้อ {unit} ที่ราคา {price}"
+  "Price per {unit} in {currency}": "ราคาต่อ {unit} เป็น {currency}",
+  "Use all": "ใช้ทั้งหมด"
 }

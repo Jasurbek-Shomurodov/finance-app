@@ -3204,6 +3204,6 @@
   "Choose a date that is not in the future.": "Выберите дату не позже сегодняшней.",
   "Price unavailable. Enter the quantity received.": "Цена недоступна. Введите полученное количество.",
   "Loading the current price…": "Загружаем текущую цену…",
-  "{unit} sold at {price}": "{unit} продан по {price}",
-  "{unit} bought at {price}": "{unit} куплен по {price}"
+  "Price per {unit} in {currency}": "Цена за {unit} в {currency}",
+  "Use all": "Всё"
 }
