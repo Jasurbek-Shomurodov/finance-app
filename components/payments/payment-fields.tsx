@@ -12,7 +12,8 @@ import { CategoryChoiceButton } from '@/components/transactions/pickers';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
 import { formatAccountOption, formatDate, formatMoney, formatMonthYear } from '@/lib/format';
-import { owedBefore, withAmount, withSplit } from '@/lib/payment-plan';
+import { decimalSum } from '@/lib/decimal-amounts';
+import { owedBefore, withAmount, withEntered, withSplit, type PaymentDraft, type PaymentPlan } from '@/lib/payment-plan';
 import type { Category } from '@/lib/planning';
 import type { PaymentFormState } from './use-payment-form';
 
@@ -28,16 +29,23 @@ export function PaymentSummary({ form }: Part) {
   {plan.extra && plan.kind !== 'schedule' && <small>{t('{month} is already paid: this is an extra payment.', { month: formatMonthYear(plan.date, locale) })}</small>}</span></div>;
 }
 
-/** The whole payment, in the obligation's currency. A scheduled payment may be typed in the currency it arrived in:
- * its schedule's, the cash account's or a preferred one; the schedule's own brings its scheduled amount back. */
+/** A loan or mortgage payment back in the loan's own currency, starting again from nothing. */
+const inOwnCurrency = (plan: PaymentPlan, draft: PaymentDraft) => plan.kind === 'mortgage' ? withAmount({ ...draft, entered: undefined }, 0) : { ...draft, entered: undefined, amount: 0 };
+
+/** The whole payment. A scheduled payment may be typed in the currency it arrived in: its schedule's, the cash
+ * account's or a preferred one; the schedule's own brings its scheduled amount back. A new loan or mortgage payment may
+ * be typed in the account's or a preferred currency too (what the bank took, in UZS for a USD mortgage), and is
+ * converted into the loan's at the day's official rate. */
 export function AmountField({ form, currencies }: Part & { currencies: readonly string[] }) {
- const { plan, draft, setDraft, account, currency, errors, locked } = form;
- const own = plan.target.currency;
- const offered = plan.kind === 'schedule' ? [...new Set([own, account?.currency, ...currencies].filter((code): code is string => !!code))] : [own];
- return <div data-field="amount"><AmountCurrencyFields amount={draft.amount} currency={currency} currencies={offered} currencyLocked={offered.length < 2} disabled={locked} error={errors.amount}
-  max={plan.kind === 'debt' ? plan.due : 1e15}
-  onAmountChange={amount => setDraft(plan.kind === 'mortgage' ? withAmount(draft, amount) : { ...draft, amount })}
-  onCurrencyChange={code => setDraft({ ...draft, currency: code === own ? undefined : code, amount: code === own ? plan.amount : 0 })}/></div>;
+ const { plan, draft, setDraft, account, currency, typed, errors, locked } = form;
+ const own = plan.target.currency, schedule = plan.kind === 'schedule';
+ const offered = schedule || !plan.editing ? [...new Set([own, account?.currency, ...currencies].filter((code): code is string => !!code))] : [own];
+ const shown = !schedule && draft.entered ? draft.entered : { amount: draft.amount, currency };
+ return <div data-field="amount"><AmountCurrencyFields amount={shown.amount} currency={shown.currency} currencies={offered} currencyLocked={offered.length < 2} disabled={locked} error={errors.amount}
+  max={plan.kind === 'debt' && !draft.entered ? plan.due : 1e15}
+  onAmountChange={amount => setDraft(draft.entered && !schedule ? withEntered(plan, draft, { ...draft.entered, amount }, typed.rate) : plan.kind === 'mortgage' ? withAmount(draft, amount) : { ...draft, amount })}
+  onCurrencyChange={code => setDraft(schedule ? { ...draft, currency: code === own ? undefined : code, amount: code === own ? plan.amount : 0 }
+   : code === own ? inOwnCurrency(plan, draft) : withEntered(plan, draft, { amount: 0, currency: code }, null))}/></div>;
 }
 
 /** The day it was paid: never ahead of today, nor before the schedule or the mortgage began. */
@@ -68,9 +76,13 @@ export function SplitFields({ form }: Part) {
  const { t } = useLanguage();
  const { plan, draft, setDraft, errors } = form;
  const id = useId();
+ // Typed in another currency, the split reads in the loan's and shares out the converted whole: one part sets the other.
+ const unit = draft.entered ? ` · ${plan.target.currency}` : '';
+ const principalChange = (principal: number) => setDraft(draft.entered ? { ...draft, interest: Math.max(0, decimalSum([draft.amount, -principal])) } : withSplit(draft, { principal }));
+ const interestChange = (interest: number) => setDraft(draft.entered ? { ...draft, interest } : withSplit(draft, { interest }));
  return <div className="form-grid" data-field="split">
-  <label>{t('Principal repayment')}<FormattedNumberInput value={draft.principal} required={false} max={owedBefore(plan)} invalid={!!errors.split} describedBy={errors.split ? id : undefined} onValueChange={principal => setDraft(withSplit(draft, { principal }))}/><FieldError id={id} message={errors.split}/></label>
-  <label>{t('Interest paid')}<FormattedNumberInput value={draft.interest} required={false} onValueChange={interest => setDraft(withSplit(draft, { interest }))}/></label>
+  <label>{t('Principal repayment')}{unit}<FormattedNumberInput value={draft.principal} required={false} max={owedBefore(plan)} invalid={!!errors.split} describedBy={errors.split ? id : undefined} onValueChange={principalChange}/><FieldError id={id} message={errors.split}/></label>
+  <label>{t('Interest paid')}{unit}<FormattedNumberInput value={draft.interest} required={false} onValueChange={interestChange}/></label>
  </div>;
 }
 
@@ -97,18 +109,27 @@ export function PaymentDetails({ form, categories, removed }: Part & { categorie
  </div></details>;
 }
 
+/** The day's rates the payment uses: from the currency it was typed in, and from the account's when that is another. */
+function Rates({ form, sameAsAccount }: Part & { sameAsAccount: boolean }) {
+ const { draft, typed, fx, needed } = form;
+ return <>{draft.entered && <ExchangeRatePreview fx={typed}/>}{needed && !sameAsAccount && <ExchangeRatePreview fx={fx}/>}</>;
+}
+
 /** What the payment does: the dated rate and the account's amount when currencies differ, then what is still owed and
  * what the account holds afterwards. */
 export function PaymentEffect({ form }: Part) {
  const { t, locale } = useLanguage();
- const { plan, draft, account, fx, needed, cash } = form;
+ const { plan, draft, account, needed, cash } = form;
  const own = (amount: number) => formatMoney(amount, plan.target.currency, locale);
  const owed = plan.kind === 'mortgage' ? owedBefore(plan) - draft.principal : plan.due - draft.amount;
  const after = account && cash.moved !== null ? cash.available + (plan.incoming ? cash.moved : -cash.moved) : null;
- const converted = needed && account && cash.moved !== null;
+ // Typed in the account's own currency, the account's amount is what was typed: one rate and no second line.
+ const sameAsAccount = !!draft.entered && draft.entered.currency === account?.currency;
+ const converted = needed && !sameAsAccount && account && cash.moved !== null;
  return <>
-  {needed && <ExchangeRatePreview fx={fx}/>}
+  <Rates form={form} sameAsAccount={sameAsAccount}/>
   {(converted || plan.kind !== 'schedule') && <div className="ownership-summary" aria-live="polite">
+   {draft.entered && <p>{t('In {currency}', { currency: plan.target.currency })}: {own(draft.amount)}</p>}
    {converted && <p>{t('Account amount')}: {formatMoney(cash.moved ?? 0, account.currency, locale)}</p>}
    {plan.kind !== 'schedule' && <p>{t('Remaining balance: {amount}', { amount: own(owed) })}</p>}
    {plan.kind !== 'schedule' && account && after !== null && <p>{t('Cash balance after update')}: {formatMoney(after, account.currency, locale)}</p>}

@@ -458,6 +458,37 @@ test('Record another is offered only while the obligation has another open due d
  assert.deepEqual(loan.paid, [['debt', today]]);
 });
 
+test('a loan or mortgage payment may be typed in another currency and is converted at the day\'s official rate', async () => {
+ // A USD mortgage paid from the UZS account, typed in UZS: the mortgage takes USD at the day's rate, the account the UZS typed.
+ const view = open({ record: { ...record('m1'), rate: 12, estimated_monthly_payment: 1500 } });
+ view.account('sum'); view.currency('UZS'); view.amount(5000000);
+ const values = () => r.all(byType(ui.FormattedNumberInput)).slice(0, 3).map(node => node.props.value);
+ assert.deepEqual(values(), [5000000, 500, 0], 'a new currency starts again from nothing, so all of it is principal');
+ view.currency('USD'); assert.deepEqual(values(), [0, 0, 0], 'back in USD it starts again');
+ view.currency('UZS'); view.amount(5000000); view.split(1, 100);
+ assert.deepEqual(values(), [5000000, 400, 100], 'the interest takes its share of the converted 500');
+ view.split(0, 450); assert.deepEqual(values(), [5000000, 450, 50]);
+ view.split(1, 100); assert.equal(r.find(byType(CurrencySelect)).props.value, 'UZS', 'still typed in UZS');
+ const html = view.html();
+ assert.ok(html.includes(`In USD: ${money(500)}`) && html.includes(`Remaining balance: ${money(100000 - 400)}`), html);
+ assert.ok(!html.includes('Account amount'), 'typed in the account\'s currency, the account takes what was typed');
+ assert.ok(html.includes('Principal repayment · USD'));
+ await view.save();
+ assert.deepEqual([view.calls.payment.principal, view.calls.payment.interest, view.calls.payment.exchange_rate, view.calls.payment.account_id], [400, 100, 0.0001, 'sum']);
+ assert.equal(view.calls.payment.entered, undefined, 'the typed amount is never sent');
+ // A loan, from the USD wallet, typed in UZS.
+ const loan = open({ record: record('l1') });
+ loan.currency('UZS'); loan.amount(2000000); await loan.save();
+ assert.match(loan.calls.saved[0], /"amount":200\b/);
+ // Without the day's rate nothing is sent and the amount says why.
+ delete fx.rates.UZSUSD;
+ const missing = open({ record: record('l1') });
+ missing.currency('UZS'); missing.amount(2000000); await missing.save();
+ fx.rates.UZSUSD = 0.0001;
+ assert.deepEqual(missing.calls.saved, []);
+ assert.ok(missing.errors().includes('Exchange rate unavailable.'), missing.errors());
+});
+
 test('a loan or mortgage whose month is already paid opens an extra payment: empty, said so, and no next month after it', () => {
  const home = { ...record('m1'), rate: 12, estimated_monthly_payment: 1500 };
  const paid = { ...data, records: [...records.filter(entry => entry.id !== 'm1'), home], debtPayments: [{ record_id: 'm1', date: today.slice(0, 7) + '-01', account_id: 'c1' }] };

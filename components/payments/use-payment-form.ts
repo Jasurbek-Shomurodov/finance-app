@@ -6,7 +6,7 @@ import { depositToday } from '@/lib/deposit-interest';
 import { suggestedCashAccount } from '@/lib/form-suggestions';
 import type { MortgagePayment } from '@/lib/mortgage-payment-edit';
 import { paymentsFrom, suggestedPaymentAccount } from '@/lib/payment-account';
-import { cashSide, draftCurrency, paymentDraft, paymentProblems, paymentSave, type PaymentDraft, type PaymentField, type PaymentPlan, type PaymentProblems, type PaymentSave } from '@/lib/payment-plan';
+import { cashSide, draftCurrency, paymentDraft, withEntered, paymentProblems, paymentSave, type PaymentDraft, type PaymentField, type PaymentPlan, type PaymentProblems, type PaymentSave } from '@/lib/payment-plan';
 import type { PlanningData } from '@/lib/planning';
 
 /** Where a payment goes once the form is right: the existing save of each kind, unchanged. */
@@ -40,7 +40,11 @@ function startAccount(plan: PaymentPlan, data: PaymentData) {
  * same payment again; a refusal unlocks it. */
 export function usePaymentForm({ plan, data, saves, onSaved, onClose, onDraftState }: Options) {
  const today = depositToday();
- const [draft, setDraft] = useState(() => paymentDraft(plan, crypto.randomUUID(), startAccount(plan, data), today));
+ const [typing, setDraft] = useState(() => paymentDraft(plan, crypto.randomUUID(), startAccount(plan, data), today));
+ // A loan or mortgage payment typed in another currency follows the day's rate into the loan's currency.
+ const entered = typing.entered;
+ const typed = useDatedExchangeRate(entered?.currency, plan.target.currency, typing.date);
+ const draft = entered ? withEntered(plan, typing, entered, typed.rate) : typing;
  const [busy, setBusy] = useState(false), [error, setError] = useState(''), [attempted, setAttempted] = useState(false);
  const [sent, setSent] = useState<PaymentSave | null>(null);
  const root = useRef<HTMLElement | null>(null);
@@ -50,11 +54,12 @@ export function usePaymentForm({ plan, data, saves, onSaved, onClose, onDraftSta
  const needed = !!account && account.currency !== currency;
  const fx = useDatedExchangeRate(needed ? account.currency : undefined, currency, draft.date);
  const rate = { needed, value: needed ? fx.rate : null, loading: fx.loading };
- const problems = sent ? {} : paymentProblems({ plan, draft, account, rate, today });
- // The one thing Save waits for: the day's rate, while it loads.
- const waiting = needed && fx.loading && !fx.rate;
- const [initial] = useState(() => JSON.stringify(draft));
- const dirty = JSON.stringify(draft) !== initial;
+ const unconverted = !!entered && !typed.rate && !typed.loading;
+ const problems = sent ? {} : { ...paymentProblems({ plan, draft, account, rate, today }), ...(unconverted ? { amount: 'Exchange rate unavailable.' } : {}) };
+ // The one thing Save waits for: the day's rates, while they load.
+ const waiting = (needed && fx.loading && !fx.rate) || (!!entered && typed.loading && !typed.rate);
+ const [initial] = useState(() => JSON.stringify(typing));
+ const dirty = JSON.stringify(typing) !== initial;
  useEffect(() => { onDraftState?.(dirty, busy); }, [dirty, busy, onDraftState]);
  const guard = useDiscardChanges(dirty, onClose, busy);
  async function submit() {
@@ -72,7 +77,7 @@ export function usePaymentForm({ plan, data, saves, onSaved, onClose, onDraftSta
    if ((reason as Error & { confirmedFailure?: boolean }).confirmedFailure) { setSent(null); if (needed) fx.retry(); }
   } finally { setBusy(false); }
  }
- return { plan, today, draft, setDraft, accounts, account, currency, fx, needed, cash: cashSide(plan, draft, account, rate), errors: attempted ? problems : {} as PaymentProblems,
+ return { plan, today, draft, setDraft, accounts, account, currency, fx, needed, typed, cash: cashSide(plan, draft, account, rate), errors: attempted ? problems : {} as PaymentProblems,
   busy, error, locked: busy || !!sent, retrying: !!sent, waiting, guard, /** The form's own element, so the first field at fault can take the focus. */ attach: (node: HTMLElement | null) => { root.current = node; }, submit };
 }
 export type PaymentFormState = ReturnType<typeof usePaymentForm>;

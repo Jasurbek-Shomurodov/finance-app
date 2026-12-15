@@ -1,6 +1,7 @@
 import { decimalSum, wholeUp } from './decimal-amounts';
 import { income, liabilities, type Entry } from './finance';
 import { typicalMortgagePayment } from './form-suggestions';
+import type { Money } from './money';
 import { availableForPayment, latestPaymentCategory, type MortgagePayment } from './mortgage-payment-edit';
 import { upcomingPayments, type DebtPayment, type PlanningData } from './planning';
 import { occurrencesBetween, openDueDates, type RecurringItem } from './recurring';
@@ -87,7 +88,10 @@ function requestPlan(request: PaymentRequest, data: Data, today: string): Paymen
 
 /** The form's values. `amount` is the whole payment; a mortgage splits it into `principal` and `interest`, a loan adds
  * `interest` on top of it. `due` is the schedule date it settles and `date` the day it was paid. */
-export type PaymentDraft = { id: string; account_id: string; due: string; date: string; amount: number; principal: number; interest: number; notes: string; currency?: string; category?: CategoryChoice };
+export type PaymentDraft = { id: string; account_id: string; due: string; date: string; amount: number; principal: number; interest: number; notes: string; currency?: string; category?: CategoryChoice;
+ /** A loan or mortgage payment typed in another currency (what left the account, say UZS for a USD mortgage): `amount`
+  * is then this converted at the day's official rate (`withEntered`). Never sent: the save carries the loan's figures. */
+ entered?: Money };
 
 /** The draft a plan opens on. A scheduled payment is dated today, the day it is recorded, while `due` keeps the date it settles; a mortgage starts as a
  * normal month (the estimated payment split into interest and principal). */
@@ -103,6 +107,12 @@ export function paymentDraft(plan: PaymentPlan, id: string, accountId: string, t
 export function withAmount(draft: PaymentDraft, amount: number): PaymentDraft {
  const interest = Math.min(draft.interest, amount);
  return { ...draft, amount, interest, principal: decimalSum([amount, -interest]) };
+}
+/** A payment typed in another currency, converted into the loan's at `rate` (loan units per unit typed); a mortgage keeps
+ * its interest and gives the rest to the principal. Without a rate the loan's amount waits at zero. */
+export function withEntered(plan: PaymentPlan, draft: PaymentDraft, entered: Money, rate: number | null): PaymentDraft {
+ const amount = rate ? entered.amount * rate : 0, next = { ...draft, entered };
+ return plan.kind === 'mortgage' ? withAmount(next, amount) : { ...next, amount };
 }
 /** Typing one part of the split makes the whole payment follow. */
 export const withSplit = (draft: PaymentDraft, part: Partial<Pick<PaymentDraft, 'principal' | 'interest'>>): PaymentDraft => {
