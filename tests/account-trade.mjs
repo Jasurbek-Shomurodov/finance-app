@@ -155,3 +155,12 @@ test('the sample workspace applies a trade as the database does', () => {
  // A coin already in the rows is not added twice.
  assert.equal(demoTrade([...records, ada], swap, ada).filter(row => row.id === 'ada').length, 1);
 });
+
+test('a value filled in from the price reads whole, and keeps its cents only under one unit of money', () => {
+ const usdt = record('usdt', { name: 'Tether', kind: 'Crypto', amount: 0.99907, quantity: 1500, cost: 1, holding_account_id: 'wallet' });
+ const swap = (sent, price) => tradeFigures({ ...newTradeDraft('swap', today, ids, { from: 'usdt', coin: 'Bitcoin' }), sent }, { from: usdt, to: btc }, { from: price, to: 60000 });
+ assert.equal(swap(1500, 0.99907).value, 1499);
+ assert.equal(swap(0.5, 0.99907).value, 0.5);
+ // What the person types stays as typed.
+ assert.equal(tradeFigures({ ...newTradeDraft('swap', today, ids, { from: 'usdt' }), sent: 1500, value: 1498.6 }, { from: usdt, to: btc }, { from: 0.99907 }).value, 1498.6);
+});

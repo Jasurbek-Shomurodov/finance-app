@@ -84,6 +84,8 @@ export function tradeSides(draft: TradeDraft, account: Pick<HoldingAccount, 'id'
 
 const units = (value: number) => Math.round(value * 1e8) / 1e8;
 const cents = (value: number) => Math.round(value * 100) / 100;
+/** A value filled in from the price reads whole (1,499, never 1,498.6); under one unit of money it keeps its cents. */
+const wholeValue = (value: number) => value >= 1 ? Math.round(value) : cents(value);
 /** The live prices of one unit, in each holding's own currency, when they are known. */
 export type TradePrices = { from?: number | null; to?: number | null };
 
@@ -92,7 +94,7 @@ export function tradeFigures(draft: TradeDraft, sides: TradeSides, prices: Trade
  const { from, to } = sides, same = !!from && !!to && from.currency === to.currency;
  const fromPrice = prices.from ?? null, toPrice = prices.to ?? null;
  // A sale or a swap is worth the units given at their price; a buy is worth what was spent.
- const valueGuess = draft.mode === 'buy' ? draft.sent : fromPrice && draft.sent > 0 ? cents(draft.sent * fromPrice) : 0;
+ const valueGuess = draft.mode === 'buy' ? draft.sent : fromPrice && draft.sent > 0 ? wholeValue(draft.sent * fromPrice) : 0;
  const value = draft.mode === 'buy' ? draft.sent : draft.value ?? valueGuess;
  const receivedGuess = draft.mode === 'sell' ? (same ? value : 0) : same && toPrice && value > 0 ? units(value / toPrice) : 0;
  const received = draft.received ?? receivedGuess;

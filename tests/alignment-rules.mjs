@@ -32,6 +32,10 @@ test('a form row is FieldRow: a label, a switch and a button share one line whet
  assert.match(rule('.field-row'),/display:flex/);
  assert.match(rule('.field-row'),/align-items:flex-end/);
  assert.match(rule('.field-row>.field'),/margin:0/);
+ // A note under a control ("Only 1,500 USDT available") hangs below its field, so it cannot lift the field's control
+ // above its neighbour's (the Trade dialog, 15 December 2026); the row keeps room for it underneath.
+ assert.match(rule('.field-row>.field>small'),/margin-block-end:calc\(var\(--type-small\) \* -1\.5 - 6px\)/);
+ assert.match(rule('.field-row:has(>.field>small)'),/padding-block-end:calc\(var\(--type-small\) \* 1\.5 \+ 6px\)/);
  assert.match(rule('.field-row>.field>:is([data-slot=button],.date-picker-trigger,input,select,[data-slot=select-trigger])'),/height:var\(--control-height\);min-height:var\(--control-height\)/);
  // The What if form of Cash flow › Forecast, where this was found, and its shimmer.
  assert.match(fs.readFileSync('components/cash-forecast.tsx','utf8'),/<form className="forecast-what-if-form"[^\n]*><FieldRow>/);
