@@ -3208,5 +3208,9 @@
   "Price of 1 {unit} in {currency}": "Cena 1 {unit} w {currency}",
   "Market price: {price}": "Cena rynkowa: {price}",
   "Average buy price": "Średnia cena zakupu",
-  "Price today: {price}": "Cena dziś: {price}"
+  "Price today: {price}": "Cena dziś: {price}",
+  "Mortgages": "Kredyty hipoteczne",
+  "Loans": "Pożyczki",
+  "Debts": "Długi",
+  "Pay": "Zapłać"
 }

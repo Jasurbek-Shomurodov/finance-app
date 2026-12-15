@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { loadTS } from './helpers/load-ts.mjs';
 
 const { debtPayoff, payoffPriority } = loadTS('lib/debt-payoff.ts');
-const { debtProgress, payoffPlan, payoffSeries, payoffDay, planFor, plannedDebts, emptyDebtPlan } = loadTS('lib/debt-plan.ts');
+const { debtProgress, loanHistory, payoffChartTail, payoffPlan, payoffSeries, payoffDay, planFor, plannedDebts, emptyDebtPlan } = loadTS('lib/debt-plan.ts');
 const debt = (id, amount, rate, payment, extra = {}) => ({ id, name: id, kind: 'Loan', currency: 'USD', amount, rate, estimated_monthly_payment: payment, quantity: 1, cost: 0, date: '2030-01-01', frequency: 'Once', notes: '', ...extra });
 const event = (record_id, occurred_on, event_type, amount, balance) => ({ id: record_id + occurred_on + event_type, record_id, occurred_on, created_at: occurred_on + 'T00:00:00Z', event_type, amount, balance, ownership_percentage: 100, principal: 0, interest: 0, notes: '' });
 
@@ -58,15 +58,37 @@ test('the balance chart runs to the slower payoff, reads zero once the plan is d
  // Without a comparison the chart ends with the plan.
  assert.equal(payoffSeries('2026-11-14', plan, null).length, 6);
  assert.ok(payoffSeries('2026-11-14', plan, null).every(point => point.minimums === null));
- // Minimums that never clear the debt: the line stops being drawn at twice the plan, not at fifty years.
+ // Minimums that never clear the debt: the line stops a little past the plan's end, not at fifty years.
  const growing = [{ id: 'a', balance: 1000, annualRate: 24, minimum: 10 }];
- const cut = payoffSeries('2026-11-14', debtPayoff(growing, 200, 'avalanche'), debtPayoff(growing, 0, 'avalanche'));
- assert.equal(cut.length, debtPayoff(growing, 200, 'avalanche').months * 2 + 1);
+ const fast = debtPayoff(growing, 200, 'avalanche');
+ const cut = payoffSeries('2026-11-14', fast, debtPayoff(growing, 0, 'avalanche'));
+ assert.equal(cut.length, fast.months + payoffChartTail(fast.months) + 1);
+ // Minimums only ending years after the plan (the owner's chart ran to 2033): the chart is the plan's, a quarter longer
+ // at most, so the plan is not squeezed into its first part; each month is its own balance, never a straight guess.
+ const mortgage = [{ id: 'm', balance: 60000, annualRate: 12, minimum: 700 }];
+ const quick = debtPayoff(mortgage, 1300, 'avalanche'), slow = debtPayoff(mortgage, 0, 'avalanche');
+ assert.ok(slow.months > quick.months * 3, `${quick.months} against ${slow.months}`);
+ const kept = payoffSeries('2026-11-14', quick, slow);
+ assert.equal(kept.length, quick.months + payoffChartTail(quick.months) + 1);
+ assert.equal(kept.at(-1).plan, 0);
+ assert.deepEqual(kept.map(point => point.minimums), slow.balances.slice(0, kept.length), 'the minimums line is its month-by-month balances');
+ assert.ok(kept[1].plan - kept[2].plan < kept[quick.months - 1].plan - kept[quick.months].plan || quick.months < 3, 'with interest the plan falls faster as it goes: a curve, not a line');
+ assert.equal(payoffChartTail(4), 6);
+ assert.equal(payoffChartTail(40), 10);
  // Thirty years of months become at most ~120 points, the last month kept.
  const long = debtPayoff([{ id: 'a', balance: 361000, annualRate: 0, minimum: 1000 }], 0, 'avalanche');
  const thinned = payoffSeries('2026-11-14', long, null);
  assert.ok(thinned.length <= 122, String(thinned.length));
  assert.equal(thinned.at(-1).plan, 0);
+});
+
+test('a loan\'s history is its own latest entries in date order, with how many it has in all', () => {
+ const entries = [event('loan', '2026-03-01', 'withdrawal', 100, null), event('other', '2026-04-01', 'withdrawal', 5, null), event('loan', '2026-01-01', 'baseline', 0, 900), event('loan', '2026-02-01', 'withdrawal', 100, null)];
+ const { latest, total } = loanHistory('loan', entries, 2);
+ assert.deepEqual(latest.map(entry => entry.occurred_on), ['2026-02-01', '2026-03-01']);
+ assert.equal(total, 3);
+ assert.deepEqual(loanHistory('nothing', entries), { latest: [], total: 0 });
+ assert.equal(loanHistory('loan', entries).latest.length, 3, 'five at most by default');
 });
 
 test('paid off is measured from the first recorded balance plus later borrowing, and is absent without history', () => {

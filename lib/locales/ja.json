@@ -3208,5 +3208,9 @@
   "Price of 1 {unit} in {currency}": "1 {unit} の価格（{currency}）",
   "Market price: {price}": "市場価格：{price}",
   "Average buy price": "平均購入価格",
-  "Price today: {price}": "本日の価格：{price}"
+  "Price today: {price}": "本日の価格：{price}",
+  "Mortgages": "住宅ローン",
+  "Loans": "ローン",
+  "Debts": "借金",
+  "Pay": "支払う"
 }

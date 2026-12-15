@@ -3208,5 +3208,9 @@
   "Price of 1 {unit} in {currency}": "Bei ya {unit} 1 kwa {currency}",
   "Market price: {price}": "Bei ya soko: {price}",
   "Average buy price": "Bei ya wastani ya kununua",
-  "Price today: {price}": "Bei ya leo: {price}"
+  "Price today: {price}": "Bei ya leo: {price}",
+  "Mortgages": "Rehani",
+  "Loans": "Mikopo",
+  "Debts": "Madeni",
+  "Pay": "Lipa"
 }

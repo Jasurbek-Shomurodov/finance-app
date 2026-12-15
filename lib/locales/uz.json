@@ -3208,5 +3208,9 @@
   "Price of 1 {unit} in {currency}": "1 {unit} narxi, {currency}",
   "Market price: {price}": "Bozor narxi: {price}",
   "Average buy price": "O‘rtacha xarid narxi",
-  "Price today: {price}": "Bugungi narx: {price}"
+  "Price today: {price}": "Bugungi narx: {price}",
+  "Mortgages": "Ipotekalar",
+  "Loans": "Kreditlar",
+  "Debts": "Qarzlar",
+  "Pay": "To‘lash"
 }

@@ -3208,5 +3208,9 @@
   "Price of 1 {unit} in {currency}": "Cena 1 {unit} v {currency}",
   "Market price: {price}": "Tržní cena: {price}",
   "Average buy price": "Průměrná nákupní cena",
-  "Price today: {price}": "Cena dnes: {price}"
+  "Price today: {price}": "Cena dnes: {price}",
+  "Mortgages": "Hypotéky",
+  "Loans": "Půjčky",
+  "Debts": "Dluhy",
+  "Pay": "Zaplatit"
 }

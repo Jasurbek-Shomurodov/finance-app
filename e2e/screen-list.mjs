@@ -41,7 +41,9 @@ export const dialogs = [
   { name: 'add-asset', screen: 'investments', open: (page, t) => page.getByRole('button', { name: t('Add asset') }).first().click() },
   { name: 'sell-holding', screen: 'investments', open: async (page, t) => { await page.getByRole('button', { name: `${t('Account actions')}: AAPL` }).click(); await page.getByRole('menuitem', { name: t('Sell / convert') }).click(); } },
   { name: 'add-loan', screen: 'loans-debts', open: (page, t) => page.getByRole('button', { name: t('Add loan or debt') }).click() },
-  { name: 'edit-loan', screen: 'loans-debts', open: (page, t) => page.getByRole('row', { name: t('Open {name}', { name: 'E2E Car loan' }) }).press('Enter') },
+  // A press on a loan's row opens its details to read; Edit is at their foot.
+  { name: 'loan-details', screen: 'loans-debts', open: (page, t) => page.getByRole('row', { name: t('Open {name}', { name: 'E2E Car loan' }) }).press('Enter') },
+  { name: 'edit-loan', screen: 'loans-debts', open: async (page, t) => { await page.getByRole('row', { name: t('Open {name}', { name: 'E2E Car loan' }) }).press('Enter'); await page.getByRole('button', { name: t('Edit {name}', { name: 'E2E Car loan' }) }).click(); } },
   { name: 'loan-payment', screen: 'loans-debts', open: (page, t) => page.getByRole('button', { name: `${t('Record payment')}: E2E Car loan` }).click() },
   { name: 'customize-dashboard', screen: 'dashboard', open: (page, t) => page.getByRole('button', { name: t('Customize') }).click() },
   { name: 'search', screen: 'dashboard', open: (page, t) => page.getByRole('button', { name: t('Search') }).click() },

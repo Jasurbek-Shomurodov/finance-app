@@ -3208,5 +3208,9 @@
   "Price of 1 {unit} in {currency}": "Prețul a 1 {unit} în {currency}",
   "Market price: {price}": "Preț de piață: {price}",
   "Average buy price": "Preț mediu de cumpărare",
-  "Price today: {price}": "Prețul de azi: {price}"
+  "Price today: {price}": "Prețul de azi: {price}",
+  "Mortgages": "Credite ipotecare",
+  "Loans": "Împrumuturi",
+  "Debts": "Datorii",
+  "Pay": "Plătește"
 }

@@ -3208,5 +3208,9 @@
   "Price of 1 {unit} in {currency}": "Harga 1 {unit} dalam {currency}",
   "Market price: {price}": "Harga pasar: {price}",
   "Average buy price": "Harga beli rata-rata",
-  "Price today: {price}": "Harga hari ini: {price}"
+  "Price today: {price}": "Harga hari ini: {price}",
+  "Mortgages": "KPR",
+  "Loans": "Pinjaman",
+  "Debts": "Utang",
+  "Pay": "Bayar"
 }

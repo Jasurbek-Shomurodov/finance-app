@@ -83,7 +83,7 @@ function Ink({ className = 'h-3.5', width }: { className?: string; width: number
 const blank = '\u00a0';
 
 /** A loans table row: icon, name and kind; the due date over the day it began; the paid-off bar over its figures; the
- * monthly payment, the balance and the actions. Each sits in the loaded cell's own elements. */
+ * monthly payment, the balance and the actions (Pay and the ⋯ menu). Each sits in the loaded cell's own elements. */
 function LoanRow({ row }: { row: number }) {
   return <tr className="loan-row">
     <td><div className="record-name"><Skeleton className="size-11 shrink-0 rounded-xl"/><div><strong><Ink className="h-4" width={110 + (row % 3) * 30}/></strong><small><Ink className="h-3" width={80}/></small></div></div></td>
@@ -91,7 +91,7 @@ function LoanRow({ row }: { row: number }) {
     <td data-label={blank} className="loan-progress"><Track/><small><Ink className="h-3" width={128}/></small></td>
     <td data-label={blank} className="num"><Ink width={64}/></td>
     <td className="num loan-balance"><strong><Ink className="h-5" width={80}/></strong></td>
-    <td><div className="row-actions"><Skeleton className="size-[34px] rounded-lg"/></div></td>
+    <td><div className="row-actions"><Skeleton className="h-8 w-14 rounded-md"/><Skeleton className="size-[34px] rounded-lg"/></div></td>
   </tr>;
 }
 
@@ -142,7 +142,7 @@ export function LoansSkeleton({ label, side = true, plan = side, heading = false
         <div className="record-filters"><Skeleton className="h-[46px] w-full flex-1 rounded-xl"/><Skeleton className="h-[46px] w-24 rounded-xl"/></div>
         <div className="table-scroll"><table className="loans-table">
           <thead><tr>{[48, 64, 56, 112, 56].map((width, column) => <th key={column} className={column > 2 ? 'num' : undefined}><Ink className="h-3" width={width}/></th>)}<th/></tr></thead>
-          <tbody>{[3, 2].flatMap((rows, group) => [
+          <tbody>{[1, 2, 1].flatMap((rows, group) => [
             <tr className="table-group-row loan-group" key={'g' + group}><th colSpan={4}><Skeleton className="h-6 w-36"/></th><th className="num"><Skeleton className="ms-auto h-6 w-16"/></th><th/></tr>,
             ...times(rows).map(row => <LoanRow key={group + '-' + row} row={row}/>),
           ])}</tbody>

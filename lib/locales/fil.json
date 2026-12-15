@@ -3208,5 +3208,9 @@
   "Price of 1 {unit} in {currency}": "Presyo ng 1 {unit} sa {currency}",
   "Market price: {price}": "Presyo sa merkado: {price}",
   "Average buy price": "Karaniwang presyo ng pagbili",
-  "Price today: {price}": "Presyo ngayon: {price}"
+  "Price today: {price}": "Presyo ngayon: {price}",
+  "Mortgages": "Mga mortgage",
+  "Loans": "Mga utang na loan",
+  "Debts": "Mga utang",
+  "Pay": "Magbayad"
 }

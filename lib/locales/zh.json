@@ -3208,5 +3208,9 @@
   "Price of 1 {unit} in {currency}": "1 {unit} 的价格（{currency}）",
   "Market price: {price}": "市场价：{price}",
   "Average buy price": "平均买入价",
-  "Price today: {price}": "今日价格：{price}"
+  "Price today: {price}": "今日价格：{price}",
+  "Mortgages": "房贷",
+  "Loans": "贷款",
+  "Debts": "债务",
+  "Pay": "还款"
 }

@@ -30,7 +30,7 @@ export function LoansOverview({ onOpenPlanner }: { onOpenPlanner: () => void }) 
  return <>
   <DebtSummary entries={current} currency={currency} debtFree={{ ready, day: payoffDay(today, worked.result?.months), minimumsDay: payoffDay(today, worked.minimums?.months), onOpen: onOpenPlanner, partial: owesOutsidePlan(planning.data.records, plan.currency) }}/>
   <div className="loans-layout">
-   <LoansList events={events}/>
+   <LoansList events={events} historyLoading={!demo && !saved.history && !saved.error}/>
    {debts.length > 0 && <div className="loans-side">
     <OwedBreakdown debts={debts}/>
     {/* The plan reads the saved payoff settings: until they arrive its card keeps its place, so it never drops in under what is owed. */}

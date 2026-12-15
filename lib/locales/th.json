@@ -3208,5 +3208,9 @@
   "Price of 1 {unit} in {currency}": "ราคา 1 {unit} เป็น {currency}",
   "Market price: {price}": "ราคาตลาด: {price}",
   "Average buy price": "ราคาซื้อเฉลี่ย",
-  "Price today: {price}": "ราคาวันนี้: {price}"
+  "Price today: {price}": "ราคาวันนี้: {price}",
+  "Mortgages": "สินเชื่อบ้าน",
+  "Loans": "เงินกู้",
+  "Debts": "หนี้",
+  "Pay": "ชำระ"
 }

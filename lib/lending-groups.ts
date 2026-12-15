@@ -48,3 +48,11 @@ export function lendingMonths<T>(rows: readonly T[], entryOf: (row: T) => Entry)
  }
  return [...months].map(([month, list]) => ({ month, rows: list, items: lendingSequence(list, entryOf) }));
 }
+
+/** The kinds Loans & debts lists apart, in order, each under its own heading: what you owe by kind, then what you are owed. */
+export const loanKindGroups = [{ kind: 'Mortgage', label: 'Mortgages' }, { kind: 'Loan', label: 'Loans' }, { kind: 'Debt', label: 'Debts' }, { kind: 'Money lent', label: 'Owed to you' }] as const;
+
+/** A list split by kind (`loanKindGroups`), in the list's order within each; a kind with nothing is left out. */
+export function lendingKinds<T>(rows: readonly T[], entryOf: (row: T) => Entry) {
+ return loanKindGroups.map(group => ({ ...group, rows: rows.filter(row => entryOf(row).kind === group.kind) })).filter(group => group.rows.length > 0);
+}

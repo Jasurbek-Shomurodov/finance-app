@@ -3208,5 +3208,9 @@
   "Price of 1 {unit} in {currency}": "سعر 1 {unit} بـ {currency}",
   "Market price: {price}": "سعر السوق: {price}",
   "Average buy price": "متوسط سعر الشراء",
-  "Price today: {price}": "سعر اليوم: {price}"
+  "Price today: {price}": "سعر اليوم: {price}",
+  "Mortgages": "الرهون العقارية",
+  "Loans": "القروض",
+  "Debts": "الديون",
+  "Pay": "ادفع"
 }

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {loadTS} from './helpers/load-ts.mjs';
 
-const {borrowers,borrowerKey,lendingMonths,lendingSequence}=loadTS('lib/lending-groups.ts');
+const {borrowers,borrowerKey,lendingKinds,lendingMonths,lendingSequence}=loadTS('lib/lending-groups.ts');
 const {recordSchema}=loadTS('lib/record-schema.ts');
 const {emptyRecordFilters,filterRecords}=loadTS('lib/record-filters.ts');
 const lent=(id,group,extra={})=>({id,name:id,kind:'Money lent',borrower_group:group,amount:100,currency:'USD',...extra});
@@ -44,4 +44,10 @@ test('settled records follow the open ones in their order; a borrower group with
  const rows=[{id:'done',kind:'Debt',amount:0},{id:'car',kind:'Loan',amount:500},lent('a','Family',{amount:0}),lent('b',null,{amount:0}),lent('c','family'),{id:'odd',kind:'Debt',amount:-1}];
  assert.deepEqual(lendingSequence(rows,row=>row).map(item=>'row' in item?item.row.id:`${item.borrower}: ${item.rows.map(row=>row.id).join(',')}`),['car','family: c,a','done','b','odd'],'the group is named by its first open loan and keeps its paid loan last');
  assert.deepEqual(lendingSequence([lent('x','Kin',{amount:0}),{id:'open',kind:'Debt',amount:1},lent('y','kin',{amount:0})],row=>row).map(item=>'row' in item?item.row.id:item.borrower),['open','Kin'],'a fully repaid group sits with the settled');
+});
+
+test('by kind: mortgages, loans, debts, then what you are owed, each kind with nothing left out',()=>{
+ const rows=[{id:'lent',kind:'Money lent'},{id:'card',kind:'Debt'},{id:'home',kind:'Mortgage'},{id:'car',kind:'Debt'}];
+ assert.deepEqual(lendingKinds(rows,row=>row).map(group=>[group.label,group.rows.map(row=>row.id)]),[['Mortgages',['home']],['Debts',['card','car']],['Owed to you',['lent']]]);
+ assert.deepEqual(lendingKinds([],row=>row),[]);
 });

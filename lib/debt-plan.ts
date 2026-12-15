@@ -37,18 +37,31 @@ export function payoffPlan(records: readonly Entry[], plan: DebtPlan) {
 /** The month a payoff ends in, as its last day: a projection never promises an exact payment day. Null when it never ends. */
 export const payoffDay = (today: string, months: number | null | undefined) => months === null || months === undefined ? null : monthEnd(shiftMonth(today.slice(0, 7), months));
 
-/** What is owed at the end of each month under the plan and on minimum payments only, for the balance chart. The chart
- * ends when the slower of the two does; one that never ends is cut at twice the plan's length. Long plans are thinned
- * to one point a quarter or a year, always keeping the first and the last month. */
+/** Months the balance chart runs on past the plan's end, so minimum payments only show what would still be owed. */
+export const payoffChartTail = (planMonths: number) => Math.max(6, Math.ceil(planMonths / 4));
+
+/** What is owed at the end of each month under the plan and on minimum payments only, for the balance chart: each month's
+ * balance after its interest and payments, so a loan with interest curves and one without falls in a straight line. The
+ * chart is the plan's: it runs a little past the plan's end (`payoffChartTail`), never to minimums only years later,
+ * which would squeeze the plan into the chart's first part; minimums only ending sooner end it there. Long plans are
+ * thinned to one point a quarter or a year, always keeping the first and the last month. */
 export function payoffSeries(today: string, plan: PayoffResult, minimums: PayoffResult | null, maxPoints = 120) {
  const planEnd = plan.months ?? plan.balances.length - 1;
- const end = Math.min(Math.max(planEnd, minimums?.months ?? planEnd * 2), Math.max(plan.balances.length, minimums?.balances.length ?? 0) - 1);
+ const end = Math.min(Math.max(planEnd, Math.min(minimums?.months ?? Infinity, planEnd + payoffChartTail(planEnd))), Math.max(plan.balances.length, minimums?.balances.length ?? 0) - 1);
  const step = Math.max(1, Math.ceil(end / maxPoints));
  const at = (result: PayoffResult | null, month: number) => !result ? null : month < result.balances.length ? result.balances[month] : result.months === null ? null : 0;
  const points: { month: string; plan: number | null; minimums: number | null }[] = [];
  for (let month = 0; month <= end; month += step) points.push({ month: shiftMonth(today.slice(0, 7), month), plan: at(plan, month), minimums: at(minimums, month) });
  if (end % step) points.push({ month: shiftMonth(today.slice(0, 7), end), plan: at(plan, end), minimums: at(minimums, end) });
  return points;
+}
+
+/** A loan's latest `limit` history entries in date order, as the Tracker's History lists them (it shows them newest
+ * first): what its row shows when it is opened, with how many there are in all. */
+export function loanHistory<T extends Pick<HistoryEvent, 'record_id' | 'occurred_on' | 'created_at' | 'id'>>(recordId: string, events: readonly T[], limit = 5) {
+ const own = events.filter(event => event.record_id === recordId)
+  .sort((a, b) => a.occurred_on.localeCompare(b.occurred_on) || a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
+ return { latest: own.slice(-limit), total: own.length };
 }
 
 /** How far a debt or a loan to someone is repaid, from its Tracker history: the first balance recorded for it plus

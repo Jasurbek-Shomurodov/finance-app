@@ -3208,5 +3208,9 @@
   "Price of 1 {unit} in {currency}": "{currency} cinsinden 1 {unit} fiyatı",
   "Market price: {price}": "Piyasa fiyatı: {price}",
   "Average buy price": "Ortalama alış fiyatı",
-  "Price today: {price}": "Bugünkü fiyat: {price}"
+  "Price today: {price}": "Bugünkü fiyat: {price}",
+  "Mortgages": "Mortgage kredileri",
+  "Loans": "Krediler",
+  "Debts": "Borçlar",
+  "Pay": "Öde"
 }

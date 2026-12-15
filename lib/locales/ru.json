@@ -3208,5 +3208,9 @@
   "Price of 1 {unit} in {currency}": "Цена 1 {unit} в {currency}",
   "Market price: {price}": "Рыночная цена: {price}",
   "Average buy price": "Средняя цена покупки",
-  "Price today: {price}": "Цена сегодня: {price}"
+  "Price today: {price}": "Цена сегодня: {price}",
+  "Mortgages": "Ипотеки",
+  "Loans": "Кредиты",
+  "Debts": "Долги",
+  "Pay": "Оплатить"
 }

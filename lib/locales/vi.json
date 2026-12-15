@@ -3208,5 +3208,9 @@
   "Price of 1 {unit} in {currency}": "Giá 1 {unit} theo {currency}",
   "Market price: {price}": "Giá thị trường: {price}",
   "Average buy price": "Giá mua trung bình",
-  "Price today: {price}": "Giá hôm nay: {price}"
+  "Price today: {price}": "Giá hôm nay: {price}",
+  "Mortgages": "Thế chấp",
+  "Loans": "Khoản vay",
+  "Debts": "Khoản nợ",
+  "Pay": "Thanh toán"
 }

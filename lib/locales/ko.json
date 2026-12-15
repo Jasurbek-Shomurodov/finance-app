@@ -3208,5 +3208,9 @@
   "Price of 1 {unit} in {currency}": "1 {unit} 가격({currency})",
   "Market price: {price}": "시장 가격: {price}",
   "Average buy price": "평균 매수가",
-  "Price today: {price}": "오늘 가격: {price}"
+  "Price today: {price}": "오늘 가격: {price}",
+  "Mortgages": "주택담보대출",
+  "Loans": "대출",
+  "Debts": "부채",
+  "Pay": "납부"
 }

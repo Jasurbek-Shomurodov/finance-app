@@ -3208,5 +3208,9 @@
   "Price of 1 {unit} in {currency}": "1 {unit} کی قیمت، {currency} میں",
   "Market price: {price}": "مارکیٹ قیمت: {price}",
   "Average buy price": "اوسط قیمتِ خرید",
-  "Price today: {price}": "آج کی قیمت: {price}"
+  "Price today: {price}": "آج کی قیمت: {price}",
+  "Mortgages": "رہن کے قرض",
+  "Loans": "قرضے",
+  "Debts": "واجبات",
+  "Pay": "ادائیگی"
 }

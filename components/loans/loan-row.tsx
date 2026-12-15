@@ -1,6 +1,5 @@
 "use client";
 import type { KeyboardEvent, MouseEvent } from 'react';
-import { Check } from 'lucide-react';
 import { useDisplayMoney } from '@/components/display-money';
 import { useLanguage } from '@/components/language-provider';
 import { RecordIcon } from '@/components/presentation-foundation/record-icon';
@@ -21,8 +20,9 @@ type Props = {
  /** The balance in the display currency. */
  balance: string; today: string;
  progress: ReturnType<typeof debtProgress>;
+ /** Opens the record's details (`LoanDetailsDialog`), read without editing. */
  onOpen: () => void;
- /** Record payment, the row's one visible action; `payBlocked` says why it cannot be used. */
+ /** Pay, the row's one visible action, opens Record payment; `payBlocked` says why it cannot be used. */
  onPay?: () => void; payBlocked?: string;
  menu: readonly (RowMenuItem | false | null | undefined)[];
 };
@@ -64,8 +64,9 @@ function ProgressCell({ record, progress, label }: { record: Entry; progress: Pr
 
 /** One loan, debt, mortgage or loan to someone as a table row: name, kind and rate, the due date over the day it began,
  * how far it is paid off, the monthly payment as entered, and what is left in the display currency. Five columns, so
- * the balance is in view without scrolling sideways on a laptop. The row opens the record. A
- * settled record (nothing left) is marked Paid off, sits on a muted background and has nothing to pay. */
+ * the balance is in view without scrolling sideways on a laptop. Pay stays in view on what you owe; a press on the row
+ * opens its details (its terms, history, Record payment, then Edit), as a transaction's do. A settled record (nothing left) is marked Paid off,
+ * sits on a muted background and has nothing to pay. */
 export function LoanRow({ record, name, balance, today, progress, onOpen, onPay, payBlocked, menu }: Props) {
  const { t, locale } = useLanguage();
  const { entered } = useDisplayMoney();
@@ -74,14 +75,14 @@ export function LoanRow({ record, name, balance, today, progress, onOpen, onPay,
  const label = (column: typeof loanColumns[number]) => t(column);
  const open = (event: MouseEvent<HTMLTableRowElement>) => { const target = event.target as HTMLElement; /* Menu items are portaled out of the row, but React still bubbles their clicks here. */ if (event.currentTarget.contains(target) && !target.closest('button,a,input')) onOpen(); };
  const openWithKey = (event: KeyboardEvent<HTMLTableRowElement>) => { if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); onOpen(); } };
- return <tr className="loan-row" data-settled={done || undefined} tabIndex={0} aria-label={t('Open {name}', { name })} onClick={open} onKeyDown={openWithKey}>
+ return <tr className="loan-row" data-settled={done || undefined} tabIndex={0} aria-label={t('Open {name}', { name })} aria-haspopup="dialog" onClick={open} onKeyDown={openWithKey}>
   <td><div className="record-name"><RecordIcon record={record}/><div><strong>{name}</strong><small>{t(record.kind)}{record.rate > 0 && <>{' · '}{formatPercent(record.rate, locale, 2)}</>}{done && <span className="status-badge is-paid">{t('Paid off')}</span>}</small></div></div></td>
   <DueCell record={record} today={today} label={label('Due date')}/>
   <ProgressCell record={record} progress={progress} label={label('Paid off')}/>
   <td data-label={label('Monthly payment')} data-empty={monthly ? undefined : true} className="num">{monthly ?? <Dash/>}</td>
   <td className="num loan-balance"><strong>{balance}</strong></td>
   <td><div className="row-actions">
-   {onPay && !done && <Button size="icon-sm" variant="outline" className="loan-row-pay" aria-label={`${t('Record payment')}: ${name}`} title={payBlocked ?? t('Record payment')} aria-disabled={payBlocked ? true : undefined} onClick={() => { if (!payBlocked) onPay(); }}><Check size={16} aria-hidden="true"/></Button>}
+   {onPay && !done && <Button size="sm" variant="outline" className="loan-row-pay" aria-label={`${t('Record payment')}: ${name}`} title={payBlocked ?? t('Record payment')} aria-disabled={payBlocked ? true : undefined} onClick={() => { if (!payBlocked) onPay(); }}>{t('Pay')}</Button>}
    <RowMenu label={t('Actions for {name}', { name })} items={menu}/>
   </div></td>
  </tr>;

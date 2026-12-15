@@ -281,6 +281,18 @@ test('LOAN-004 LOAN-012 a loan repayment moves loan and cash together, and delet
   await expect(payment.getByText('Remaining balance: $4,950')).toBeVisible();
   await payment.getByRole('button', { name: 'Save payment' }).click();
   await expect(payment).toBeHidden();
+  // A press on the loan's row opens its details to read: the payment just made on top of its history, Record payment
+  // again, and Edit at the foot.
+  await page.getByRole('row', { name: 'Open E2E Car loan' }).click();
+  const details = page.getByRole('dialog', { name: 'E2E Car loan' });
+  const history = details.getByRole('region', { name: 'History: E2E Car loan' });
+  await expect(history.getByRole('listitem').first()).toContainText('Repayment made');
+  await expect(history.getByRole('listitem').first()).toContainText('$50');
+  await expect(details.getByRole('button', { name: 'Record payment: E2E Car loan' })).toBeVisible();
+  await expect(details.getByRole('button', { name: 'Edit E2E Car loan' })).toBeVisible();
+  await expect(details.getByRole('textbox')).toHaveCount(0);
+  await details.getByRole('button', { name: 'Close', exact: true }).first().click();
+  await expect(details).toBeHidden();
   await page.getByRole('button', { name: 'Actions for E2E Car loan' }).click();
   await page.getByRole('menuitem', { name: 'Tracker' }).click();
   const dialog = page.getByRole('dialog');

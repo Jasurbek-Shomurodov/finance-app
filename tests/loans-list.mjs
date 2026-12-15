@@ -18,13 +18,13 @@ const stored = new Map([flat, card, ali, vali].map(record => [record.id, record]
 const shownFlat = { ...flat, currency: 'USD', amount: 10000, estimated_monthly_payment: 200 };
 const event = (record_id, balance) => ({ id: record_id, record_id, occurred_on: '2025-01-01', created_at: '2025-01-01', event_type: 'baseline', amount: 0, balance, ownership_percentage: 100, principal: 0, interest: 0, notes: '' });
 
-function list(overrides = {}, events = []) {
+function list(overrides = {}, events = [], historyLoading = false) {
  const r = createRenderer(), ui = stubs(), calls = [];
  const call = name => record => calls.push([name, record.id]);
  const workspace = {
   filters: { order: 'newest' }, setFilters() {}, filtersActive: false, visible: [shownFlat, card, ali, vali], totalRecords: 4, tableLoading: false, planning: { error: '', data: {} }, demo: false, currency: 'USD',
   money: (amount, currency) => formatMoney(amount, currency, 'en-US'), storedRecord: record => stored.get(record.id), refreshRecords() {}, addRecord() {},
-  editRecord: call('edit'), requestDelete: call('delete'), setTracking: call('tracker'), openPayment: request => calls.push(['pay', request.record.id, request.tracked]), ...overrides,
+  editRecord: call('edit'), requestDelete: call('delete'), setTracking: call('tracker'), setViewing: call('view'), rows: [], openPayment: request => calls.push(['pay', request.record.id, request.tracked]), ...overrides,
  };
  const modules = {
   ...ui.modules,
@@ -38,23 +38,24 @@ function list(overrides = {}, events = []) {
   '@/components/presentation-foundation/empty-state': { EmptyState: ({ title }) => h('p', { className: 'empty' }, title) },
   '@/components/presentation-foundation/segmented': { Segmented: ({ options, onChange }) => h('nav', null, options.map(option => h('button', { key: option.value, 'data-group': option.value, onClick: () => onChange(option.value) }, option.label))) },
    '@/lib/deposit-interest': { depositToday: () => '2026-11-14' },
+  // A row's details are tested on their own below; here they say what they were given and hand on their buttons.
+  '@/components/loans/loan-details': { LoanDetailsDialog: props => { details.push(props); return h('div', { 'data-details': props.record.id }); } },
  };
+ const details = [];
  modules['@/components/loans/loan-row'] = r.load('components/loans/loan-row.tsx', modules);
  const { LoansList } = r.load('components/loans/loans-list.tsx', modules);
- r.mount(h(LoansList, { events }));
- return { r, calls, html: () => r.html(), words: () => text(r.tree) };
+ r.mount(h(LoansList, { events, historyLoading }));
+ return { r, calls, details, html: () => r.html(), words: () => text(r.tree) };
 }
 const order = (words, ...labels) => labels.map(label => words.indexOf(label));
 const ascending = positions => positions.every((at, index) => at >= 0 && (!index || at > positions[index - 1]));
 
-test('grouped by type, what you owe and what you are owed are two groups with their totals; a borrower group keeps its own heading', () => {
- const { r, words: read } = list();
- // Month sections open first (the owner's choice of 1 November 2026); Type is one press away.
- r.find(element => element.props?.['data-group'] === 'side').props.onClick();
- r.update();
- const words = read();
- assert.ok(ascending(order(words, 'You owe', 'Flat', 'Card', 'Owed to you', 'Family', 'Ali', 'Vali')), words);
- assert.ok(words.includes(`You owe2${usd(12300)}`), words);
+test('by type, mortgages, loans, debts and what you are owed are each a group of their own with its total; a borrower group keeps its own heading', () => {
+ // Type opens first (the owner's choice of 15 December 2026: loans and debts apart); Month is one press away.
+ const words = list().words();
+ assert.ok(ascending(order(words, 'Mortgages', 'Flat', 'Debts', 'Card', 'Owed to you', 'Family', 'Ali', 'Vali')), words);
+ assert.ok(words.includes('Mortgages1Flat') && words.includes('Debts1Card'), 'a group of one does not repeat its balance');
+ assert.ok(!words.includes('Loans1') && !words.includes('You owe'), 'a kind with nothing is left out');
  assert.ok(words.includes(`Owed to you2${usd(1000)}`), words);
  assert.ok(words.includes(`Family2${usd(1000)}`), words);
  // A table of five columns, so the balance is in view on a laptop: the kind and rate under the name, the day it began
@@ -96,10 +97,11 @@ test('a paid-off bar appears only for a record with a recorded starting balance,
  assert.ok(words().includes('30% repaid'), words());
 });
 
-test('Record payment is the row\'s one button and the rest sits in the menu; the sample workspace blocks loan payments', () => {
+test('Pay is the row\'s one button and the rest sits in the menu; the sample workspace blocks loan payments', () => {
  const { r, calls } = list();
  const pay = r.all(element => element.props?.className === 'loan-row-pay');
  assert.deepEqual(pay.map(button => button.props['aria-label']), ['Record payment: Flat', 'Record payment: Card'], 'money lent has no payment button');
+ assert.deepEqual(pay.map(button => text(button)), ['Pay', 'Pay'], 'it says what it does, in view without a hover');
  pay[0].props.onClick(); pay[1].props.onClick();
  r.find(element => element.props?.['data-menu'] === 'Tracker').props.onClick();
  r.all(element => element.props?.['data-menu'] === 'Delete')[1].props.onClick();
@@ -117,6 +119,7 @@ test('paid-off records wait in a last group that opens on a press; a search, or 
  stored.set('paid', paid);
  const { r, html, words } = list({ visible: [paid, shownFlat, card, ali, vali] }, [event('paid', 5000)]);
  const toggle = () => r.find(element => element.props?.className === 'loan-group-toggle');
+ r.find(element => element.props?.['data-group'] === 'month').props.onClick(); r.update();
  assert.ok(ascending(order(words(), 'March 2025', 'February 2026', 'Card', 'Ali', 'Paid off1')), words());
  assert.ok(!words().includes('Car debt'), 'closed until asked for');
  assert.equal(toggle().props['aria-expanded'], false);
@@ -129,9 +132,9 @@ test('paid-off records wait in a last group that opens on a press; a search, or 
  assert.equal((html().match(/status-badge is-paid/g) ?? []).length, 1, 'only the settled record is marked');
  assert.match(html(), /<span class="progress-track" role="img" aria-label="Paid off: 100%">/, 'its full bar takes the positive tone');
  assert.ok(!r.all(element => element.props?.className === 'loan-row-pay').some(button => button.props['aria-label'].includes('Car debt')));
- // By type the group stays last, after both sides.
- r.find(element => element.props?.['data-group'] === 'side').props.onClick(); r.update();
- assert.ok(ascending(order(words(), 'You owe', 'Owed to you', 'Paid off1', 'Car debt')), words());
+ // By type the group stays last, after every kind.
+ r.find(element => element.props?.['data-group'] === 'kind').props.onClick(); r.update();
+ assert.ok(ascending(order(words(), 'Mortgages', 'Debts', 'Owed to you', 'Paid off1', 'Car debt')), words());
  // A search finds paid-off records too, and a list of nothing else simply shows them: no toggle to press.
  for (const pinned of [list({ visible: [paid, card], filtersActive: true }), list({ visible: [paid] })]) {
   assert.ok(pinned.words().includes('Car debt'), pinned.words());
@@ -142,7 +145,8 @@ test('paid-off records wait in a last group that opens on a press; a search, or 
 });
 
 test('a group of one row does not repeat its balance, and money lent with nothing repaid has no empty bar', () => {
- const { html, words } = list({}, [event('ali', 700), event('vali', 1000)]);
+ const { r, html, words } = list({}, [event('ali', 700), event('vali', 1000)]);
+ r.find(element => element.props?.['data-group'] === 'month').props.onClick(); r.update();
  assert.ok(words().includes('March 20251Flat'), 'the flat is alone in its month: no total beside the heading');
  assert.ok(words().includes(`February 20262${usd(700 - 2300)}`), words());
  assert.equal(html().match(/progress-track/g).length, 1, 'only the loan with a repayment draws a bar');
@@ -157,7 +161,7 @@ test('grouped by month, each month nets what is lent against what is owed, newes
  const shown = words();
  assert.ok(ascending(order(shown, 'March 2025', 'Flat', 'February 2026', 'Card', 'Ali', 'March 2026', 'Vali')), shown);
  assert.ok(shown.includes(`February 20262${usd(700 - 2300)}`), shown);
- assert.ok(!shown.includes('You owe'), shown);
+ assert.ok(!shown.includes('Mortgages') && !shown.includes('Owed to you'), shown);
 });
 
 test('a failed planning read offers a retry instead of a fresh start', () => {
@@ -165,6 +169,78 @@ test('a failed planning read offers a retry instead of a fresh start', () => {
  assert.match(failed, /role="alert" data-retry="true"/);
  assert.doesNotMatch(failed, /class="empty"/);
  assert.match(list({ visible: [] }).html(), /class="empty"/);
+});
+
+test('a press on a row opens its details to read, not its edit form; their buttons close them and act', () => {
+ const events = [event('flat', 160000000)];
+ const { r, calls, details, html } = list({}, events, true);
+ const row = name => r.find(element => element.props?.className === 'loan-row' && element.props['aria-label'] === 'Open ' + name);
+ assert.doesNotMatch(html(), /data-details/, 'closed at first');
+ assert.equal(row('Flat').props['aria-haspopup'], 'dialog');
+ row('Flat').props.onClick({ currentTarget: { contains: () => true }, target: { closest: () => null } }); r.update();
+ assert.match(html(), /<div data-details="flat"><\/div>/);
+ assert.deepEqual(calls, [], 'reading first: nothing is edited');
+ const shown = () => details.at(-1);
+ assert.equal(shown().record, stored.get('flat'), 'the record as stored: its figures in its own currency');
+ assert.deepEqual([shown().name, shown().events, shown().loading, shown().progress.total], ['Flat', events, true, 160000000]);
+ for (const press of ['onPay', 'onEdit', 'onTracker', 'onDelete']) {
+  row('Flat').props.onKeyDown({ target: 1, currentTarget: 1, key: 'Enter', preventDefault() {} }); r.update();
+  shown()[press](); r.update();
+  assert.doesNotMatch(html(), /data-details/, press + ' closes the details first');
+ }
+ assert.deepEqual(calls, [['pay', 'flat', true], ['edit', 'flat'], ['tracker', 'flat'], ['delete', 'flat']]);
+ row('Card').props.onKeyDown({ target: 1, currentTarget: 1, key: ' ', preventDefault() {} }); r.update();
+ assert.match(html(), /data-details="card"/);
+ shown().onClose(); r.update();
+ assert.doesNotMatch(html(), /data-details/);
+ row('Card').props.onClick({ currentTarget: { contains: () => true }, target: { closest: selector => selector.includes('button') } }); r.update();
+ assert.doesNotMatch(html(), /data-details/, 'a press on a button inside the row is the button\'s own');
+ // Money lent has no payment of its own; a mortgage payment of the history opens its transaction.
+ const lent = list({ rows: [{ id: 'mp1', mortgage_payment_id: 'mp1' }], planning: { error: '', data: { records: [] } } });
+ lent.r.find(element => element.props?.['aria-label'] === 'Open Ali').props.onKeyDown({ target: 1, currentTarget: 1, key: 'Enter', preventDefault() {} }); lent.r.update();
+ const own = lent.details.at(-1);
+ assert.equal(own.onPay, undefined);
+ assert.equal(own.openPayment({ id: 'mp1', event_type: 'withdrawal' }), undefined);
+ assert.equal(own.openPayment({ id: 'gone', event_type: 'mortgage_payment' }), undefined);
+ own.openPayment({ id: 'mp1', event_type: 'mortgage_payment' })(); lent.r.update();
+ assert.deepEqual(lent.calls, [['view', 'mp1']]);
+ assert.doesNotMatch(lent.html(), /data-details/);
+});
+
+test('a loan\'s details: what is left and its terms, Record payment, its latest history, and Edit with Delete at the foot', () => {
+ const r = createRenderer(), ui = stubs(), given = [];
+ const modules = { ...ui.modules,
+  '@/components/investment-tracker-history': { TrackerHistory: props => { given.push(props); return h('ul', null, props.events.map(item => h('li', { key: item.id }, item.occurred_on))); } },
+  '@/components/display-money': { useDisplayMoney: () => ({ entered: (amount, currency) => formatMoney(amount, currency, 'en-US') }) },
+  '@/components/presentation-foundation/record-icon': { RecordIcon: () => null },
+  '@/components/presentation-foundation/delete-button': { DeleteButton: ({ label, onClick }) => h('button', { 'data-delete': label, onClick }, label) },
+  '@/components/presentation-foundation/loading-placeholder': { LoadingPlaceholder: ({ label }) => h('p', { className: 'loading' }, label) } };
+ const { LoanDetailsDialog } = r.load('components/loans/loan-details.tsx', modules);
+ const pressed = [];
+ const dated = day => ({ ...event('card', 2000), id: 'card' + day, occurred_on: day, created_at: day });
+ const history = ['2026-01-05', '2026-06-05', '2026-02-05', '2026-03-05', '2026-05-05', '2026-04-05'].map(dated);
+ const props = { record: { ...card, estimated_monthly_payment: 120 }, name: 'Card', progress: { paid: 500, total: 2800, share: 500 / 28 }, events: [...history, event('flat', 9)], loading: false, accounts: [],
+  onEdit: () => pressed.push('edit'), onDelete: () => pressed.push('delete'), onTracker: () => pressed.push('tracker'), openPayment: () => undefined, onClose: () => pressed.push('close') };
+ r.mount(h(LoanDetailsDialog, { ...props, onPay: () => pressed.push('pay') }));
+ const words = text(r.tree);
+ assert.ok(ascending(order(words, 'Card', `Outstanding balance${usd(2300)}`, 'TypeDebt', 'Interest rate21.9%', `Monthly payment${usd(120)}`, 'Due date20 November 2026', 'Start date1 February 2026',
+  `Paid off${usd(500)} · 18% of ${usd(2800)}`, 'Record payment', 'Tracker', 'History6', 'Delete Card', 'Edit')), words);
+ assert.deepEqual(given.at(-1).events.map(item => item.occurred_on), ['2026-02-05', '2026-03-05', '2026-04-05', '2026-05-05', '2026-06-05'], 'the latest five, in date order: the list shows them newest first');
+ assert.equal(given.at(-1).deletable(), false, 'nothing is deleted here: that stays in the Tracker');
+ for (const button of r.all(element => element.type?.displayName === 'Button' || element.props?.['data-delete'])) button.props.onClick();
+ assert.deepEqual(pressed, ['pay', 'tracker', 'delete', 'edit']);
+ // Blocked in the sample workspace: it says why and does nothing.
+ r.mount(h(LoanDetailsDialog, { ...props, onPay: () => pressed.push('blocked'), payBlocked: 'Available after you sign in.' }));
+ const blocked = r.all(element => element.type?.displayName === 'Button')[0];
+ assert.deepEqual([blocked.props['aria-disabled'], blocked.props.title], [true, 'Available after you sign in.']);
+ blocked.props.onClick();
+ assert.ok(!pressed.includes('blocked'));
+ // Paid off, or money lent, or still loading: nothing to pay, and the history waits.
+ r.mount(h(LoanDetailsDialog, { ...props, record: { ...card, amount: 0 }, onPay: () => undefined, loading: true, onTracker: undefined, progress: null }));
+ assert.ok(!text(r.tree).includes('Record payment') && !text(r.tree).includes('Tracker') && !text(r.tree).includes('Paid off'), text(r.tree));
+ assert.match(r.html(), /class="loading">Loading history…/);
+ r.mount(h(LoanDetailsDialog, { ...props, record: ali, name: 'Ali', progress: { paid: 300, total: 1000, share: 30 } }));
+ assert.ok(text(r.tree).includes(`Amount owed to you${usd(700)}`) && text(r.tree).includes('No due date') && text(r.tree).includes('Start date5 February 2026') && text(r.tree).includes('30% repaid'), text(r.tree));
 });
 
 // The chart library is stubbed (helpers/recharts-stub.mjs): a test reads what each chart part was given.
@@ -268,6 +344,7 @@ test('the loans overview reads the saved history, or the sample one, and plans w
  const plan = { currency: 'USD', extra: 150, method: 'snowball', payments: {} };
  const { seen, opened } = overview({ preferences: [{ key: 'debt_plan', data: plan }] });
  assert.deepEqual(seen.list.events, [{ saved: ['me', false, 3] }]);
+ assert.equal(seen.list.historyLoading, false, 'the history has arrived: the details show it');
  assert.deepEqual(seen.owed.debts, [card]);
  assert.equal(seen.plan.plan, plan);
  const worked = debtPlan.payoffPlan([card], plan);
@@ -277,6 +354,7 @@ test('the loans overview reads the saved history, or the sample one, and plans w
  seen.summary.debtFree.onOpen(); seen.plan.onOpen();
  assert.equal(opened(), 2);
  assert.deepEqual(overview({ demo: true }).seen.list.events, [{ sample: [['row'], '2026-11-14'] }]);
+ assert.equal(overview({ demo: true }).seen.list.historyLoading, false, 'the sample history is never on its way');
  // A plan saved for another currency is replaced by an empty one in this currency.
  assert.equal(overview({ preferences: [{ key: 'debt_plan', data: { ...plan, currency: 'EUR' } }] }).seen.plan.plan.extra, 0);
 });

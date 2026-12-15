@@ -15,7 +15,8 @@
 .loans-table .record-name strong{font-size:var(--type-compact)}
 .loans-table .muted{color:var(--muted-foreground)}
 .loans-table .table-group-row th{padding-inline:0 16px;font-variant-numeric:tabular-nums}
-.loans-table .table-group-row th:first-child{padding-inline-start:0}
+/* A group heading is one band across the row: its wide first cell is not the sticky name cell, which would paint it white. */
+.loans-table .table-group-row th:first-child{position:static;padding-inline-start:0;background:none}
 .loans-table .table-group-row th>span{display:inline-flex;align-items:center;gap:8px}
 .loan-group .count{margin:0}
 .loan-group[data-level=borrower] th{padding-block:10px 4px;font-size:var(--type-small)}
@@ -43,9 +44,22 @@
 .progress-track[data-tone=debt]>*{background:var(--brand)}
 .loan-balance strong{font-size:var(--type-compact);font-weight:600}
 .loan-row .row-actions{flex-wrap:nowrap;justify-content:flex-end}
-/* Record payment waits for the pointer or the keyboard; touch screens always show it. */
-@media(hover:hover){.loan-row:not(:hover,:focus-within) .loan-row-pay{opacity:0}}
+/* Pay is always in view on what you owe, so a payment is one press from the list. */
 .loan-row-pay[aria-disabled=true]{opacity:.5;cursor:not-allowed}
+/* A row's details (components/loans/loan-details.tsx) are a transaction's details dialog: its fields, then Record
+ * payment and the Tracker, then the latest history, with Delete and Edit at the foot. */
+.loan-details-progress{display:grid;gap:6px}
+.loan-details-progress .progress-track{display:block}
+.loan-details-progress .progress-track>*{display:block;height:100%}
+.loan-details-progress small{color:var(--muted-foreground);font-size:var(--type-caption);font-variant-numeric:tabular-nums}
+.loan-details-progress b{color:var(--foreground);font-weight:600}
+.loan-details-actions{display:flex;flex-wrap:wrap;gap:8px}
+.loan-details-actions>*{flex:1 1 auto}
+.loan-details-history h3{display:flex;align-items:center;gap:8px;margin:0 0 4px;font-size:var(--type-label);font-weight:600;letter-spacing:var(--tracking-label);text-transform:uppercase;color:var(--muted-foreground)}
+.loan-details-history h3 .count{margin:0}
+.loan-details-history .tracker-history li{padding-block:10px}
+.loan-details-history .tracker-history li:first-child{border-top:0}
+.loan-details-history .tracker-history>p{margin:8px 0 0;color:var(--muted-foreground);font-size:var(--type-small)}
 /* A settled record steps back: a muted ground (under the hover, which still shows), quieter figures and a Paid off
  * badge beside its kind; its bar is full in the positive tone. The sticky name cell carries the same ground. */
 :where(.loans-table) :where(tr.loan-row[data-settled]){--settled-ground:color-mix(in srgb,var(--muted) 70%,var(--card));background:var(--settled-ground)}
