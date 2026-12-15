@@ -3212,5 +3212,6 @@
   "Mortgages": "주택담보대출",
   "Loans": "대출",
   "Debts": "부채",
-  "Pay": "납부"
+  "Pay": "납부",
+  "{month} is already paid: this is an extra payment.": "{month}은(는) 이미 납부되었습니다. 추가 납부입니다."
 }

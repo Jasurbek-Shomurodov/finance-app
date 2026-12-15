@@ -3212,5 +3212,6 @@
   "Mortgages": "משכנתאות",
   "Loans": "הלוואות",
   "Debts": "חובות",
-  "Pay": "תשלום"
+  "Pay": "תשלום",
+  "{month} is already paid: this is an extra payment.": "{month} כבר שולם: זהו תשלום נוסף."
 }

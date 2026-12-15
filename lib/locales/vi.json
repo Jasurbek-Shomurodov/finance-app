@@ -3212,5 +3212,6 @@
   "Mortgages": "Thế chấp",
   "Loans": "Khoản vay",
   "Debts": "Khoản nợ",
-  "Pay": "Thanh toán"
+  "Pay": "Thanh toán",
+  "{month} is already paid: this is an extra payment.": "{month} đã được thanh toán: đây là khoản thanh toán thêm."
 }

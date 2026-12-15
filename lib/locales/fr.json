@@ -3212,5 +3212,6 @@
   "Mortgages": "Prêts immobiliers",
   "Loans": "Prêts",
   "Debts": "Dettes",
-  "Pay": "Payer"
+  "Pay": "Payer",
+  "{month} is already paid: this is an extra payment.": "{month} est déjà payé : ceci est un paiement supplémentaire."
 }

@@ -3212,5 +3212,6 @@
   "Mortgages": "وام‌های مسکن",
   "Loans": "وام‌ها",
   "Debts": "بدهی‌ها",
-  "Pay": "پرداخت"
+  "Pay": "پرداخت",
+  "{month} is already paid: this is an extra payment.": "{month} قبلاً پرداخت شده است: این یک پرداخت اضافی است."
 }

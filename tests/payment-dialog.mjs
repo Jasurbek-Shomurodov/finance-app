@@ -458,6 +458,23 @@ test('Record another is offered only while the obligation has another open due d
  assert.deepEqual(loan.paid, [['debt', today]]);
 });
 
+test('a loan or mortgage whose month is already paid opens an extra payment: empty, said so, and no next month after it', () => {
+ const home = { ...record('m1'), rate: 12, estimated_monthly_payment: 1500 };
+ const paid = { ...data, records: [...records.filter(entry => entry.id !== 'm1'), home], debtPayments: [{ record_id: 'm1', date: today.slice(0, 7) + '-01', account_id: 'c1' }] };
+ const extra = plans.planPayment({ record: home, tracked: true }, paid, today);
+ assert.equal(extra.extra, true);
+ const draft = plans.paymentDraft(extra, 'x', 'c1', today);
+ assert.deepEqual([draft.amount, draft.principal, draft.interest], [0, 0, 0], 'not the month\'s regular payment again');
+ assert.equal(plans.nextPayment(extra, { ...draft, amount: 100, principal: 100 }, paid, today), null);
+ const view = open({ record: home }, {}, paid);
+ assert.ok(view.html().includes(' is already paid: this is an extra payment.'), view.html());
+ // A month without a payment still starts as a normal month; another loan's payment does not count.
+ const normal = plans.planPayment({ record: home }, { ...paid, debtPayments: [{ record_id: 'l1', date: today, account_id: 'c1' }] }, today);
+ assert.equal(normal.extra, undefined);
+ assert.equal(plans.paymentDraft(normal, 'x', 'c1', today).amount, 1500);
+ assert.equal(plans.planPayment({ record: record('l1') }, { ...data, debtPayments: [{ record_id: 'l1', date: today, account_id: 'c1' }] }, today).extra, true);
+});
+
 test('a loan with another unpaid month offers it, dated on that month when it is past', async () => {
  const started = shiftDay(today, -75);
  const loan = { ...record('l1'), estimated_monthly_payment: 200, created_at: started + 'T00:00:00Z', opened_on: started, date: shiftDay(today, 400) };

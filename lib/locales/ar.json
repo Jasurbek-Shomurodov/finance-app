@@ -3212,5 +3212,6 @@
   "Mortgages": "الرهون العقارية",
   "Loans": "القروض",
   "Debts": "الديون",
-  "Pay": "ادفع"
+  "Pay": "ادفع",
+  "{month} is already paid: this is an extra payment.": "تم دفع {month} بالفعل: هذه دفعة إضافية."
 }

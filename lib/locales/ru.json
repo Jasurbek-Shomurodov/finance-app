@@ -3212,5 +3212,6 @@
   "Mortgages": "Ипотеки",
   "Loans": "Кредиты",
   "Debts": "Долги",
-  "Pay": "Оплатить"
+  "Pay": "Оплатить",
+  "{month} is already paid: this is an extra payment.": "{month} уже оплачен: это дополнительный платёж."
 }

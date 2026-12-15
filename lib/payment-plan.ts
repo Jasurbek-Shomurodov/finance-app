@@ -28,7 +28,7 @@ export type PaymentPlan = {
  due: number;
  /** Money that arrives: an income, or a repayment of money lent. */
  incoming: boolean;
- /** Another payment for a due date that is already recorded. */
+ /** Another payment for a due date, or a loan month, that is already recorded. */
  extra?: boolean;
  /** A loan or debt opened from its own row: see `PaymentRequest`. */
  tracked?: boolean;
@@ -42,6 +42,10 @@ export type PaymentPlan = {
 type Data = Pick<PlanningData, 'records' | 'occurrences' | 'debtPayments'>;
 
 const debtPlan = (target: Entry, date: string): PaymentPlan => ({ kind: target.kind === 'Mortgage' ? 'mortgage' : 'debt', target, date, amount: 0, due: Number(target.amount), incoming: target.kind === 'Money lent' });
+/** A loan or mortgage whose month already has a payment takes another one: an extra payment, which starts empty (no
+ * regular amount, no second month of interest) and offers no next month after it. */
+const asExtra = (plan: PaymentPlan, data: Data): PaymentPlan => plan.kind === 'schedule' || plan.editing || plan.extra ? plan
+ : (data.debtPayments ?? []).some(payment => payment.record_id === plan.target.id && payment.date.slice(0, 7) === plan.date.slice(0, 7)) ? { ...plan, extra: true } : plan;
 /** A new mortgage payment starts in the category of the mortgage's latest payment. */
 const inLatestCategory = (plan: PaymentPlan, data: Data): PaymentPlan => plan.kind === 'mortgage' && !plan.category ? { ...plan, category: latestPaymentCategory(data.records, plan.target) } : plan;
 
@@ -69,7 +73,7 @@ function itemPlan(item: RecurringItem, data: Data, today: string): PaymentPlan {
 /** Works a request out, or null when it names nothing that can be paid (a skipped date, a record that is gone). */
 export function planPayment(request: PaymentRequest, data: Data, today: string): PaymentPlan | null {
  const plan = requestPlan(request, data, today);
- return plan && inLatestCategory(plan, data);
+ return plan && inLatestCategory(asExtra(plan, data), data);
 }
 function requestPlan(request: PaymentRequest, data: Data, today: string): PaymentPlan | null {
  if ('item' in request) return request.item.status === 'skipped' ? null : itemPlan(request.item, data, today);
@@ -91,7 +95,7 @@ export function paymentDraft(plan: PaymentPlan, id: string, accountId: string, t
  if (plan.editing) { const { principal, interest } = plan.editing; return { id: plan.editing.id, account_id: plan.editing.account_id ?? '', due: plan.date, date: plan.editing.date, amount: decimalSum([principal, interest]), principal, interest, notes: plan.editing.notes }; }
  const base = { id, account_id: accountId, due: plan.date, notes: '' };
  if (plan.kind === 'schedule') return { ...base, date: today, amount: plan.amount, principal: 0, interest: 0 };
- const split = plan.kind === 'mortgage' ? typicalMortgagePayment(plan.target) : null;
+ const split = plan.kind === 'mortgage' && !plan.extra ? typicalMortgagePayment(plan.target) : null;
  return { ...base, date: plan.date, amount: split ? split.principal + split.interest : 0, principal: split?.principal ?? 0, interest: split?.interest ?? 0 };
 }
 

@@ -3212,5 +3212,6 @@
   "Mortgages": "KPR",
   "Loans": "Pinjaman",
   "Debts": "Utang",
-  "Pay": "Bayar"
+  "Pay": "Bayar",
+  "{month} is already paid: this is an extra payment.": "{month} sudah dibayar: ini pembayaran tambahan."
 }

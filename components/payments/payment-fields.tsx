@@ -11,7 +11,7 @@ import { FormattedNumberInput } from '@/components/presentation-foundation/forma
 import { CategoryChoiceButton } from '@/components/transactions/pickers';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
-import { formatAccountOption, formatDate, formatMoney } from '@/lib/format';
+import { formatAccountOption, formatDate, formatMoney, formatMonthYear } from '@/lib/format';
 import { owedBefore, withAmount, withSplit } from '@/lib/payment-plan';
 import type { Category } from '@/lib/planning';
 import type { PaymentFormState } from './use-payment-form';
@@ -24,7 +24,8 @@ export function PaymentSummary({ form }: Part) {
  const { plan } = form, { target } = plan;
  const due = formatMoney(plan.kind === 'mortgage' ? owedBefore(plan) : plan.due, target.currency, locale);
  return <div className="payment-summary"><CategoryIcon kind={target.kind}/><span><strong>{target.name}</strong>
-  <small>{plan.kind === 'schedule' ? t('Still due: {amount}', { amount: due }) : t('Outstanding balance: {amount}', { amount: due })}</small></span></div>;
+  <small>{plan.kind === 'schedule' ? t('Still due: {amount}', { amount: due }) : t('Outstanding balance: {amount}', { amount: due })}</small>
+  {plan.extra && plan.kind !== 'schedule' && <small>{t('{month} is already paid: this is an extra payment.', { month: formatMonthYear(plan.date, locale) })}</small>}</span></div>;
 }
 
 /** The whole payment, in the obligation's currency. A scheduled payment may be typed in the currency it arrived in:

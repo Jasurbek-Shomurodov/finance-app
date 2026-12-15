@@ -3212,5 +3212,6 @@
   "Mortgages": "Hypotheken",
   "Loans": "Leningen",
   "Debts": "Schulden",
-  "Pay": "Betalen"
+  "Pay": "Betalen",
+  "{month} is already paid: this is an extra payment.": "{month} is al betaald: dit is een extra betaling."
 }

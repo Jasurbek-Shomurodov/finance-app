@@ -3212,5 +3212,6 @@
   "Mortgages": "Ipotekalar",
   "Loans": "Kreditlar",
   "Debts": "Qarzlar",
-  "Pay": "To‘lash"
+  "Pay": "To‘lash",
+  "{month} is already paid: this is an extra payment.": "{month} allaqachon to‘langan: bu qo‘shimcha to‘lov."
 }

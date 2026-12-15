@@ -3212,5 +3212,6 @@
   "Mortgages": "رہن کے قرض",
   "Loans": "قرضے",
   "Debts": "واجبات",
-  "Pay": "ادائیگی"
+  "Pay": "ادائیگی",
+  "{month} is already paid: this is an extra payment.": "{month} کی ادائیگی ہو چکی ہے: یہ اضافی ادائیگی ہے۔"
 }

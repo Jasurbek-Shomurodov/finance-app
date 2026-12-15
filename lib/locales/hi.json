@@ -3212,5 +3212,6 @@
   "Mortgages": "गृह ऋण",
   "Loans": "ऋण",
   "Debts": "कर्ज़",
-  "Pay": "भुगतान"
+  "Pay": "भुगतान",
+  "{month} is already paid: this is an extra payment.": "{month} का भुगतान हो चुका है: यह एक अतिरिक्त भुगतान है।"
 }

@@ -3212,5 +3212,6 @@
   "Mortgages": "住宅ローン",
   "Loans": "ローン",
   "Debts": "借金",
-  "Pay": "支払う"
+  "Pay": "支払う",
+  "{month} is already paid: this is an extra payment.": "{month}は支払い済みです。これは追加の支払いです。"
 }

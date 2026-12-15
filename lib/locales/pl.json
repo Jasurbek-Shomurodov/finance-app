@@ -3212,5 +3212,6 @@
   "Mortgages": "Kredyty hipoteczne",
   "Loans": "Pożyczki",
   "Debts": "Długi",
-  "Pay": "Zapłać"
+  "Pay": "Zapłać",
+  "{month} is already paid: this is an extra payment.": "{month} jest już opłacony: to dodatkowa płatność."
 }

@@ -3212,5 +3212,6 @@
   "Mortgages": "Gadai janji",
   "Loans": "Pinjaman",
   "Debts": "Hutang",
-  "Pay": "Bayar"
+  "Pay": "Bayar",
+  "{month} is already paid: this is an extra payment.": "{month} sudah dibayar: ini bayaran tambahan."
 }

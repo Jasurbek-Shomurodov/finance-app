@@ -3212,5 +3212,6 @@
   "Mortgages": "Hypotéky",
   "Loans": "Půjčky",
   "Debts": "Dluhy",
-  "Pay": "Zaplatit"
+  "Pay": "Zaplatit",
+  "{month} is already paid: this is an extra payment.": "{month} je už zaplacen: toto je platba navíc."
 }

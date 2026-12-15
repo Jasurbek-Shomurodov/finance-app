@@ -3212,5 +3212,6 @@
   "Mortgages": "Mga mortgage",
   "Loans": "Mga utang na loan",
   "Debts": "Mga utang",
-  "Pay": "Magbayad"
+  "Pay": "Magbayad",
+  "{month} is already paid: this is an extra payment.": "Bayad na ang {month}: dagdag na bayad ito."
 }

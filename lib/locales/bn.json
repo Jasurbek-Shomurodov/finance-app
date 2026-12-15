@@ -3212,5 +3212,6 @@
   "Mortgages": "বন্ধকী ঋণ",
   "Loans": "ঋণ",
   "Debts": "দেনা",
-  "Pay": "পরিশোধ"
+  "Pay": "পরিশোধ",
+  "{month} is already paid: this is an extra payment.": "{month} ইতিমধ্যে পরিশোধিত: এটি একটি অতিরিক্ত পরিশোধ।"
 }
