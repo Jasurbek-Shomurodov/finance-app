@@ -85,6 +85,8 @@ test('a swap gives SOL for BTC at their prices and shows the gain on what was gi
  view.enter('Quantity given', 40);
  assert.equal(view.amount('Trade value').props.value, 6000);
  assert.equal(view.amount('Quantity received').props.value, 0.1);
+ assert.match(r.html(), /SOL sold at \$150/);
+ assert.match(r.html(), /BTC bought at \$60,000\b/);
  assert.match(r.html(), new RegExp(`Gain/loss on Solana: <strong[^>]*>${formatSignedMoney(2000, 'USD', 'en-US').replace(/[+$]/g, '\\$&')}`));
  view.enter('Quantity given', 200);
  assert.match(view.footer().props.blocked, /^Only .* available$/);

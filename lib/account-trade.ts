@@ -110,6 +110,18 @@ export function tradeMovement(draft: TradeDraft, sides: Required<Pick<TradeSides
  return { id: draft.id, kind: draft.mode === 'buy' ? 'buy' : 'sell', source_id: from.id, target_id: to.id, sent: draft.sent, received, source_value: sourceValue, target_value: targetValue, fee: draft.fee, date: draft.date, notes: draft.notes.trim() };
 }
 
+/** The price one unit changed hands at, in that holding's own currency: what was given went at the trade's value over
+ * its units, what was received came at its cost over its units. Cash has no price of its own, so a buy shows only the
+ * bought price and a sale only the sold one. */
+export type TradePrice = { record: Entry; price: number };
+export function tradePrices(movement: AssetMovement | null, sides: TradeSides): { sold?: TradePrice; bought?: TradePrice } {
+ const { from, to } = sides;
+ if (!movement) return {};
+ const sold = from && isHolding(from) && movement.sent > 0 && movement.source_value > 0 ? { record: from, price: movement.source_value / movement.sent } : undefined;
+ const bought = to && isHolding(to) && movement.received > 0 && movement.target_value > 0 ? { record: to, price: movement.target_value / movement.received } : undefined;
+ return { sold, bought };
+}
+
 /** What a holding given up gains or loses: the trade's value less the cost of the units given (the database's own sum). */
 export const realizedGain = (from: Pick<Entry, 'cost'>, sent: number, value: number) => decimalSum([value, -sent * Number(from.cost)]);
 

@@ -3203,5 +3203,7 @@
   "Choose what to receive.": "Chọn tài sản bạn nhận.",
   "Choose a date that is not in the future.": "Chọn ngày không ở tương lai.",
   "Price unavailable. Enter the quantity received.": "Không có giá. Nhập số lượng đã nhận.",
-  "Loading the current price…": "Đang tải giá hiện tại…"
+  "Loading the current price…": "Đang tải giá hiện tại…",
+  "{unit} sold at {price}": "{unit} bán với giá {price}",
+  "{unit} bought at {price}": "{unit} mua với giá {price}"
 }

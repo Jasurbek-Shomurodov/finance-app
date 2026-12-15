@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadTS } from './helpers/load-ts.mjs';
 
-const { tradeModes, newTradeDraft, withMode, accountHoldings, tradeCash, tradeSources, heldSymbols, heldCoin, newCoin, tradeSides, tradeFigures, tradeMovement, realizedGain, available, tradeBlocker, demoTrade } = loadTS('lib/account-trade.ts');
+const { tradeModes, newTradeDraft, withMode, accountHoldings, tradeCash, tradeSources, heldSymbols, heldCoin, newCoin, tradeSides, tradeFigures, tradeMovement, realizedGain, available, tradeBlocker, demoTrade, tradePrices } = loadTS('lib/account-trade.ts');
 
 const today = '2026-12-15';
 let seq = 0;
@@ -163,4 +163,23 @@ test('a value filled in from the price reads whole, and keeps its cents only und
  assert.equal(swap(0.5, 0.99907).value, 0.5);
  // What the person types stays as typed.
  assert.equal(tradeFigures({ ...newTradeDraft('swap', today, ids, { from: 'usdt' }), sent: 1500, value: 1498.6 }, { from: usdt, to: btc }, { from: 0.99907 }).value, 1498.6);
+});
+
+test('each holding in a trade shows the price it went at, cash shows none', () => {
+ const swap = { sent: 1500, received: 0.03391193, source_value: 1498.6, target_value: 1498.6 };
+ const usdt = record('usdt', { name: 'Tether', kind: 'Crypto', quantity: 1500, holding_account_id: 'wallet' });
+ const { sold, bought } = tradePrices(swap, { from: usdt, to: btc });
+ assert.equal(sold.record, usdt);
+ assert.ok(Math.abs(sold.price - 0.99906667) < 1e-8);
+ assert.equal(bought.price, 1498.6 / 0.03391193);
+ assert.equal(bought.record, btc);
+ // A buy pays with cash, which has no price; a sale receives cash.
+ const buy = tradePrices({ sent: 500, received: 0.01, source_value: 500, target_value: 500 }, { from: usd, to: btc });
+ assert.equal(buy.sold, undefined);
+ assert.equal(buy.bought.price, 50000);
+ assert.equal(tradePrices({ sent: 0.5, received: 30000, source_value: 30000, target_value: 30000 }, { from: btc, to: usd }).bought, undefined);
+ assert.equal(tradePrices({ sent: 0.5, received: 30000, source_value: 30000, target_value: 30000 }, { from: btc, to: usd }).sold.price, 60000);
+ // Nothing to price before there are amounts.
+ assert.deepEqual(tradePrices(null, { from: btc, to: usd }), {});
+ assert.equal(tradePrices({ sent: 0, received: 0, source_value: 0, target_value: 0 }, { from: sol, to: btc }).sold, undefined);
 });

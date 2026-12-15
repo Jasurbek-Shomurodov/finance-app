@@ -3203,5 +3203,7 @@
   "Choose what to receive.": "Piliin kung ano ang makukuha.",
   "Choose a date that is not in the future.": "Pumili ng petsang hindi sa hinaharap.",
   "Price unavailable. Enter the quantity received.": "Walang presyo. Ilagay ang dami na natanggap.",
-  "Loading the current price…": "Nilo-load ang kasalukuyang presyo…"
+  "Loading the current price…": "Nilo-load ang kasalukuyang presyo…",
+  "{unit} sold at {price}": "Naibenta ang {unit} sa {price}",
+  "{unit} bought at {price}": "Nabili ang {unit} sa {price}"
 }

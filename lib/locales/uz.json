@@ -3203,5 +3203,7 @@
   "Choose what to receive.": "Nima olishingizni tanlang.",
   "Choose a date that is not in the future.": "Kelajakdagi bo‘lmagan sanani tanlang.",
   "Price unavailable. Enter the quantity received.": "Narx mavjud emas. Olingan miqdorni kiriting.",
-  "Loading the current price…": "Joriy narx yuklanmoqda…"
+  "Loading the current price…": "Joriy narx yuklanmoqda…",
+  "{unit} sold at {price}": "{unit} {price} narxda sotildi",
+  "{unit} bought at {price}": "{unit} {price} narxda sotib olindi"
 }

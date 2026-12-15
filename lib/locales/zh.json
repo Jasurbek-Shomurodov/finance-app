@@ -3203,5 +3203,7 @@
   "Choose what to receive.": "请选择获得的资产。",
   "Choose a date that is not in the future.": "请选择不晚于今天的日期。",
   "Price unavailable. Enter the quantity received.": "价格不可用。请输入收到的数量。",
-  "Loading the current price…": "正在加载当前价格…"
+  "Loading the current price…": "正在加载当前价格…",
+  "{unit} sold at {price}": "{unit} 卖出价 {price}",
+  "{unit} bought at {price}": "{unit} 买入价 {price}"
 }

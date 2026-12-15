@@ -3203,5 +3203,7 @@
   "Choose what to receive.": "اختر ما ستحصل عليه.",
   "Choose a date that is not in the future.": "اختر تاريخًا ليس في المستقبل.",
   "Price unavailable. Enter the quantity received.": "السعر غير متاح. أدخل الكمية المستلمة.",
-  "Loading the current price…": "جارٍ تحميل السعر الحالي…"
+  "Loading the current price…": "جارٍ تحميل السعر الحالي…",
+  "{unit} sold at {price}": "بيع {unit} بسعر {price}",
+  "{unit} bought at {price}": "شراء {unit} بسعر {price}"
 }

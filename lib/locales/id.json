@@ -3203,5 +3203,7 @@
   "Choose what to receive.": "Pilih yang Anda terima.",
   "Choose a date that is not in the future.": "Pilih tanggal yang bukan di masa depan.",
   "Price unavailable. Enter the quantity received.": "Harga tidak tersedia. Masukkan jumlah yang diterima.",
-  "Loading the current price…": "Memuat harga saat ini…"
+  "Loading the current price…": "Memuat harga saat ini…",
+  "{unit} sold at {price}": "{unit} dijual di {price}",
+  "{unit} bought at {price}": "{unit} dibeli di {price}"
 }

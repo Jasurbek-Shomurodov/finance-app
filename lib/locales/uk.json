@@ -3203,5 +3203,7 @@
   "Choose what to receive.": "Виберіть, що отримуєте.",
   "Choose a date that is not in the future.": "Виберіть дату не пізніше сьогоднішньої.",
   "Price unavailable. Enter the quantity received.": "Ціна недоступна. Введіть отриману кількість.",
-  "Loading the current price…": "Завантажуємо поточну ціну…"
+  "Loading the current price…": "Завантажуємо поточну ціну…",
+  "{unit} sold at {price}": "{unit} продано за {price}",
+  "{unit} bought at {price}": "{unit} куплено за {price}"
 }

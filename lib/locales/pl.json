@@ -3203,5 +3203,7 @@
   "Choose what to receive.": "Wybierz, co otrzymujesz.",
   "Choose a date that is not in the future.": "Wybierz datę, która nie jest w przyszłości.",
   "Price unavailable. Enter the quantity received.": "Cena niedostępna. Wpisz otrzymaną ilość.",
-  "Loading the current price…": "Wczytywanie bieżącej ceny…"
+  "Loading the current price…": "Wczytywanie bieżącej ceny…",
+  "{unit} sold at {price}": "{unit} sprzedany po {price}",
+  "{unit} bought at {price}": "{unit} kupiony po {price}"
 }

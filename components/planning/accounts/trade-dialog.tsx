@@ -10,12 +10,12 @@ import { Segmented } from '@/components/presentation-foundation/segmented';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
-import { available, tradeModes, type TradeDraft, type TradeMode } from '@/lib/account-trade';
+import { available, tradeModes, tradePrices, type TradeDraft, type TradeMode } from '@/lib/account-trade';
 import type { AssetMovement } from '@/lib/asset-movements';
 import type { Entry } from '@/lib/finance';
 import type { HoldingAccount } from '@/lib/holding-accounts';
 import type { MarketData } from '@/lib/market';
-import { BuyFields, GainPreview, SellFields, SwapFields, useHoldingAmount, type TradeFieldProps } from './trade-fields';
+import { BuyFields, GainPreview, SellFields, SwapFields, TradePrices, useHoldingAmount, type TradeFieldProps } from './trade-fields';
 import { useTrade, useTradeSubmit, type TradeSavers, type TradeStart } from './use-trade';
 
 export type { TradeSavers, TradeStart } from './use-trade';
@@ -64,6 +64,7 @@ export function TradeDialog({ start, records, accounts, market, saveRecord, save
    <fieldset className="tracker-fields" disabled={saving.busy || saving.sent}>
     <Segmented label={t('Trade')} options={tradeModes(account).map(mode => ({ value: mode, label: modeLabel[mode] }))} value={draft.mode} onChange={trade.setMode}/>
     <Fields {...props}/>
+    <TradePrices {...tradePrices(movement, sides)}/>
     <GainPreview from={draft.mode === 'buy' ? undefined : sides.from} gain={trade.gain}/>
     <label>{t('Date')}<DatePicker value={draft.date} max={trade.today} onChange={date => trade.change({ date })}/></label>
     <TradeDetails draft={draft} currency={draft.mode === 'buy' ? sides.to?.currency : sides.from?.currency} change={trade.change}/>

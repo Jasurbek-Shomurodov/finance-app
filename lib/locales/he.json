@@ -3203,5 +3203,7 @@
   "Choose what to receive.": "בחרו מה אתם מקבלים.",
   "Choose a date that is not in the future.": "בחרו תאריך שאינו בעתיד.",
   "Price unavailable. Enter the quantity received.": "המחיר אינו זמין. הזינו את הכמות שהתקבלה.",
-  "Loading the current price…": "טוען את המחיר הנוכחי…"
+  "Loading the current price…": "טוען את המחיר הנוכחי…",
+  "{unit} sold at {price}": "{unit} נמכר ב-{price}",
+  "{unit} bought at {price}": "{unit} נקנה ב-{price}"
 }

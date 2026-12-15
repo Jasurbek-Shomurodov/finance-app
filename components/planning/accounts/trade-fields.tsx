@@ -4,8 +4,8 @@ import { FormattedNumberInput } from '@/components/presentation-foundation/forma
 import { InstrumentPicker } from '@/components/instrument-picker';
 import { useLanguage } from '@/components/language-provider';
 import { NativeSelect } from '@/components/ui/native-select';
-import { formatAccountOption, formatMoney, formatSignedMoney } from '@/lib/format';
-import { available, type TradeDraft, type TradeSides } from '@/lib/account-trade';
+import { formatAccountOption, formatConvertedQuote, formatMoney, formatSignedMoney } from '@/lib/format';
+import { available, type TradeDraft, type TradePrice, type TradeSides } from '@/lib/account-trade';
 import { holdingQuantity, holdingTicker, isHolding } from '@/lib/asset-movements';
 import type { Entry } from '@/lib/finance';
 import type { HoldingAccount } from '@/lib/holding-accounts';
@@ -110,4 +110,13 @@ export function GainPreview({ from, gain }: { from?: Entry; gain: number | null 
  const { t, locale } = useLanguage();
  if (!from || gain === null) return null;
  return <p className="trade-gain">{t('Gain/loss on {name}', { name: from.name })}: <strong className={signTone(gain)}>{formatSignedMoney(gain, from.currency, locale)}</strong></p>;
+}
+
+/** The price each holding in the trade went at, from the amounts entered: "USDT sold at $0.99907", "BTC bought at
+ * $44,190.94" (lib/account-trade.ts, tradePrices). */
+export function TradePrices({ sold, bought }: { sold?: TradePrice; bought?: TradePrice }) {
+ const { t, locale } = useLanguage();
+ if (!sold && !bought) return null;
+ const line = (key: string, { record, price }: TradePrice) => <p className="muted">{t(key, { unit: holdingTicker(record) ?? record.name, price: formatConvertedQuote(price, record.currency, locale) })}</p>;
+ return <div className="trade-prices">{sold && line('{unit} sold at {price}', sold)}{bought && line('{unit} bought at {price}', bought)}</div>;
 }

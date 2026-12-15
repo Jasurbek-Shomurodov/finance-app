@@ -3203,5 +3203,7 @@
   "Choose what to receive.": "Ne alacağınızı seçin.",
   "Choose a date that is not in the future.": "Gelecekte olmayan bir tarih seçin.",
   "Price unavailable. Enter the quantity received.": "Fiyat kullanılamıyor. Alınan miktarı girin.",
-  "Loading the current price…": "Güncel fiyat yükleniyor…"
+  "Loading the current price…": "Güncel fiyat yükleniyor…",
+  "{unit} sold at {price}": "{unit} {price} fiyatından satıldı",
+  "{unit} bought at {price}": "{unit} {price} fiyatından alındı"
 }

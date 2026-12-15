@@ -3203,5 +3203,7 @@
   "Choose what to receive.": "चुनें कि आप क्या पाएँगे।",
   "Choose a date that is not in the future.": "ऐसी तारीख चुनें जो भविष्य में न हो।",
   "Price unavailable. Enter the quantity received.": "कीमत उपलब्ध नहीं है। प्राप्त मात्रा दर्ज करें।",
-  "Loading the current price…": "वर्तमान कीमत लोड हो रही है…"
+  "Loading the current price…": "वर्तमान कीमत लोड हो रही है…",
+  "{unit} sold at {price}": "{unit} {price} पर बेचा गया",
+  "{unit} bought at {price}": "{unit} {price} पर खरीदा गया"
 }

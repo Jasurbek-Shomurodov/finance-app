@@ -3203,5 +3203,7 @@
   "Choose what to receive.": "Alegeți ce primiți.",
   "Choose a date that is not in the future.": "Alegeți o dată care nu este în viitor.",
   "Price unavailable. Enter the quantity received.": "Preț indisponibil. Introduceți cantitatea primită.",
-  "Loading the current price…": "Se încarcă prețul curent…"
+  "Loading the current price…": "Se încarcă prețul curent…",
+  "{unit} sold at {price}": "{unit} vândut la {price}",
+  "{unit} bought at {price}": "{unit} cumpărat la {price}"
 }

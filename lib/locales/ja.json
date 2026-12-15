@@ -3203,5 +3203,7 @@
   "Choose what to receive.": "受け取るものを選択してください。",
   "Choose a date that is not in the future.": "未来ではない日付を選択してください。",
   "Price unavailable. Enter the quantity received.": "価格を取得できません。受け取った数量を入力してください。",
-  "Loading the current price…": "現在の価格を読み込んでいます…"
+  "Loading the current price…": "現在の価格を読み込んでいます…",
+  "{unit} sold at {price}": "{unit} の売却価格 {price}",
+  "{unit} bought at {price}": "{unit} の購入価格 {price}"
 }
