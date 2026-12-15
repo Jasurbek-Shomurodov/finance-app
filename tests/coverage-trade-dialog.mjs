@@ -50,15 +50,15 @@ test('a buy pays with the account’s own dollars and fills a coin the account d
  view.picker().props.onChange('Cardano');
  await r.flush();
  // The fetched price fills the price field; the note under it would only repeat it.
- assert.equal(view.amount('Price per ADA in USD').props.value, 0.5);
+ assert.equal(view.amount('Price of 1 ADA in USD').props.value, 0.5);
  assert.doesNotMatch(r.html(), /Current price/);
  view.enter('Amount spent', 500);
  assert.equal(view.amount('Quantity received').props.value, 1000);
  // A price typed over it buys fewer, and the note keeps the market's beside it.
- view.enter('Price per ADA in USD', 0.625);
+ view.enter('Price of 1 ADA in USD', 0.625);
  assert.equal(view.amount('Quantity received').props.value, 800);
  assert.match(r.html(), /Current price: \$0\.5/);
- view.enter('Price per ADA in USD', 0.5);
+ view.enter('Price of 1 ADA in USD', 0.5);
  assert.equal(view.footer().props.blocked, undefined);
  assert.match(r.html(), /Balances after this transaction/);
  await view.submit();
@@ -91,14 +91,14 @@ test('a swap gives SOL for BTC at their prices and shows the gain on what was gi
  assert.deepEqual(view.picker().props.firstSymbols, ['BTC']);
  view.enter('Quantity given', 40);
  // Both prices start at the market's and can be typed over.
- assert.equal(view.amount('Price per SOL in USD').props.value, 150);
- assert.equal(view.amount('Price per BTC in USD').props.value, 60000);
+ assert.equal(view.amount('Price of 1 SOL in USD').props.value, 150);
+ assert.equal(view.amount('Price of 1 BTC in USD').props.value, 60000);
  assert.equal(view.amount('Quantity received').props.value, 0.1);
  assert.match(r.html(), /Trade value: <strong>\$6,000<\/strong>/);
- view.enter('Price per BTC in USD', 50000);
+ view.enter('Price of 1 BTC in USD', 50000);
  assert.equal(view.amount('Quantity received').props.value, 0.12);
  view.enter('Quantity received', 0.1);
- assert.equal(view.amount('Price per BTC in USD').props.value, 60000);
+ assert.equal(view.amount('Price of 1 BTC in USD').props.value, 60000);
  assert.match(r.html(), new RegExp(`Gain/loss on Solana: <strong[^>]*>${formatSignedMoney(2000, 'USD', 'en-US').replace(/[+$]/g, '\\$&')}`));
  view.enter('Quantity given', 200);
  assert.match(view.footer().props.blocked, /^Only .* available$/);
@@ -140,4 +140,22 @@ test('switching modes keeps the sides the new mode allows and asks for the rest'
  assert.equal(r.all(node => node.type === ui.NativeSelect)[1].props.value, 'cash');
  r.fire(r.find(node => node.type === 'Segmented'), 'onChange', 'swap');
  assert.equal(view.footer().props.blocked, 'Choose what to give.');
+});
+
+test('a total typed as the price of one unit is flagged, never silently taken for a fair price', () => {
+ // 15 December 2026: 1,500 typed as the price of one SOL (the market's 150) read as 1,500 × 1,500.
+ const view = open({ mode: 'swap', from: 'sol', coin: 'Bitcoin' });
+ view.enter('Quantity given', 10);
+ const warning = () => r.all(node => node.type === 'small' && node.props.role === 'alert').map(text);
+ assert.deepEqual(warning(), []);
+ view.enter('Price of 1 SOL in USD', 1500);
+ assert.deepEqual(warning(), ['Market price: $150']);
+ assert.match(r.html(), /Trade value: <strong>\$15,000<\/strong>/);
+ // Under half the market's is flagged too; anything closer is a real trade price.
+ view.enter('Price of 1 SOL in USD', 70);
+ assert.equal(warning().length, 1);
+ view.enter('Price of 1 SOL in USD', 140);
+ assert.deepEqual(warning(), []);
+ view.enter('Price of 1 BTC in USD', 200000);
+ assert.deepEqual(warning(), ['Market price: $60,000']);
 });

@@ -3204,6 +3204,7 @@
   "Choose a date that is not in the future.": "בחרו תאריך שאינו בעתיד.",
   "Price unavailable. Enter the quantity received.": "המחיר אינו זמין. הזינו את הכמות שהתקבלה.",
   "Loading the current price…": "טוען את המחיר הנוכחי…",
-  "Price per {unit} in {currency}": "מחיר ל-{unit} ב-{currency}",
-  "Use all": "להשתמש בהכול"
+  "Use all": "להשתמש בהכול",
+  "Price of 1 {unit} in {currency}": "מחיר של 1 {unit} ב-{currency}",
+  "Market price: {price}": "מחיר שוק: {price}"
 }

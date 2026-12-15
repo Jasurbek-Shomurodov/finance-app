@@ -3204,6 +3204,7 @@
   "Choose a date that is not in the future.": "Chọn ngày không ở tương lai.",
   "Price unavailable. Enter the quantity received.": "Không có giá. Nhập số lượng đã nhận.",
   "Loading the current price…": "Đang tải giá hiện tại…",
-  "Price per {unit} in {currency}": "Giá mỗi {unit} theo {currency}",
-  "Use all": "Dùng tất cả"
+  "Use all": "Dùng tất cả",
+  "Price of 1 {unit} in {currency}": "Giá 1 {unit} theo {currency}",
+  "Market price: {price}": "Giá thị trường: {price}"
 }

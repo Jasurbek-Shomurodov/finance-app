@@ -3204,6 +3204,7 @@
   "Choose a date that is not in the future.": "تاریخی انتخاب کنید که در آینده نباشد.",
   "Price unavailable. Enter the quantity received.": "قیمت در دسترس نیست. مقدار دریافتی را وارد کنید.",
   "Loading the current price…": "در حال بارگیری قیمت فعلی…",
-  "Price per {unit} in {currency}": "قیمت هر {unit} به {currency}",
-  "Use all": "استفاده از همه"
+  "Use all": "استفاده از همه",
+  "Price of 1 {unit} in {currency}": "قیمت 1 {unit} به {currency}",
+  "Market price: {price}": "قیمت بازار: {price}"
 }

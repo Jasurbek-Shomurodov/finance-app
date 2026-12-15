@@ -3204,6 +3204,7 @@
   "Choose a date that is not in the future.": "اختر تاريخًا ليس في المستقبل.",
   "Price unavailable. Enter the quantity received.": "السعر غير متاح. أدخل الكمية المستلمة.",
   "Loading the current price…": "جارٍ تحميل السعر الحالي…",
-  "Price per {unit} in {currency}": "سعر {unit} بـ {currency}",
-  "Use all": "استخدام الكل"
+  "Use all": "استخدام الكل",
+  "Price of 1 {unit} in {currency}": "سعر 1 {unit} بـ {currency}",
+  "Market price: {price}": "سعر السوق: {price}"
 }

@@ -78,7 +78,7 @@ export function useTrade(start: TradeStart, records: readonly Entry[], market: M
   if (from && !accountHoldings(account, records).some(record => instrumentFor(record)?.symbol === symbol)) picked.ask({ ...from, kind: account.kind, name: coin, quantity: 0 });
  };
  return {
-  draft, change, pickCoin, sides, figures, movement, today,
+  draft, change, pickCoin, sides, figures, movement, today, market: prices,
   setMode: (mode: TradeMode) => setDraft(now => {
    const next = withMode(now, mode, tradeSources(mode, account, records));
    return next === now ? now : { ...next, from: next.from || (mode === 'buy' ? own ?? '' : ''), to: mode === 'sell' ? own ?? '' : '' };

@@ -3204,6 +3204,7 @@
   "Choose a date that is not in the future.": "未来ではない日付を選択してください。",
   "Price unavailable. Enter the quantity received.": "価格を取得できません。受け取った数量を入力してください。",
   "Loading the current price…": "現在の価格を読み込んでいます…",
-  "Price per {unit} in {currency}": "{unit} あたりの価格（{currency}）",
-  "Use all": "すべて"
+  "Use all": "すべて",
+  "Price of 1 {unit} in {currency}": "1 {unit} の価格（{currency}）",
+  "Market price: {price}": "市場価格：{price}"
 }

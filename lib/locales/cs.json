@@ -3204,6 +3204,7 @@
   "Choose a date that is not in the future.": "Vyberte datum, které není v budoucnosti.",
   "Price unavailable. Enter the quantity received.": "Cena není k dispozici. Zadejte přijaté množství.",
   "Loading the current price…": "Načítání aktuální ceny…",
-  "Price per {unit} in {currency}": "Cena za {unit} v {currency}",
-  "Use all": "Použít vše"
+  "Use all": "Použít vše",
+  "Price of 1 {unit} in {currency}": "Cena 1 {unit} v {currency}",
+  "Market price: {price}": "Tržní cena: {price}"
 }

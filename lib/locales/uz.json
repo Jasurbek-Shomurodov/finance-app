@@ -3204,6 +3204,7 @@
   "Choose a date that is not in the future.": "Kelajakdagi bo‘lmagan sanani tanlang.",
   "Price unavailable. Enter the quantity received.": "Narx mavjud emas. Olingan miqdorni kiriting.",
   "Loading the current price…": "Joriy narx yuklanmoqda…",
-  "Price per {unit} in {currency}": "{unit} narxi, {currency}",
-  "Use all": "Hammasini"
+  "Use all": "Hammasini",
+  "Price of 1 {unit} in {currency}": "1 {unit} narxi, {currency}",
+  "Market price: {price}": "Bozor narxi: {price}"
 }

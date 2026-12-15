@@ -3204,6 +3204,7 @@
   "Choose a date that is not in the future.": "Gelecekte olmayan bir tarih seçin.",
   "Price unavailable. Enter the quantity received.": "Fiyat kullanılamıyor. Alınan miktarı girin.",
   "Loading the current price…": "Güncel fiyat yükleniyor…",
-  "Price per {unit} in {currency}": "{currency} cinsinden {unit} fiyatı",
-  "Use all": "Tümünü kullan"
+  "Use all": "Tümünü kullan",
+  "Price of 1 {unit} in {currency}": "{currency} cinsinden 1 {unit} fiyatı",
+  "Market price: {price}": "Piyasa fiyatı: {price}"
 }

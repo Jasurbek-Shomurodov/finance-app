@@ -3204,6 +3204,7 @@
   "Choose a date that is not in the future.": "Chagua tarehe isiyo ya baadaye.",
   "Price unavailable. Enter the quantity received.": "Bei haipatikani. Weka kiasi ulichopokea.",
   "Loading the current price…": "Inapakia bei ya sasa…",
-  "Price per {unit} in {currency}": "Bei kwa {unit} kwa {currency}",
-  "Use all": "Tumia zote"
+  "Use all": "Tumia zote",
+  "Price of 1 {unit} in {currency}": "Bei ya {unit} 1 kwa {currency}",
+  "Market price: {price}": "Bei ya soko: {price}"
 }

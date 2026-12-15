@@ -3204,6 +3204,7 @@
   "Choose a date that is not in the future.": "Wählen Sie ein Datum, das nicht in der Zukunft liegt.",
   "Price unavailable. Enter the quantity received.": "Preis nicht verfügbar. Geben Sie die erhaltene Menge ein.",
   "Loading the current price…": "Aktueller Preis wird geladen…",
-  "Price per {unit} in {currency}": "Preis pro {unit} in {currency}",
-  "Use all": "Alles"
+  "Use all": "Alles",
+  "Price of 1 {unit} in {currency}": "Preis für 1 {unit} in {currency}",
+  "Market price: {price}": "Marktpreis: {price}"
 }

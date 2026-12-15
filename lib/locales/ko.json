@@ -3204,6 +3204,7 @@
   "Choose a date that is not in the future.": "미래가 아닌 날짜를 선택하세요.",
   "Price unavailable. Enter the quantity received.": "가격을 가져올 수 없습니다. 받은 수량을 입력하세요.",
   "Loading the current price…": "현재 가격을 불러오는 중…",
-  "Price per {unit} in {currency}": "{unit}당 가격({currency})",
-  "Use all": "전부 사용"
+  "Use all": "전부 사용",
+  "Price of 1 {unit} in {currency}": "1 {unit} 가격({currency})",
+  "Market price: {price}": "시장 가격: {price}"
 }

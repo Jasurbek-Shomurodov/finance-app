@@ -60,7 +60,7 @@ export function TradeDialog({ start, records, accounts, market, saveRecord, save
  const [initial] = useState(() => JSON.stringify(draft));
  const guard = useDiscardChanges(JSON.stringify(draft) !== initial, onClose, saving.busy);
  const ready = !!movement && (!blocked || saving.sent);
- const props: TradeFieldProps = { account, draft, sides, figures: trade.figures, sources: trade.sources, cash: trade.cash, held: trade.held, excluded: trade.excluded, accounts, locked: saving.recorded, change: trade.change, pickCoin: trade.pickCoin, priceNote: trade.priceNote };
+ const props: TradeFieldProps = { account, draft, sides, figures: trade.figures, sources: trade.sources, cash: trade.cash, held: trade.held, excluded: trade.excluded, accounts, locked: saving.recorded, change: trade.change, pickCoin: trade.pickCoin, priceNote: trade.priceNote, market: trade.market };
  const Fields = fieldsOf[draft.mode];
  const modeLabel: Record<TradeMode, string> = { buy: t('Buy'), sell: t('Sell'), swap: t('Swap') };
  const reason = blocked && !saving.sent ? t(blocked, { amount: sides.from ? amount(sides.from, available(sides.from)) : '' }) : undefined;

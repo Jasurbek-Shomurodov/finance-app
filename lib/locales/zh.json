@@ -3204,6 +3204,7 @@
   "Choose a date that is not in the future.": "请选择不晚于今天的日期。",
   "Price unavailable. Enter the quantity received.": "价格不可用。请输入收到的数量。",
   "Loading the current price…": "正在加载当前价格…",
-  "Price per {unit} in {currency}": "每 {unit} 价格（{currency}）",
-  "Use all": "全部"
+  "Use all": "全部",
+  "Price of 1 {unit} in {currency}": "1 {unit} 的价格（{currency}）",
+  "Market price: {price}": "市场价：{price}"
 }
