@@ -21,6 +21,7 @@ import { isHolding } from '@/lib/asset-movements';
 import { fullValue, interestCompounding, interestKinds, isCounted, ownedPercent, type Entry } from '@/lib/finance';
 import { isShared, ownershipParts, type OwnershipPart } from '@/lib/co-owners';
 import { OwnershipBreakdown } from '@/components/presentation-foundation/ownership-breakdown';
+import { InvestmentValueChart } from '@/components/investment-value-chart';
 import type { MovementDraft } from '@/components/planning/asset-movement-dialog';
 
 type Point=ReturnType<typeof historySeries>['points'][number];
@@ -30,8 +31,11 @@ type ChartView='value'|'profit';
 const day=86400000;
 /** Performance figures belong to what is owned and valued: not to money owed, and not to a cash balance. */
 const tracksReturn=(kind:string)=>!isLendingKind(kind)&&kind!=='Cash';
-/** The tiles a kind shows: the lead figure, the two performance figures where they apply, and its two totals. */
-const tileCount=(kind:string)=>kind==='Cash'?1:tracksReturn(kind)?5:3;
+/** A unit-priced holding's saved average cost per unit (`cost`), once it has units and a cost: null otherwise. */
+const averageBuyPrice=(record:Entry)=>isHolding(record)&&Number(record.quantity)>0&&Number(record.cost)>0?Number(record.cost):null;
+/** The tiles a record shows: the lead figure, the two performance figures where they apply, the average buy price of
+ * a holding that has one, and its two totals. */
+const tileCount=(record:Entry)=>record.kind==='Cash'?1:(tracksReturn(record.kind)?5:3)+(averageBuyPrice(record)===null?0:1);
 
 /** A kind's two running totals: what a loan has repaid and added, a mortgage's principal and interest, an asset's income and costs. */
 function historyTotals(kind:string,stats:ReturnType<typeof historySeries>):[string,number|null][]{
@@ -56,8 +60,18 @@ function TrackerTiles({record,events}:{record:Entry;events:TrackerEvent[]}){
   <StatTile label={t(lead)} value={money(stats.balance)}>{isCounted(record)&&stats.quantity!==null&&stats.unitValue!==null&&<p>{t('{quantity} {unit} × {value}',{quantity:formatNumber(stats.quantity,locale,8),unit:record.unit_label??'',value:money(stats.unitValue)})}</p>}{shared&&<p>{t('Full value {amount} · you own {percent}',{amount:money(stats.fullBalance),percent:formatPercent(stats.ownership,locale)})}</p>}</StatTile>
   {performs&&<StatTile label={t('Value change')} value={signed(performance.change)} tone={signTone(performance.change)} hint={waiting}>{performance.changePercent!==null&&performance.firstDate&&<p>{t('{percent} since {date}',{percent:formatSignedPercent(performance.changePercent,locale),date:formatDate(performance.firstDate,locale)})}</p>}</StatTile>}
   {performs&&<StatTile label={t('Total return')} value={signed(performance.result)} tone={signTone(performance.result)} hint={<><p>{t('Value change plus income received, minus expenses paid and net contributions, since the first tracked value.')}</p>{waiting}</>}/>}
+  <AverageBuyPrice record={record} price={stats.unitValue??(Number(record.amount)>0?Number(record.amount):null)}/>
   {historyTotals(record.kind,stats).map(([label,amount])=><StatTile key={label} label={t(label)} value={money(amount)}/>)}
  </StatTiles>;
+}
+
+/** What one unit cost on average across the buys, beside what one is worth today: the latest tracked unit value, or
+ * the holding's saved price per unit (`amount`) before any is tracked. Unit prices keep their decimals. */
+function AverageBuyPrice({record,price}:{record:Entry;price:number|null}){
+ const {t,locale}=useLanguage();
+ const average=averageBuyPrice(record);
+ if(average===null)return null;
+ return <StatTile label={t('Average buy price')} value={formatMoney(average,record.currency,locale,true)}>{price!==null&&<p>{t('Price today: {price}',{price:formatMoney(price,record.currency,locale,true)})}</p>}</StatTile>;
 }
 
 /** Who owns the asset and what each share is worth, when it is shared: the bar, then a row per owner with the value
@@ -108,7 +122,7 @@ function chartSeries(kind:string,points:readonly Point[],view:ChartView){
   {key:'costs' as SeriesKey,label:'Expense paid',type:'stepAfter' as const,look:{...chartLine,stroke:chartColors.loss,strokeDasharray:'5 4'}},
  ]:[{...income,look:{...income.look,strokeWidth:leadLine.strokeWidth}}];
  return [
-  {key:'balance' as SeriesKey,label:historyValueLabel(kind),type:'linear' as const,look:{...leadLine,dot:chartDot}},
+  {key:'balance' as SeriesKey,label:historyValueLabel(kind),type:'linear' as const,look:{...leadLine,stroke:'var(--primary)',dot:chartDot}},
   ...(moved('contributions')?[{key:'contributions' as SeriesKey,label:'Net contributions',type:'stepAfter' as const,look:{...chartLine,stroke:categoryColor('Property'),strokeDasharray:'5 4'}}]:[]),
  ];
 }
@@ -128,13 +142,13 @@ function TrackerChart({record,points}:{record:Entry;points:Point[]}){
  const dateLabel=(date:unknown)=>formatDate(historyChartDate(Number(date)),locale);
  return <div className="tracker-chart" role="group" aria-label={t('Investment history chart')}>
   {profitable&&<Segmented label={t('Chart view')} options={[{value:'value' as ChartView,label:t('Value')},{value:'profit' as ChartView,label:t('Profit')}]} value={view} onChange={setView}/>}
-  <ResponsiveContainer width="100%" height={chartHeight.compact}><LineChart data={points} margin={chartMargin} accessibilityLayer>
+  {view==='value'?<InvestmentValueChart label="Investment history chart" height={chartHeight.compact} currency={record.currency} points={points.map(point=>({date:point.date,balance:point.balance,contributions:point.contributions}))} series={drawn.map(item=>({key:item.key,label:t(item.label),color:item.look.stroke,dash:'strokeDasharray' in item.look?item.look.strokeDasharray:undefined,primary:item.key==='balance'}))}/>:<ResponsiveContainer width="100%" height={chartHeight.compact}><LineChart data={points} margin={chartMargin} accessibilityLayer>
    <CartesianGrid {...chartGrid}/>
    <XAxis dataKey="timestamp" type="number" scale="time" domain={[first,last===first?first+day:last]} ticks={last===first?[first]:undefined} tickFormatter={dateLabel} minTickGap={80} {...chartAxis}/>
    <YAxis domain={axis.domain} ticks={axis.ticks} tickFormatter={distinctMoneyTick(axis.ticks,record.currency,locale)} {...chartValueAxis}/>
    <Tooltip {...chartTooltip} labelFormatter={dateLabel} formatter={value=>value===null||value===undefined?'—':formatMoney(Number(value),record.currency,locale)}/>
    {drawn.map(item=><Line key={item.key} type={item.type} dataKey={item.key} name={t(item.label)} {...item.look} connectNulls={false}/>)}
-  </LineChart></ResponsiveContainer>
+  </LineChart></ResponsiveContainer>}
   <SeriesLegend items={series.map(item=>({key:item.key,label:t(item.label),swatch:<i style={{background:item.look.stroke}}/>}))} hidden={hidden} onToggle={key=>setHidden(previous=>toggleKey(previous,key))}/>
  </div>;
 }
@@ -161,9 +175,9 @@ function TrackerActions({record,busy,onMovement,onPayment,onAddEntry}:{record:En
 }
 
 /** The Overview while the history loads: the kind's tiles and the chart with its legend, in their loaded places. */
-function OverviewSkeleton({kind,label,owners,views}:{kind:string;label:string;/** Rows of the Owners table, 0 when the asset is not shared. */owners:number;/** Whether the chart shows its Value / Profit switch. */views:boolean}){
+function OverviewSkeleton({record,label,owners,views}:{record:Entry;label:string;/** Rows of the Owners table, 0 when the asset is not shared. */owners:number;/** Whether the chart shows its Value / Profit switch. */views:boolean}){
  return <div role="status" aria-busy="true" className="tracker-overview"><span className="sr-only">{label}</span>
-  <div className="stat-tiles" data-columns="auto" aria-hidden="true">{times(tileCount(kind)).map(tile=><article className="stat-tile" key={tile}><Skeleton className="h-[18px] w-24"/><Skeleton className={tile?'h-[18px] w-20 max-w-full':'h-[30px] w-40 max-w-full'}/></article>)}</div>
+  <div className="stat-tiles" data-columns="auto" aria-hidden="true">{times(tileCount(record)).map(tile=><article className="stat-tile" key={tile}><Skeleton className="h-[18px] w-24"/><Skeleton className={tile?'h-[18px] w-20 max-w-full':'h-[30px] w-40 max-w-full'}/></article>)}</div>
   {owners>0&&<div className="tracker-owners" aria-hidden="true"><Skeleton className="h-[18px] w-20"/><div className="ownership-breakdown"><Skeleton className="h-2 w-full rounded-full"/>{times(owners+1).map(row=><Skeleton key={row} className="h-[18px] w-full"/>)}</div></div>}
   <div className="tracker-chart" aria-hidden="true">{views&&<div className="segmented">{times(2).map(option=><span className="page-tab-skeleton" key={option}><Skeleton className="h-4 w-12"/></span>)}</div>}<ChartSkeleton height={chartHeight.compact}/><div className="comparison-legend"><Skeleton className="h-8 w-36 rounded-full"/></div></div>
  </div>;
@@ -176,7 +190,7 @@ export function TrackerOverview({record,events,loading,busy,onMovement,onPayment
  const {t}=useLanguage();
  const stats=historySeries(events);
  return <>
-  {loading?<OverviewSkeleton kind={record.kind} label={t('Loading history…')} owners={isShared(record)?ownershipParts(record,null).length:0} views={linkedPaymentKinds.includes(record.kind)}/>:<div className="tracker-overview">
+  {loading?<OverviewSkeleton record={record} label={t('Loading history…')} owners={isShared(record)?ownershipParts(record,null).length:0} views={linkedPaymentKinds.includes(record.kind)}/>:<div className="tracker-overview">
    <TrackerTiles record={record} events={events}/>
    <TrackerOwners record={record} events={events}/>
    {interestKinds.includes(record.kind)&&<DepositEstimate record={record} events={events}/>}

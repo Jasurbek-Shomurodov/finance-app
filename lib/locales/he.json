@@ -3206,5 +3206,7 @@
   "Loading the current price…": "טוען את המחיר הנוכחי…",
   "Use all": "להשתמש בהכול",
   "Price of 1 {unit} in {currency}": "מחיר של 1 {unit} ב-{currency}",
-  "Market price: {price}": "מחיר שוק: {price}"
+  "Market price: {price}": "מחיר שוק: {price}",
+  "Average buy price": "מחיר קנייה ממוצע",
+  "Price today: {price}": "מחיר היום: {price}"
 }

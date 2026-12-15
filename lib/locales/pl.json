@@ -3206,5 +3206,7 @@
   "Loading the current price…": "Wczytywanie bieżącej ceny…",
   "Use all": "Użyj wszystkiego",
   "Price of 1 {unit} in {currency}": "Cena 1 {unit} w {currency}",
-  "Market price: {price}": "Cena rynkowa: {price}"
+  "Market price: {price}": "Cena rynkowa: {price}",
+  "Average buy price": "Średnia cena zakupu",
+  "Price today: {price}": "Cena dziś: {price}"
 }

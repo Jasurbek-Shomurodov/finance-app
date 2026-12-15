@@ -3206,5 +3206,7 @@
   "Loading the current price…": "Memuatkan harga semasa…",
   "Use all": "Guna semua",
   "Price of 1 {unit} in {currency}": "Harga 1 {unit} dalam {currency}",
-  "Market price: {price}": "Harga pasaran: {price}"
+  "Market price: {price}": "Harga pasaran: {price}",
+  "Average buy price": "Harga beli purata",
+  "Price today: {price}": "Harga hari ini: {price}"
 }

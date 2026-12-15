@@ -3206,5 +3206,7 @@
   "Loading the current price…": "वर्तमान कीमत लोड हो रही है…",
   "Use all": "सब इस्तेमाल करें",
   "Price of 1 {unit} in {currency}": "1 {unit} की कीमत, {currency} में",
-  "Market price: {price}": "बाज़ार कीमत: {price}"
+  "Market price: {price}": "बाज़ार कीमत: {price}",
+  "Average buy price": "औसत खरीद मूल्य",
+  "Price today: {price}": "आज की कीमत: {price}"
 }

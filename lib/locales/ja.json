@@ -3206,5 +3206,7 @@
   "Loading the current price…": "現在の価格を読み込んでいます…",
   "Use all": "すべて",
   "Price of 1 {unit} in {currency}": "1 {unit} の価格（{currency}）",
-  "Market price: {price}": "市場価格：{price}"
+  "Market price: {price}": "市場価格：{price}",
+  "Average buy price": "平均購入価格",
+  "Price today: {price}": "本日の価格：{price}"
 }

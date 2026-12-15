@@ -3206,5 +3206,7 @@
   "Loading the current price…": "Inapakia bei ya sasa…",
   "Use all": "Tumia zote",
   "Price of 1 {unit} in {currency}": "Bei ya {unit} 1 kwa {currency}",
-  "Market price: {price}": "Bei ya soko: {price}"
+  "Market price: {price}": "Bei ya soko: {price}",
+  "Average buy price": "Bei ya wastani ya kununua",
+  "Price today: {price}": "Bei ya leo: {price}"
 }

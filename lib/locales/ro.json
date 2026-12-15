@@ -3206,5 +3206,7 @@
   "Loading the current price…": "Se încarcă prețul curent…",
   "Use all": "Folosește tot",
   "Price of 1 {unit} in {currency}": "Prețul a 1 {unit} în {currency}",
-  "Market price: {price}": "Preț de piață: {price}"
+  "Market price: {price}": "Preț de piață: {price}",
+  "Average buy price": "Preț mediu de cumpărare",
+  "Price today: {price}": "Prețul de azi: {price}"
 }

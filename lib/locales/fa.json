@@ -3206,5 +3206,7 @@
   "Loading the current price…": "در حال بارگیری قیمت فعلی…",
   "Use all": "استفاده از همه",
   "Price of 1 {unit} in {currency}": "قیمت 1 {unit} به {currency}",
-  "Market price: {price}": "قیمت بازار: {price}"
+  "Market price: {price}": "قیمت بازار: {price}",
+  "Average buy price": "میانگین قیمت خرید",
+  "Price today: {price}": "قیمت امروز: {price}"
 }

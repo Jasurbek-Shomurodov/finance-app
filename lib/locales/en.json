@@ -3206,5 +3206,7 @@
   "Loading the current price…": "Loading the current price…",
   "Use all": "Use all",
   "Price of 1 {unit} in {currency}": "Price of 1 {unit} in {currency}",
-  "Market price: {price}": "Market price: {price}"
+  "Market price: {price}": "Market price: {price}",
+  "Average buy price": "Average buy price",
+  "Price today: {price}": "Price today: {price}"
 }

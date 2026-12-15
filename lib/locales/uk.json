@@ -3206,5 +3206,7 @@
   "Loading the current price…": "Завантажуємо поточну ціну…",
   "Use all": "Усе",
   "Price of 1 {unit} in {currency}": "Ціна 1 {unit} у {currency}",
-  "Market price: {price}": "Ринкова ціна: {price}"
+  "Market price: {price}": "Ринкова ціна: {price}",
+  "Average buy price": "Середня ціна купівлі",
+  "Price today: {price}": "Ціна сьогодні: {price}"
 }

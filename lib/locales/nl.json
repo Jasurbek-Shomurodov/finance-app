@@ -3206,5 +3206,7 @@
   "Loading the current price…": "Huidige prijs laden…",
   "Use all": "Alles gebruiken",
   "Price of 1 {unit} in {currency}": "Prijs van 1 {unit} in {currency}",
-  "Market price: {price}": "Marktprijs: {price}"
+  "Market price: {price}": "Marktprijs: {price}",
+  "Average buy price": "Gemiddelde aankoopprijs",
+  "Price today: {price}": "Prijs vandaag: {price}"
 }

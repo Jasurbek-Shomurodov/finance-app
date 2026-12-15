@@ -3206,5 +3206,7 @@
   "Loading the current price…": "বর্তমান দাম লোড হচ্ছে…",
   "Use all": "সব ব্যবহার করুন",
   "Price of 1 {unit} in {currency}": "1 {unit}-এর দাম, {currency}-এ",
-  "Market price: {price}": "বাজারদর: {price}"
+  "Market price: {price}": "বাজারদর: {price}",
+  "Average buy price": "গড় ক্রয়মূল্য",
+  "Price today: {price}": "আজকের দাম: {price}"
 }

@@ -3206,5 +3206,7 @@
   "Loading the current price…": "현재 가격을 불러오는 중…",
   "Use all": "전부 사용",
   "Price of 1 {unit} in {currency}": "1 {unit} 가격({currency})",
-  "Market price: {price}": "시장 가격: {price}"
+  "Market price: {price}": "시장 가격: {price}",
+  "Average buy price": "평균 매수가",
+  "Price today: {price}": "오늘 가격: {price}"
 }

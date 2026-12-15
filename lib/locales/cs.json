@@ -3206,5 +3206,7 @@
   "Loading the current price…": "Načítání aktuální ceny…",
   "Use all": "Použít vše",
   "Price of 1 {unit} in {currency}": "Cena 1 {unit} v {currency}",
-  "Market price: {price}": "Tržní cena: {price}"
+  "Market price: {price}": "Tržní cena: {price}",
+  "Average buy price": "Průměrná nákupní cena",
+  "Price today: {price}": "Cena dnes: {price}"
 }

@@ -3206,5 +3206,7 @@
   "Loading the current price…": "กำลังโหลดราคาปัจจุบัน…",
   "Use all": "ใช้ทั้งหมด",
   "Price of 1 {unit} in {currency}": "ราคา 1 {unit} เป็น {currency}",
-  "Market price: {price}": "ราคาตลาด: {price}"
+  "Market price: {price}": "ราคาตลาด: {price}",
+  "Average buy price": "ราคาซื้อเฉลี่ย",
+  "Price today: {price}": "ราคาวันนี้: {price}"
 }

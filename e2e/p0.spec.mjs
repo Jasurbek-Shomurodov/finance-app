@@ -387,6 +387,22 @@ test('INV-055 an asset that earns switches its Tracker chart to Profit, where th
   await expect(chart).toContainText('$2K');
 });
 
+test('INV-056 a coin\'s Tracker shows its average buy price and draws its value on the dashboard\'s chart', async ({ page, baseURL }, testInfo) => {
+  const coin = { id: 'e2e00000-0000-4000-8000-000000000059', name: 'Bitcoin (BTC)', kind: 'Crypto', currency: 'USD', amount: 64000, quantity: 0.5, cost: 52000, rate: 0, frequency: 'Once', notes: '', ownership_percentage: 100, date: '2030-01-01' };
+  expect((await page.request.post('/api/records', { data: coin, headers: { origin: baseURL } })).ok()).toBe(true);
+  await page.goto('/assets');
+  await page.locator('.asset-card', { hasText: 'Bitcoin (BTC)' }).locator('.asset-card-worth').click();
+  const dialog = page.getByRole('dialog');
+  const average = dialog.locator('.stat-tile', { hasText: 'Average buy price' });
+  await expect(average).toContainText('$52,000');
+  await expect(average).toContainText('Price today: $64,000');
+  // The Value view is the dashboard's area chart: its shaded lead line and the latest value at the right end.
+  const chart = dialog.locator('.tracker-chart');
+  await expect(chart.locator('.portfolio-chart')).toBeVisible();
+  await expect(chart.locator('.recharts-area')).not.toHaveCount(0);
+  await testInfo.attach('coin-tracker', { body: await dialog.screenshot(), contentType: 'image/png' });
+});
+
 test('SET-011 the financial report downloads as a multi-page PDF built from the owner\'s backup', async ({ page }, testInfo) => {
   await page.goto('/settings#data-tools');
   const button = page.getByRole('button', { name: 'Download financial report (PDF)' });

@@ -3206,5 +3206,7 @@
   "Loading the current price…": "موجودہ قیمت لوڈ ہو رہی ہے…",
   "Use all": "سب استعمال کریں",
   "Price of 1 {unit} in {currency}": "1 {unit} کی قیمت، {currency} میں",
-  "Market price: {price}": "مارکیٹ قیمت: {price}"
+  "Market price: {price}": "مارکیٹ قیمت: {price}",
+  "Average buy price": "اوسط قیمتِ خرید",
+  "Price today: {price}": "آج کی قیمت: {price}"
 }

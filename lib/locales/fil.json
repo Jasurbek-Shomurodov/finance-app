@@ -3206,5 +3206,7 @@
   "Loading the current price…": "Nilo-load ang kasalukuyang presyo…",
   "Use all": "Gamitin lahat",
   "Price of 1 {unit} in {currency}": "Presyo ng 1 {unit} sa {currency}",
-  "Market price: {price}": "Presyo sa merkado: {price}"
+  "Market price: {price}": "Presyo sa merkado: {price}",
+  "Average buy price": "Karaniwang presyo ng pagbili",
+  "Price today: {price}": "Presyo ngayon: {price}"
 }

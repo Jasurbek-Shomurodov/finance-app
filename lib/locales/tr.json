@@ -3206,5 +3206,7 @@
   "Loading the current price…": "Güncel fiyat yükleniyor…",
   "Use all": "Tümünü kullan",
   "Price of 1 {unit} in {currency}": "{currency} cinsinden 1 {unit} fiyatı",
-  "Market price: {price}": "Piyasa fiyatı: {price}"
+  "Market price: {price}": "Piyasa fiyatı: {price}",
+  "Average buy price": "Ortalama alış fiyatı",
+  "Price today: {price}": "Bugünkü fiyat: {price}"
 }

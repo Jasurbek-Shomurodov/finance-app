@@ -3206,5 +3206,7 @@
   "Loading the current price…": "Đang tải giá hiện tại…",
   "Use all": "Dùng tất cả",
   "Price of 1 {unit} in {currency}": "Giá 1 {unit} theo {currency}",
-  "Market price: {price}": "Giá thị trường: {price}"
+  "Market price: {price}": "Giá thị trường: {price}",
+  "Average buy price": "Giá mua trung bình",
+  "Price today: {price}": "Giá hôm nay: {price}"
 }

@@ -21,6 +21,10 @@ const LoadingPlaceholder = named('LoadingPlaceholder', ({ label }) => h('p', { c
 const ChartSkeleton = named('ChartSkeleton', ({ height }) => h('div', { className: 'chart-skeleton', 'data-height': height }));
 const ToggleGroup = named('ToggleGroup', ({ children, value }) => h('div', { 'data-toggle': value }, children));
 const ToggleGroupItem = named('ToggleGroupItem', ({ children, value }) => h('button', { value }, children));
+// The Value view is the dashboard's chart: one span per line it draws, as the Profit view's lines are.
+const InvestmentValueChart = named('InvestmentValueChart', ({ series, points }) => h('div', { 'data-part': 'InvestmentValueChart', 'data-points': points.length }, series.map(item => h('span', { key: item.key, 'data-line': item.key }, item.label))));
+/** The Value view's lines, in the dashboard chart's own terms: key, colour, dash and whether it leads. */
+const valueLines = view => view.find(byType(InvestmentValueChart))?.props.series.map(item => item.key) ?? [];
 const AssetMovementDialog = named('AssetMovementDialog', ({ initial }) => h('div', { className: 'movement' }, JSON.stringify(initial)));
 const fx = { rates: {}, retries: 0 };
 const api = { calls: [], handler: async () => ({}) };
@@ -37,6 +41,7 @@ const { InvestmentTracker } = r.load('components/investment-tracker.tsx', {
  '@/components/presentation-foundation/inline-error': { InlineError },
  '@/components/ui/toggle-group': { ToggleGroup, ToggleGroupItem },
  '@/components/planning/asset-movement-dialog': { AssetMovementDialog },
+ '@/components/investment-value-chart': { InvestmentValueChart },
 });
 
 const money = (value, currency = 'USD') => formatMoney(value, currency, 'en-US');
@@ -425,14 +430,20 @@ test('stocks plot value and contributions, or switch to income, costs and net, a
  assert.doesNotMatch(html, /record-form|<fieldset/, 'the form has its own tab');
  assert.match(html, /data-line="balance">Value \(your share\)<\/span><span data-line="contributions">Net contributions</);
  const lines = () => view.all(byType(Line));
- assert.deepEqual(lines().map(line => line.props.dataKey), ['balance', 'contributions'], 'the Value view keeps income off the value\'s scale');
- assert.notEqual(lines()[1].props.stroke, 'var(--primary)');
+ // The Value view is the dashboard's chart: the value leads in its colour, money put in dashed beside it.
+ const valueChart = () => view.find(byType(InvestmentValueChart)).props;
+ assert.deepEqual(valueLines(view), ['balance', 'contributions'], 'the Value view keeps income off the value\'s scale');
+ assert.deepEqual(valueChart().series.map(item => [item.color, !!item.primary, item.dash]), [['var(--primary)', true, undefined], [valueChart().series[1].color, false, '5 4']]);
+ assert.notEqual(valueChart().series[1].color, 'var(--primary)');
+ assert.equal(valueChart().currency, 'USD');
+ assert.deepEqual(valueChart().points.map(point => point.date), ['2026-01-10', '2026-02-10', '2026-03-10', '2026-03-12']);
+ assert.equal(lines().length, 0, 'no second chart is drawn under it');
  // The legend is the shared clickable one: pressing an entry hides its line.
  const legend = () => view.all(byType('button'), view.find(element => element.props?.className === 'comparison-legend'));
  assert.deepEqual(legend().map(text), ['Value (your share)', 'Net contributions']);
  legend()[1].props.onClick();
  view.update();
- assert.deepEqual(lines().map(line => line.props.dataKey), ['balance']);
+ assert.deepEqual(valueLines(view), ['balance']);
  assert.equal(legend()[1].props['aria-pressed'], false);
  legend()[1].props.onClick();
  view.update();
@@ -446,25 +457,23 @@ test('stocks plot value and contributions, or switch to income, costs and net, a
  assert.deepEqual(legend().map(text), ['Net income', 'Income received', 'Expense paid']);
  const profitAxis = view.find(byType(chart.YAxis)).props;
  assert.ok(profitAxis.domain[0] <= 0 && profitAxis.domain[1] >= 40 && profitAxis.domain[1] < 100, 'scaled to the income, not the value');
+ const timestamp = Date.parse('2026-03-10T00:00:00Z');
+ assert.equal(view.find(byType(chart.XAxis)).props.tickFormatter(timestamp), formatDate('2026-03-10', 'en-US'));
+ assert.equal(profitAxis.tickFormatter(1234.4), formatCompactMoney(1234.4, 'USD', 'en-US'), 'value-axis ticks are compact');
+ const tooltip = view.find(byType(chart.Tooltip)).props;
+ assert.equal(tooltip.labelFormatter(String(timestamp)), formatDate('2026-03-10', 'en-US'));
+ assert.equal(tooltip.formatter('99.6'), money(100), 'the tooltip keeps the whole amount');
+ assert.equal(tooltip.formatter(1234567), money(1234567));
+ assert.equal(tooltip.formatter(null), '—');
  switcher().props.onChange('value');
  view.update();
+ assert.deepEqual(valueLines(view), ['balance', 'contributions']);
  assert.match(html, /Dated values and actual cash movements. Estimates stay separate./);
  showTab('history');
  assert.match(view.html(), /History starts with a current snapshot/);
  assert.ok(view.html().includes(`<strong>${money(1000)}</strong><span>Full value ${money(2000)} · you own 50%</span></div>`));
  assert.equal(view.all(element => element.props?.label === 'Delete update').length, 0);
  showTab('overview');
- const timestamp = Date.parse('2026-03-10T00:00:00Z');
- assert.equal(view.find(byType(chart.XAxis)).props.tickFormatter(timestamp), formatDate('2026-03-10', 'en-US'));
- const axis = view.find(byType(chart.YAxis)).props;
- assert.deepEqual(axis.ticks, [0, 250, 500, 750, 1000]);
- assert.equal(axis.tickFormatter(1234.4), formatCompactMoney(1234.4, 'USD', 'en-US'), 'value-axis ticks are compact');
- assert.equal(axis.tickFormatter(1000), '$1K');
- const tooltip = view.find(byType(chart.Tooltip)).props;
- assert.equal(tooltip.labelFormatter(String(timestamp)), formatDate('2026-03-10', 'en-US'));
- assert.equal(tooltip.formatter('99.6'), money(100), 'the tooltip keeps the whole amount');
- assert.equal(tooltip.formatter(1234567), money(1234567));
- assert.equal(tooltip.formatter(null), '—');
  for (const [name, initial] of [['Buy', { kind: 'buy', target_id: 'r' }], ['Sell / convert', { kind: 'sell', source_id: 'r' }]]) {
   button(name).props.onClick();
   view.update();
@@ -549,30 +558,22 @@ test('value change and total return are measured from the first tracked value, s
 
 test('a line that is zero for the whole history is not drawn or listed, and a lone value is a dot on a bounded axis', async () => {
  const { view } = await open(record('Property'), [event('b', 'baseline', '2026-01-10', { balance: 80000000, ownership_percentage: 50 })]);
- const drawn = () => view.all(byType(Line)).map(line => line.props.dataKey);
  const legend = () => view.all(byType('button'), view.find(element => element.props?.className === 'comparison-legend')).map(text);
- assert.deepEqual(drawn(), ['balance']);
+ assert.deepEqual(valueLines(view), ['balance']);
  assert.deepEqual(legend(), ['Value (your share)']);
  assert.equal(view.all(byType(chart.Legend)).length, 0);
- const first = Date.parse('2026-01-10T00:00:00Z');
- const time = view.find(byType(chart.XAxis)).props;
- assert.deepEqual(time.domain, [first, first + 86400000]);
- assert.deepEqual(time.ticks, [first]);
- assert.deepEqual(view.find(byType(Line)).props.dot, { r: 4, strokeWidth: 2, fill: 'var(--card)' });
- const axis = view.find(byType(chart.YAxis)).props;
- assert.ok(axis.domain[0] < 40000000 && axis.domain[1] > 40000000 && axis.domain[0] >= 0);
- assert.ok(axis.ticks.every(tick => axis.tickFormatter(tick).length <= 'UZS 99.9M'.length), 'no whole amounts on the axis');
+ // A lone value is one point; the dashboard chart gives a lone day its width and its own label.
+ assert.deepEqual(view.find(byType(InvestmentValueChart)).props.points, [{ date: '2026-01-10', balance: 40000000, contributions: 0 }]);
  // Income alone adds its line; money invested stays out until some is recorded.
  // Income alone offers the Profit view, where it is one line: with no costs it is the net.
  assert.equal(view.all(element => element.props?.label === 'Chart view').length, 0, 'nothing earned, nothing to switch to');
  const income = await open(record('Property'), [event('b', 'baseline', '2026-01-10', { balance: 5000 }), event('i', 'income', '2026-02-10', { amount: 70 })]);
- assert.deepEqual(income.view.all(byType(Line)).map(line => line.props.dataKey), ['balance']);
+ assert.deepEqual(valueLines(income.view), ['balance']);
  income.view.find(element => element.props?.label === 'Chart view').props.onChange('profit');
  income.view.update();
  assert.deepEqual(income.view.all(byType(Line)).map(line => [line.props.dataKey, line.props.strokeWidth]), [['receipts', 2.5]]);
  const invested = await open(record('Property'), [event('b', 'baseline', '2026-01-10', { balance: 5000 }), event('c', 'contribution', '2026-02-10', { amount: 70 }), event('i', 'income', '2026-02-11', { amount: 0 })]);
- assert.deepEqual(invested.view.all(byType(Line)).map(line => line.props.dataKey), ['balance', 'contributions']);
- assert.deepEqual(invested.view.find(byType(chart.XAxis)).props.ticks, undefined);
+ assert.deepEqual(valueLines(invested.view), ['balance', 'contributions']);
 });
 
 test('a wholly owned asset shows no full-value note; a shared one shows it on its value rows', async () => {
@@ -781,4 +782,21 @@ test('a shared asset lists every owner with the value of their share and their p
  // Owned in full with nobody named: no Owners section.
  const alone = await open(record('Business', { amount: 42000, quantity: 1, ownership_percentage: 100 }), [event('b', 'baseline', '2026-01-01', { balance: 42000 })]);
  assert.doesNotMatch(alone.view.html(), /tracker-owners/);
+});
+
+test('a crypto or stock holding shows its average buy price beside the price today, to the unit price\'s decimals', async () => {
+ const coin = await open(record('Crypto', { name: 'Bitcoin', quantity: 0.14, cost: 52123.456, amount: 0 }), [event('b', 'baseline', '2026-12-03', { balance: 9097, quantity: 0.14, unit_value: 64978.57 })]);
+ const html = coin.view.html();
+ assert.ok(html.includes(`<h3>Average buy price</h3><strong>${formatMoney(52123.456, 'USD', 'en-US', true)}</strong><p>Price today: ${formatMoney(64978.57, 'USD', 'en-US', true)}</p>`), html);
+ // Before a unit value is tracked, today's price is the holding's saved price per unit.
+ const saved = await open(record('Crypto', { name: 'Bitcoin', quantity: 0.5, cost: 52000, amount: 64000 }), [event('b', 'baseline', '2026-12-03', { balance: 32000 })]);
+ assert.ok(saved.view.html().includes(`<h3>Average buy price</h3><strong>${formatMoney(52000, 'USD', 'en-US', true)}</strong><p>Price today: ${formatMoney(64000, 'USD', 'en-US', true)}</p>`));
+ // Sold out, or a cost never entered: there is no average to show.
+ for (const extra of [{ quantity: 0, cost: 50000 }, { quantity: 1, cost: 0 }]) {
+  const none = await open(record('Crypto', { name: 'Bitcoin', amount: 0, ...extra }), [event('b', 'baseline', '2026-12-03', { balance: 100 })]);
+  assert.doesNotMatch(none.view.html(), /Average buy price/);
+ }
+ // A property is valued, not bought by the unit: no average either.
+ const house = await open(record('Property', { quantity: 1, cost: 100000 }), [event('b', 'baseline', '2026-12-03', { balance: 100 })]);
+ assert.doesNotMatch(house.view.html(), /Average buy price/);
 });
