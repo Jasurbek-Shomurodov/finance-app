@@ -197,8 +197,23 @@ test('an investment account’s details list its holdings, which move, sell and 
  assert.equal(r.find(byType('HoldingAccountDialog')).props.existing, true);
  r.fire(r.find(byType('HoldingAccountDialog')), 'onClose');
  act(tools => tools.manageAccount(broker));
- r.fire(r.all(node => node.type === 'DropdownMenuItem' && text(node) === 'Sell / convert', [card()])[0], 'onSelect');
- assert.deepEqual(r.find(byType('AssetMovementDialog')).props.initial, { kind: 'sell', source_id: 'aapl' });
+ // A holding in its stock account trades through Trade: Buy more, Sell (no Swap outside crypto), opened over nothing else.
+ assert.deepEqual(r.all(node => node.type === 'DropdownMenuItem' && ['Buy more', 'Sell', 'Swap', 'Sell / convert'].includes(text(node)), [card()]).map(text), ['Buy more', 'Sell']);
+ r.fire(r.all(node => node.type === 'DropdownMenuItem' && text(node) === 'Sell', [card()])[0], 'onSelect');
+ const trading = r.find(byType('TradeDialog')).props;
+ assert.deepEqual([trading.start.account.id, trading.start.mode, trading.start.from], ['broker', 'sell', 'aapl']);
+ assert.equal(r.all(node => node.type === 'article').length, 0, 'the account details close under Trade');
+ r.fire(r.find(byType('TradeDialog')), 'onClose');
+ assert.equal(r.all(byType('TradeDialog')).length, 0);
+ act(tools => tools.manageAccount(broker));
+ r.fire(r.all(node => node.type === 'DropdownMenuItem' && text(node) === 'Buy more', [card()])[0], 'onSelect');
+ assert.deepEqual([r.find(byType('TradeDialog')).props.start.mode, r.find(byType('TradeDialog')).props.start.coin], ['buy', 'AAPL']);
+ r.fire(r.find(byType('TradeDialog')), 'onClose');
+ // The account's own Trade button opens on Buy.
+ act(tools => tools.manageAccount(broker));
+ r.fire(button('Trade'), 'onClick');
+ assert.equal(r.find(byType('TradeDialog')).props.start.mode, 'buy');
+ r.fire(r.find(byType('TradeDialog')), 'onClose');
  act(tools => tools.manageAccount(broker));
  r.fire(r.all(node => node.type === 'DropdownMenuItem' && text(node) === 'Investment events', [card()])[0], 'onSelect');
  assert.equal(r.find(byType('CorporateEventDialog')).props.record.id, 'aapl');

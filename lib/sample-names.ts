@@ -16,7 +16,7 @@ export const sampleNames = [
  'Etsy payout', 'Farmers market sales', 'Etsy fees', 'Shipping labels', 'Instagram ads', 'Airbnb payout', 'Cleaning service',
  'Handyman repairs', 'Coffee', 'Lunch', 'Pharmacy', 'Fuel', 'Dinner out', 'Kids\' activities', 'Clothing', 'Movie night',
  'Farmers market', 'Car service', 'Gift for a friend', 'Summer trip flights', 'Keep receipt', 'Summer trip', 'Brokerage account',
- 'Crypto wallet', 'Hand-poured candles sold online and at markets.',
+ 'Crypto wallet', 'Available cash', 'Hand-poured candles sold online and at markets.',
 ] as const;
 
 /** The figures inside goal names, written by the shared formatters in each language ("$50K", "50 тыс. $"). */

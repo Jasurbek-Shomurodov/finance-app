@@ -1,5 +1,5 @@
 "use client";
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowRightLeft, Pencil, Plus, Trash2 } from 'lucide-react';
 import { CategoryIcon } from '@/components/presentation-foundation/category-icon';
 import { AnimatedMoney } from '@/components/presentation-foundation/animated-money';
 import { RollingText } from '@/components/presentation-foundation/rolling-text';
@@ -8,7 +8,7 @@ import { useLanguage } from '@/components/language-provider';
 import { Button } from '@/components/ui/button';
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { formatDate, formatMoney, formatNumber, formatPercent } from '@/lib/format';
-import { holdingAccountLabel, holdingAccountValue, type HoldingAccount } from '@/lib/holding-accounts';
+import { holdingAccountLabel, holdingAccountValue, isInstrumentAccount, type HoldingAccount } from '@/lib/holding-accounts';
 import type { Entry } from '@/lib/finance';
 import { isHolding } from '@/lib/asset-movements';
 import { allocatedToGoals } from '@/lib/account-directory';
@@ -77,7 +77,7 @@ export function InvestmentAccountCard({ account, records, onEditAccount, onClose
   <div className="account-card-balance"><span>{t(holdingAccountLabel(account.kind))}</span><strong className="account-card-value">{shown===null?'—':<AnimatedMoney value={shown} currency={display.currency??account.currency}/>}</strong></div><p className="muted">{t('{count} holdings',{count:formatNumber(holdings.filter(isHolding).length,locale,0)})} · {account.currency}</p>
   {earned&&holdingActions.pnlCurrency&&<p className="account-card-pnl"><span>{t('Profit & loss')}</span><strong className={signTone(earned.total)}>{pnlText(earned,holdingActions.pnlCurrency,locale)}</strong></p>}
   {shown===null&&<p className="muted">{t('Exchange rates are missing. The account total is unavailable.')}</p>}
-  <div className="account-card-actions"><Button onClick={()=>onAdd(account.kind,account.id)}><Plus size={16} aria-hidden="true" />{t(account.kind==='Cash'?'Add cash balance':'Add holding')}</Button></div>
+  <div className="account-card-actions">{holdingActions.onTrade&&isInstrumentAccount(account)&&<Button variant="outline" onClick={()=>holdingActions.onTrade?.(account,'buy',{})}><ArrowRightLeft size={16} aria-hidden="true"/>{t('Trade')}</Button>}<Button onClick={()=>onAdd(account.kind,account.id)}><Plus size={16} aria-hidden="true" />{t(account.kind==='Cash'?'Add cash balance':'Add holding')}</Button></div>
   {holdings.length>0&&<AccountHoldingsDialog account={account} records={records} actions={holdingActions}/>}
  </article>;
 }

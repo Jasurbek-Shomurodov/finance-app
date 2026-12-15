@@ -3,6 +3,8 @@ import { useState, type Dispatch, type SetStateAction } from 'react';
 import type { AssetSavers } from '@/components/add-asset/use-asset-save';
 import { fetchMarket } from '@/hooks/use-market';
 import { demoPurchase } from '@/lib/add-asset';
+import { demoTrade } from '@/lib/account-trade';
+import type { AssetMovement } from '@/lib/asset-movements';
 import { requestJson } from '@/lib/api-client';
 import { showSaved } from '@/lib/feedback';
 import type { Entry } from '@/lib/finance';
@@ -16,7 +18,7 @@ export type AddAssetInput = {
     /** False, after saying so, where the person may not change the workspace. */
     editable: () => boolean;
     setRows: Dispatch<SetStateAction<Entry[]>>;
-    planning: { updateRecords?: (change: (records: Entry[]) => Entry[]) => void };
+    planning: { updateRecords?: (change: (records: Entry[]) => Entry[]) => void; save?: (action: string, payload: unknown) => Promise<void> };
     refreshRecords: () => void;
 };
 
@@ -39,9 +41,16 @@ export function useAddAsset({ demo, editable, setRows, planning, refreshRecords 
             await requestJson(purchase.url, { body: purchase.body });
         },
     };
+    /** A trade inside an investment account (lib/account-trade.ts): signed in, the movement route, which reads the
+     * lists again; the sample workspace applies it to its own rows. A new coin is saved first with `saveRecord`. */
+    const saveTrade = async (movement: AssetMovement, created?: Entry | null) => {
+        if (demo) { setRows(rows => demoTrade(rows, movement, created)); showSaved(); return; }
+        if (planning.save) { await planning.save('movement', movement); return; }
+        await requestJson('/api/asset-movements', { body: movement }); showSaved(); refreshRecords();
+    };
     /** The current price of one unit, in the holding's own currency. */
     const assetQuote = async (target: Entry) => unitQuote(target, await fetchMarket([target]));
     /** The asset is saved, with or without its purchase: say so, close and read the lists again. */
     const assetSaved = () => { setAddingAsset(null); showSaved(); if (!demo) refreshRecords(); };
-    return { addingAsset, startAsset, closeAsset, assetSavers, assetQuote, assetSaved };
+    return { addingAsset, startAsset, closeAsset, assetSavers, assetQuote, assetSaved, saveTrade };
 }

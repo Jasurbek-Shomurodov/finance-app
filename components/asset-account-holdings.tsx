@@ -9,16 +9,21 @@ import { categoryColor } from '@/lib/category-colors';
 import { holdingQuantity, isHolding } from '@/lib/asset-movements';
 import { openProps } from '@/lib/row-open';
 import type { Entry } from '@/lib/finance';
+import { isInstrumentAccount, type HoldingAccount } from '@/lib/holding-accounts';
+import { TradeItems } from '@/components/planning/accounts/account-holdings-dialog';
+import type { HoldingActions } from '@/components/planning/accounts/holding-rows';
 
 type Props = {
  holdings: Entry[];
  /** Each holding's value, already written in the display currency ("—" without a rate). */ worths: string[];
  onEdit: (record: Entry) => void; onTrack: (record: Entry) => void; demo: boolean;
+ /** The account they sit in, and its Trade: a holding's ⋯ then offers Buy more, Sell and (a coin) Swap. */
+ account?: HoldingAccount; onTrade?: HoldingActions['onTrade'];
 };
 
 /** An investment account's holdings, one line each: its symbol, name over the quantity held, its value and a ⋯ menu.
  * A tap on the line opens its Tracker (Edit in the sample workspace, which has no Tracker). */
-export function AccountHoldingList({ holdings, worths, onEdit, onTrack, demo }: Props) {
+export function AccountHoldingList({ holdings, worths, onEdit, onTrack, demo, account, onTrade }: Props) {
  const { t, locale } = useLanguage();
  return <ul className="asset-account-holdings">{holdings.map((record, index) => {
   const open = demo ? () => onEdit(record) : () => onTrack(record);
@@ -27,7 +32,7 @@ export function AccountHoldingList({ holdings, worths, onEdit, onTrack, demo }: 
    <span className="asset-account-holding-name"><strong>{record.name}</strong>{isHolding(record) && <small>{holdingQuantity(t, record, record.quantity, locale)}</small>}</span>
    <strong className="asset-account-holding-value">{worths[index]}</strong>
    <DropdownMenu><DropdownMenuTrigger asChild><Button size="icon" variant="ghost" aria-label={t('Actions for {name}', { name: record.name })}><Ellipsis size={18} aria-hidden="true"/></Button></DropdownMenuTrigger>
-    <DropdownMenuContent align="end">{!demo && <DropdownMenuItem onSelect={() => onTrack(record)}>{t('Open Tracker for {name}', { name: record.name })}</DropdownMenuItem>}<DropdownMenuItem onSelect={() => onEdit(record)}>{t('Edit {name}', { name: record.name })}</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+    <DropdownMenuContent align="end">{account && onTrade && isInstrumentAccount(account) && record.kind === account.kind && <TradeItems account={account} record={record} onTrade={onTrade}/>}{!demo && <DropdownMenuItem onSelect={() => onTrack(record)}>{t('Open Tracker for {name}', { name: record.name })}</DropdownMenuItem>}<DropdownMenuItem onSelect={() => onEdit(record)}>{t('Edit {name}', { name: record.name })}</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
   </li>;
  })}</ul>;
 }

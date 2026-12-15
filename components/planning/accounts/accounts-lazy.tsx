@@ -14,3 +14,4 @@ export const HoldingAccountDialog = dynamic(() => import('../holding-account-dia
 export const StatementReconciliation = dynamic(() => import('../statement-reconciliation').then(module => module.StatementReconciliation), { ssr: false });
 // The selected account's balance line: the chart library loads when the line is drawn, behind a placeholder of its height.
 export const AccountBalanceChart = dynamic(() => import('./account-balance-chart').then(module => module.AccountBalanceChart), { ssr: false, loading: () => <ChartSkeleton height={chartHeight.slim}/> });
+export const TradeDialog = dynamic(() => import('./trade-dialog').then(module => module.TradeDialog), { ssr: false });

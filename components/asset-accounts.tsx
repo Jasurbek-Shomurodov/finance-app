@@ -2,12 +2,13 @@
 import { AccountSectionActions, useAccountTools } from '@/components/planning/accounts/account-tools';
 import type { ReactNode, Ref } from 'react';
 import { AssetCard } from '@/components/presentation-foundation/asset-card';
+import { ArrowRightLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { AssetCardsSkeleton } from '@/components/presentation-foundation/screen-skeletons';
 import { Count } from '@/components/presentation-foundation/count';
 import { InlineError } from '@/components/presentation-foundation/inline-error';
 import { useLanguage } from '@/components/language-provider';
-import { holdingAccountLabel, holdingAccountValue, largestHoldings, type HoldingAccount } from '@/lib/holding-accounts';
+import { holdingAccountLabel, holdingAccountValue, isInstrumentAccount, largestHoldings, type HoldingAccount } from '@/lib/holding-accounts';
 import { formatMoney, formatNumber, formatPercent } from '@/lib/format';
 import { AccountHoldingList, AccountHoldingsEmpty } from '@/components/asset-account-holdings';
 import { value, type Entry } from '@/lib/finance';
@@ -16,6 +17,13 @@ import { pnlOf, type InvestmentPnl } from '@/lib/investment-pnl';
 import { pnlFact } from '@/components/investment-pnl/pnl-figure';
 import { signTone } from '@/components/presentation-foundation/tone';
 import { convertAmount, marketEntry, type MarketData, marketRates } from '@/lib/market';
+
+/** An investment account card's foot: its details, Trade for a crypto or stock account, and Add holding. */
+function AccountCardActions({account,onAdd}:{account:HoldingAccount;onAdd:(kind:'Cash'|'Stock'|'Crypto',accountId:string)=>void}){
+ const {t}=useLanguage();
+ const tools=useAccountTools();
+ return <>{tools&&<Button variant="ghost" onClick={()=>tools.manageAccount(account)}>{t('Manage account')}</Button>}{tools&&!tools.readOnly&&isInstrumentAccount(account)&&<Button variant="outline" onClick={()=>tools.trade(account)}><ArrowRightLeft size={16} aria-hidden="true"/>{t('Trade')}</Button>}<Button variant="outline" onClick={()=>onAdd(account.kind,account.id)}>{t(account.kind==='Cash'?'Add cash balance':'Add holding')}</Button></>;
+}
 
 export function AssetAccounts({ref,pnl=null,accounts,records,market,loading,error,onRetry,onAdd,children,accountCount,onEdit,onTrack,demo,currency,portfolioTotal}: {
  /** The section, so the dashboard's allocation list can scroll to it. */ref?:Ref<HTMLElement>;
@@ -44,8 +52,8 @@ export function AssetAccounts({ref,pnl=null,accounts,records,market,loading,erro
     fact={earned?pnlFact(earned,currency,locale,t):gain.count?{label:t('Gain/loss'),value:gain.amount===null?'—':formatMoney(gain.amount,currency,locale),tone:gain.amount===null?undefined:signTone(gain.amount)}:{label:t('Share of holdings'),value:share===null?'—':formatPercent(share,locale,1)}} share={share}
     note={(converted===null||holdingValues.includes(null))&&<small>{t(total===null?'Exchange rates are missing. The account total is unavailable.':'Exchange rate unavailable.')}</small>}
     detailsLabel={<>{t('Holdings')}{holdings.length>0&&<Count value={holdings.length} label={t('{count} holdings',{count})}/>}</>}
-    details={holdings.length?<><AccountHoldingList holdings={shown.map(index=>holdings[index])} worths={shown.map(index=>holdingValues[index]===null?'—':formatMoney(holdingValues[index]!,currency,locale))} onEdit={onEdit} onTrack={onTrack} demo={demo}/>{holdings.length>shown.length&&tools&&<Button variant="ghost" className="asset-account-more" onClick={()=>tools.viewHoldings(account)}>{t('View all')}</Button>}</>:<AccountHoldingsEmpty/>}>
-    {tools&&<Button variant="ghost" onClick={()=>tools.manageAccount(account)}>{t('Manage account')}</Button>}<Button variant="outline" onClick={()=>onAdd(account.kind,account.id)}>{t(account.kind==='Cash'?'Add cash balance':'Add holding')}</Button>
+    details={holdings.length?<><AccountHoldingList holdings={shown.map(index=>holdings[index])} worths={shown.map(index=>holdingValues[index]===null?'—':formatMoney(holdingValues[index]!,currency,locale))} onEdit={onEdit} onTrack={onTrack} demo={demo} account={account} onTrade={tools&&!tools.readOnly?tools.trade:undefined}/>{holdings.length>shown.length&&tools&&<Button variant="ghost" className="asset-account-more" onClick={()=>tools.viewHoldings(account)}>{t('View all')}</Button>}</>:<AccountHoldingsEmpty/>}>
+    <AccountCardActions account={account} onAdd={onAdd}/>
    </AssetCard>;
   })}</div>}
  </section>;

@@ -20,7 +20,6 @@
   "app/api/auth/google/route.ts",
   "app/api/demo/route.ts",
   "app/api/holding-accounts/route.ts",
-  "app/api/investment-history/exchange/route.ts",
   "app/auth/access/page.tsx",
   "app/auth/callback/route.ts",
   "app/auth/confirm/page.tsx",

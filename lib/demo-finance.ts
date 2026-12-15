@@ -45,6 +45,8 @@ export function demoRecords(today: string): Entry[] {
   stock('NVDA', 150, 120, 45), stock('AMZN', 80, 185, 140),
   // Crypto
   coin('btc', 'Bitcoin', 1.15, 62000, 38000), coin('eth', 'Ethereum', 12, 2600, 1900), coin('sol', 'Solana', 150, 145, 95),
+  // Dollars waiting in the crypto wallet, to buy coins with (the Trade dialog's Pay with).
+  record('crypto-cash', 'Available cash', 'Cash', 2500, { holding_account_id: 'demo-crypto-wallet', is_investment: true, ...partners }),
   // Treasury bills and deposits
   record('tbill', '26-week Treasury bill', 'Treasury bill', 25000, { rate: 4.3, deposit_compounding: 'none', estimated_monthly_income: 25000 * .043 / 12, date: shiftDay(today, 75) }),
   record('tbill-short', '13-week Treasury bill', 'Treasury bill', 15000, { rate: 4.25, deposit_compounding: 'none', estimated_monthly_income: 15000 * .0425 / 12, date: shiftDay(today, 40) }),

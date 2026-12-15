@@ -1,5 +1,5 @@
 "use client";
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ComponentProps, type ReactNode } from 'react';
 import { ArrowRightLeft, Plus } from 'lucide-react';
 import { PanelTitle } from '@/components/presentation-foundation/panel-title';
 import { RowMenu } from '@/components/presentation-foundation/row-menu';
@@ -24,7 +24,9 @@ import { AccountActivity } from './account-activity';
 import { BalanceAccountCard, InvestmentAccountCard } from './account-cards';
 import { AccountHoldingsDialog } from './account-holdings-dialog';
 import { AddAccountDialog, type AccountType } from './add-account-dialog';
-import { AccountBusinessesDialog, AccountOperation, AccountOwnersDialog, AssetMovementDialog, CorporateEventDialog, HoldingAccountDialog, StatementReconciliation } from './accounts-lazy';
+import { AccountBusinessesDialog, AccountOperation, AccountOwnersDialog, AssetMovementDialog, CorporateEventDialog, HoldingAccountDialog, StatementReconciliation, TradeDialog } from './accounts-lazy';
+import type { TradeSavers, TradeStart } from './use-trade';
+import type { TradeMode } from '@/lib/account-trade';
 import { HoldingRows, type HoldingActions } from './holding-rows';
 import { useAccountStory } from './use-account-story';
 
@@ -50,6 +52,8 @@ export type AccountToolsProps = {
  onShowActivity: () => void;
  /** Closing a cash account or deposit, and closing or deleting an investment account (migration 168). */
  closing: { onClose: (record: Entry) => void; onCloseAccount: (account: HoldingAccount) => void; onDeleteAccount: (account: HoldingAccount) => void };
+ /** Buying, selling and swapping inside an investment account (the Trade dialog). */
+ trading: TradeSavers;
  children: ReactNode;
 };
 
@@ -64,6 +68,8 @@ type AccountTools = {
  manageAccount: (account: HoldingAccount) => void;
  /** Every holding of an investment account, from its card's View all. */
  viewHoldings: (account: HoldingAccount) => void;
+ /** Opens Trade on a crypto or stock account: Buy, Sell or Swap, starting on a holding or a coin when one is given. */
+ trade: (account: HoldingAccount, mode?: TradeMode, preset?: { from?: string; coin?: string }) => void;
  editAccount: (account: HoldingAccount) => void;
  closeAccount: (account: HoldingAccount) => void;
  deleteAccount: (account: HoldingAccount) => void;
@@ -74,6 +80,19 @@ type AccountTools = {
  readOnly: boolean;
 };
 
+/** Where Trade opened, and opening it: never in a read-only workspace, and never over the account's details or its
+ * holdings list, which `clear` closes first. */
+function useTradeStart(readOnly: boolean, clear: () => void) {
+ const [start, setStart] = useState<TradeStart | null>(null);
+ const open: AccountTools['trade'] = (account, mode = 'buy', preset = {}) => { if (readOnly) return; clear(); setStart({ account, mode, ...preset }); };
+ return [start, open, () => setStart(null)] as const;
+}
+
+/** The Trade dialog while one is open, loaded the first time it opens. */
+function TradeHost({ start, ...props }: Omit<ComponentProps<typeof TradeDialog>, 'start'> & { start: TradeStart | null }) {
+ return start ? <TradeDialog start={start} {...props}/> : null;
+}
+
 const AccountToolsContext = createContext<AccountTools | null>(null);
 
 /** The account tools of the nearest provider; null outside one, where cards show no account actions. */
@@ -82,7 +101,7 @@ export const useAccountTools = () => useContext(AccountToolsContext);
 /** Everything that adds, moves and checks money in an account, for the Investments screen's Accounts: Transfer money
  * (also from the top bar's Add as #transfer), Add account, each cash account's details with Reconcile statement and
  * Adjust balance, investment account edits, and the activity across accounts. The dialogs live here, once. */
-export function AccountToolsProvider({ owner, demo, readOnly = false, onSaved, revision, data, save, onAdd, onEdit, onTrack, onDelete, market, currencies, currency, saveAccount, assignHolding, businesses, onAccountBusiness, household, onAccountOwner, onView, onShowActivity, closing, children }: AccountToolsProps) {
+export function AccountToolsProvider({ owner, demo, readOnly = false, onSaved, revision, data, save, onAdd, onEdit, onTrack, onDelete, market, currencies, currency, saveAccount, assignHolding, businesses, onAccountBusiness, household, onAccountOwner, onView, onShowActivity, closing, trading, children }: AccountToolsProps) {
  const { t } = useLanguage();
  const [statement, setStatement] = useState<Entry | null>(null), [corporate, setCorporate] = useState<Entry | null>(null);
  const [movement, setMovement] = useState<MovementDraft | null>(null), [operation, setOperation] = useState<Operation | null>(null);
@@ -92,7 +111,9 @@ export function AccountToolsProvider({ owner, demo, readOnly = false, onSaved, r
  const investmentAccounts = data.holdingAccounts ?? [];
  const { history, reading, story } = useAccountStory({ data, owner, demo, revision, currency, market });
  const earned = useInvestmentPnl({ owner, demo, revision, records: data.records, currency, market });
- const holdingActions: HoldingActions = { accounts: investmentAccounts, market, pnl: earned.pnl, pnlCurrency: currency, onEdit, onTrack, assignHolding, onMove: setMovement, onCorporate: setCorporate, onOpen: onEdit, onClose: closing.onClose, onDelete };
+ // Trade opens on an account, never over its details or its holdings list.
+ const [tradeStart, trade, endTrade] = useTradeStart(readOnly, () => { setManagingAccount(null); setListing(null); });
+ const holdingActions: HoldingActions = { onTrade: trade, accounts: investmentAccounts, market, pnl: earned.pnl, pnlCurrency: currency, onEdit, onTrack, assignHolding, onMove: setMovement, onCorporate: setCorporate, onOpen: onEdit, onClose: closing.onClose, onDelete };
  const owners = workspaceOwners(household, { shared: t('Shared'), unnamed: t('Partner') });
  // Transfer money starts from the account given, when money can leave it, to where it last sent money.
  const transfer = (from?: string) => {
@@ -110,7 +131,7 @@ export function AccountToolsProvider({ owner, demo, readOnly = false, onSaved, r
  const fromAccount = <T,>(run: (value: T) => void) => (value: T) => { setManagingAccount(null); run(value); };
  const menu = <RowMenu label={t('More actions')} items={[owners.length > 0 && { label: t('Edit owners'), disabled: readOnly, onSelect: () => setEditingOwners(true) }, businesses.length > 0 && { label: t('Edit businesses'), onSelect: () => setEditingBusinesses(true) }]}/>;
  const activity = <AccountActivity data={history} owner={owner} booked={reading} currency={currencies[0]} onOpen={onView}/>;
- const tools: AccountTools = { transfer, addAccount: () => setChoosing(true), manage: record => setManaging(record.id), manageAccount: account => setManagingAccount(account.id), viewHoldings: account => setListing(account.id), editAccount: setDraft, closeAccount: closing.onCloseAccount, deleteAccount, menu, holdingActions, activity, readOnly };
+ const tools: AccountTools = { transfer, addAccount: () => setChoosing(true), manage: record => setManaging(record.id), manageAccount: account => setManagingAccount(account.id), viewHoldings: account => setListing(account.id), trade, editAccount: setDraft, closeAccount: closing.onCloseAccount, deleteAccount, menu, holdingActions, activity, readOnly };
  return <AccountToolsContext.Provider value={tools}>
   {children}
   <AddAccountDialog open={choosing} onOpenChange={setChoosing} onChoose={choose}/>
@@ -138,6 +159,7 @@ export function AccountToolsProvider({ owner, demo, readOnly = false, onSaved, r
   {corporate && <CorporateEventDialog record={corporate} records={data.records} accounts={investmentAccounts} owner={owner} onClose={() => setCorporate(null)} onSaved={onSaved}/>}
   {draft && <HoldingAccountDialog currencies={currencies} account={draft} existing={investmentAccounts.some(account => account.id === draft.id)} save={saveAccount} onClose={() => setDraft(null)}/>}
   {movement && <AssetMovementDialog initial={movement} records={data.records} accounts={investmentAccounts} save={payload => save('movement', payload)} onClose={() => setMovement(null)}/>}
+  <TradeHost start={tradeStart} records={data.records} accounts={investmentAccounts} market={market} {...trading} onClose={endTrade}/>
   {operation && <AccountOperation operation={operation} records={data.records} save={save} onClose={() => setOperation(null)}/>}
  </AccountToolsContext.Provider>;
 }

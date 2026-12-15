@@ -12,6 +12,7 @@ import { value, type Entry } from '@/lib/finance';
 import { marketEntry, type MarketData } from '@/lib/market';
 import { holdingQuantity, isHolding } from '@/lib/asset-movements';
 import { corporateKinds } from '@/lib/corporate-events';
+import type { TradeMode } from '@/lib/account-trade';
 import type { MovementDraft } from '../asset-movement-dialog';
 import { AccountMenu } from './account-menu';
 import { openProps } from '@/lib/row-open';
@@ -26,6 +27,7 @@ export type HoldingActions = {
  onEdit: (record: Entry) => void; onTrack?: (record: Entry) => void;
  assignHolding: (record: Entry, accountId: string|null) => Promise<void>;
  onMove: (draft: MovementDraft) => void; onCorporate: (record: Entry) => void;
+ /** Buy, Sell or Swap a holding inside its crypto or stock account (the Trade dialog); without it, Buy and Sell / convert. */ onTrade?: (account: HoldingAccount, mode: TradeMode, preset: { from?: string; coin?: string }) => void;
  /** Opens the holding's details; never from its account picker or actions. */ onOpen?: (record: Entry) => void;
  /** Retires the holding with its history, or deletes it as a mistake (the shared Close and delete dialogs). */
  onClose?: (record: Entry) => void; onDelete?: (record: Entry) => void;

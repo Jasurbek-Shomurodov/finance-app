@@ -1,0 +1,157 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { loadTS } from './helpers/load-ts.mjs';
+
+const { tradeModes, newTradeDraft, withMode, accountHoldings, tradeCash, tradeSources, heldSymbols, heldCoin, newCoin, tradeSides, tradeFigures, tradeMovement, realizedGain, available, tradeBlocker, demoTrade } = loadTS('lib/account-trade.ts');
+
+const today = '2026-12-15';
+let seq = 0;
+const ids = () => `00000000-0000-4000-8000-${String(++seq).padStart(12, '0')}`;
+const wallet = { id: 'wallet', name: 'Crypto wallet', kind: 'Crypto', currency: 'USD', member_id: 'sam' };
+const brokerage = { id: 'brokerage', name: 'Brokerage', kind: 'Stock', currency: 'USD' };
+const record = (id, patch) => ({ id, name: id, kind: 'Cash', currency: 'USD', amount: 0, quantity: 1, cost: 0, rate: 0, date: '2026-01-01', frequency: 'Once', notes: '', ...patch });
+const usd = record('usd', { name: 'Available cash', amount: 2500, holding_account_id: 'wallet' });
+const checking = record('checking', { name: 'Everyday checking', amount: 9000 });
+const btc = record('btc', { name: 'Bitcoin', kind: 'Crypto', amount: 60000, quantity: 0.5, cost: 40000, holding_account_id: 'wallet' });
+const sol = record('sol', { name: 'Solana', kind: 'Crypto', amount: 150, quantity: 100, cost: 90, holding_account_id: 'wallet' });
+const empty = record('eth', { name: 'Ethereum', kind: 'Crypto', amount: 3000, quantity: 0, cost: 0, holding_account_id: 'wallet' });
+const aapl = record('aapl', { name: 'AAPL', kind: 'Stock', amount: 230, quantity: 10, cost: 150, holding_account_id: 'brokerage' });
+const closedCash = record('old', { amount: 100, closed_on: '2026-06-01' });
+const records = [checking, usd, btc, sol, empty, aapl, closedCash];
+const draft = (mode, patch = {}) => ({ ...newTradeDraft(mode, today, ids), ...patch });
+const figuresOf = (d, prices = {}) => { const sides = tradeSides(d, wallet, records); return { sides, figures: tradeFigures(d, sides, prices) }; };
+
+test('a crypto account buys, sells and swaps; a stock account only buys and sells', () => {
+ assert.deepEqual(tradeModes(wallet), ['buy', 'sell', 'swap']);
+ assert.deepEqual(tradeModes(brokerage), ['buy', 'sell']);
+});
+
+test('the account’s own cash pays first, then every other open cash account; closed ones never', () => {
+ assert.deepEqual(tradeCash(wallet, records).map(item => item.id), ['usd', 'checking']);
+ assert.deepEqual(tradeSources('buy', wallet, records).map(item => item.id), ['usd', 'checking']);
+});
+
+test('only the account’s own holdings of its kind with units can be sold or swapped', () => {
+ assert.deepEqual(accountHoldings(wallet, records).map(item => item.id), ['btc', 'sol', 'eth']);
+ assert.deepEqual(tradeSources('swap', wallet, records).map(item => item.id), ['btc', 'sol']);
+ assert.deepEqual(tradeSources('sell', brokerage, records).map(item => item.id), ['aapl']);
+ assert.deepEqual(heldSymbols(wallet, records), ['BTC', 'SOL', 'ETH']);
+});
+
+test('a coin is matched to the account’s holding by its symbol, whatever name it was picked by', () => {
+ assert.equal(heldCoin(wallet, records, 'Bitcoin (BTC)')?.id, 'btc');
+ assert.equal(heldCoin(wallet, records, 'BTC')?.id, 'btc');
+ assert.equal(heldCoin(wallet, records, 'Cardano (ADA)'), undefined);
+ assert.equal(heldCoin(brokerage, records, 'BTC'), undefined);
+});
+
+test('a coin the account does not hold is a new, empty holding in it, owned like the account', () => {
+ const d = draft('buy', { from: 'usd', coin: 'Cardano (ADA)' });
+ const { created, to } = tradeSides(d, wallet, records, { member_id: 'sam', shared: false });
+ assert.equal(to, created);
+ assert.equal(created.id, d.newId);
+ assert.deepEqual([created.kind, created.name, created.currency, created.quantity, created.cost, created.amount, created.holding_account_id, created.opened_on, created.member_id], ['Crypto', 'Cardano (ADA)', 'USD', 0, 0, 0, 'wallet', today, 'sam']);
+ assert.equal(newCoin(brokerage, { name: 'NVDA', currency: 'USD', id: 'x', date: today }).kind, 'Stock');
+});
+
+test('buying with the account’s dollars: the units follow the live price until they are typed', () => {
+ const d = draft('buy', { from: 'usd', coin: 'Bitcoin (BTC)', sent: 1000 });
+ const { sides, figures } = figuresOf(d, { to: 62500 });
+ assert.equal(figures.received, 0.016);
+ const movement = tradeMovement(d, sides, figures);
+ assert.deepEqual(movement, { id: d.id, kind: 'buy', source_id: 'usd', target_id: 'btc', sent: 1000, received: 0.016, source_value: 1000, target_value: 1000, fee: 0, date: today, notes: '' });
+ // What the person typed wins over the price, and keeps every decimal.
+ const typed = { ...d, received: 0.01601234 };
+ assert.equal(tradeMovement(typed, sides, tradeFigures(typed, sides, { to: 62500 })).received, 0.01601234);
+ // Without a price, nothing is guessed.
+ assert.equal(figuresOf(d).figures.received, 0);
+});
+
+test('swapping SOL for BTC: one movement, its value from the SOL price, and the gain against SOL’s cost', () => {
+ const d = draft('swap', { from: 'sol', coin: 'Bitcoin (BTC)', sent: 40 });
+ const { sides, figures } = figuresOf(d, { from: 145, to: 58000 });
+ assert.equal(figures.value, 5800);
+ assert.equal(figures.received, 0.1);
+ const movement = tradeMovement(d, sides, figures);
+ assert.deepEqual([movement.kind, movement.source_id, movement.target_id, movement.sent, movement.received, movement.source_value, movement.target_value], ['sell', 'sol', 'btc', 40, 0.1, 5800, 5800]);
+ // 40 SOL cost 3,600 (90 each); traded for 5,800.
+ assert.equal(realizedGain(sol, 40, movement.source_value), 2200);
+ assert.equal(realizedGain(sol, 40, 3000), -600);
+});
+
+test('a swap into a coin in another currency needs its cost in that currency', () => {
+ const euroCoin = record('xrp', { name: 'XRP', kind: 'Crypto', currency: 'EUR', amount: 2, quantity: 10, cost: 1, holding_account_id: 'wallet' });
+ const all = [...records, euroCoin];
+ const d = draft('swap', { from: 'sol', coin: 'XRP', sent: 10, value: 1450, received: 700, cost: 0 });
+ const sides = tradeSides(d, wallet, all);
+ const figures = tradeFigures(d, sides, {});
+ assert.equal(figures.same, false);
+ const movement = tradeMovement(d, sides, figures);
+ assert.equal(tradeBlocker(d, sides, movement, today), 'Enter an amount greater than zero.');
+ const priced = { ...d, cost: 1330 };
+ assert.equal(tradeMovement(priced, sides, figures).target_value, 1330);
+});
+
+test('selling back to the account’s cash: in one currency the cash received is the sale’s value', () => {
+ const d = draft('sell', { from: 'btc', to: 'usd', sent: 0.1 });
+ const { sides, figures } = figuresOf(d, { from: 61000 });
+ assert.equal(figures.received, 6100);
+ const movement = tradeMovement(d, sides, figures);
+ assert.deepEqual([movement.kind, movement.source_value, movement.target_value, movement.received], ['sell', 6100, 6100, 6100]);
+ // What actually arrived, after fees, is both sides' value.
+ const arrived = { ...d, received: 6050 };
+ const after = tradeMovement(arrived, sides, tradeFigures(arrived, sides, { from: 61000 }));
+ assert.deepEqual([after.source_value, after.target_value], [6050, 6050]);
+});
+
+test('Save waits for both sides, an amount within what is held and a date not in the future', () => {
+ const blocker = d => { const sides = tradeSides(d, wallet, records); const figures = tradeFigures(d, sides, { to: 60000, from: 150 }); return tradeBlocker(d, sides, sides.from && sides.to ? tradeMovement(d, sides, figures) : null, today); };
+ assert.equal(blocker(draft('buy')), 'Choose what to pay with.');
+ assert.equal(blocker(draft('swap')), 'Choose what to give.');
+ assert.equal(blocker(draft('buy', { from: 'usd' })), 'Choose a coin or a share to buy.');
+ assert.equal(blocker(draft('swap', { from: 'sol' })), 'Choose what to receive.');
+ assert.equal(blocker(draft('sell', { from: 'sol' })), 'Choose where the money goes.');
+ assert.equal(blocker(draft('buy', { from: 'usd', coin: 'BTC', sent: 2500.01 })), 'Only {amount} available');
+ assert.equal(blocker(draft('swap', { from: 'sol', coin: 'BTC', sent: 101 })), 'Only {amount} available');
+ assert.equal(blocker(draft('buy', { from: 'usd', coin: 'BTC' })), 'Enter an amount greater than zero.');
+ assert.equal(blocker(draft('buy', { from: 'usd', coin: 'BTC', sent: 100, date: '2026-12-16' })), 'Choose a date that is not in the future.');
+ assert.equal(blocker(draft('buy', { from: 'usd', coin: 'BTC', sent: 100, fee: 101 })), 'The purchase fee cannot exceed its total cost.');
+ assert.equal(blocker(draft('buy', { from: 'usd', coin: 'BTC', sent: 2500 })), undefined);
+ assert.equal(blocker(draft('swap', { from: 'sol', coin: 'BTC', sent: 100 })), undefined);
+});
+
+test('another mode starts the amounts again and keeps only a paying side that can still pay', () => {
+ const d = draft('buy', { from: 'usd', coin: 'BTC', sent: 500, received: 0.01, fee: 2 });
+ const swap = withMode(d, 'swap', tradeSources('swap', wallet, records));
+ assert.deepEqual([swap.mode, swap.from, swap.sent, swap.received, swap.fee, swap.coin], ['swap', '', 0, null, 0, 'BTC']);
+ const sell = withMode(draft('swap', { from: 'sol', sent: 3 }), 'sell', tradeSources('sell', wallet, records));
+ assert.deepEqual([sell.from, sell.sent], ['sol', 0]);
+ assert.equal(withMode(d, 'buy', []), d);
+});
+
+test('what each side holds: units of a holding, the balance of cash', () => {
+ assert.equal(available(sol), 100);
+ assert.equal(available(usd), 2500);
+});
+
+test('the sample workspace applies a trade as the database does', () => {
+ const buy = { id: 'm1', kind: 'buy', source_id: 'usd', target_id: 'btc', sent: 1000, received: 0.02, source_value: 1000, target_value: 1000, fee: 0, date: today, notes: '' };
+ const afterBuy = demoTrade(records, buy);
+ assert.equal(afterBuy.find(row => row.id === 'usd').amount, 1500);
+ const bought = afterBuy.find(row => row.id === 'btc');
+ assert.equal(bought.quantity, 0.52);
+ assert.equal(bought.amount, 60000);
+ assert.equal(bought.cost, (0.5 * 40000 + 1000) / 0.52);
+ const swap = { ...buy, id: 'm2', kind: 'sell', source_id: 'sol', target_id: 'ada', sent: 40, received: 10000, source_value: 5800, target_value: 5800 };
+ const ada = newCoin(wallet, { name: 'Cardano (ADA)', currency: 'USD', id: 'ada', date: today });
+ const afterSwap = demoTrade(records, swap, ada);
+ assert.equal(afterSwap.find(row => row.id === 'sol').quantity, 60);
+ const received = afterSwap.find(row => row.id === 'ada');
+ assert.deepEqual([received.quantity, received.amount, received.cost], [10000, 0.58, 0.58]);
+ const sale = { ...buy, id: 'm3', kind: 'sell', source_id: 'btc', target_id: 'usd', sent: 0.1, received: 6000, source_value: 6000, target_value: 6000 };
+ const afterSale = demoTrade(records, sale);
+ assert.equal(afterSale.find(row => row.id === 'btc').quantity, 0.4);
+ assert.equal(afterSale.find(row => row.id === 'usd').amount, 8500);
+ // A coin already in the rows is not added twice.
+ assert.equal(demoTrade([...records, ada], swap, ada).filter(row => row.id === 'ada').length, 1);
+});
