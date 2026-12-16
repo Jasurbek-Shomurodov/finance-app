@@ -108,3 +108,31 @@ test('it reads the profit and loss engine\'s own ledger: a coin bought twice, th
  assert.equal(result.gain, -1200);
  assert.equal(result.percent, -12);
 });
+
+// A holding's Tracker reads its performance from the shared history in its own currency; a row that is not a traded
+// holding gets none, and a record not yet in the workspace's rows is still read (16 December 2026).
+test('TrackedHolding hands the Tracker a traded holding\'s performance, and null for anything else', () => {
+ const calls = [];
+ const reader = ids => ({ ids });
+ const workspace = { user: { id: 'u1' }, demo: false, reload: 3, rows: [{ id: 'cash', kind: 'Cash', currency: 'USD' }], market: null };
+ const { TrackedHolding } = loadTS('components/workspace/tracked-holding.tsx', {
+  react: { useMemo: factory => factory() },
+  'react/jsx-runtime': { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }) },
+  '@/components/investment-tracker-lazy': { InvestmentTracker: 'InvestmentTracker' },
+  '@/components/workspace/workspace-provider': { useWorkspace: () => workspace },
+  '@/hooks/use-investment-pnl': { useInvestmentPnl: options => { calls.push(['pnl', options]); return { pnl: null }; } },
+  '@/hooks/use-holding-performance': { usePerformanceReader: (earned, options) => { calls.push(['read', options]); return reader; } },
+ });
+ const coin = { id: 'btc', kind: 'Crypto', currency: 'EUR' };
+ const tracked = TrackedHolding({ record: coin, open: true });
+ assert.deepEqual(tracked.props.performance, { ids: ['btc'] });
+ assert.equal(tracked.props.record, coin);
+ assert.equal(calls[0][1].currency, 'EUR');
+ assert.equal(calls[0][1].owner, workspace.user);
+ assert.deepEqual(calls[1][1].records.map(row => row.id), ['cash', 'btc'], 'the holding is read even before the rows hold it');
+ assert.equal(calls[1][1].local, true);
+ assert.equal(TrackedHolding({ record: workspace.rows[0] }).props.performance, null, 'cash has no invested against market value');
+ workspace.demo = true;
+ TrackedHolding({ record: coin });
+ assert.equal(calls.at(-2)[1].owner, null, 'the sample workspace reads no account');
+});
