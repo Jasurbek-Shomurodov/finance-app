@@ -5,6 +5,8 @@ export const emptyRecordFilters:RecordFiltersValue = {query:'',category:'all',fr
 export function activeFilterCount(filters:RecordFiltersValue) {
  return Number(!!filters.query.trim())+Number(filters.category!=='all')+Number(!!filters.from)+Number(!!filters.to)+Number(filters.order!=='newest');
 }
+/** What narrows the list beyond the search: the type and the start dates (the order narrows nothing). */
+export const narrowingFilterCount=(filters:RecordFiltersValue)=>Number(filters.category!=='all')+Number(!!filters.from)+Number(!!filters.to);
 export function changeFilterStart(filters:RecordFiltersValue,from:string):RecordFiltersValue {
  return {...filters,from,to:from&&filters.to&&from>filters.to?'':filters.to};
 }

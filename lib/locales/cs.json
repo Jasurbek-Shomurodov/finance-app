@@ -3213,5 +3213,6 @@
   "Loans": "Půjčky",
   "Debts": "Dluhy",
   "Pay": "Zaplatit",
-  "{month} is already paid: this is an extra payment.": "{month} je už zaplacen: toto je platba navíc."
+  "{month} is already paid: this is an extra payment.": "{month} je už zaplacen: toto je platba navíc.",
+  "To {date}": "Do {date}"
 }

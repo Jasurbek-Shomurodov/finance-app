@@ -3213,5 +3213,6 @@
   "Loans": "Kredite",
   "Debts": "Schulden",
   "Pay": "Zahlen",
-  "{month} is already paid: this is an extra payment.": "{month} ist bereits bezahlt: Dies ist eine Zusatzzahlung."
+  "{month} is already paid: this is an extra payment.": "{month} ist bereits bezahlt: Dies ist eine Zusatzzahlung.",
+  "To {date}": "Bis {date}"
 }

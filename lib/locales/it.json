@@ -3213,5 +3213,6 @@
   "Loans": "Prestiti",
   "Debts": "Debiti",
   "Pay": "Paga",
-  "{month} is already paid: this is an extra payment.": "{month} è già pagato: questo è un pagamento extra."
+  "{month} is already paid: this is an extra payment.": "{month} è già pagato: questo è un pagamento extra.",
+  "To {date}": "Fino al {date}"
 }

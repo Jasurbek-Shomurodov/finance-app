@@ -8,11 +8,14 @@ const language={useLanguage:()=>({locale:'en-US',t:(text,values={})=>text.replac
 const overrides={'@/components/language-provider':language};
 test('filters sit behind an accessible Filters disclosure at every width, with the search outside it',()=>{
  const {RecordFilters}=loadTS('components/record-filters.tsx',overrides);
- const html=renderToStaticMarkup(React.createElement(RecordFilters,{value:{query:'shop',category:'all',from:'',to:'',order:'newest'},onChange:()=>{},categories:[],kinds:[]}));
- assert.match(html,/aria-expanded="false"/);assert.match(html,/aria-controls=/);assert.match(html,/data-expanded="false"/);assert.match(html,/value="shop"/);assert.match(html,/Filters.*1/);
- // A filter already set opens the disclosure, so it is never hidden while it narrows the list; a search alone does not.
- const set=renderToStaticMarkup(React.createElement(RecordFilters,{value:{query:'',category:'Loan',from:'',to:'',order:'newest'},onChange:()=>{},categories:[],kinds:['Loan']}));
- assert.match(set,/aria-expanded="true"/);assert.match(set,/data-expanded="true"/);
+ const html=renderToStaticMarkup(React.createElement(RecordFilters,{value:{query:'shop',category:'all',from:'',to:'',order:'oldest'},onChange:()=>{},categories:[],kinds:[]}));
+ // Search, Sort and Filters on one line; a search or an order narrows nothing, so Filters carries no count and no chip shows.
+ assert.match(html,/value="shop"/);assert.match(html,/aria-label="Sort by"/);assert.match(html,/aria-haspopup="dialog"/);
+ assert.doesNotMatch(html,/class="count"/);assert.doesNotMatch(html,/record-filter-applied/);
+ // A type and a start date set show as chips under the line, each with its own remove button, and Filters counts them.
+ const set=renderToStaticMarkup(React.createElement(RecordFilters,{value:{query:'',category:'Loan',from:'2026-05-01',to:'',order:'newest'},onChange:()=>{},categories:[],kinds:['Loan']}));
+ assert.match(set,/data-active="true"/);assert.match(set,/<span class="count">2<\/span>/);
+ assert.match(set,/<li>Loan<button type="button" aria-label="Remove Loan">/);assert.match(set,/<li>From 1 May 2026<button/);
 });
 test('failed settings render a retry control and prevent saving fallback preferences',()=>{
  const {SettingsPanel}=loadTS('components/settings-panel.tsx',{...overrides,'@/components/investment-comparison-settings':{InvestmentComparisonSettings:()=>null}});

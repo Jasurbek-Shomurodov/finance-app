@@ -188,9 +188,9 @@ test('names, chips and filters show their text instead of an ellipsis (LIST-018,
  assert.match(css,/\.records table td:first-child\{position:static;flex:1 1 max\(12rem,calc\(100% - 10rem\)\)/,'name and value share the card\'s first line');
  assert.match(css,/\.records table tbody tr::after\{content:"";order:1;flex-basis:100%;height:0\}/,'the category always starts the second line');
  assert.doesNotMatch(css,/\.record-name (?:strong|small)\{[^}]*text-overflow:ellipsis/);
- // Record filters wrap by themselves rather than shrink in four fixed columns.
- assert.match(css,/\.record-filter-options\{min-width:0;display:flex;flex-wrap:wrap/);
- assert.match(css,/\.record-filter-options>label\{flex:1 1 11rem;max-width:16rem;margin:0\}/);
+ // Record filters: one line of Search, Sort and Filters; on a narrow page the search takes its own line, never a squeeze.
+ assert.match(css,/\.record-filter-bar\{display:flex;align-items:center;gap:8px;min-width:0\}/);
+ assert.match(css,/@container content \(max-width:720px\)\{\n \.record-filter-bar\{flex-wrap:wrap\}\n \.record-filter-search\{flex-basis:100%\}/);
  assert.doesNotMatch(css,/@media\(max-width:1200px\)\{\.workspace \.content \.records \.record-filters/,'a window-width guess, not the page width');
  // A loan, debt or mortgage leads with Record payment; its tracker waits in the ⋯ menu.
  const table=fs.readFileSync('components/workspace/records-table.tsx','utf8');

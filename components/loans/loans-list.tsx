@@ -17,11 +17,11 @@ import { Button } from '@/components/ui/button';
 import { useWorkspace } from '@/components/workspace/workspace-provider';
 import { depositToday } from '@/lib/deposit-interest';
 import { debtProgress } from '@/lib/debt-plan';
-import { lendingRecordKinds, liabilities, value, type Entry } from '@/lib/finance';
+import { liabilities, value, type Entry } from '@/lib/finance';
 import { formatMonthYear } from '@/lib/format';
 import type { HistoryEvent } from '@/lib/investment-history';
 import { trackedKinds } from '@/lib/investment-history';
-import { lendingKinds, lendingMonths, lendingSequence, settled, type LendingItem } from '@/lib/lending-groups';
+import { lendingKinds, lendingMonths, lendingSequence, loanKindGroups, settled, type LendingItem } from '@/lib/lending-groups';
 import { shownName } from '@/lib/record-names';
 
 type Grouping = 'kind' | 'month';
@@ -100,7 +100,7 @@ export function LoansList({ events, historyLoading }: { events: readonly History
   <PanelTitle title={t('Loans and debts')} count={<Count value={totalRecords} loading={tableLoading}/>} hint={<p>{t("Paid off compares today's balance with the first balance recorded, plus anything borrowed since.")}</p>}>
    <Segmented label={t('Group by')} options={[{ value: 'kind', label: t('Type') }, { value: 'month', label: t('Month') }] as const} value={grouping} onChange={setGrouping}/>
   </PanelTitle>
-  <RecordFilters value={filters} onChange={setFilters} categories={[]} kinds={lendingRecordKinds}/>
+  <RecordFilters value={filters} onChange={setFilters} categories={[]} kinds={loanKindGroups.map(group => group.kind)}/>
   {planning.error && <InlineError message={t(planning.error)} onRetry={refreshRecords}/>}
   {tableLoading ? <LoadingPlaceholder label={t('Loading records…')}/> : visible.length ? <div className="table-scroll"><table className="loans-table">
    <thead><tr>{loanColumns.map(column => <th key={column} scope="col" className={column === 'Monthly payment' || column === 'Balance' ? 'num' : undefined}>{t(column)}</th>)}<th scope="col"><span className="sr-only">{t('Actions')}</span></th></tr></thead>

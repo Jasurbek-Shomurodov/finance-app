@@ -3213,5 +3213,6 @@
   "Loans": "وام‌ها",
   "Debts": "بدهی‌ها",
   "Pay": "پرداخت",
-  "{month} is already paid: this is an extra payment.": "{month} قبلاً پرداخت شده است: این یک پرداخت اضافی است."
+  "{month} is already paid: this is an extra payment.": "{month} قبلاً پرداخت شده است: این یک پرداخت اضافی است.",
+  "To {date}": "تا {date}"
 }

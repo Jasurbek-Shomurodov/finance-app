@@ -3213,5 +3213,6 @@
   "Loans": "Pinjaman",
   "Debts": "Utang",
   "Pay": "Bayar",
-  "{month} is already paid: this is an extra payment.": "{month} sudah dibayar: ini pembayaran tambahan."
+  "{month} is already paid: this is an extra payment.": "{month} sudah dibayar: ini pembayaran tambahan.",
+  "To {date}": "Sampai {date}"
 }

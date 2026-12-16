@@ -168,7 +168,7 @@ test('QA 2026-10-02: dialogs explain limits, prefill scheduled amounts and offer
  assert.match(sourceWithParts('components/record-dialog.tsx'),/assetRecord\|\|lendingRecordKinds\.includes\(editing\.kind\)\)\?<CurrencySelect/);
  const table=read('components/workspace/records-table.tsx');
  // Loans & debts has its own list, which offers its kinds and no spending categories.
- assert.match(fs.readFileSync('components/loans/loans-list.tsx','utf8'),/<RecordFilters value=\{filters\} onChange=\{setFilters\} categories=\{\[\]\} kinds=\{lendingRecordKinds\}\/>/);
+ assert.match(fs.readFileSync('components/loans/loans-list.tsx','utf8'),/<RecordFilters value=\{filters\} onChange=\{setFilters\} categories=\{\[\]\} kinds=\{loanKindGroups\.map\(group => group\.kind\)\}\/>/);
  assert.match(table,/\(r\.kind === 'Loan' \|\| r\.kind === 'Debt'\) && <Button.*?openPayment\(\{ record: storedRecord\(r\), tracked: true \}\)/);
  assert.match(table,/<Pagination /);assert.match(read('components/recently-deleted.tsx'),/<Pagination /);
  assert.match(read('components/debt-summary.tsx'),/lentCount===1\?'1 lending record'/);

@@ -3213,5 +3213,6 @@
   "Loans": "Prêts",
   "Debts": "Dettes",
   "Pay": "Payer",
-  "{month} is already paid: this is an extra payment.": "{month} est déjà payé : ceci est un paiement supplémentaire."
+  "{month} is already paid: this is an extra payment.": "{month} est déjà payé : ceci est un paiement supplémentaire.",
+  "To {date}": "Jusqu’au {date}"
 }

@@ -3213,5 +3213,6 @@
   "Loans": "Кредиты",
   "Debts": "Долги",
   "Pay": "Оплатить",
-  "{month} is already paid: this is an extra payment.": "{month} уже оплачен: это дополнительный платёж."
+  "{month} is already paid: this is an extra payment.": "{month} уже оплачен: это дополнительный платёж.",
+  "To {date}": "По {date}"
 }
