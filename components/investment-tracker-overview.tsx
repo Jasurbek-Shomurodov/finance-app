@@ -23,6 +23,8 @@ import { isShared, ownershipParts, type OwnershipPart } from '@/lib/co-owners';
 import { OwnershipBreakdown } from '@/components/presentation-foundation/ownership-breakdown';
 import { InvestmentValueChart } from '@/components/investment-value-chart';
 import type { MovementDraft } from '@/components/planning/asset-movement-dialog';
+import { PerformanceChart, PerformanceTiles } from '@/components/investment-performance';
+import { endingAt, quotedFigures, type HoldingPerformance } from '@/lib/holding-performance';
 
 type Point=ReturnType<typeof historySeries>['points'][number];
 type SeriesKey='balance'|'contributions'|'receipts'|'costs'|'net';
@@ -62,6 +64,19 @@ function TrackerTiles({record,events,marketPrice}:{record:Entry;events:TrackerEv
   {performs&&<StatTile label={t('Total return')} value={signed(performance.result)} tone={signTone(performance.result)} hint={<><p>{t('Value change plus income received, minus expenses paid and net contributions, since the first tracked value.')}</p>{waiting}</>}/>}
   <AverageBuyPrice record={record} price={todayPrice(marketPrice,stats.unitValue,record)}/>
   {historyTotals(record.kind,stats).map(([label,amount])=><StatTile key={label} label={t(label)} value={money(amount)}/>)}
+ </StatTiles>;
+}
+
+/** A quoted stock, coin or metal: what it is worth at today's price, what its units cost and the difference, then its
+ * average buy price and its two totals. A tracked value goes stale with the price, so it is not the lead here. */
+function MarketTiles({record,events,price}:{record:Entry;events:TrackerEvent[];price:number}){
+ const {t,locale}=useLanguage();
+ const stats=historySeries(events),figures=quotedFigures(record,price);
+ const units=Number(record.quantity)*ownedPercent(record)/100;
+ return <StatTiles columns="auto">
+  <PerformanceTiles {...figures} currency={record.currency}><p>{t('{quantity} × {price}',{quantity:formatNumber(units,locale,8),price:formatConvertedQuote(price,record.currency,locale)})}</p></PerformanceTiles>
+  <AverageBuyPrice record={record} price={price}/>
+  {historyTotals(record.kind,stats).map(([label,amount])=><StatTile key={label} label={t(label)} value={amount===null?'—':formatMoney(amount,record.currency,locale)}/>)}
  </StatTiles>;
 }
 
@@ -178,28 +193,31 @@ function TrackerActions({record,busy,onMovement,onPayment,onAddEntry}:{record:En
  </div>;
 }
 
-/** The Overview while the history loads: the kind's tiles and the chart with its legend, in their loaded places. */
+/** The Overview while the history loads: the kind's tiles and the chart with its legend, in their loaded places (a
+ * stock, coin or metal draws two lines, market value and invested). */
 function OverviewSkeleton({record,label,owners,views}:{record:Entry;label:string;/** Rows of the Owners table, 0 when the asset is not shared. */owners:number;/** Whether the chart shows its Value / Profit switch. */views:boolean}){
  return <div role="status" aria-busy="true" className="tracker-overview"><span className="sr-only">{label}</span>
   <div className="stat-tiles" data-columns="auto" aria-hidden="true">{times(tileCount(record)).map(tile=><article className="stat-tile" key={tile}><Skeleton className="h-[18px] w-24"/><Skeleton className={tile?'h-[18px] w-20 max-w-full':'h-[30px] w-40 max-w-full'}/></article>)}</div>
   {owners>0&&<div className="tracker-owners" aria-hidden="true"><Skeleton className="h-[18px] w-20"/><div className="ownership-breakdown"><Skeleton className="h-2 w-full rounded-full"/>{times(owners+1).map(row=><Skeleton key={row} className="h-[18px] w-full"/>)}</div></div>}
-  <div className="tracker-chart" aria-hidden="true">{views&&<div className="segmented">{times(2).map(option=><span className="page-tab-skeleton" key={option}><Skeleton className="h-4 w-12"/></span>)}</div>}<ChartSkeleton height={chartHeight.compact}/><div className="comparison-legend"><Skeleton className="h-8 w-36 rounded-full"/></div></div>
+  <div className="tracker-chart" aria-hidden="true">{views&&<div className="segmented">{times(2).map(option=><span className="page-tab-skeleton" key={option}><Skeleton className="h-4 w-12"/></span>)}</div>}<ChartSkeleton height={chartHeight.compact}/><div className="comparison-legend">{times(isHolding(record)?2:1).map(item=><Skeleton key={item} className={isHolding(record)?'h-8 w-32 rounded-full':'h-8 w-36 rounded-full'}/>)}</div></div>
  </div>;
 }
 
-type Props={record:Entry;events:TrackerEvent[];/** One unit's live market price in the record's currency, when it is quoted. */marketPrice?:number|null;loading:boolean;busy:boolean;onMovement:(movement:MovementDraft)=>void;onPayment:()=>void;/** Opens the normal income or expense form with this business or property chosen. */onAddEntry?:(direction:'income'|'expense')=>void};
+type Props={record:Entry;events:TrackerEvent[];/** One unit's live market price in the record's currency, when it is quoted. */marketPrice?:number|null;/** Invested against market value over time (a quoted holding): undefined while it loads, null without it. */performance?:HoldingPerformance|null;loading:boolean;busy:boolean;onMovement:(movement:MovementDraft)=>void;onPayment:()=>void;/** Opens the normal income or expense form with this business or property chosen. */onAddEntry?:(direction:'income'|'expense')=>void};
 
 /** The tracker's Overview tab: the figures, the chart, then the record's own actions. */
-export function TrackerOverview({record,events,marketPrice=null,loading,busy,onMovement,onPayment,onAddEntry}:Props){
+export function TrackerOverview({record,events,marketPrice=null,performance,loading,busy,onMovement,onPayment,onAddEntry}:Props){
  const {t}=useLanguage();
  const stats=historySeries(events);
+ // A stock, coin or metal with a live price reads at that price: invested against market value, today and over time.
+ const quoted=isHolding(record)&&marketPrice!==null&&marketPrice>0;
  return <>
   {loading?<OverviewSkeleton record={record} label={t('Loading history…')} owners={isShared(record)?ownershipParts(record,null).length:0} views={linkedPaymentKinds.includes(record.kind)}/>:<div className="tracker-overview">
-   <TrackerTiles record={record} events={events} marketPrice={marketPrice}/>
+   {quoted?<MarketTiles record={record} events={events} price={marketPrice}/>:<TrackerTiles record={record} events={events} marketPrice={marketPrice}/>}
    <TrackerOwners record={record} events={events}/>
    {interestKinds.includes(record.kind)&&<DepositEstimate record={record} events={events}/>}
    {stats.missing&&<p className="muted">{t('Exchange rate unavailable.')}</p>}
-   {stats.points.length>0&&<TrackerChart record={record} points={stats.points}/>}
+   {quoted&&performance!==null?<PerformanceChart performance={performance&&endingAt(performance,quotedFigures(record,marketPrice))} currency={record.currency}/>:stats.points.length>0&&<TrackerChart record={record} points={stats.points}/>}
   </div>}
   <TrackerActions record={record} busy={busy} onMovement={onMovement} onPayment={onPayment} onAddEntry={onAddEntry}/>
  </>;

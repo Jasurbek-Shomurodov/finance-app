@@ -3216,5 +3216,11 @@
   "{month} is already paid: this is an extra payment.": "{month} ist bereits bezahlt: Dies ist eine Zusatzzahlung.",
   "To {date}": "Bis {date}",
   "What total assets counts": "Was das Gesamtvermögen umfasst",
-  "Cash accounts": "Bargeldkonten"
+  "Cash accounts": "Bargeldkonten",
+  "Market value": "Marktwert",
+  "{quantity} × {price}": "{quantity} × {price}",
+  "What the units you hold cost: their number times the average buy price. A sale takes away the cost of what it sold.": "Was Ihre gehaltenen Einheiten gekostet haben: ihre Anzahl mal der durchschnittliche Kaufpreis. Ein Verkauf zieht die Kosten des Verkauften ab.",
+  "Invested and market value over time": "Investiert und Marktwert im Zeitverlauf",
+  "Plus {amount} in cash": "Dazu {amount} in bar",
+  "The gain or loss on what you hold, plus what sales realized and the income received, less costs.": "Gewinn oder Verlust auf das, was Sie halten, plus realisierte Verkaufsgewinne und erhaltene Erträge, abzüglich Kosten."
 }

@@ -3216,5 +3216,11 @@
   "{month} is already paid: this is an extra payment.": "{month} is already paid: this is an extra payment.",
   "To {date}": "To {date}",
   "What total assets counts": "What total assets counts",
-  "Cash accounts": "Cash accounts"
+  "Cash accounts": "Cash accounts",
+  "Market value": "Market value",
+  "{quantity} × {price}": "{quantity} × {price}",
+  "What the units you hold cost: their number times the average buy price. A sale takes away the cost of what it sold.": "What the units you hold cost: their number times the average buy price. A sale takes away the cost of what it sold.",
+  "Invested and market value over time": "Invested and market value over time",
+  "Plus {amount} in cash": "Plus {amount} in cash",
+  "The gain or loss on what you hold, plus what sales realized and the income received, less costs.": "The gain or loss on what you hold, plus what sales realized and the income received, less costs."
 }

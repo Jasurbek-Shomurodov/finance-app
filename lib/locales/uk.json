@@ -3216,5 +3216,11 @@
   "{month} is already paid: this is an extra payment.": "{month} вже сплачено: це додатковий платіж.",
   "To {date}": "По {date}",
   "What total assets counts": "Що входить до загальних активів",
-  "Cash accounts": "Грошові рахунки"
+  "Cash accounts": "Грошові рахунки",
+  "Market value": "Ринкова вартість",
+  "{quantity} × {price}": "{quantity} × {price}",
+  "What the units you hold cost: their number times the average buy price. A sale takes away the cost of what it sold.": "Скільки коштували ваші одиниці: їхня кількість, помножена на середню ціну купівлі. Продаж віднімає вартість проданого.",
+  "Invested and market value over time": "Вкладено та ринкова вартість у часі",
+  "Plus {amount} in cash": "Плюс {amount} готівкою",
+  "The gain or loss on what you hold, plus what sales realized and the income received, less costs.": "Прибуток або збиток на тому, що у вас є, плюс реалізоване продажами та отриманий дохід, мінус витрати."
 }

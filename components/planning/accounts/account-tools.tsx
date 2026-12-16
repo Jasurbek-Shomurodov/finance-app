@@ -18,6 +18,7 @@ import type { HoldingAccount } from '@/lib/holding-accounts';
 import type { MarketData } from '@/lib/market';
 import type { PlanningData } from '@/lib/planning';
 import { useInvestmentPnl } from '@/hooks/use-investment-pnl';
+import { usePerformanceReader } from '@/hooks/use-holding-performance';
 import type { MovementDraft } from '../asset-movement-dialog';
 import type { Operation } from '../account-operation';
 import { AccountActivity } from './account-activity';
@@ -111,9 +112,10 @@ export function AccountToolsProvider({ owner, demo, readOnly = false, onSaved, r
  const investmentAccounts = data.holdingAccounts ?? [];
  const { history, reading, story } = useAccountStory({ data, owner, demo, revision, currency, market });
  const earned = useInvestmentPnl({ owner, demo, revision, records: data.records, currency, market });
+ const performance = usePerformanceReader(earned, { records: data.records, market, currency });
  // Trade opens on an account, never over its details or its holdings list.
  const [tradeStart, trade, endTrade] = useTradeStart(readOnly, () => { setManagingAccount(null); setListing(null); });
- const holdingActions: HoldingActions = { onTrade: trade, accounts: investmentAccounts, market, pnl: earned.pnl, pnlCurrency: currency, onEdit, onTrack, assignHolding, onMove: setMovement, onCorporate: setCorporate, onOpen: onEdit, onClose: closing.onClose, onDelete };
+ const holdingActions: HoldingActions = { onTrade: trade, accounts: investmentAccounts, market, pnl: earned.pnl, pnlCurrency: currency, performance, onEdit, onTrack, assignHolding, onMove: setMovement, onCorporate: setCorporate, onOpen: onEdit, onClose: closing.onClose, onDelete };
  const owners = workspaceOwners(household, { shared: t('Shared'), unnamed: t('Partner') });
  // Transfer money starts from the account given, when money can leave it, to where it last sent money.
  const transfer = (from?: string) => {

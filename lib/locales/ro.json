@@ -3216,5 +3216,11 @@
   "{month} is already paid: this is an extra payment.": "{month} este deja plătită: aceasta este o plată suplimentară.",
   "To {date}": "Până la {date}",
   "What total assets counts": "Ce include totalul activelor",
-  "Cash accounts": "Conturi de numerar"
+  "Cash accounts": "Conturi de numerar",
+  "Market value": "Valoare de piață",
+  "{quantity} × {price}": "{quantity} × {price}",
+  "What the units you hold cost: their number times the average buy price. A sale takes away the cost of what it sold.": "Cât au costat unitățile pe care le dețineți: numărul lor înmulțit cu prețul mediu de cumpărare. O vânzare scade costul a ceea ce s-a vândut.",
+  "Invested and market value over time": "Investit și valoare de piață în timp",
+  "Plus {amount} in cash": "Plus {amount} în numerar",
+  "The gain or loss on what you hold, plus what sales realized and the income received, less costs.": "Câștigul sau pierderea pe ce dețineți, plus ce au realizat vânzările și veniturile primite, minus costurile."
 }

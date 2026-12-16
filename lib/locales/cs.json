@@ -3216,5 +3216,11 @@
   "{month} is already paid: this is an extra payment.": "{month} je už zaplacen: toto je platba navíc.",
   "To {date}": "Do {date}",
   "What total assets counts": "Co zahrnují celková aktiva",
-  "Cash accounts": "Hotovostní účty"
+  "Cash accounts": "Hotovostní účty",
+  "Market value": "Tržní hodnota",
+  "{quantity} × {price}": "{quantity} × {price}",
+  "What the units you hold cost: their number times the average buy price. A sale takes away the cost of what it sold.": "Kolik stály jednotky, které držíte: jejich počet krát průměrná nákupní cena. Prodej odečte náklady na prodané.",
+  "Invested and market value over time": "Investováno a tržní hodnota v čase",
+  "Plus {amount} in cash": "Plus {amount} v hotovosti",
+  "The gain or loss on what you hold, plus what sales realized and the income received, less costs.": "Zisk nebo ztráta z toho, co držíte, plus zisk z prodejů a přijaté příjmy, minus náklady."
 }

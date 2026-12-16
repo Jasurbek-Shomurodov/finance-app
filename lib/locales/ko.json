@@ -3216,5 +3216,11 @@
   "{month} is already paid: this is an extra payment.": "{month}은(는) 이미 납부되었습니다. 추가 납부입니다.",
   "To {date}": "{date}까지",
   "What total assets counts": "총자산에 포함되는 항목",
-  "Cash accounts": "현금 계좌"
+  "Cash accounts": "현금 계좌",
+  "Market value": "시장 가치",
+  "{quantity} × {price}": "{quantity} × {price}",
+  "What the units you hold cost: their number times the average buy price. A sale takes away the cost of what it sold.": "보유한 단위의 매입 원가: 수량 × 평균 매입가. 매도하면 판 만큼의 원가가 빠집니다.",
+  "Invested and market value over time": "시간에 따른 투자금과 시장 가치",
+  "Plus {amount} in cash": "현금 {amount} 별도",
+  "The gain or loss on what you hold, plus what sales realized and the income received, less costs.": "보유분의 손익에 매도로 실현한 손익과 받은 수익을 더하고 비용을 뺀 금액입니다."
 }

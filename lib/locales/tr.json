@@ -3216,5 +3216,11 @@
   "{month} is already paid: this is an extra payment.": "{month} zaten ödendi: bu ek bir ödeme.",
   "To {date}": "{date} tarihine kadar",
   "What total assets counts": "Toplam varlıklara neler dahil",
-  "Cash accounts": "Nakit hesapları"
+  "Cash accounts": "Nakit hesapları",
+  "Market value": "Piyasa değeri",
+  "{quantity} × {price}": "{quantity} × {price}",
+  "What the units you hold cost: their number times the average buy price. A sale takes away the cost of what it sold.": "Elinizdeki birimlerin maliyeti: sayıları çarpı ortalama alış fiyatı. Satış, satılanın maliyetini düşer.",
+  "Invested and market value over time": "Zaman içinde yatırılan ve piyasa değeri",
+  "Plus {amount} in cash": "Ayrıca {amount} nakit",
+  "The gain or loss on what you hold, plus what sales realized and the income received, less costs.": "Elinizdekinin kârı veya zararı, artı satışların gerçekleştirdiği kazanç ve alınan gelir, eksi masraflar."
 }

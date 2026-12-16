@@ -3216,5 +3216,11 @@
   "{month} is already paid: this is an extra payment.": "Bayad na ang {month}: dagdag na bayad ito.",
   "To {date}": "Hanggang {date}",
   "What total assets counts": "Ano ang kasama sa kabuuang ari-arian",
-  "Cash accounts": "Mga cash account"
+  "Cash accounts": "Mga cash account",
+  "Market value": "Halaga sa merkado",
+  "{quantity} × {price}": "{quantity} × {price}",
+  "What the units you hold cost: their number times the average buy price. A sale takes away the cost of what it sold.": "Ang halaga ng mga unit na hawak mo: ang bilang nila na pinarami sa karaniwang presyo ng bili. Ibinabawas ng isang benta ang halaga ng naibenta.",
+  "Invested and market value over time": "Ininvest at halaga sa merkado sa paglipas ng panahon",
+  "Plus {amount} in cash": "Dagdag pa ang {amount} na cash",
+  "The gain or loss on what you hold, plus what sales realized and the income received, less costs.": "Ang kita o lugi sa hawak mo, dagdag ang naging kita sa mga benta at ang natanggap na kita, bawas ang mga gastos."
 }

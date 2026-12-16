@@ -3216,5 +3216,11 @@
   "{month} is already paid: this is an extra payment.": "{month} đã được thanh toán: đây là khoản thanh toán thêm.",
   "To {date}": "Đến {date}",
   "What total assets counts": "Tổng tài sản gồm những gì",
-  "Cash accounts": "Tài khoản tiền mặt"
+  "Cash accounts": "Tài khoản tiền mặt",
+  "Market value": "Giá trị thị trường",
+  "{quantity} × {price}": "{quantity} × {price}",
+  "What the units you hold cost: their number times the average buy price. A sale takes away the cost of what it sold.": "Chi phí của số đơn vị bạn đang giữ: số lượng nhân giá mua trung bình. Khi bán, chi phí của phần đã bán được trừ đi.",
+  "Invested and market value over time": "Số tiền đã đầu tư và giá trị thị trường theo thời gian",
+  "Plus {amount} in cash": "Cộng thêm {amount} tiền mặt",
+  "The gain or loss on what you hold, plus what sales realized and the income received, less costs.": "Lãi hoặc lỗ trên những gì bạn nắm giữ, cộng phần đã chốt từ việc bán và thu nhập đã nhận, trừ chi phí."
 }

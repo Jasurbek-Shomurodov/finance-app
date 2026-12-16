@@ -415,6 +415,25 @@ test('INV-056 a coin\'s Tracker shows its average buy price and draws its value 
   await testInfo.attach('coin-tracker', { body: await dialog.screenshot(), contentType: 'image/png' });
 });
 
+test('INV-057 a crypto account\'s card opens how it is doing: market value, invested, gain or loss and their chart', async ({ page, baseURL }) => {
+  const account = { action: 'save', id: 'e2e00000-0000-4000-8000-000000000060', name: 'E2E Crypto wallet', kind: 'Crypto', currency: 'USD' };
+  expect((await page.request.post('/api/holding-accounts', { data: account, headers: { origin: baseURL } })).ok()).toBe(true);
+  const coin = { id: 'e2e00000-0000-4000-8000-000000000061', name: 'Ethereum (ETH)', kind: 'Crypto', currency: 'USD', amount: 3000, quantity: 2, cost: 2500, rate: 0, frequency: 'Once', notes: '', ownership_percentage: 100, date: '2030-01-01', holding_account_id: account.id };
+  expect((await page.request.post('/api/records', { data: coin, headers: { origin: baseURL } })).ok()).toBe(true);
+  await page.goto('/assets');
+  // A tap on the card, not on a holding listed on it, opens the account.
+  await page.locator('.asset-card', { hasText: 'E2E Crypto wallet' }).locator('.asset-card-worth').click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('heading', { name: 'E2E Crypto wallet' })).toBeVisible();
+  await expect(dialog.locator('.stat-tile', { hasText: 'Market value' })).toContainText('$6,000');
+  await expect(dialog.locator('.stat-tile', { hasText: 'Invested' })).toContainText('$5,000');
+  await expect(dialog.locator('.stat-tile', { hasText: 'Gain/loss' })).toContainText('+$1,000');
+  await expect(dialog.locator('.stat-tile', { hasText: 'Gain/loss' })).toContainText('+20%');
+  await expect(dialog.locator('.tracker-chart .comparison-legend')).toContainText('Market value');
+  await expect(dialog.locator('.tracker-chart .comparison-legend')).toContainText('Invested');
+  await expect(dialog.locator('.account-holdings-table')).toContainText('Ethereum (ETH)');
+});
+
 test('SET-011 the financial report downloads as a multi-page PDF built from the owner\'s backup', async ({ page }, testInfo) => {
   await page.goto('/settings#data-tools');
   const button = page.getByRole('button', { name: 'Download financial report (PDF)' });

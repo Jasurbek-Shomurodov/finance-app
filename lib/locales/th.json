@@ -3216,5 +3216,11 @@
   "{month} is already paid: this is an extra payment.": "{month} ชำระแล้ว: นี่คือการชำระเพิ่มเติม",
   "To {date}": "ถึง {date}",
   "What total assets counts": "สินทรัพย์รวมนับอะไรบ้าง",
-  "Cash accounts": "บัญชีเงินสด"
+  "Cash accounts": "บัญชีเงินสด",
+  "Market value": "มูลค่าตลาด",
+  "{quantity} × {price}": "{quantity} × {price}",
+  "What the units you hold cost: their number times the average buy price. A sale takes away the cost of what it sold.": "ต้นทุนของหน่วยที่คุณถือ: จำนวนหน่วยคูณราคาซื้อเฉลี่ย การขายจะหักต้นทุนของส่วนที่ขายออก",
+  "Invested and market value over time": "เงินลงทุนและมูลค่าตลาดตามช่วงเวลา",
+  "Plus {amount} in cash": "บวกเงินสด {amount}",
+  "The gain or loss on what you hold, plus what sales realized and the income received, less costs.": "กำไรหรือขาดทุนของสิ่งที่คุณถือ บวกกำไรที่รับรู้จากการขายและรายได้ที่ได้รับ หักค่าใช้จ่าย"
 }

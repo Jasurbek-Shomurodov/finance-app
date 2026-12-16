@@ -56,7 +56,8 @@ export function AssetAccounts({ref,pnl=null,accounts,records,market,loading,erro
    const share=converted!==null&&portfolioTotal>0?converted/portfolioTotal*100:null;
    // The card lists the two largest holdings; View all opens the account's holdings, every one.
    const shown=largestHoldings(holdingValues);
-   return <AssetCard key={account.id} record={account} menu={<AccountCardMenu account={account}/>} label={t(holdingAccountLabel(account.kind))} worth={converted===null?'—':formatMoney(converted,currency,locale)}
+   // A tap opens how the account is doing (invested, market value, its chart and holdings); an empty one opens its details.
+   return <AssetCard key={account.id} record={account} onOpen={tools?()=>holdings.length?tools.viewHoldings(account):tools.manageAccount(account):undefined} menu={<AccountCardMenu account={account}/>} label={t(holdingAccountLabel(account.kind))} worth={converted===null?'—':formatMoney(converted,currency,locale)}
     fact={earned?pnlFact(earned,currency,locale,t):gain.count?{label:t('Gain/loss'),value:gain.amount===null?'—':formatMoney(gain.amount,currency,locale),tone:gain.amount===null?undefined:signTone(gain.amount)}:{label:t('Share of holdings'),value:share===null?'—':formatPercent(share,locale,1)}} share={share}
     note={(converted===null||holdingValues.includes(null))&&<small>{t(total===null?'Exchange rates are missing. The account total is unavailable.':'Exchange rate unavailable.')}</small>}
     detailsLabel={<>{t('Holdings')}{holdings.length>0&&<Count value={holdings.length} label={t('{count} holdings',{count})}/>}</>}

@@ -3216,5 +3216,11 @@
   "{month} is already paid: this is an extra payment.": "{month} is al betaald: dit is een extra betaling.",
   "To {date}": "Tot {date}",
   "What total assets counts": "Wat het totaal aan bezittingen omvat",
-  "Cash accounts": "Geldrekeningen"
+  "Cash accounts": "Geldrekeningen",
+  "Market value": "Marktwaarde",
+  "{quantity} × {price}": "{quantity} × {price}",
+  "What the units you hold cost: their number times the average buy price. A sale takes away the cost of what it sold.": "Wat de eenheden die u bezit hebben gekost: hun aantal maal de gemiddelde aankoopprijs. Een verkoop trekt de kosten van het verkochte af.",
+  "Invested and market value over time": "Geïnvesteerd en marktwaarde in de tijd",
+  "Plus {amount} in cash": "Plus {amount} contant",
+  "The gain or loss on what you hold, plus what sales realized and the income received, less costs.": "De winst of het verlies op wat u bezit, plus wat verkopen opleverden en de ontvangen inkomsten, min kosten."
 }

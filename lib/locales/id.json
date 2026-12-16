@@ -3216,5 +3216,11 @@
   "{month} is already paid: this is an extra payment.": "{month} sudah dibayar: ini pembayaran tambahan.",
   "To {date}": "Sampai {date}",
   "What total assets counts": "Apa saja yang dihitung dalam total aset",
-  "Cash accounts": "Rekening kas"
+  "Cash accounts": "Rekening kas",
+  "Market value": "Nilai pasar",
+  "{quantity} × {price}": "{quantity} × {price}",
+  "What the units you hold cost: their number times the average buy price. A sale takes away the cost of what it sold.": "Biaya unit yang Anda miliki: jumlahnya dikali harga beli rata-rata. Penjualan mengurangi biaya dari yang dijual.",
+  "Invested and market value over time": "Diinvestasikan dan nilai pasar dari waktu ke waktu",
+  "Plus {amount} in cash": "Ditambah {amount} tunai",
+  "The gain or loss on what you hold, plus what sales realized and the income received, less costs.": "Untung atau rugi atas yang Anda miliki, ditambah hasil penjualan yang terealisasi dan pendapatan yang diterima, dikurangi biaya."
 }

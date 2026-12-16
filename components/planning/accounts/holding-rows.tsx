@@ -17,6 +17,7 @@ import type { MovementDraft } from '../asset-movement-dialog';
 import { AccountMenu } from './account-menu';
 import { openProps } from '@/lib/row-open';
 import { pnlOf, type InvestmentPnl } from '@/lib/investment-pnl';
+import type { PerformanceReader } from '@/hooks/use-holding-performance';
 import { pnlText } from '@/components/investment-pnl/pnl-figure';
 import { signTone } from '@/components/presentation-foundation/tone';
 
@@ -24,6 +25,7 @@ import { signTone } from '@/components/presentation-foundation/tone';
 export type HoldingActions = {
  accounts: HoldingAccount[]; market: MarketData|null;
  /** What each holding earned since tracking began, in `pnlCurrency`; null while it loads. */ pnl?: InvestmentPnl|null; pnlCurrency?: string;
+ /** Invested against market value over time for some holdings, in `pnlCurrency` (an account's details). */ performance?: PerformanceReader;
  onEdit: (record: Entry) => void; onTrack?: (record: Entry) => void;
  assignHolding: (record: Entry, accountId: string|null) => Promise<void>;
  onMove: (draft: MovementDraft) => void; onCorporate: (record: Entry) => void;

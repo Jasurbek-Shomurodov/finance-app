@@ -3216,5 +3216,11 @@
   "{month} is already paid: this is an extra payment.": "{month} jest już opłacony: to dodatkowa płatność.",
   "To {date}": "Do {date}",
   "What total assets counts": "Co obejmują aktywa łącznie",
-  "Cash accounts": "Rachunki gotówkowe"
+  "Cash accounts": "Rachunki gotówkowe",
+  "Market value": "Wartość rynkowa",
+  "{quantity} × {price}": "{quantity} × {price}",
+  "What the units you hold cost: their number times the average buy price. A sale takes away the cost of what it sold.": "Ile kosztowały posiadane jednostki: ich liczba razy średnia cena zakupu. Sprzedaż odejmuje koszt tego, co sprzedano.",
+  "Invested and market value over time": "Zainwestowano i wartość rynkowa w czasie",
+  "Plus {amount} in cash": "Plus {amount} w gotówce",
+  "The gain or loss on what you hold, plus what sales realized and the income received, less costs.": "Zysk lub strata na tym, co posiadasz, plus zrealizowane zyski ze sprzedaży i otrzymane dochody, minus koszty."
 }

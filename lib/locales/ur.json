@@ -3216,5 +3216,11 @@
   "{month} is already paid: this is an extra payment.": "{month} کی ادائیگی ہو چکی ہے: یہ اضافی ادائیگی ہے۔",
   "To {date}": "{date} تک",
   "What total assets counts": "کل اثاثوں میں کیا شامل ہے",
-  "Cash accounts": "نقد اکاؤنٹس"
+  "Cash accounts": "نقد اکاؤنٹس",
+  "Market value": "مارکیٹ ویلیو",
+  "{quantity} × {price}": "{quantity} × {price}",
+  "What the units you hold cost: their number times the average buy price. A sale takes away the cost of what it sold.": "آپ کے پاس موجود یونٹس کی لاگت: ان کی تعداد ضرب اوسط قیمتِ خرید۔ فروخت بیچے گئے حصے کی لاگت گھٹا دیتی ہے۔",
+  "Invested and market value over time": "وقت کے ساتھ سرمایہ کاری اور مارکیٹ ویلیو",
+  "Plus {amount} in cash": "اس کے علاوہ {amount} نقد",
+  "The gain or loss on what you hold, plus what sales realized and the income received, less costs.": "آپ کے پاس موجود اثاثوں پر نفع یا نقصان، جمع فروخت سے حاصل شدہ نفع اور موصولہ آمدنی، منفی اخراجات۔"
 }
