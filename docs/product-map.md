@@ -82,7 +82,7 @@ pins the built rows).
   Businesses still lists and edits them.
 - **Business tax prep** stays in Reports and is always listed, with an invitation when no business exists. Done.
 - **Age of Money** sits with the Budget it measures. Done.
-- **A record's Tracker** (`components/investment-tracker-overview.tsx`) draws its Value view with the dashboard's chart (`InvestmentValueChart`: the shaded lead line and its latest figure at the right end); the Profit view keeps its own lines. A unit-priced holding with units and a cost shows its Average buy price tile (the saved cost per unit) with today's price under it. Done.
+- **A record's Tracker** (`components/investment-tracker-overview.tsx`) draws its Value view with the dashboard's chart (`InvestmentValueChart`: the shaded lead line and its latest figure at the right end); the Profit view keeps its own lines. A unit-priced holding with units and a cost shows its Average buy price tile (the saved cost per unit) with today's price under it: the live market quote for a quoted coin, ticker or metal (`liveUnitPrice` in lib/market.ts), else the latest tracked unit value, else the saved price per unit; both read as quotes to the cent (`formatConvertedQuote`). Done.
 - **Business income and expenses** are added from the business's or property's own Tracker (Add income, Add expense open the normal forms with it preselected). Done.
 
 ## Decisions taken (21 November 2026, on the owner's "decide and build")

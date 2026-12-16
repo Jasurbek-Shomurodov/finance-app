@@ -120,6 +120,13 @@ export function marketRates(market: MarketRates | null | undefined): Record<stri
   if (!tables.has(market)) tables.set(market, market.rates ? { ...market.rates, USD: 1 } : typeof market.fx?.rate === 'number' ? { USD: 1, UZS: market.fx.rate } : undefined);
   return tables.get(market);
 }
+/** What one unit of a quoted holding (a coin, a ticker, a metal) is worth today in the holding's own currency: the
+ * market feed's quote, converted at the feed's rate when the holding is not kept in USD. Null without a quote or a rate. */
+export function liveUnitPrice(entry: Pick<Entry, 'kind' | 'name' | 'currency' | 'metal_unit' | 'metal_purity'> & { metal?: string | null }, market: MarketData | null | undefined) {
+  const instrument = instrumentFor(entry);
+  const unit = quotedUnitPrice(entry, instrument ? market?.quotes[instrumentKey(instrument)] : undefined);
+  return unit === null ? null : convertAmount(unit, 'USD', entry.currency, marketRates(market));
+}
 export function marketEntry(entry: Entry, currency: Entry['currency'], market: MarketData | null): Entry | null {
   const instrument = instrumentFor(entry);
   const quote = instrument ? market?.quotes[instrumentKey(instrument)] : undefined;

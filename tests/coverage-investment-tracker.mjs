@@ -5,7 +5,7 @@ import { loadTS } from './helpers/load-ts.mjs';
 import { byType, createRenderer, stubs, text } from './helpers/component-tree.mjs';
 
 const h = React.createElement;
-const { formatMoney, formatDate, formatMonthYear, formatCompactMoney, formatSignedMoney } = loadTS('lib/format.ts');
+const { formatMoney, formatDate, formatMonthYear, formatCompactMoney, formatSignedMoney, formatConvertedQuote } = loadTS('lib/format.ts');
 const { depositToday, depositInterest, depositProjection } = loadTS('lib/deposit-interest.ts');
 const r = createRenderer();
 // Each view renders its component from scratch; the view is the renderer, holding that tree.
@@ -784,13 +784,24 @@ test('a shared asset lists every owner with the value of their share and their p
  assert.doesNotMatch(alone.view.html(), /tracker-owners/);
 });
 
-test('a crypto or stock holding shows its average buy price beside the price today, to the unit price\'s decimals', async () => {
+test('a crypto or stock holding shows its average buy price beside the price today, as quotes to the cent', async () => {
+ const tile = (average, today) => `<h3>Average buy price</h3><strong>${average}</strong><p>Price today: ${today}</p>`;
+ // The live market price wins over a stale tracked unit value (the 16 December 2026 report: $52,064.655 shown, the
+ // market at $44,449.68), and neither shows a calculation tail such as $51,069.90682132.
+ const live = await open(record('Crypto', { name: 'Bitcoin (BTC)', quantity: 0.1747, cost: 51069.90682132, amount: 0 }), [event('b', 'baseline', '2026-12-03', { balance: 9097, quantity: 0.1747, unit_value: 52064.655 })], { marketPrice: 44449.675 });
+ let html = live.view.html();
+ assert.ok(html.includes(tile('$51,069.91', '$44,449.68')), html);
+ assert.equal(formatConvertedQuote(44449.675, 'USD', 'en-US'), '$44,449.68');
+ // Without a live quote, the latest tracked unit value.
  const coin = await open(record('Crypto', { name: 'Bitcoin', quantity: 0.14, cost: 52123.456, amount: 0 }), [event('b', 'baseline', '2026-12-03', { balance: 9097, quantity: 0.14, unit_value: 64978.57 })]);
- const html = coin.view.html();
- assert.ok(html.includes(`<h3>Average buy price</h3><strong>${formatMoney(52123.456, 'USD', 'en-US', true)}</strong><p>Price today: ${formatMoney(64978.57, 'USD', 'en-US', true)}</p>`), html);
+ html = coin.view.html();
+ assert.ok(html.includes(tile('$52,123.46', '$64,978.57')), html);
  // Before a unit value is tracked, today's price is the holding's saved price per unit.
  const saved = await open(record('Crypto', { name: 'Bitcoin', quantity: 0.5, cost: 52000, amount: 64000 }), [event('b', 'baseline', '2026-12-03', { balance: 32000 })]);
- assert.ok(saved.view.html().includes(`<h3>Average buy price</h3><strong>${formatMoney(52000, 'USD', 'en-US', true)}</strong><p>Price today: ${formatMoney(64000, 'USD', 'en-US', true)}</p>`));
+ assert.ok(saved.view.html().includes(tile('$52,000', '$64,000')));
+ // A coin worth less than one keeps its small digits.
+ const small = await open(record('Crypto', { name: 'Cardano (ADA)', quantity: 1000, cost: 0.123456789, amount: 0 }), [event('b', 'baseline', '2026-12-03', { balance: 117 })], { marketPrice: 0.11718 });
+ assert.ok(small.view.html().includes(tile('$0.1235', '$0.1172')), small.view.html());
  // Sold out, or a cost never entered: there is no average to show.
  for (const extra of [{ quantity: 0, cost: 50000 }, { quantity: 1, cost: 0 }]) {
   const none = await open(record('Crypto', { name: 'Bitcoin', amount: 0, ...extra }), [event('b', 'baseline', '2026-12-03', { balance: 100 })]);

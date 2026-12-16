@@ -12,7 +12,7 @@ import { Segmented } from '@/components/presentation-foundation/segmented';
 import { ChartSkeleton } from '@/components/presentation-foundation/loading-placeholder';
 import { times } from '@/components/presentation-foundation/skeleton-kit';
 import { chartAxis, chartColors, chartDot, chartGrid, chartHeight, chartLine, chartMargin, chartTooltip, chartValueAxis, distinctMoneyTick, leadLine } from '@/components/presentation-foundation/chart';
-import { formatDate, formatMoney, formatMonthYear, formatNumber, formatPercent, formatSignedMoney, formatSignedPercent } from '@/lib/format';
+import { formatConvertedQuote, formatDate, formatMoney, formatMonthYear, formatNumber, formatPercent, formatSignedMoney, formatSignedPercent } from '@/lib/format';
 import { niceAxis } from '@/lib/chart-scale';
 import { categoryColor } from '@/lib/category-colors';
 import { historyChartDate, historyPerformance, historySeries, historyValueLabel, isLendingKind, linkedPaymentKinds, type HistoryEvent, type TrackerEvent } from '@/lib/investment-history';
@@ -45,7 +45,7 @@ function historyTotals(kind:string,stats:ReturnType<typeof historySeries>):[stri
 }
 
 /** The key figures: the latest value across the row, then how the asset has done and what it has paid or cost. */
-function TrackerTiles({record,events}:{record:Entry;events:TrackerEvent[]}){
+function TrackerTiles({record,events,marketPrice}:{record:Entry;events:TrackerEvent[];marketPrice:number|null}){
  const {t,locale}=useLanguage();
  const stats=historySeries(events),performance=historyPerformance(events);
  const lending=isLendingKind(record.kind);
@@ -60,18 +60,22 @@ function TrackerTiles({record,events}:{record:Entry;events:TrackerEvent[]}){
   <StatTile label={t(lead)} value={money(stats.balance)}>{isCounted(record)&&stats.quantity!==null&&stats.unitValue!==null&&<p>{t('{quantity} {unit} × {value}',{quantity:formatNumber(stats.quantity,locale,8),unit:record.unit_label??'',value:money(stats.unitValue)})}</p>}{shared&&<p>{t('Full value {amount} · you own {percent}',{amount:money(stats.fullBalance),percent:formatPercent(stats.ownership,locale)})}</p>}</StatTile>
   {performs&&<StatTile label={t('Value change')} value={signed(performance.change)} tone={signTone(performance.change)} hint={waiting}>{performance.changePercent!==null&&performance.firstDate&&<p>{t('{percent} since {date}',{percent:formatSignedPercent(performance.changePercent,locale),date:formatDate(performance.firstDate,locale)})}</p>}</StatTile>}
   {performs&&<StatTile label={t('Total return')} value={signed(performance.result)} tone={signTone(performance.result)} hint={<><p>{t('Value change plus income received, minus expenses paid and net contributions, since the first tracked value.')}</p>{waiting}</>}/>}
-  <AverageBuyPrice record={record} price={stats.unitValue??(Number(record.amount)>0?Number(record.amount):null)}/>
+  <AverageBuyPrice record={record} price={todayPrice(marketPrice,stats.unitValue,record)}/>
   {historyTotals(record.kind,stats).map(([label,amount])=><StatTile key={label} label={t(label)} value={money(amount)}/>)}
  </StatTiles>;
 }
 
-/** What one unit cost on average across the buys, beside what one is worth today: the latest tracked unit value, or
- * the holding's saved price per unit (`amount`) before any is tracked. Unit prices keep their decimals. */
+/** What one unit is worth today: the market's live price when the holding is quoted, else the latest tracked unit
+ * value, else the holding's saved price per unit (`amount`). A tracked value is only as fresh as its last update, so it
+ * never stands in for a live quote. */
+const todayPrice=(market:number|null,tracked:number|null,record:Entry)=>market!==null&&market>0?market:tracked??(Number(record.amount)>0?Number(record.amount):null);
+/** What one unit cost on average across the buys, beside what one is worth today. Both read as quotes, to the
+ * currency's minor unit (or four significant digits below one), never a calculation tail such as 51,069.90682132. */
 function AverageBuyPrice({record,price}:{record:Entry;price:number|null}){
  const {t,locale}=useLanguage();
  const average=averageBuyPrice(record);
  if(average===null)return null;
- return <StatTile label={t('Average buy price')} value={formatMoney(average,record.currency,locale,true)}>{price!==null&&<p>{t('Price today: {price}',{price:formatMoney(price,record.currency,locale,true)})}</p>}</StatTile>;
+ return <StatTile label={t('Average buy price')} value={formatConvertedQuote(average,record.currency,locale)}>{price!==null&&<p>{t('Price today: {price}',{price:formatConvertedQuote(price,record.currency,locale)})}</p>}</StatTile>;
 }
 
 /** Who owns the asset and what each share is worth, when it is shared: the bar, then a row per owner with the value
@@ -183,15 +187,15 @@ function OverviewSkeleton({record,label,owners,views}:{record:Entry;label:string
  </div>;
 }
 
-type Props={record:Entry;events:TrackerEvent[];loading:boolean;busy:boolean;onMovement:(movement:MovementDraft)=>void;onPayment:()=>void;/** Opens the normal income or expense form with this business or property chosen. */onAddEntry?:(direction:'income'|'expense')=>void};
+type Props={record:Entry;events:TrackerEvent[];/** One unit's live market price in the record's currency, when it is quoted. */marketPrice?:number|null;loading:boolean;busy:boolean;onMovement:(movement:MovementDraft)=>void;onPayment:()=>void;/** Opens the normal income or expense form with this business or property chosen. */onAddEntry?:(direction:'income'|'expense')=>void};
 
 /** The tracker's Overview tab: the figures, the chart, then the record's own actions. */
-export function TrackerOverview({record,events,loading,busy,onMovement,onPayment,onAddEntry}:Props){
+export function TrackerOverview({record,events,marketPrice=null,loading,busy,onMovement,onPayment,onAddEntry}:Props){
  const {t}=useLanguage();
  const stats=historySeries(events);
  return <>
   {loading?<OverviewSkeleton record={record} label={t('Loading history…')} owners={isShared(record)?ownershipParts(record,null).length:0} views={linkedPaymentKinds.includes(record.kind)}/>:<div className="tracker-overview">
-   <TrackerTiles record={record} events={events}/>
+   <TrackerTiles record={record} events={events} marketPrice={marketPrice}/>
    <TrackerOwners record={record} events={events}/>
    {interestKinds.includes(record.kind)&&<DepositEstimate record={record} events={events}/>}
    {stats.missing&&<p className="muted">{t('Exchange rate unavailable.')}</p>}
