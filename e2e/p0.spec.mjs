@@ -432,6 +432,15 @@ test('INV-057 a crypto account\'s card opens how it is doing: market value, inve
   await expect(dialog.locator('.tracker-chart .comparison-legend')).toContainText('Market value');
   await expect(dialog.locator('.tracker-chart .comparison-legend')).toContainText('Invested');
   await expect(dialog.locator('.account-holdings-table')).toContainText('Ethereum (ETH)');
+  // A coin changes only through Buy, Sell or Swap: its ⋯ has no Edit, and a tap on it opens its Tracker, not Edit record.
+  const row = dialog.locator('.account-holdings-table tbody tr', { hasText: 'Ethereum (ETH)' });
+  await row.getByRole('button', { name: /Account actions/ }).click();
+  await expect(page.getByRole('menuitem', { name: 'Swap' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Edit' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await row.locator('th').click();
+  await expect(page.getByRole('heading', { name: 'Edit record' })).toHaveCount(0);
+  await expect(page.locator('.stat-tile', { hasText: 'Average buy price' })).toContainText('$2,500');
 });
 
 test('SET-011 the financial report downloads as a multi-page PDF built from the owner\'s backup', async ({ page }, testInfo) => {

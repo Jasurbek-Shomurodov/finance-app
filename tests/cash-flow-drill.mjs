@@ -945,7 +945,7 @@ test('tapping an account’s card shows its details; a holding or other asset op
  assert.match(tools, /manage: record => setManaging\(record\.id\)/, 'a cash account’s card opens its details');
  assert.match(tools, /onCorporate: setCorporate, onOpen: onEdit[,}]/, 'a holding opens its details');
  assert.doesNotMatch(tools, /onSankey/);
- assert.match(fs.readFileSync('components/planning/accounts/holding-rows.tsx', 'utf8'), /<li className="account-holding-row" \{\.\.\.openProps\(onOpen && \(\(\) => onOpen\(record\)\)/);
+ assert.match(fs.readFileSync('components/planning/accounts/holding-rows.tsx', 'utf8'), /<li className="account-holding-row" \{\.\.\.openProps\(onOpen && holdingOpener\(record, \{ onTrack, onEdit: onOpen \}\)/);
  assert.match(fs.readFileSync('components/asset-dashboard.tsx', 'utf8'), /onOpen=\{isAccount \? tools \? \(\) => tools\.manage\(original\)/, 'Investments’ cash cards open their details');
 });
 

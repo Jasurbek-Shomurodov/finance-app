@@ -17,6 +17,7 @@ import { holdingQuantity, isHolding } from '@/lib/asset-movements';
 import { corporateKinds } from '@/lib/corporate-events';
 import { pnlOf } from '@/lib/investment-pnl';
 import { openProps } from '@/lib/row-open';
+import { editsInPlace, holdingOpener } from '@/lib/holding-open';
 import { useState } from 'react';
 import { ErrorPopup } from '@/components/presentation-foundation/error-popup';
 import { PerformanceChart, PerformanceTiles } from '@/components/investment-performance';
@@ -43,7 +44,7 @@ function HoldingRow({ account, record, accountTotal, actions }: { account: Holdi
  const unit = isHolding(record);
  const others = accounts.filter(other => other.id !== account.id && (record.kind === 'Cash' || other.kind === record.kind));
  const move = (accountId: string) => { setError(''); assignHolding(record, accountId).catch(reason => setError((reason as Error).message)); };
- return <tr {...openProps(onOpen && (() => onOpen(record)), t('Open {name}', { name: record.name }))}>
+ return <tr {...openProps(onOpen && holdingOpener(record, { onTrack, onEdit: onOpen }), t('Open {name}', { name: record.name }))}>
   <th scope="row"><CategoryIcon kind={record.kind}/><span><strong>{record.name}</strong><small>{unit ? t(record.kind) : t('Available cash')}</small></span></th>
   <td data-label={t('Quantity')}>{unit ? holdingQuantity(t, record, record.quantity, locale) : '—'}</td>
   <td data-label={t('Price per unit')}>{unit ? showQuote(priced.amount, record.currency) : '—'}</td>
@@ -53,7 +54,7 @@ function HoldingRow({ account, record, accountTotal, actions }: { account: Holdi
   <td><AccountMenu name={record.name}>
    {unit && <>{onTrade && isInstrumentAccount(account) && record.kind === account.kind ? <TradeItems account={account} record={record} onTrade={onTrade}/> : <><DropdownMenuItem onSelect={() => onMove({ kind: 'buy', target_id: record.id })}>{t('Buy')}</DropdownMenuItem><DropdownMenuItem onSelect={() => onMove({ kind: 'sell', source_id: record.id })}>{t('Sell / convert')}</DropdownMenuItem></>}{corporateKinds.includes(record.kind) && <DropdownMenuItem onSelect={() => onCorporate(record)}>{t('Investment events')}</DropdownMenuItem>}</>}
    {onTrack && <DropdownMenuItem onSelect={() => onTrack(record)}>{t('Tracker')}</DropdownMenuItem>}
-   <DropdownMenuItem onSelect={() => onEdit(record)}>{t('Edit')}</DropdownMenuItem>
+   {editsInPlace(record) && <DropdownMenuItem onSelect={() => onEdit(record)}>{t('Edit')}</DropdownMenuItem>}
    {others.map(other => <DropdownMenuItem key={other.id} onSelect={() => move(other.id)}>{t('Move to {name}', { name: other.name })}</DropdownMenuItem>)}
    <HoldingEndItems record={record} onClose={onClose} onDelete={onDelete}/>
   </AccountMenu><ErrorPopup message={error}/></td>

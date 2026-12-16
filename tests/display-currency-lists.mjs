@@ -178,13 +178,16 @@ test('an investment account card shows its total and each holding in the display
 });
 
 // An account's holdings are one line each: name over quantity, its value and a ⋯ menu; the sample workspace has no
-// Tracker, and an empty account says how to start (14 December 2026).
+// Tracker, and an empty account says how to start (14 December 2026). A coin opens its Tracker and has no Edit: it
+// changes only through Buy, Sell or Swap; cash still edits (16 December 2026).
 test('an investment account lists each holding on one line with its actions behind ⋯, and an empty account shows its panel', () => {
- const holdings = [entry('Bitcoin', 'Crypto', 'USD', 100, { quantity: 2 })];
- const list = demo => mountScreen('components/asset-account-holdings.tsx', 'AccountHoldingList', { holdings, worths: [eur(180)], onEdit() {}, onTrack() {}, demo }, assetModules);
+ const holdings = [entry('Bitcoin', 'Crypto', 'USD', 100, { quantity: 2 }), entry('Spare cash', 'Cash', 'USD', 50)];
+ const list = demo => mountScreen('components/asset-account-holdings.tsx', 'AccountHoldingList', { holdings, worths: [eur(180), eur(45)], onEdit() {}, onTrack() {}, demo }, assetModules);
  const live = list(false);
- assert.ok(live.includes('Bitcoin') && live.includes(eur(180)) && live.includes('Open Tracker for Bitcoin') && live.includes('Edit Bitcoin'), live);
- assert.ok(!list(true).includes('Open Tracker'), 'the sample workspace offers Edit only');
+ assert.ok(live.includes('Bitcoin') && live.includes(eur(180)) && live.includes('Open Tracker for Bitcoin'), live);
+ assert.ok(!live.includes('Edit Bitcoin') && live.includes('Edit Spare cash'), 'a coin offers no Edit; cash does');
+ const sample = list(true);
+ assert.ok(!sample.includes('Open Tracker') && !sample.includes('Edit Bitcoin'), 'the sample workspace has no Tracker, and a coin still no Edit');
  assert.equal(mountScreen('components/asset-account-holdings.tsx', 'AccountHoldingsEmpty', {}, assetModules), 'Add a holding to start tracking this account.');
 });
 
