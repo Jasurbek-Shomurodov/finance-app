@@ -3214,5 +3214,7 @@
   "Debts": "Długi",
   "Pay": "Zapłać",
   "{month} is already paid: this is an extra payment.": "{month} jest już opłacony: to dodatkowa płatność.",
-  "To {date}": "Do {date}"
+  "To {date}": "Do {date}",
+  "What total assets counts": "Co obejmują aktywa łącznie",
+  "Cash accounts": "Rachunki gotówkowe"
 }

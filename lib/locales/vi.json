@@ -3214,5 +3214,7 @@
   "Debts": "Khoản nợ",
   "Pay": "Thanh toán",
   "{month} is already paid: this is an extra payment.": "{month} đã được thanh toán: đây là khoản thanh toán thêm.",
-  "To {date}": "Đến {date}"
+  "To {date}": "Đến {date}",
+  "What total assets counts": "Tổng tài sản gồm những gì",
+  "Cash accounts": "Tài khoản tiền mặt"
 }

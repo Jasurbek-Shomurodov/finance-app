@@ -3214,5 +3214,7 @@
   "Debts": "Dluhy",
   "Pay": "Zaplatit",
   "{month} is already paid: this is an extra payment.": "{month} je už zaplacen: toto je platba navíc.",
-  "To {date}": "Do {date}"
+  "To {date}": "Do {date}",
+  "What total assets counts": "Co zahrnují celková aktiva",
+  "Cash accounts": "Hotovostní účty"
 }

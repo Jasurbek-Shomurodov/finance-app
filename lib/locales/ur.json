@@ -3214,5 +3214,7 @@
   "Debts": "واجبات",
   "Pay": "ادائیگی",
   "{month} is already paid: this is an extra payment.": "{month} کی ادائیگی ہو چکی ہے: یہ اضافی ادائیگی ہے۔",
-  "To {date}": "{date} تک"
+  "To {date}": "{date} تک",
+  "What total assets counts": "کل اثاثوں میں کیا شامل ہے",
+  "Cash accounts": "نقد اکاؤنٹس"
 }

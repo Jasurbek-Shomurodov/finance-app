@@ -1,4 +1,5 @@
-import { assets, liabilities, value, type Entry } from './finance';
+import { value, type Entry } from './finance';
+import { netWorthBy, netWorthPart } from './net-worth';
 import { convertAmount, instrumentFor, instrumentKey, quotedUnitPrice, type MarketData, marketRates } from './market';
 import type { PortfolioPoint } from './portfolio-history';
 
@@ -9,20 +10,21 @@ export type PortfolioSnapshot = { occurred_on: string; assets: number; debt: num
 // Null only when a currency has no rate: a total is never saved with an amount left out or under the wrong currency.
 export function snapshotTotals(records:Entry[],market:Pick<MarketData,'quotes'|'rates'|'fx'>){
  const rates={...marketRates(market),USD:1};
- let assetTotal=0,debt=0;
- const parts:Record<string,number>={};
+ const parts:Record<string,number>={},amounts=new Map<Entry,number>();
  for(const record of records){
-  if(!assets.includes(record.kind)&&!liabilities.includes(record.kind))continue;
+  if(!netWorthPart(record))continue;
   const instrument=instrumentFor(record);
   // A holding the feed has no price for (a ticker it does not list, or a feed that is down) counts at its saved value,
   // as Overview shows it ("Saved price is shown"): one such holding never stops the whole day's snapshot.
   const price=instrument&&Number(record.quantity)>0?quotedUnitPrice(record,market.quotes[instrumentKey(instrument)]):null;
   const amount=price!==null?price*Number(record.quantity):convertAmount(value(record),record.currency,'USD',rates);
   if(amount===null||!Number.isFinite(amount)||amount<0)return null;
-  if(assets.includes(record.kind))assetTotal+=amount;else debt+=amount;
+  amounts.set(record,amount);
   if(amount>0)parts[record.id]=amount;
  }
- return {assets:assetTotal,debt,rates,parts};
+ // The same net worth every screen shows (lib/net-worth.ts): total assets and total debt.
+ const worth=netWorthBy(records,record=>amounts.get(record)??null)!;
+ return {assets:worth.totalAssets,debt:worth.totalDebt,rates,parts};
 }
 
 export function snapshotPoints(snapshots:PortfolioSnapshot[],currency:string):PortfolioPoint[]{

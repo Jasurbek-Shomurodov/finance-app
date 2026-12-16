@@ -3214,5 +3214,7 @@
   "Debts": "Mga utang",
   "Pay": "Magbayad",
   "{month} is already paid: this is an extra payment.": "Bayad na ang {month}: dagdag na bayad ito.",
-  "To {date}": "Hanggang {date}"
+  "To {date}": "Hanggang {date}",
+  "What total assets counts": "Ano ang kasama sa kabuuang ari-arian",
+  "Cash accounts": "Mga cash account"
 }

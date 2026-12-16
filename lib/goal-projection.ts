@@ -1,8 +1,9 @@
 import { addMonths, dayMs, dayTime, daysBetween } from './calendar-days';
 import { wholeUp } from './decimal-amounts';
-import { assets, liabilities, estimatedCashFlow, financialTotals, type Entry } from './finance';
+import { estimatedCashFlow, type Entry } from './finance';
+import { netWorthIn } from './net-worth';
 import type { ForecastBudget } from './budget-forecast';
-import { marketEntry, marketRates, type MarketData } from './market';
+import { marketRates, type MarketData } from './market';
 import { approximateIncome } from './monthly-income-cards';
 import type { EarningSource } from './earning-sources';
 
@@ -30,14 +31,12 @@ export function projectGoal(starting: number, target: number, today: string, dea
  * variable sources' approximate income, as the monthly estimate on Cash flow and Overview does; a source no rate
  * converts leaves the surplus unknown too. */
 export function goalFinancials(records: Entry[], month: string, currency: string, market: MarketData|null, { budget, sources = [] }: { budget?: ForecastBudget; sources?: readonly EarningSource[] } = {}) {
- const converted=records.map(record=>marketEntry(record,currency,market));
- const missingWealth=records.some((record,i)=>(assets.includes(record.kind)||liabilities.includes(record.kind))&&!converted[i]);
- const entries=converted.filter((entry):entry is Entry=>entry!==null);
- const netWorth=missingWealth?null:financialTotals(entries).netWorth;
+ const {worth,current:entries,complete}=netWorthIn(records,currency,market);
+ const netWorth=complete?worth.netWorth:null;
  const lines=budget?.linesIn(month,currency,marketRates(market));
  const variable=approximateIncome(sources,currency,marketRates(market));
  // The parts the surplus is made of travel with it, so a tap can show how it is worked out.
- const parts=converted.some(entry=>entry===null)||lines?.missing||variable.missing?null:estimatedCashFlow(entries,month,lines?.lines,variable.amount);
+ const parts=entries.length<records.length||lines?.missing||variable.missing?null:estimatedCashFlow(entries,month,lines?.lines,variable.amount);
  return {netWorth,surplus:parts?parts.forecast:null,parts};
 }
 

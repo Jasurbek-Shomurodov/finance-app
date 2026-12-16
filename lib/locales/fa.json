@@ -3214,5 +3214,7 @@
   "Debts": "بدهی‌ها",
   "Pay": "پرداخت",
   "{month} is already paid: this is an extra payment.": "{month} قبلاً پرداخت شده است: این یک پرداخت اضافی است.",
-  "To {date}": "تا {date}"
+  "To {date}": "تا {date}",
+  "What total assets counts": "مجموع دارایی‌ها شامل چه چیزهایی است",
+  "Cash accounts": "حساب‌های نقدی"
 }

@@ -3214,5 +3214,7 @@
   "Debts": "দেনা",
   "Pay": "পরিশোধ",
   "{month} is already paid: this is an extra payment.": "{month} ইতিমধ্যে পরিশোধিত: এটি একটি অতিরিক্ত পরিশোধ।",
-  "To {date}": "{date} পর্যন্ত"
+  "To {date}": "{date} পর্যন্ত",
+  "What total assets counts": "মোট সম্পদে কী গণনা করা হয়",
+  "Cash accounts": "নগদ অ্যাকাউন্ট"
 }

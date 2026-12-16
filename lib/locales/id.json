@@ -3214,5 +3214,7 @@
   "Debts": "Utang",
   "Pay": "Bayar",
   "{month} is already paid: this is an extra payment.": "{month} sudah dibayar: ini pembayaran tambahan.",
-  "To {date}": "Sampai {date}"
+  "To {date}": "Sampai {date}",
+  "What total assets counts": "Apa saja yang dihitung dalam total aset",
+  "Cash accounts": "Rekening kas"
 }

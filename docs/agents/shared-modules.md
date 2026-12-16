@@ -15,6 +15,11 @@
   checks the client's against it. A day that is not kept yet (today before the
   download, a day the provider skipped) reads the rates in force on it: the latest
   kept day of the week before (`inForceDayTables`, `loadOfficialRate`).
+- Net worth, total assets and total debt: `lib/net-worth.ts`, the one use case (the user's rule, 16 December 2026).
+  `netWorthOf` (records in one currency), `netWorthIn` (records, display currency, market: what converts, the currencies
+  left out) and `netWorthBy` (a worth per record, null when one has none). Total assets is holdings (what Investments
+  lists) + cash accounts + money owed to you; net worth is total assets − total debt. Every screen, the bot's snapshots,
+  the assistant and the reports read it; never add assets or debts by hand, and label each figure by its part.
 - Closed accounts and holdings: `lib/closed-records.ts` (`splitClosed`, `openOnly`, `recordAmong`, `isEmptyRecord`).
   A list people choose from reads `planning.data.records`, which holds no closed record; a read of its own filters with
   `openOnly`. What still points at an account before a delete: `deletionBlockers` (`lib/account-deletion.ts`) and

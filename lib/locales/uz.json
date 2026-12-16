@@ -3214,5 +3214,7 @@
   "Debts": "Qarzlar",
   "Pay": "To‘lash",
   "{month} is already paid: this is an extra payment.": "{month} allaqachon to‘langan: bu qo‘shimcha to‘lov.",
-  "To {date}": "{date} gacha"
+  "To {date}": "{date} gacha",
+  "What total assets counts": "Jami aktivlarga nimalar kiradi",
+  "Cash accounts": "Naqd pul hisoblari"
 }

@@ -3214,5 +3214,7 @@
   "Debts": "Борги",
   "Pay": "Сплатити",
   "{month} is already paid: this is an extra payment.": "{month} вже сплачено: це додатковий платіж.",
-  "To {date}": "По {date}"
+  "To {date}": "По {date}",
+  "What total assets counts": "Що входить до загальних активів",
+  "Cash accounts": "Грошові рахунки"
 }

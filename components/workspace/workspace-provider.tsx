@@ -141,7 +141,7 @@ function useWorkspaceState() {
         clearLocalSession();
     }
     const totalRecords = demo ? rows : summary;
-    const { current, monthlyIncomeEntries, unconvertedPlanning, excludedCurrencies, totalDebt, netWorth } = useMemo(() => workspaceTotals({ records: totalRecords, planningRecords: planningData.records, currency, market }), [totalRecords, planningData.records, currency, market]);
+    const { current, monthlyIncomeEntries, unconvertedPlanning, excludedCurrencies, worth, totalDebt, netWorth } = useMemo(() => workspaceTotals({ records: totalRecords, planningRecords: planningData.records, currency, market }), [totalRecords, planningData.records, currency, market]);
     // Budget amounts count in the monthly estimate and the projected cash; a budget no rate converts leaves the estimate unknown.
     // One Budget for the whole workspace: the Budget screen, Reports, the Overview card and every forecast read this copy.
     const budget = useBudget(user, demo, reload);
@@ -190,7 +190,7 @@ function useWorkspaceState() {
         currency, setCurrency: settings.setCurrency, preferencesData, applyPreferences: settings.applyPreferences, savePreferences: settings.savePreferences, settingsLoading, settingsError: settings.settingsError, retrySettings: settings.retrySettings, workspacePreferences, onboardingNeeded: settings.onboardingNeeded, restartOnboarding: settings.restartOnboarding, saveTrackingStart: saveTrackingStartRequest,
         // Records and market data
         rows, summary, current, categoryIcons, removedCategories, market, marketError, refresh, quoteLabel, money, planning, earningSources, transactionTools, snapshots,
-        reload, refreshRecords, forecast, forecastReady, budget, forecastBudget: budgetForecast.cash, forecastBudgetState: { loading: budgetForecast.loading, error: budgetForecast.error, retry: budgetForecast.retry }, goalBudget: budgetForecast.view, forecastMonth, setForecastMonth, excludedCurrencies, netWorth, totalDebt, monthlyIncomeEntries,
+        reload, refreshRecords, forecast, forecastReady, budget, forecastBudget: budgetForecast.cash, forecastBudgetState: { loading: budgetForecast.loading, error: budgetForecast.error, retry: budgetForecast.retry }, goalBudget: budgetForecast.view, forecastMonth, setForecastMonth, excludedCurrencies, worth, netWorth, totalDebt, monthlyIncomeEntries,
         availableBusinesses, businessList, tags, attachments, overdueCount, workspaceLoading: loading, deletedItems: bin.deletedItems, restoreDemoItem: bin.restoreDemoItem, discardDeletedItem: bin.discardDeletedItem,
         // Record table
         filters: table.filters, setFilters: table.setFilters, filtersActive: table.filtersActive, historyOnly: table.historyOnly, useFilteredRecords: table.useFilteredRecords, remoteHistory: table.remoteHistory, historyPage, visible: table.visible, totalRecords: table.totalRecords, pageCount: table.pageCount, tablePage: table.tablePage, tableLoading,

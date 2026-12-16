@@ -4,7 +4,8 @@ import { StatTile, StatTiles } from '@/components/presentation-foundation/stat-t
 import { liabilityTone, signTone } from '@/components/presentation-foundation/tone';
 import { useLanguage } from '@/components/language-provider';
 import { formatMoney, formatMonthYear, formatNumber } from '@/lib/format';
-import { financialTotals, type Entry } from '@/lib/finance';
+import type { Entry } from '@/lib/finance';
+import { netWorthOf } from '@/lib/net-worth';
 
 /** When the payoff plan clears every debt, and when minimum payments alone would (`payoffDay`); null is never.
  * `ready` is false while the plan is loading or there is no debt to plan. */
@@ -13,7 +14,7 @@ export type DebtFree = { ready: boolean; day: string | null; minimumsDay: string
 export function DebtSummary({entries,currency,debtFree}:{entries:Entry[];currency:string;debtFree?:DebtFree}) {
  const {t,locale}=useLanguage();
  const lent=entries.filter(entry=>entry.kind==='Money lent');
- const {receivable,totalDebt:payable,netLending}=financialTotals(entries);
+ const {receivable,totalDebt:payable,netLending}=netWorthOf(entries);
  const lentCount=lent.reduce((sum,entry)=>sum+(entry.record_count??1),0);
  return <StatTiles columns={debtFree?4:3}>
   <StatTile label={t('Money you owe')} value={formatMoney(payable,currency,locale)} tone={liabilityTone(payable)}></StatTile>

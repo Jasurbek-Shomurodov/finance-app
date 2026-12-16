@@ -17,7 +17,7 @@ const entry = (id, kind, amount, extra = {}) => ({ id, name: id, kind, currency:
 const market = { rates: {}, fx: null, quotes: {}, errors: {}, stocksConfigured: false };
 const broker = { id: 'broker', name: 'Broker', kind: 'Stock', currency: 'USD' };
 const records = [entry('Savings', 'Deposit', 1000), entry('AAA', 'Stock', 100, { quantity: 2 }), entry('BBB', 'Stock', 50, { holding_account_id: 'broker' }), entry('Broker cash', 'Cash', 20, { holding_account_id: 'broker' })];
-const props = { accounts: [broker], accountsLoading: false, accountsError: '', onRetryAccounts() {}, onAddHolding() {}, records, currency: 'USD', market, netWorth: 0, debt: 0, forecast: {}, forecastReady: true, loading: false, demo: false, onAdd() {}, onEdit() {}, onTrack() {}, onDelete() {}, quoteLabel: () => '' };
+const props = { accounts: [broker], accountsLoading: false, accountsError: '', onRetryAccounts() {}, onAddHolding() {}, records, currency: 'USD', market, worth: { holdings: 0, cash: 0, receivable: 0, totalAssets: 0, totalDebt: 0, netWorth: 0, netLending: 0 }, forecast: {}, forecastReady: true, loading: false, demo: false, onAdd() {}, onEdit() {}, onTrack() {}, onDelete() {}, quoteLabel: () => '' };
 const option = kind => r.find(node => node.props?.className === 'allocation-option' && node.props['aria-pressed'] !== undefined && node.children.some(child => typeof child === 'object' && child.children.includes(kind)));
 
 test('the allocation list shows every kind; a kind held only in accounts scrolls to the accounts, a loose one filters the assets below', () => {

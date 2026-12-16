@@ -3214,5 +3214,7 @@
   "Debts": "债务",
   "Pay": "还款",
   "{month} is already paid: this is an extra payment.": "{month}已还款：这是一笔额外还款。",
-  "To {date}": "至 {date}"
+  "To {date}": "至 {date}",
+  "What total assets counts": "总资产包含哪些",
+  "Cash accounts": "现金账户"
 }

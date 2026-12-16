@@ -3214,5 +3214,7 @@
   "Debts": "Borçlar",
   "Pay": "Öde",
   "{month} is already paid: this is an extra payment.": "{month} zaten ödendi: bu ek bir ödeme.",
-  "To {date}": "{date} tarihine kadar"
+  "To {date}": "{date} tarihine kadar",
+  "What total assets counts": "Toplam varlıklara neler dahil",
+  "Cash accounts": "Nakit hesapları"
 }

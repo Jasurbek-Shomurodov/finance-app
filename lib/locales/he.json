@@ -3214,5 +3214,7 @@
   "Debts": "חובות",
   "Pay": "תשלום",
   "{month} is already paid: this is an extra payment.": "{month} כבר שולם: זהו תשלום נוסף.",
-  "To {date}": "עד {date}"
+  "To {date}": "עד {date}",
+  "What total assets counts": "מה כולל סך הנכסים",
+  "Cash accounts": "חשבונות מזומן"
 }

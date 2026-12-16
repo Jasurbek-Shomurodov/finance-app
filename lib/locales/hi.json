@@ -3214,5 +3214,7 @@
   "Debts": "कर्ज़",
   "Pay": "भुगतान",
   "{month} is already paid: this is an extra payment.": "{month} का भुगतान हो चुका है: यह एक अतिरिक्त भुगतान है।",
-  "To {date}": "{date} तक"
+  "To {date}": "{date} तक",
+  "What total assets counts": "कुल संपत्ति में क्या गिना जाता है",
+  "Cash accounts": "नकद खाते"
 }

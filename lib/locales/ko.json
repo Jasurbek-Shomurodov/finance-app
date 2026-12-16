@@ -3214,5 +3214,7 @@
   "Debts": "부채",
   "Pay": "납부",
   "{month} is already paid: this is an extra payment.": "{month}은(는) 이미 납부되었습니다. 추가 납부입니다.",
-  "To {date}": "{date}까지"
+  "To {date}": "{date}까지",
+  "What total assets counts": "총자산에 포함되는 항목",
+  "Cash accounts": "현금 계좌"
 }

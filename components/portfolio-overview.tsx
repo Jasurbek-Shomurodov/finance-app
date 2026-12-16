@@ -17,7 +17,8 @@ import { useFullscreenCard } from '@/hooks/use-fullscreen-card';
 import { changePercent } from '@/lib/overview';
 import { useLanguage } from '@/components/language-provider';
 import { NetWorthBodySkeleton } from '@/components/presentation-foundation/loading-placeholder';
-import { financialTotals, type Entry } from '@/lib/finance';
+import type { Entry } from '@/lib/finance';
+import { netWorthOf } from '@/lib/net-worth';
 import { formatMoney, formatNumber, formatPercent, formatSignedMoney } from '@/lib/format';
 import { depositToday } from '@/lib/deposit-interest';
 import { mergePortfolioPoints } from '@/lib/portfolio-snapshots';
@@ -49,7 +50,7 @@ export function PortfolioOverview({ entries, excludedCurrencies = [], demoRecord
  const today = chartDay(depositToday(), demo ? null : savedHistory?.today);
  const history: PortfolioHistory | null = useMemo(() => demo ? demoHistory(demoRecords ?? [], today) : savedHistory, [demo, demoRecords, today, savedHistory]);
  const money = (amount: number) => formatMoney(amount, currency, locale);
- const {totalAssets:assetTotal,totalDebt:debt}=financialTotals(entries);
+ const {totalAssets:assetTotal,totalDebt:debt,netWorth:portfolioValue}=netWorthOf(entries);
  const rates = marketRates(market);
  // Each day shows what had happened by then: a cash account is its balance today walked back through its dated
  // changes, and any other change entered late counts from its own date.
@@ -57,7 +58,6 @@ export function PortfolioOverview({ entries, excludedCurrencies = [], demoRecord
  // Each past day converts at its own day's rates and today at the live ones; the comparison reads the same series.
  const fx = useMemo(() => historyFx(history?.fx, rates, today), [history, rates, today]);
  const recorded = useMemo(() => portfolioHistory(history?.records ?? noHistory.records, balances.events, { currency, rates, today, includePartial: true, moves: balances.moves, prices: pricesByRecord(history?.records ?? noHistory.records, history?.prices), fx }), [history, balances, currency, rates, today, fx]);
- const portfolioValue = assetTotal - debt;
  // Today's point carries its own breakdown by kind, so the chart can say what moved net worth since the last recorded day.
  // It also says what it counts for the first time (a holding added today), which the period's change leaves out.
  const points = useMemo(() => mergePortfolioPoints(recorded.points, [], {date:today,assets:assetTotal,debt,net:portfolioValue,parts:currentParts(entries),joined:joinedToday(recorded,today,entries)}), [recorded, today, assetTotal, debt, portfolioValue, entries]);

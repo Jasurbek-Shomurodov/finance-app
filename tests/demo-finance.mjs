@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadTS } from './helpers/load-ts.mjs';
 const { demoRecords, demoHistory, demoMarket, demoBenchmarkKeys, demoWorkspace } = loadTS('lib/demo-finance.ts');
-const { financialTotals } = loadTS('lib/finance.ts');
+const { netWorthOf: financialTotals } = loadTS('lib/net-worth.ts');
 const { investmentGoalProgress } = loadTS('lib/investment-goals.ts');
 const { investmentDecisionComparison } = loadTS('lib/investment-benchmarks.ts');
 const { investmentPeriodTotals } = loadTS('lib/investment-period.ts');

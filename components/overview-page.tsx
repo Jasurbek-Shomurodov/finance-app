@@ -16,7 +16,8 @@ import { PartialTotal } from '@/components/presentation-foundation/partial-total
 import { useLanguage } from '@/components/language-provider';
 import { useDisplayMoney } from '@/components/display-money';
 import { categoryColor } from '@/lib/category-colors';
-import { estimatedCashFlow, financialTotals, type Entry } from '@/lib/finance';
+import { estimatedCashFlow, type Entry } from '@/lib/finance';
+import { netWorthOf } from '@/lib/net-worth';
 import { formatDate, formatMoney, formatNumber, formatPercent } from '@/lib/format';
 import { allocationHref, allocationRows, assetAllocation, collectedDue, dueCounts, incomingDue, nextPayments } from '@/lib/overview';
 import { otherShareKey } from '@/lib/cash-flow-report';
@@ -37,7 +38,7 @@ export function useOverviewCards({ entries, currency, excludedCurrencies, foreca
  const router = useRouter();
  const money = (amount: number) => formatMoney(amount, currency, locale);
  const percent = (value: number | null) => formatPercent(value ?? NaN, locale, 1, 1);
- const { totalAssets, totalDebt } = financialTotals(entries);
+ const { totalAssets, totalDebt } = netWorthOf(entries);
  const allocation = assetAllocation(entries);
  const rows = allocationRows(allocation);
  const rowColor = (kind: string) => kind === otherShareKey ? 'var(--muted-foreground)' : categoryColor(kind);

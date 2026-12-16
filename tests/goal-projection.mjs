@@ -9,7 +9,7 @@ import * as market from '../lib/market.ts';
 import {stylesheet} from './helpers/stylesheet.mjs';
 import {workspaceSource} from './helpers/workspace-source.mjs';
 const compile=path=>ts.transpileModule(fs.readFileSync(path,'utf8').replace(/^import .*;\n/gm,'').replace(/export /g,''),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
-const dependencies={...finance,...market,...days,approximateIncome:loadTS('lib/monthly-income-cards.ts').approximateIncome};
+const dependencies={...finance,...market,...days,approximateIncome:loadTS('lib/monthly-income-cards.ts').approximateIncome,netWorthIn:loadTS('lib/net-worth.ts').netWorthIn};
 const {projectGoal,goalFinancials}=new Function(...Object.keys(dependencies),compile('lib/goal-projection.ts')+';return {projectGoal,goalFinancials};')(...Object.values(dependencies));
 
 test('million-dollar goal compounds new monthly surplus and required path hits exact deadline',()=>{

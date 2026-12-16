@@ -42,7 +42,7 @@ export function GoalsSkeleton({ label, empty = false }: { label: string; empty?:
 const Metric = ({ width }: { width: number }) => <div><Bar className="h-3.5" width={width}/><Skeleton className="h-7 w-28 max-w-full"/></div>;
 
 /** Investments' Holdings, in the loaded `AssetDashboard`'s classes (`heading`: the drawer's shimmer also reserves the
- * phone's tabs and Add asset). The summary: Your holdings with its count over the total, then Net worth, Outstanding debt
+ * phone's tabs and Add asset). The summary: Total assets with its ⓘ over the total, then Outstanding debt, Net worth
  * and Profit & loss (its figure, return badge and View all on one row); Asset allocation as the donut beside a row a kind (dot, name,
  * amount, share, bar); Accounts with Manage accounts over its cards or the "No accounts yet." line; then Other assets
  * with the layout switch, the category filter and the cards. `hint` (lib/shimmer-hints.ts) says how many of each the
@@ -54,8 +54,8 @@ export function InvestmentsSkeleton({ label, heading = false, hint, menu = false
     <div className="asset-dashboard">
       <section className="portfolio-summary">
         <div className="portfolio-summary-main">
-          <div className="portfolio-summary-total"><div className="flex items-center gap-2"><Bar className="h-4" width={96}/>{count}</div><div className="portfolio-summary-value"><Skeleton className="h-10 w-44 max-w-full"/></div></div>
-          <div className="portfolio-summary-metrics"><Metric width={64}/><Metric width={110}/>
+          <div className="portfolio-summary-total"><div className="flex items-center gap-2"><Bar className="h-4" width={96}/><Skeleton className="h-4 w-4 rounded-full"/></div><div className="portfolio-summary-value"><Skeleton className="h-10 w-44 max-w-full"/></div></div>
+          <div className="portfolio-summary-metrics"><Metric width={110}/><Metric width={64}/>
             <div className="portfolio-summary-pnl"><Bar className="h-3.5" width={80}/><div className="portfolio-summary-pnl-row"><Skeleton className="h-7 w-24 max-w-full"/><Skeleton className="h-6 w-16 rounded-full"/><Bar className="h-3.5" width={48}/></div></div></div>
         </div>
         <div className="portfolio-summary-allocation"><h3><Bar className="h-5" width={130}/></h3>

@@ -3214,5 +3214,7 @@
   "Debts": "Debts",
   "Pay": "Pay",
   "{month} is already paid: this is an extra payment.": "{month} is already paid: this is an extra payment.",
-  "To {date}": "To {date}"
+  "To {date}": "To {date}",
+  "What total assets counts": "What total assets counts",
+  "Cash accounts": "Cash accounts"
 }

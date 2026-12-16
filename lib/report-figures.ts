@@ -1,17 +1,17 @@
 // The figures of the personal financial report, from an owner's backup. Pure: holdings are valued the way Overview values
-// them (marketEntry, financialTotals through lib/workspace-totals.ts), cash flow follows the Monthly review, and
+// them (marketEntry, net worth through lib/net-worth.ts), cash flow follows the Monthly review, and
 // lib/financial-report.ts only lays the figures out in words and tables.
 import { unwrapSignedBackup } from './backup-envelope';
 import { isCurrency } from './currencies';
 import type { EarningSource } from './earning-sources';
 import { emptyBudget, type BudgetState } from './budget';
-import { assets, expenses, financialTotals, income, liabilities, normalizeEntry, unitPricedKinds, value, type Entry } from './finance';
+import { assets, expenses, income, liabilities, normalizeEntry, unitPricedKinds, value, type Entry } from './finance';
 import { convertAmount, instrumentFor, instrumentKey, marketEntry, marketRates, quotedUnitPrice, type MarketData, type Quote } from './market';
 import { incomeCardTotals, monthlyIncomeCards } from './monthly-income-cards';
 import type { Activity, PlanningData } from './planning';
 import { transferAmount } from './spending';
 import { monthlyReview, normalizeSplits, type TransactionSplit } from './transaction-tools';
-import { workspaceTotals } from './workspace-totals';
+import { netWorthIn } from './net-worth';
 
 export type ReportRow = Record<string, unknown>;
 export type FinanceBackup = { version: number; exported_at: string; tables: Record<string, ReportRow[]>; income_sources?: ReportRow[] };
@@ -69,9 +69,8 @@ export type WealthTotals = { assets: number; debt: number; net: number; excluded
 export function wealthTotals(wealth: readonly WealthItem[], currency: string, market: MarketData | null, native = false): WealthTotals | null {
  const items = native ? wealth.filter(item => item.record.currency === currency) : wealth;
  if (items.some(item => item.amount === null)) return null;
- const { current, excludedCurrencies } = workspaceTotals({ records: items.map(item => item.record), planningRecords: [], currency, market });
- const { totalAssets, totalDebt, netWorth } = financialTotals(current);
- return { assets: totalAssets, debt: totalDebt, net: netWorth, excluded: excludedCurrencies };
+ const { worth, excludedCurrencies } = netWorthIn(items.map(item => item.record), currency, market);
+ return { assets: worth.totalAssets, debt: worth.totalDebt, net: worth.netWorth, excluded: excludedCurrencies };
 }
 
 export type ReportLedger = { records: Entry[]; byId: ReadonlyMap<unknown, ReportRow>; splits: TransactionSplit[]; activity: Activity[]; links: NonNullable<PlanningData['investmentLinks']> };

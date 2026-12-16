@@ -172,9 +172,3 @@ export function totalValue(entries: readonly Entry[], kinds?: readonly string[])
  return entries.reduce((sum, entry) => sum + (!kinds || kinds.includes(entry.kind) ? value(entry) : 0), 0);
 }
 
-export function financialTotals(entries: readonly Entry[]) {
- const totalAssets = totalValue(entries, assets);
- const totalDebt = totalValue(entries, liabilities);
- const receivable = totalValue(entries, ['Money lent']);
- return { totalAssets, totalDebt, netWorth: totalAssets - totalDebt, receivable, netLending: receivable - totalDebt, cash: totalValue(entries, ['Cash']) };
-}

@@ -1,6 +1,8 @@
 "use client";
 import { AllocationDonut } from '@/components/charts-lazy';
 import { PartialTotal } from '@/components/presentation-foundation/partial-total';
+import { InfoHint } from '@/components/presentation-foundation/info-hint';
+import type { NetWorth } from '@/lib/net-worth';
 import { Count } from '@/components/presentation-foundation/count';
 import { EmptyState } from '@/components/presentation-foundation/empty-state';
 import { signTone } from '@/components/presentation-foundation/tone';
@@ -39,7 +41,7 @@ import { scrollBehavior } from '@/hooks/scroll-behavior';
 type Props = {
  excludedCurrencies?:string[];
  accounts: HoldingAccount[]; accountsLoading:boolean; accountsError:string; onRetryAccounts:()=>void; onAddHolding:(kind:'Cash'|'Stock'|'Crypto',accountId:string)=>void;
- records: Entry[]; currency: string; market: MarketData | null; netWorth: number; debt: number;
+ records: Entry[]; currency: string; market: MarketData | null; /** The workspace's net worth (`lib/net-worth.ts`), the same one Overview shows. */ worth: NetWorth;
  forecast: ReturnType<typeof estimatedCashFlow>; forecastReady: boolean; loading: boolean; demo: boolean;
  onAdd: () => void; onEdit: (entry: Entry) => void; onTrack: (entry: Entry) => void; onDelete: (entry: Entry) => void; /** Retires a holding: its history stays and it leaves the lists. */ onClose?: (entry: Entry) => void;
  /** Opens the Tracker on Money invested for an asset (a purchase or a repair, paid from a cash account). */
@@ -126,7 +128,7 @@ function useKindLink({ openKind, ready, hasCards, onFilter, holdings, accounts }
  useEffect(() => { if (linked.at) (linked.at === 'holdings' ? holdings : accounts).current?.scrollIntoView({ block: 'start', behavior: scrollBehavior() }); }, [linked, holdings, accounts]);
 }
 
-export function AssetDashboard({ excludedCurrencies=[], accounts, accountsLoading, accountsError, onRetryAccounts, onAddHolding, records, currency, market, netWorth, debt, loading, demo, onAdd, onEdit, onTrack, onInvest, onDelete, onClose, quoteLabel, openKind, propertyTotals = null, pnl = null, pnlError = false, onShowPnl }: Props) {
+export function AssetDashboard({ excludedCurrencies=[], accounts, accountsLoading, accountsError, onRetryAccounts, onAddHolding, records, currency, market, worth, loading, demo, onAdd, onEdit, onTrack, onInvest, onDelete, onClose, quoteLabel, openKind, propertyTotals = null, pnl = null, pnlError = false, onShowPnl }: Props) {
  const { t, locale } = useLanguage();
  const [category, setCategory] = useState('all');
  const holdingsRef = useRef<HTMLElement>(null), accountsRef = useRef<HTMLElement>(null);
@@ -180,20 +182,21 @@ export function AssetDashboard({ excludedCurrencies=[], accounts, accountsLoadin
    };
 
  return <div className="asset-dashboard" aria-busy={loading}>
-  <section className="portfolio-summary" aria-label={t('Your holdings')}>
+  <section className="portfolio-summary" aria-label={t('Total assets')}>
    <div className="portfolio-summary-main">
     <div className="portfolio-summary-total">
-     <h2>{t('Your holdings')}<Count value={holdings.length} label={counted('{count} holdings', holdings.length)}/></h2>
-     <strong className="portfolio-summary-value">{loading ? <Skeleton className="h-10 w-44 max-w-full"/> : <AnimatedMoney value={total} currency={currency}/>}</strong>
+     {/* Total assets less outstanding debt is the net worth below, the one Overview shows; the ⓘ names its three parts. */}
+     <h2>{t('Total assets')}<InfoHint label={t('What total assets counts')}><dl className="info-hint-figures"><div><dt>{t('Holdings')}</dt><dd>{money(worth.holdings)}</dd></div><div><dt>{t('Cash accounts')}</dt><dd>{money(worth.cash)}</dd></div><div><dt>{t('Money owed to you')}</dt><dd>{money(worth.receivable)}</dd></div></dl></InfoHint></h2>
+     <strong className="portfolio-summary-value">{loading ? <Skeleton className="h-10 w-44 max-w-full"/> : <AnimatedMoney value={worth.totalAssets} currency={currency}/>}</strong>
      <PartialTotal currencies={excludedCurrencies}/>
     </div>
-    <div className="portfolio-summary-metrics"><div><span>{t('Net worth')}</span><strong>{loading ? figureLoading : <AnimatedMoney value={netWorth} currency={currency}/>}</strong></div><div><span>{t('Outstanding debt')}</span><strong>{loading ? figureLoading : <AnimatedMoney value={debt} currency={currency}/>}</strong></div>
+    <div className="portfolio-summary-metrics"><div><span>{t('Outstanding debt')}</span><strong>{loading ? figureLoading : <AnimatedMoney value={worth.totalDebt} currency={currency}/>}</strong></div><div><span>{t('Net worth')}</span><strong>{loading ? figureLoading : <AnimatedMoney value={worth.netWorth} currency={currency}/>}</strong></div>
     <AssetIncome income={income} currency={currency} loading={loading}/>{onShowPnl && <PortfolioPnl pnl={loading ? null : pnl} error={pnlError} currency={currency} onOpen={onShowPnl}/>}</div>
    </div>
    <div className="portfolio-summary-allocation">
     <h3>{t('Asset allocation')}</h3>
     {/* A donut beside the list, so the split reads at a glance; a slice opens its kind like a row does. */}
-    <div className="portfolio-allocation-body">{total > 0 && <AllocationDonut slices={categories} total={total} currency={currency} onSelect={showCategory}/>}
+    <div className="portfolio-allocation-body">{total > 0 && <AllocationDonut slices={categories} total={total} currency={currency} label={t('Holdings')} onSelect={showCategory}/>}
     <AssetAllocationList groups={categories} total={total} currency={currency} loading={loading} selected={category} onSelect={showCategory}/></div>
    </div>
   </section>

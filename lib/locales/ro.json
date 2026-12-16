@@ -3214,5 +3214,7 @@
   "Debts": "Datorii",
   "Pay": "Plătește",
   "{month} is already paid: this is an extra payment.": "{month} este deja plătită: aceasta este o plată suplimentară.",
-  "To {date}": "Până la {date}"
+  "To {date}": "Până la {date}",
+  "What total assets counts": "Ce include totalul activelor",
+  "Cash accounts": "Conturi de numerar"
 }

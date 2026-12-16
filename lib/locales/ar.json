@@ -3214,5 +3214,7 @@
   "Debts": "الديون",
   "Pay": "ادفع",
   "{month} is already paid: this is an extra payment.": "تم دفع {month} بالفعل: هذه دفعة إضافية.",
-  "To {date}": "حتى {date}"
+  "To {date}": "حتى {date}",
+  "What total assets counts": "ما الذي يشمله إجمالي الأصول",
+  "Cash accounts": "الحسابات النقدية"
 }

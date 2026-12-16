@@ -3214,5 +3214,7 @@
   "Debts": "Долги",
   "Pay": "Оплатить",
   "{month} is already paid: this is an extra payment.": "{month} уже оплачен: это дополнительный платёж.",
-  "To {date}": "По {date}"
+  "To {date}": "По {date}",
+  "What total assets counts": "Что входит в общие активы",
+  "Cash accounts": "Денежные счета"
 }

@@ -3214,5 +3214,7 @@
   "Debts": "Madeni",
   "Pay": "Lipa",
   "{month} is already paid: this is an extra payment.": "{month} tayari imelipwa: hii ni malipo ya ziada.",
-  "To {date}": "Hadi {date}"
+  "To {date}": "Hadi {date}",
+  "What total assets counts": "Kinachohesabiwa katika jumla ya mali",
+  "Cash accounts": "Akaunti za pesa taslimu"
 }

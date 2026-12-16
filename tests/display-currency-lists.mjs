@@ -189,7 +189,7 @@ test('an investment account lists each holding on one line with its actions behi
 });
 
 test('a holding card converts, its converted price per unit reads to the cent, and one without a rate reads as missing (MONEY-006, MONEY-008)', () => {
- const props = { accounts: [], accountsLoading: false, accountsError: '', onRetryAccounts() {}, onAddHolding() {}, currency: 'EUR', market, netWorth: 0, debt: 0, forecast: {}, forecastReady: true, loading: false, demo: false, onAdd() {}, onEdit() {}, onTrack() {}, onDelete() {}, quoteLabel: () => 'Manual' };
+ const props = { accounts: [], accountsLoading: false, accountsError: '', onRetryAccounts() {}, onAddHolding() {}, currency: 'EUR', market, worth: { holdings: 0, cash: 0, receivable: 0, totalAssets: 0, totalDebt: 0, netWorth: 0, netLending: 0 }, forecast: {}, forecastReady: true, loading: false, demo: false, onAdd() {}, onEdit() {}, onTrack() {}, onDelete() {}, quoteLabel: () => 'Manual' };
  const dashboard = records => mountScreen('components/asset-dashboard.tsx', 'AssetDashboard', { ...props, records }, { ...assetModules, '@/components/asset-accounts': hostModule() });
  const shown = dashboard([entry('AAA', 'Stock', 'USD', 711.28, { quantity: 2 })]);
  assert.ok(shown.includes(eur(1280.304)) && shown.includes('€640.15'), shown);
@@ -265,7 +265,7 @@ test('tapping any card in Other assets opens the Tracker on Money invested; deta
  const invested = [];
  const cards = [];
  const Spy = Object.assign(props => { cards.push(props); return React.createElement('article', { 'data-id': props.record.id }, props.children); }, { displayName: 'AssetCard' });
- const props = { accounts: [], accountsLoading: false, accountsError: '', onRetryAccounts() {}, onAddHolding() {}, currency: 'USD', market, netWorth: 0, debt: 0, loading: false, onAdd() {}, onEdit() {}, onTrack() {}, onDelete() {}, quoteLabel: () => '', onInvest: record => invested.push(record.id) };
+ const props = { accounts: [], accountsLoading: false, accountsError: '', onRetryAccounts() {}, onAddHolding() {}, currency: 'USD', market, worth: { holdings: 0, cash: 0, receivable: 0, totalAssets: 0, totalDebt: 0, netWorth: 0, netLending: 0 }, loading: false, onAdd() {}, onEdit() {}, onTrack() {}, onDelete() {}, quoteLabel: () => '', onInvest: record => invested.push(record.id) };
  const records = [entry('Club', 'Business', 'USD', 33000), entry('Flat', 'Property', 'USD', 60000), entry('Car', 'Vehicle', 'USD', 9000), entry('Term', 'Deposit', 'USD', 1000)];
  const mount = demo => { cards.length = 0; const r = createRenderer(), ui = stubs(); const { AssetDashboard } = r.load('components/asset-dashboard.tsx', { ...ui.modules, ...inEuros, ...assetModules, '@/components/presentation-foundation/asset-card': { AssetCard: Spy }, '@/components/asset-accounts': hostModule() }); r.mount(React.createElement(AssetDashboard, { ...props, records, demo })); return r; };
  const r = mount(false);
@@ -286,7 +286,7 @@ test('tapping any card in Other assets opens the Tracker on Money invested; deta
 test('a part-owned asset card gives the whole value under the owned figure, and a counted one keeps its count line', () => {
  const notes = new Map();
  const Spy = Object.assign(props => React.createElement('article', { 'data-id': props.record.id }, props.note), { displayName: 'AssetCard' });
- const props = { accounts: [], accountsLoading: false, accountsError: '', onRetryAccounts() {}, onAddHolding() {}, currency: 'USD', market, netWorth: 0, debt: 0, loading: false, onAdd() {}, onEdit() {}, onTrack() {}, onDelete() {}, quoteLabel: () => '', onInvest() {} };
+ const props = { accounts: [], accountsLoading: false, accountsError: '', onRetryAccounts() {}, onAddHolding() {}, currency: 'USD', market, worth: { holdings: 0, cash: 0, receivable: 0, totalAssets: 0, totalDebt: 0, netWorth: 0, netLending: 0 }, loading: false, onAdd() {}, onEdit() {}, onTrack() {}, onDelete() {}, quoteLabel: () => '', onInvest() {} };
  const records = [entry('Club', 'Business', 'USD', 60000, { ownership_percentage: 60 }), entry('Herd', 'Business', 'USD', 85, { quantity: 1300, unit_label: 'sheep', ownership_percentage: 50 }), entry('Lot', 'Property', 'USD', 500, { quantity: 4, unit_label: 'hectares' }), entry('Car', 'Vehicle', 'USD', 9000)];
  const r = createRenderer(), ui = stubs();
  const { AssetDashboard } = r.load('components/asset-dashboard.tsx', { ...ui.modules, '@/components/display-money': { useDisplayMoney: () => displayMoney({ currency: 'USD', rates: { USD: 1 } }) }, '@/components/language-provider': language('en'), ...assetModules, '@/components/presentation-foundation/asset-card': { AssetCard: Spy }, '@/components/asset-accounts': hostModule() });

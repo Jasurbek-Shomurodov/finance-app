@@ -1,17 +1,16 @@
-import { assets, financialTotals, liabilities, type Entry } from './finance';
+import type { Entry } from './finance';
 import { marketEntry, type MarketData } from './market';
+import { netWorthIn } from './net-worth';
 
-/** The workspace's records in the display currency, and what follows from them: net worth, total debt, and the
+/** The workspace's records in the display currency, and what follows from them: net worth (`lib/net-worth.ts`), and the
  * currencies whose assets or debts are left out because no rate converts them. The sample workspace counts its own
  * rows; signed in, the server's summary of every record. `unconvertedPlanning` counts planning records no rate
  * converts: the monthly estimate is then unknown, as on Goals, never missing them silently. */
 export function workspaceTotals({ records, planningRecords, currency, market }: { records: Entry[]; planningRecords: Entry[]; currency: string; market: MarketData | null }) {
  const convert = (list: Entry[]) => list.map(record => marketEntry(record, currency, market)).filter((record): record is Entry => record !== null);
- const excludedCurrencies = [...new Set(records.filter(record => [...assets, ...liabilities].includes(record.kind) && marketEntry(record, currency, market) === null).map(record => record.currency))];
- const current = convert(records);
- const { totalDebt, netWorth } = financialTotals(current);
+ const { worth, current, excludedCurrencies } = netWorthIn(records, currency, market);
  const monthlyIncomeEntries = convert(planningRecords);
- return { current, monthlyIncomeEntries, unconvertedPlanning: planningRecords.length - monthlyIncomeEntries.length, excludedCurrencies, totalDebt, netWorth };
+ return { current, monthlyIncomeEntries, unconvertedPlanning: planningRecords.length - monthlyIncomeEntries.length, excludedCurrencies, worth, totalDebt: worth.totalDebt, netWorth: worth.netWorth };
 }
 
 /** The records whose instruments the market quotes. Settings reads no records page, so no summary: there the planning read's holdings stand in. */

@@ -3214,5 +3214,7 @@
   "Debts": "Dettes",
   "Pay": "Payer",
   "{month} is already paid: this is an extra payment.": "{month} est déjà payé : ceci est un paiement supplémentaire.",
-  "To {date}": "Jusqu’au {date}"
+  "To {date}": "Jusqu’au {date}",
+  "What total assets counts": "Ce que comprend le total des actifs",
+  "Cash accounts": "Comptes de liquidités"
 }

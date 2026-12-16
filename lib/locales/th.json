@@ -3214,5 +3214,7 @@
   "Debts": "หนี้",
   "Pay": "ชำระ",
   "{month} is already paid: this is an extra payment.": "{month} ชำระแล้ว: นี่คือการชำระเพิ่มเติม",
-  "To {date}": "ถึง {date}"
+  "To {date}": "ถึง {date}",
+  "What total assets counts": "สินทรัพย์รวมนับอะไรบ้าง",
+  "Cash accounts": "บัญชีเงินสด"
 }

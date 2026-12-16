@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { loadTS } from './helpers/load-ts.mjs';
 
 const finance = loadTS('lib/finance.ts');
-const { value, fullValue, ownedShare, ownedPercent, shareOf, isCounted, ownAmount, wholeAmount, financialTotals, totalValue, valuedKinds } = finance;
+const { value, fullValue, ownedShare, ownedPercent, shareOf, isCounted, ownAmount, wholeAmount, totalValue, valuedKinds } = finance;
+const { netWorthOf: financialTotals } = loadTS('lib/net-worth.ts');
 const { reportLedger, profitAndLoss, linesOn } = loadTS('lib/business-report.ts');
 const { historySeries, historyPerformance, historyUpdateTypes } = loadTS('lib/investment-history.ts');
 const { currentParts } = loadTS('lib/portfolio-history.ts');
@@ -57,7 +58,7 @@ test('a counted asset is quantity × value per unit, at the owned share', () => 
 test('totals, today\'s parts and a workspace without businesses', () => {
  const plain = [entry('cash', 'Cash', 1200.5), entry('aapl', 'Stock', 190.25, { quantity: 3 }), entry('flat', 'Property', 90000, { quantity: 0 }), entry('car', 'Vehicle', 9000), entry('loan', 'Loan', 4000), entry('pay', 'Salary', 5000)];
  // Exactly what the rule before ownership gave: amounts as stored, holdings by quantity.
- assert.deepEqual(financialTotals(plain), { totalAssets: 1200.5 + 190.25 * 3 + 90000 + 9000, totalDebt: 4000, netWorth: 1200.5 + 190.25 * 3 + 90000 + 9000 - 4000, receivable: 0, netLending: -4000, cash: 1200.5 });
+ assert.deepEqual(financialTotals(plain), { totalAssets: 1200.5 + 190.25 * 3 + 90000 + 9000, totalDebt: 4000, netWorth: 1200.5 + 190.25 * 3 + 90000 + 9000 - 4000, holdings: 190.25 * 3 + 90000 + 9000, receivable: 0, netLending: -4000, cash: 1200.5 });
  assert.deepEqual(currentParts(plain), { Cash: 1200.5, Stock: 190.25 * 3, Property: 90000, Vehicle: 9000, Debt: -4000 });
  const owned = [...plain, entry('sheep', 'Business', 85, { quantity: 1300, unit_label: 'sheep', ownership_percentage: 50 }), entry('land', 'Property', 40000, { ownership_percentage: 25 })];
  assert.equal(financialTotals(owned).totalAssets, financialTotals(plain).totalAssets + 55250 + 10000);

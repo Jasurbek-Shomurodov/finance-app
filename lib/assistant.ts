@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { shiftMonth } from './calendar-days';
 import { cashFlowReport } from './cash-flow-report';
 import { assets, liabilities, value, type Entry } from './finance';
+import { netWorthBy } from './net-worth';
 import { formatDate, formatMoney, formatMonthYear, formatNumber, formatSignedMoney, formatSignedPercent } from './format';
 import { goalCurrentValue } from './goal-projection';
 import { investmentGoalItems } from './investment-goals';
@@ -84,7 +85,10 @@ export function assistantContext(data: Pick<PlanningData, 'records' | 'categorie
  const recurring = monthOccurrences(records, data.occurrences, month, today).map(item => `${day(item.date)} ${item.record.name} (${t(item.record.kind)}, ${t(item.record.frequency)}): ${inCurrency(item.amount, item.record.currency)}, ${t(statusLabels[item.status])}`);
  const reminders = upcomingPayments(records, data.occurrences, today, undefined, data.debtPayments).filter(item => item.type !== 'scheduled').map(item => `${day(item.date)} ${item.record.name} (${t(item.record.kind)}): ${inCurrency(item.amount, item.record.currency)}${item.overdue ? `, ${t('Overdue')}` : ''}`);
  // Net worth in a goal's currency, for a net-worth goal; null when a holding or debt has no rate into it.
- const netWorthIn = (unit: string) => { let total = 0; for (const record of records) { if (!assets.includes(record.kind) && !liabilities.includes(record.kind)) continue; const amount = liabilities.includes(record.kind) ? convertAmount(-Number(record.amount), record.currency, unit, rates) : holdingValue(record, unit); if (amount === null) return null; total += amount; } return total; };
+ const netWorthIn = (unit: string) => netWorthBy(records, record => holdingValue(record, unit))?.netWorth ?? null;
+ // The net worth Overview and Investments show (lib/net-worth.ts), with its parts, so the assistant quotes the same figures.
+ const worth = netWorthBy(records, record => holdingValue(record, currency));
+ const wealth = worth ? [`Total assets ${money(worth.totalAssets)}: holdings ${money(worth.holdings)}, cash accounts ${money(worth.cash)}, money owed to you ${money(worth.receivable)}`, `Outstanding debt ${money(worth.totalDebt)}`, `Net worth ${money(worth.netWorth)} (total assets minus outstanding debt)`] : ['— (Exchange rate unavailable)'];
  // A goal reads by its kind, as the Goals card does: an investment goal counts units of its symbol, a net-worth goal its current net worth, a savings goal its money.
  const goals = data.goals.filter(goal => !goal.archived).map(goal => {
   const unit = goal.currency ?? currency, monthly = goal.funding_monthly ?? goal.monthly_contribution, when = goal.target_date ? ` by ${day(goal.target_date)}` : '';
@@ -94,7 +98,7 @@ export function assistantContext(data: Pick<PlanningData, 'records' | 'categorie
  });
  const section = (title: string, lines: string[]) => `## ${title}\n${lines.length ? lines.map(line => `- ${line}`).join('\n') : '- none'}`;
  const header = `Today is ${day(today)}. Display currency: ${currency}.${unconverted ? ` ${formatNumber(unconverted, locale, 0)} amounts in currencies without a rate are written as — and left out of any total.` : ''}`;
- return [header, section('Holdings', holdings), ...(pnl?.holdings.length ? [section(`Investment profit and loss since tracking began (${currency})`, investmentPnlLines(pnl, currency, locale, t))] : []), section('Debts', debts), section(`Cash flow by month (${currency})`, flows), section(`Scheduled income and bills in ${formatMonthYear(month, locale)}`, recurring), section('Debt and deposit reminders', reminders), section('Savings goals', goals)].join('\n\n');
+ return [header, section(`Net worth (${currency})`, wealth), section('Holdings', holdings), ...(pnl?.holdings.length ? [section(`Investment profit and loss since tracking began (${currency})`, investmentPnlLines(pnl, currency, locale, t))] : []), section('Debts', debts), section(`Cash flow by month (${currency})`, flows), section(`Scheduled income and bills in ${formatMonthYear(month, locale)}`, recurring), section('Debt and deposit reminders', reminders), section('Savings goals', goals)].join('\n\n');
 }
 
 /** The assistant's standing instructions. Kept free of per-user data so it caches. */
