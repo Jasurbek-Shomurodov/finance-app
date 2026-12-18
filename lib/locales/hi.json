@@ -3236,5 +3236,7 @@
   "What the units you hold cost: their number times the average buy price. A sale takes away the cost of what it sold.": "आपके पास मौजूद यूनिट्स की लागत: उनकी संख्या गुणा औसत खरीद मूल्य। बिक्री बेचे गए हिस्से की लागत घटा देती है।",
   "Invested and market value over time": "समय के साथ निवेश और बाज़ार मूल्य",
   "Plus {amount} in cash": "साथ में {amount} नकद",
-  "The gain or loss on what you hold, plus what sales realized and the income received, less costs.": "आपके पास मौजूद संपत्ति पर लाभ या हानि, साथ में बिक्री से मिला लाभ और प्राप्त आय, लागत घटाकर।"
+  "The gain or loss on what you hold, plus what sales realized and the income received, less costs.": "आपके पास मौजूद संपत्ति पर लाभ या हानि, साथ में बिक्री से मिला लाभ और प्राप्त आय, लागत घटाकर।",
+  "All loans & debts": "सभी लोन और कर्ज़",
+  "Filter by loan or debt": "लोन या कर्ज़ से फ़िल्टर करें"
 }

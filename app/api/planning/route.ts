@@ -18,6 +18,7 @@ import type { ActionEvent } from '@/lib/action-messages';
 import { keptDayRate } from '@/lib/day-rate-tables';
 import { depositToday } from '@/lib/deposit-interest';
 import { decimalSum } from '@/lib/decimal-amounts';
+import { withLoanLinks } from '@/lib/loan-transactions';
 type RepaymentRow={id:string;action:string;target_id:string|null;occurred_on:string;amount:number;fee:number;account_id:string};
 /** Loan repayments and mortgage payments: from the operations this read holds when it holds every one, else read on their own. */
 const debtRows=(read:boolean,filter:{and?:string},activity:RepaymentRow[],token:string)=>read&&!filter.and?activity.filter(row=>row.action==='repayment'||row.action==='mortgage'):readOwnerRows<RepaymentRow>('account_activity',token,{select:'id,action,target_id,occurred_on,amount,fee,account_id',action:'in.(repayment,mortgage)'});
@@ -65,6 +66,8 @@ export async function GET(req?:Request){
  const dayRate=sharedDayRate(keptDayRate({today:depositToday()},async(from,to,date)=>(await loadOfficialRate(from,to,date)).rate));
  const results=await reads;
  const data={records:[],categories:[],goals:[],occurrences:[],activity:[],movements:[],investmentLinks:[],...Object.fromEntries(results)} as Record<string,unknown>;
+ // Transactions: each payment names the loan it was made for, and the read's embedded rows are dropped.
+ if(scope==='budget')data.records=withLoanLinks(data.records as Parameters<typeof withLoanLinks>[0],data.activity as RepaymentRow[]);
  // Each transaction carries its own day's rates, read while the rest of the answer is put together.
  const dated=withViewerDayRates(data as Parameters<typeof withViewerDayRates>[0],auth,currencies);dated.catch(()=>null);
  // Loan repayments and mortgage payments settle a loan's monthly payment on Recurring and Upcoming payments.

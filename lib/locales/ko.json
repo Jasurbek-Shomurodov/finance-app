@@ -3236,5 +3236,7 @@
   "What the units you hold cost: their number times the average buy price. A sale takes away the cost of what it sold.": "보유한 단위의 매입 원가: 수량 × 평균 매입가. 매도하면 판 만큼의 원가가 빠집니다.",
   "Invested and market value over time": "시간에 따른 투자금과 시장 가치",
   "Plus {amount} in cash": "현금 {amount} 별도",
-  "The gain or loss on what you hold, plus what sales realized and the income received, less costs.": "보유분의 손익에 매도로 실현한 손익과 받은 수익을 더하고 비용을 뺀 금액입니다."
+  "The gain or loss on what you hold, plus what sales realized and the income received, less costs.": "보유분의 손익에 매도로 실현한 손익과 받은 수익을 더하고 비용을 뺀 금액입니다.",
+  "All loans & debts": "모든 대출 및 부채",
+  "Filter by loan or debt": "대출 또는 부채로 필터"
 }

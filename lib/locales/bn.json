@@ -3236,5 +3236,7 @@
   "What the units you hold cost: their number times the average buy price. A sale takes away the cost of what it sold.": "আপনার কাছে থাকা ইউনিটগুলোর খরচ: সংখ্যা গুণ গড় ক্রয়মূল্য। বিক্রি করলে বিক্রীত অংশের খরচ বাদ যায়।",
   "Invested and market value over time": "সময়ের সাথে বিনিয়োগ ও বাজারমূল্য",
   "Plus {amount} in cash": "সাথে নগদে {amount}",
-  "The gain or loss on what you hold, plus what sales realized and the income received, less costs.": "আপনার কাছে থাকা সম্পদের লাভ বা ক্ষতি, সঙ্গে বিক্রি থেকে পাওয়া লাভ ও প্রাপ্ত আয়, খরচ বাদে।"
+  "The gain or loss on what you hold, plus what sales realized and the income received, less costs.": "আপনার কাছে থাকা সম্পদের লাভ বা ক্ষতি, সঙ্গে বিক্রি থেকে পাওয়া লাভ ও প্রাপ্ত আয়, খরচ বাদে।",
+  "All loans & debts": "সব লোন ও ঋণ",
+  "Filter by loan or debt": "লোন বা ঋণ অনুযায়ী ফিল্টার"
 }

@@ -3236,5 +3236,7 @@
   "What the units you hold cost: their number times the average buy price. A sale takes away the cost of what it sold.": "Lo que costaron las unidades que tienes: su número por el precio medio de compra. Una venta resta el coste de lo vendido.",
   "Invested and market value over time": "Invertido y valor de mercado en el tiempo",
   "Plus {amount} in cash": "Más {amount} en efectivo",
-  "The gain or loss on what you hold, plus what sales realized and the income received, less costs.": "La ganancia o pérdida de lo que tienes, más lo que realizaron las ventas y los ingresos recibidos, menos los costes."
+  "The gain or loss on what you hold, plus what sales realized and the income received, less costs.": "La ganancia o pérdida de lo que tienes, más lo que realizaron las ventas y los ingresos recibidos, menos los costes.",
+  "All loans & debts": "Todos los préstamos y deudas",
+  "Filter by loan or debt": "Filtrar por préstamo o deuda"
 }

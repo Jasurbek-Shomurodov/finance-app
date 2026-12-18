@@ -3236,5 +3236,7 @@
   "What the units you hold cost: their number times the average buy price. A sale takes away the cost of what it sold.": "هزینهٔ واحدهایی که دارید: تعداد آن‌ها ضرب در میانگین قیمت خرید. فروش، هزینهٔ آنچه فروخته شده را کم می‌کند.",
   "Invested and market value over time": "مبلغ سرمایه‌گذاری‌شده و ارزش بازار در طول زمان",
   "Plus {amount} in cash": "به‌علاوهٔ {amount} نقد",
-  "The gain or loss on what you hold, plus what sales realized and the income received, less costs.": "سود یا زیان آنچه دارید، به‌علاوهٔ سود محقق‌شده از فروش‌ها و درآمد دریافتی، منهای هزینه‌ها."
+  "The gain or loss on what you hold, plus what sales realized and the income received, less costs.": "سود یا زیان آنچه دارید، به‌علاوهٔ سود محقق‌شده از فروش‌ها و درآمد دریافتی، منهای هزینه‌ها.",
+  "All loans & debts": "همه وام‌ها و بدهی‌ها",
+  "Filter by loan or debt": "فیلتر بر اساس وام یا بدهی"
 }

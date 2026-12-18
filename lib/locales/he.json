@@ -3236,5 +3236,7 @@
   "What the units you hold cost: their number times the average buy price. A sale takes away the cost of what it sold.": "כמה עלו היחידות שבבעלותך: מספרן כפול מחיר הקנייה הממוצע. מכירה מפחיתה את עלות מה שנמכר.",
   "Invested and market value over time": "הסכום שהושקע ושווי השוק לאורך זמן",
   "Plus {amount} in cash": "ועוד {amount} במזומן",
-  "The gain or loss on what you hold, plus what sales realized and the income received, less costs.": "הרווח או ההפסד על מה שבבעלותך, ועוד מה שמכירות מימשו וההכנסות שהתקבלו, פחות עלויות."
+  "The gain or loss on what you hold, plus what sales realized and the income received, less costs.": "הרווח או ההפסד על מה שבבעלותך, ועוד מה שמכירות מימשו וההכנסות שהתקבלו, פחות עלויות.",
+  "All loans & debts": "כל ההלוואות והחובות",
+  "Filter by loan or debt": "סינון לפי הלוואה או חוב"
 }

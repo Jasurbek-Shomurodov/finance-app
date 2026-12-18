@@ -3236,5 +3236,7 @@
   "What the units you hold cost: their number times the average buy price. A sale takes away the cost of what it sold.": "Biaya unit yang Anda miliki: jumlahnya dikali harga beli rata-rata. Penjualan mengurangi biaya dari yang dijual.",
   "Invested and market value over time": "Diinvestasikan dan nilai pasar dari waktu ke waktu",
   "Plus {amount} in cash": "Ditambah {amount} tunai",
-  "The gain or loss on what you hold, plus what sales realized and the income received, less costs.": "Untung atau rugi atas yang Anda miliki, ditambah hasil penjualan yang terealisasi dan pendapatan yang diterima, dikurangi biaya."
+  "The gain or loss on what you hold, plus what sales realized and the income received, less costs.": "Untung atau rugi atas yang Anda miliki, ditambah hasil penjualan yang terealisasi dan pendapatan yang diterima, dikurangi biaya.",
+  "All loans & debts": "Semua pinjaman & utang",
+  "Filter by loan or debt": "Filter menurut pinjaman atau utang"
 }

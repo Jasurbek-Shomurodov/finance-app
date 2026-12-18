@@ -3236,5 +3236,7 @@
   "What the units you hold cost: their number times the average buy price. A sale takes away the cost of what it sold.": "Was Ihre gehaltenen Einheiten gekostet haben: ihre Anzahl mal der durchschnittliche Kaufpreis. Ein Verkauf zieht die Kosten des Verkauften ab.",
   "Invested and market value over time": "Investiert und Marktwert im Zeitverlauf",
   "Plus {amount} in cash": "Dazu {amount} in bar",
-  "The gain or loss on what you hold, plus what sales realized and the income received, less costs.": "Gewinn oder Verlust auf das, was Sie halten, plus realisierte Verkaufsgewinne und erhaltene Erträge, abzüglich Kosten."
+  "The gain or loss on what you hold, plus what sales realized and the income received, less costs.": "Gewinn oder Verlust auf das, was Sie halten, plus realisierte Verkaufsgewinne und erhaltene Erträge, abzüglich Kosten.",
+  "All loans & debts": "Alle Kredite & Schulden",
+  "Filter by loan or debt": "Nach Kredit oder Schuld filtern"
 }

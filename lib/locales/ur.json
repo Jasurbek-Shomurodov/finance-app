@@ -3236,5 +3236,7 @@
   "What the units you hold cost: their number times the average buy price. A sale takes away the cost of what it sold.": "آپ کے پاس موجود یونٹس کی لاگت: ان کی تعداد ضرب اوسط قیمتِ خرید۔ فروخت بیچے گئے حصے کی لاگت گھٹا دیتی ہے۔",
   "Invested and market value over time": "وقت کے ساتھ سرمایہ کاری اور مارکیٹ ویلیو",
   "Plus {amount} in cash": "اس کے علاوہ {amount} نقد",
-  "The gain or loss on what you hold, plus what sales realized and the income received, less costs.": "آپ کے پاس موجود اثاثوں پر نفع یا نقصان، جمع فروخت سے حاصل شدہ نفع اور موصولہ آمدنی، منفی اخراجات۔"
+  "The gain or loss on what you hold, plus what sales realized and the income received, less costs.": "آپ کے پاس موجود اثاثوں پر نفع یا نقصان، جمع فروخت سے حاصل شدہ نفع اور موصولہ آمدنی، منفی اخراجات۔",
+  "All loans & debts": "تمام لون اور قرضے",
+  "Filter by loan or debt": "لون یا قرض کے لحاظ سے فلٹر کریں"
 }

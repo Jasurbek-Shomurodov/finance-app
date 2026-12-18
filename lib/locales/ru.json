@@ -3236,5 +3236,7 @@
   "What the units you hold cost: their number times the average buy price. A sale takes away the cost of what it sold.": "Сколько стоили ваши единицы: их количество, умноженное на среднюю цену покупки. Продажа вычитает стоимость проданного.",
   "Invested and market value over time": "Вложено и рыночная стоимость во времени",
   "Plus {amount} in cash": "Плюс {amount} наличными",
-  "The gain or loss on what you hold, plus what sales realized and the income received, less costs.": "Прибыль или убыток по тому, что у вас есть, плюс реализованное продажами и полученный доход, минус расходы."
+  "The gain or loss on what you hold, plus what sales realized and the income received, less costs.": "Прибыль или убыток по тому, что у вас есть, плюс реализованное продажами и полученный доход, минус расходы.",
+  "All loans & debts": "Все кредиты и долги",
+  "Filter by loan or debt": "Фильтр по кредиту или долгу"
 }

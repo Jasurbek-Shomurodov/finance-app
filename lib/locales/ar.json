@@ -3236,5 +3236,7 @@
   "What the units you hold cost: their number times the average buy price. A sale takes away the cost of what it sold.": "تكلفة الوحدات التي تملكها: عددها مضروبًا في متوسط سعر الشراء. البيع يطرح تكلفة ما بِيع.",
   "Invested and market value over time": "المبلغ المستثمر والقيمة السوقية عبر الزمن",
   "Plus {amount} in cash": "بالإضافة إلى {amount} نقدًا",
-  "The gain or loss on what you hold, plus what sales realized and the income received, less costs.": "الربح أو الخسارة على ما تملكه، مضافًا إليه ما حققته المبيعات والدخل المستلم، مطروحًا منه التكاليف."
+  "The gain or loss on what you hold, plus what sales realized and the income received, less costs.": "الربح أو الخسارة على ما تملكه، مضافًا إليه ما حققته المبيعات والدخل المستلم، مطروحًا منه التكاليف.",
+  "All loans & debts": "كل القروض والديون",
+  "Filter by loan or debt": "التصفية حسب القرض أو الدين"
 }

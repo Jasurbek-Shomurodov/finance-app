@@ -3236,5 +3236,7 @@
   "What the units you hold cost: their number times the average buy price. A sale takes away the cost of what it sold.": "Sizdagi birliklarning tannarxi: soni o'rtacha sotib olish narxiga ko'paytirilgan. Sotuv sotilgan qismning tannarxini ayiradi.",
   "Invested and market value over time": "Kiritilgan mablag' va bozor qiymati vaqt bo'yicha",
   "Plus {amount} in cash": "Qo'shimcha {amount} naqd pul",
-  "The gain or loss on what you hold, plus what sales realized and the income received, less costs.": "Sizdagi aktivlar bo'yicha foyda yoki zarar, qo'shuv sotuvlardan olingan foyda va kelgan daromad, ayiruv xarajatlar."
+  "The gain or loss on what you hold, plus what sales realized and the income received, less costs.": "Sizdagi aktivlar bo'yicha foyda yoki zarar, qo'shuv sotuvlardan olingan foyda va kelgan daromad, ayiruv xarajatlar.",
+  "All loans & debts": "Barcha kredit va qarzlar",
+  "Filter by loan or debt": "Kredit yoki qarz bo‘yicha saralash"
 }

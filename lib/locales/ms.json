@@ -3236,5 +3236,7 @@
   "What the units you hold cost: their number times the average buy price. A sale takes away the cost of what it sold.": "Kos unit yang anda pegang: bilangannya didarab dengan purata harga belian. Jualan menolak kos bahagian yang dijual.",
   "Invested and market value over time": "Dilaburkan dan nilai pasaran dari masa ke masa",
   "Plus {amount} in cash": "Ditambah {amount} tunai",
-  "The gain or loss on what you hold, plus what sales realized and the income received, less costs.": "Untung atau rugi atas apa yang anda pegang, ditambah hasil jualan yang direalisasi dan pendapatan diterima, ditolak kos."
+  "The gain or loss on what you hold, plus what sales realized and the income received, less costs.": "Untung atau rugi atas apa yang anda pegang, ditambah hasil jualan yang direalisasi dan pendapatan diterima, ditolak kos.",
+  "All loans & debts": "Semua pinjaman & hutang",
+  "Filter by loan or debt": "Tapis mengikut pinjaman atau hutang"
 }

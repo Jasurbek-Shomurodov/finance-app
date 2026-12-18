@@ -3236,5 +3236,7 @@
   "What the units you hold cost: their number times the average buy price. A sale takes away the cost of what it sold.": "保有している単位の取得額:数量 × 平均取得単価。売却すると、売った分の取得額が差し引かれます。",
   "Invested and market value over time": "投資額と時価の推移",
   "Plus {amount} in cash": "ほかに現金 {amount}",
-  "The gain or loss on what you hold, plus what sales realized and the income received, less costs.": "保有分の損益に、売却で確定した損益と受け取った収益を加え、費用を差し引いたもの。"
+  "The gain or loss on what you hold, plus what sales realized and the income received, less costs.": "保有分の損益に、売却で確定した損益と受け取った収益を加え、費用を差し引いたもの。",
+  "All loans & debts": "すべてのローンと債務",
+  "Filter by loan or debt": "ローンまたは債務で絞り込む"
 }

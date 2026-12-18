@@ -1,6 +1,7 @@
 import { shiftMonth } from './calendar-days';
 import { depositToday } from './deposit-interest';
 import { income,expenses } from './finance';
+import { loanLinkColumns } from './loan-transactions';
 
 /** The kinds of actual income and expenses, comma-separated for a PostgREST `in.(…)` list. */
 export const cashflowKinds=[...income,...expenses].join(',');
@@ -46,7 +47,8 @@ export function planningReadFilters(scope:string,month:string,first?:string):Rec
   // payment's transaction names no account (its operation does), and an account's month figures and balance line
   // need it: without it the payment never left the account that paid it.
   :scope==='account-activity'?bookedRecords
-  :{or:`(${essential}${periods?`,and(date.gte.${from},date.lt.${to})`:''})`};
+  // Transactions (`budget`) also reads what each payment was made for, so it can be filtered by loan (lib/loan-transactions.ts).
+  :{...(scope==='budget'?{select:loanLinkColumns}:{}),or:`(${essential}${periods?`,and(date.gte.${from},date.lt.${to})`:''})`};
  return {
   records,
   activity:periods?{and:`(occurred_on.gte.${from},occurred_on.lt.${to})`}:{},

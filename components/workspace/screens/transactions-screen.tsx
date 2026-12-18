@@ -17,6 +17,8 @@ import { BulkEditSheet, RuleDialog, RulesDialog } from '@/components/transaction
 import { TransactionsSummary } from '@/components/transactions/transactions-summary';
 import { BusinessPicker, CategoryPicker, OwnerPicker, choiceNamer } from '@/components/transactions/pickers';
 import { TagFilter } from '@/components/transactions/tags';
+import { LoanFilter } from '@/components/transactions/loan-filter';
+import { inLoanFilter, loanChoices, loanFinder } from '@/lib/loan-transactions';
 import { DayGroup, MortgageSplit, RecurringChip, TransactionAccount, TransactionAmount, TransactionColumns, transactionRowLabel } from '@/components/transactions/transaction-row';
 import { BusinessFilter } from '@/components/presentation-foundation/business-filter';
 import { OwnerFilter } from '@/components/presentation-foundation/owner-filter';
@@ -87,7 +89,11 @@ export function TransactionsScreen() {
  const choiceName = useMemo(() => choiceNamer(data.categories, t), [data.categories, t]);
  const nameOf = useCallback((record: Entry) => choiceName({ kind: record.kind, category_id: record.custom_category_id ?? null }), [choiceName]);
  const { from, to } = range;
- const records = useMemo(() => transactionsIn(data.records, { from, to }, today, filter, nameOf, tagsOf).filter(record => !owners.length || inOwnerFilter(ownerFilter, ownerOf(record, homes!))), [data.records, from, to, today, filter, nameOf, tagsOf, owners, ownerFilter, homes]);
+ // A loan card (a mortgage, or everything lent to one person) gathers the payments linked to it (lib/loan-transactions.ts).
+ const loans = useMemo(() => loanFinder(data.records), [data.records]);
+ const listed = useMemo(() => transactionsIn(data.records, { from, to }, today, filter, nameOf, tagsOf).filter(record => !owners.length || inOwnerFilter(ownerFilter, ownerOf(record, homes!))), [data.records, from, to, today, filter, nameOf, tagsOf, owners, ownerFilter, homes]);
+ const loanOptions = useMemo(() => loanChoices(loans, listed, filter.loans), [loans, listed, filter.loans]);
+ const records = useMemo(() => listed.filter(record => inLoanFilter(filter.loans, loans.keyOf(record))), [listed, filter.loans, loans]);
  const tagById = new Map(tags.data.tags.map(tag => [tag.id, tag]));
  const createTag = async (name: string) => { const id = crypto.randomUUID(); await tags.save({ id, name, color: nextPaletteColor(tags.data.tags.map(tag => tag.color)) }); return id; };
  const rates = marketRates(market);
@@ -174,6 +180,7 @@ export function TransactionsScreen() {
     <option value="all">{t('All categories')}</option>
     {categoryOptions.map(choice => <option key={choiceKey(choice)} value={choiceKey(choice)}>{choice.custom ? choice.name : t(choice.name)}</option>)}
    </NativeSelect>
+   {loanOptions.length > 0 && <LoanFilter choices={loanOptions} value={filter.loans} onChange={chosen => setFilter({ ...filter, loans: chosen })}/>}
    {businessList.length > 0 && <BusinessFilter businesses={businessList} value={filter.businesses} onChange={businesses => setFilter({ ...filter, businesses })}/>}
    {tags.data.tags.length > 0 && <TagFilter tags={tags.data.tags} value={filter.tags} match={filter.tagMatch} onChange={(chosen, tagMatch) => setFilter({ ...filter, tags: chosen, tagMatch })}/>}
    {owners.length > 0 && <OwnerFilter owners={owners} value={ownerFilter} onChange={setOwnerFilter}/>}

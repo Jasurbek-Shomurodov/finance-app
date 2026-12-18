@@ -3236,5 +3236,7 @@
   "What the units you hold cost: their number times the average buy price. A sale takes away the cost of what it sold.": "Gharama ya vipimo ulivyonavyo: idadi yake mara bei ya wastani ya kununua. Mauzo huondoa gharama ya kilichouzwa.",
   "Invested and market value over time": "Kilichowekezwa na thamani ya soko kwa muda",
   "Plus {amount} in cash": "Pamoja na {amount} taslimu",
-  "The gain or loss on what you hold, plus what sales realized and the income received, less costs.": "Faida au hasara kwa ulichonacho, pamoja na faida ya mauzo na mapato yaliyopokelewa, ukiondoa gharama."
+  "The gain or loss on what you hold, plus what sales realized and the income received, less costs.": "Faida au hasara kwa ulichonacho, pamoja na faida ya mauzo na mapato yaliyopokelewa, ukiondoa gharama.",
+  "All loans & debts": "Mikopo na madeni yote",
+  "Filter by loan or debt": "Chuja kwa mkopo au deni"
 }

@@ -3236,5 +3236,7 @@
   "What the units you hold cost: their number times the average buy price. A sale takes away the cost of what it sold.": "您持有单位的成本:数量乘以平均买入价。卖出会扣除所卖部分的成本。",
   "Invested and market value over time": "投入金额与市值走势",
   "Plus {amount} in cash": "另有现金 {amount}",
-  "The gain or loss on what you hold, plus what sales realized and the income received, less costs.": "持有部分的盈亏,加上卖出已实现的盈亏和收到的收入,减去费用。"
+  "The gain or loss on what you hold, plus what sales realized and the income received, less costs.": "持有部分的盈亏,加上卖出已实现的盈亏和收到的收入,减去费用。",
+  "All loans & debts": "全部贷款与债务",
+  "Filter by loan or debt": "按贷款或债务筛选"
 }
