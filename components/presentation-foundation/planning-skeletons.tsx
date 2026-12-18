@@ -82,17 +82,14 @@ function Ink({ className = 'h-3.5', width }: { className?: string; width: number
 /** A cell's phone label: a blank that keeps the label's line, so the card's rows stand as tall as the loaded ones. */
 const blank = '\u00a0';
 
-/** A loans table row: icon, name and kind; the due date over the day it began; the paid-off bar over its figures; the
- * monthly payment, the balance and the actions (Pay and the ⋯ menu). Each sits in the loaded cell's own elements. */
-function LoanRow({ row }: { row: number }) {
-  return <tr className="loan-row">
-    <td><div className="record-name"><Skeleton className="size-11 shrink-0 rounded-xl"/><div><strong><Ink className="h-4" width={110 + (row % 3) * 30}/></strong><small><Ink className="h-3" width={80}/></small></div></div></td>
-    <td data-label={blank} className="loan-due"><span><Ink width={112}/></span><small className="loan-began"><Ink className="h-3" width={150}/></small></td>
-    <td data-label={blank} className="loan-progress"><Track/><small><Ink className="h-3" width={128}/></small></td>
-    <td data-label={blank} className="num"><Ink width={64}/></td>
-    <td className="num loan-balance"><strong><Ink className="h-5" width={80}/></strong></td>
-    <td><div className="row-actions"><Skeleton className="h-8 w-14 rounded-md"/><Skeleton className="size-[34px] rounded-lg"/></div></td>
-  </tr>;
+/** A loan card, as `LoanCards` draws it: the icon, the name over its kind badge, what it comes to with how many
+ * records, and the due and start dates. */
+function LoanCardSkeleton({ card }: { card: number }) {
+  return <article className="asset-card loan-card">
+    <header className="asset-card-header"><Skeleton className="size-11 shrink-0 rounded-xl"/><div><Bar width={100 + (card % 3) * 24}/><Skeleton className="h-5 w-16 rounded-full"/></div></header>
+    <div className="asset-card-worth"><Skeleton className="h-8 w-32 max-w-full"/><Skeleton className="h-3 w-20"/></div>
+    <div className="asset-card-facts">{[64, 72].map(width => <div key={width}><Skeleton className="h-4" style={{ width }}/><Skeleton className="h-4 w-24"/></div>)}</div>
+  </article>;
 }
 
 /** The payoff plan card beside the loans: its title and method, the balance chart over its first and last month, two
@@ -129,7 +126,7 @@ function OwedSkeleton() {
   </section>;
 }
 
-/** Loans & debts: the four lending figures, then the list with its view switch, search, column names and groups. With
+/** Loans & debts: the four lending figures, then the list with its card or table switch, search, and its cards. With
  * `side` (there are debts) what is owed stands beside it, and with `plan` (a payoff plan is worked out) the plan card
  * under that, as the loaded page shows them; without debts the list takes the whole width. Every block is built from
  * the loaded block's own elements and classes, so its lines are as tall as the words that replace them. */
@@ -138,15 +135,9 @@ export function LoansSkeleton({ label, side = true, plan = side, heading = false
     <LoanTiles/>
     <div className="loans-layout">
       <section className="panel loans-list">
-        <div className="panel-title"><h2><Ink className="h-5" width={200}/>{blank}</h2><Skeleton className="segmented h-11 w-[142px] rounded-xl"/></div>
+        <div className="panel-title"><h2><Ink className="h-5" width={200}/>{blank}</h2><Skeleton className="asset-layout-switch h-10 w-[76px] rounded-xl"/></div>
         <div className="record-filters"><div className="record-filter-bar"><Skeleton className="h-[46px] w-full flex-1 rounded-xl"/><Skeleton className="h-[46px] w-36 rounded-xl"/><Skeleton className="h-[46px] w-28 rounded-xl"/></div></div>
-        <div className="table-scroll"><table className="loans-table">
-          <thead><tr>{[48, 64, 56, 112, 56].map((width, column) => <th key={column} className={column > 2 ? 'num' : undefined}><Ink className="h-3" width={width}/></th>)}<th/></tr></thead>
-          <tbody>{[1, 2, 1].flatMap((rows, group) => [
-            <tr className="table-group-row loan-group" key={'g' + group}><th colSpan={4}><Skeleton className="h-6 w-36"/></th><th className="num"><Skeleton className="ms-auto h-6 w-16"/></th><th/></tr>,
-            ...times(rows).map(row => <LoanRow key={group + '-' + row} row={row}/>),
-          ])}</tbody>
-        </table></div>
+        <div className="loan-cards"><div className="asset-card-grid loan-card-grid">{times(4).map(card => <LoanCardSkeleton key={card} card={card}/>)}</div></div>
       </section>
       {side && <div className="loans-side"><OwedSkeleton/>{plan && <PayoffPlanCardSkeleton/>}</div>}
     </div>

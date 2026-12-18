@@ -1,9 +1,11 @@
 "use client";
 import { Fragment, useState } from 'react';
-import { ChevronDown, Plus, Wallet } from 'lucide-react';
+import { ChevronDown, LayoutGrid, List, Plus, Wallet } from 'lucide-react';
 import { useDisplayMoney } from '@/components/display-money';
 import { useLanguage } from '@/components/language-provider';
+import { LoanCards } from '@/components/loans/loan-cards';
 import { LoanDetailsDialog } from '@/components/loans/loan-details';
+import { LoanGroupDialog } from '@/components/loans/loan-group-details';
 import { LoanRow, loanColumns } from '@/components/loans/loan-row';
 import { Count } from '@/components/presentation-foundation/count';
 import { EmptyState } from '@/components/presentation-foundation/empty-state';
@@ -23,8 +25,10 @@ import type { HistoryEvent } from '@/lib/investment-history';
 import { trackedKinds } from '@/lib/investment-history';
 import { lendingKinds, lendingMonths, lendingSequence, loanKindGroups, settled, type LendingItem } from '@/lib/lending-groups';
 import { shownName } from '@/lib/record-names';
+import type { LoanCard } from '@/lib/loan-cards';
 
 type Grouping = 'kind' | 'month';
+type Layout = 'grid' | 'list';
 const total = (rows: readonly Entry[], signed = false) => rows.map(row => ({ amount: signed && liabilities.includes(row.kind) ? -value(row) : value(row), currency: row.currency }));
 
 /** Loans & debts as one list: the open records by kind (mortgages, loans, debts, then what you are owed), or by the
@@ -36,6 +40,8 @@ export function LoansList({ events, historyLoading }: { events: readonly History
  const { showSum } = useDisplayMoney();
  const [grouping, setGrouping] = useState<Grouping>('kind'), [paidOpen, setPaidOpen] = useState(false);
  const [opened, setOpened] = useState<string | null>(null);
+ // Cards first, as Investments shows its holdings: one card per name, its records listed on a press. The table is one press away.
+ const [layout, setLayout] = useState<Layout>('grid'), [openedCard, setOpenedCard] = useState<LoanCard<string> | null>(null);
  const { filters, setFilters, filtersActive, visible, totalRecords, tableLoading, planning, rows: tableRows, demo, currency, money, storedRecord, refreshRecords,
   addRecord, editRecord, requestDelete, setTracking, setViewing, openPayment } = useWorkspace();
  const today = depositToday();
@@ -56,15 +62,26 @@ export function LoansList({ events, historyLoading }: { events: readonly History
    payBlocked: demo && shown.kind !== 'Mortgage' ? t('Available after you sign in.') : undefined,
    tracker: !demo && trackedKinds.includes(shown.kind) ? () => setTracking(saved) : undefined };
  };
+ const menu = (shown: Entry) => {
+  const { tracker } = parts(shown);
+  return [
+   tracker && { label: t('Tracker'), onSelect: tracker },
+   { label: t('Edit'), onSelect: () => editRecord(shown) },
+   { label: t('Delete'), deletes: true, onSelect: () => requestDelete(shown) },
+  ];
+ };
  const row = (shown: Entry) => {
-  const { saved, name, progress, pay, payBlocked, tracker } = parts(shown);
+  const { saved, name, progress, pay, payBlocked } = parts(shown);
   return <LoanRow key={shown.id} record={saved} name={name} balance={money(value(shown), shown.currency)} today={today} progress={progress}
-   onOpen={() => setOpened(shown.id)} onPay={pay} payBlocked={payBlocked}
-   menu={[
-    tracker && { label: t('Tracker'), onSelect: tracker },
-    { label: t('Edit'), onSelect: () => editRecord(shown) },
-    { label: t('Delete'), deletes: true, onSelect: () => requestDelete(shown) },
-   ]}/>;
+   onOpen={() => setOpened(shown.id)} onPay={pay} payBlocked={payBlocked} menu={menu(shown)}/>;
+ };
+ // A card of one record opens its details straight away; a card of several lists them first.
+ const openCard = (card: LoanCard<Entry>) => card.rows.length === 1 ? setOpened(card.rows[0].id) : setOpenedCard({ ...card, rows: card.rows.map(entry => entry.id) });
+ const cardDetails = () => {
+  // The card's records while they are still listed: a delete takes one off, a filter that hides them all closes it.
+  const rows = openedCard && layout === 'grid' ? visible.filter(entry => openedCard.rows.includes(entry.id)) : [];
+  if (!openedCard || !rows.length) return null;
+  return <LoanGroupDialog card={{ ...openedCard, rows }} parts={parts} onOpenRecord={shown => { setOpenedCard(null); setOpened(shown.id); }} onClose={() => setOpenedCard(null)}/>;
  };
  // The record whose details are open, while it is still listed (a delete or a filter closes them).
  const shownDetails = opened ? visible.find(entry => entry.id === opened) : undefined;
@@ -98,16 +115,18 @@ export function LoansList({ events, historyLoading }: { events: readonly History
  </Fragment>;
  return <section id="workspace-records" className="panel loans-list">
   <PanelTitle title={t('Loans and debts')} count={<Count value={totalRecords} loading={tableLoading}/>} hint={<p>{t("Paid off compares today's balance with the first balance recorded, plus anything borrowed since.")}</p>}>
-   <Segmented label={t('Group by')} options={[{ value: 'kind', label: t('Type') }, { value: 'month', label: t('Month') }] as const} value={grouping} onChange={setGrouping}/>
+   {/* Cards gather by kind and name; grouping by month is the table's. */}
+   {layout === 'list' && <Segmented label={t('Group by')} options={[{ value: 'kind', label: t('Type') }, { value: 'month', label: t('Month') }] as const} value={grouping} onChange={setGrouping}/>}
+   <div className="asset-layout-switch" role="group" aria-label={t('Loans layout')}><Button variant="ghost" size="icon" aria-label={t('Card view')} aria-pressed={layout === 'grid'} onClick={() => setLayout('grid')}><LayoutGrid size={17}/></Button><Button variant="ghost" size="icon" aria-label={t('Compact view')} aria-pressed={layout === 'list'} onClick={() => setLayout('list')}><List size={18}/></Button></div>
   </PanelTitle>
   <RecordFilters value={filters} onChange={setFilters} categories={[]} kinds={loanKindGroups.map(group => group.kind)}/>
   {planning.error && <InlineError message={t(planning.error)} onRetry={refreshRecords}/>}
-  {tableLoading ? <LoadingPlaceholder label={t('Loading records…')}/> : visible.length ? <div className="table-scroll"><table className="loans-table">
+  {tableLoading ? <LoadingPlaceholder label={t('Loading records…')}/> : visible.length && layout === 'grid' ? <LoanCards open={open} paid={paid} showPaid={paidPinned || paidOpen} onTogglePaid={paidPinned ? undefined : () => setPaidOpen(!paidOpen)} parts={parts} menu={menu} onOpen={openCard}/> : visible.length ? <div className="table-scroll"><table className="loans-table">
    <thead><tr>{loanColumns.map(column => <th key={column} scope="col" className={column === 'Monthly payment' || column === 'Balance' ? 'num' : undefined}>{t(column)}</th>)}<th scope="col"><span className="sr-only">{t('Actions')}</span></th></tr></thead>
    <tbody>{grouping === 'kind' ? kinds() : months()}{paidGroup()}</tbody>
   </table></div> : planning.error ? null : <EmptyState icon={<Wallet/>} title={t(filtersActive ? 'No matching records' : 'A fresh start')} description={t(filtersActive ? 'Try another search or clear the filters.' : 'Add a record in {currency} to start building your overview.', { currency })}>
    {filtersActive && <Button variant="outline" onClick={() => setFilters(emptyRecordFilters)}>{t('Clear filters')}</Button>}<Button variant="outline" onClick={addRecord}><Plus/>{t('Add your first record')}</Button>
   </EmptyState>}
-  {details()}
+  {details()}{cardDetails()}
  </section>;
 }

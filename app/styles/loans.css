@@ -191,3 +191,19 @@
 .record-dialog .loan-account-linked>small{display:grid;gap:2px;text-align:end;font-size:var(--type-small);font-variant-numeric:tabular-nums}
 .record-dialog .loan-account-linked b{font-size:var(--type-compact);font-weight:600;color:var(--foreground)}
 .record-dialog .loan-form .change-history{padding-top:12px}
+
+/* Cards (components/loans/loan-cards.tsx): one section per kind with its total, each name's records on one asset-style
+ * card; a card of several opens their list (components/loans/loan-group-details.tsx), a line opening its record. */
+.loan-cards{display:grid;gap:24px}
+.loan-card-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;font-size:var(--type-small);font-weight:600}
+.loan-card-heading>span{display:inline-flex;align-items:center;gap:8px}
+.loan-card .asset-card-header>.record-icon{flex-shrink:0}
+.loan-card[data-settled]{background:var(--muted)}
+.loan-group-records{display:grid;margin:0;padding:0;list-style:none;border-top:1px solid var(--border)}
+.loan-group-record{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 8px;border-bottom:1px solid var(--border);cursor:pointer}
+.loan-group-record:hover{background:var(--muted)}
+.loan-group-record:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
+.loan-group-record-dates{display:grid;gap:2px;min-width:0}
+.loan-group-record-dates small{color:var(--muted-foreground);font-size:var(--type-caption)}
+.loan-group-record-amount{font-variant-numeric:tabular-nums;white-space:nowrap}
+.loan-group-record[data-settled] .loan-group-record-amount{color:var(--muted-foreground)}

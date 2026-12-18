@@ -18,7 +18,7 @@ const stored = new Map([flat, card, ali, vali].map(record => [record.id, record]
 const shownFlat = { ...flat, currency: 'USD', amount: 10000, estimated_monthly_payment: 200 };
 const event = (record_id, balance) => ({ id: record_id, record_id, occurred_on: '2025-01-01', created_at: '2025-01-01', event_type: 'baseline', amount: 0, balance, ownership_percentage: 100, principal: 0, interest: 0, notes: '' });
 
-function list(overrides = {}, events = [], historyLoading = false) {
+function list(overrides = {}, events = [], historyLoading = false, layout = 'list') {
  const r = createRenderer(), ui = stubs(), calls = [];
  const call = name => record => calls.push([name, record.id]);
  const workspace = {
@@ -45,6 +45,8 @@ function list(overrides = {}, events = [], historyLoading = false) {
  modules['@/components/loans/loan-row'] = r.load('components/loans/loan-row.tsx', modules);
  const { LoansList } = r.load('components/loans/loans-list.tsx', modules);
  r.mount(h(LoansList, { events, historyLoading }));
+ // Cards open first; the table is one press away (the tests below read it).
+ if (layout === 'list') { r.find(element => element.props?.['aria-label'] === 'Compact view').props.onClick(); r.update(); }
  return { r, calls, details, html: () => r.html(), words: () => text(r.tree) };
 }
 const order = (words, ...labels) => labels.map(label => words.indexOf(label));

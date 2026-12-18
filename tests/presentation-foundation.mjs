@@ -118,7 +118,7 @@ test('every drawer destination shimmers in its own layout',()=>{
   '/upcoming':['recurring-summary','recurring-bar','recurring-left','recurring-layout','recurring-main','recurring-list-tools','transaction-day-heading','recurring-row','row-actions','recurring-side','recurring-coming','tools-panel'],
   '/goals':['goals-split','goals-list','goal-row','goal-row-main','goal-detail','goal-detail-head','goal-detail-chart','stat-tiles','goal-funding-panel','goal-funding-figures'],
   '/assets':['portfolio-summary','portfolio-summary-metrics','portfolio-allocation-body','asset-account-section','asset-card-grid','asset-card-details','asset-holdings','asset-card-grid'],
-  '/loans-debts':['data-columns="4"','loans-layout','panel loans-list','record-filters','loans-table','loan-group','loan-row','loans-side','owed-breakdown','payoff-plan-card'],
+  '/loans-debts':['data-columns="4"','loans-layout','panel loans-list','record-filters','loan-cards','loan-card-grid','loan-card','loans-side','owed-breakdown','payoff-plan-card'],
   '/recently-deleted':['recovery-layout','recovery-tools','recovery-day','recovery-row','recovery-side','recovery-detail'],'/settings':['settings-columns','settings-nav','settings-nav-group','settings-sections','preferences-card','setting-label','setting-control']};
  // The review suggestions moved to Recurring (50e87c48), and their shimmer with them.
  assert.ok(!render(NavigationShimmer,{label:'L',path:'/transactions'}).includes('tools-panel'),'Transactions has no suggestions panel');
