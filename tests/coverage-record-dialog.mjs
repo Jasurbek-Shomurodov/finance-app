@@ -305,7 +305,7 @@ function loanFlow(t,props={}){
   save:()=>d.r.fire(d.r.find(byType('form')),'onSubmit',event({currentTarget:{reportValidity:()=>true}})),
   problem:()=>d.r.all(node=>node.props?.role==='alert').map(text).join(''),
   name:value=>d.r.fire(d.r.find(byType('RecordNameInput')),'onChange',value),
-  route:()=>d.r.find(byType('Segmented')),
+  route:()=>d.r.all(byType('Segmented')).find(node=>node.props.options.some(option=>option.value==='account')),
   action:()=>text(d.r.all(node=>node.type==='Button'&&node.props.disabled===false).at(-1)),
  };
 }
