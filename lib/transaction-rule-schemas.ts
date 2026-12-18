@@ -1,7 +1,9 @@
 import { z } from 'zod';
 import { uuid } from './api-validation';
 import { expenses, income } from './finance';
+import { loanPersonKinds } from './loan-cards';
 
+const personName = z.string().trim().min(1).max(120);
 const kind = z.enum([...income, ...expenses] as [string, ...string[]]);
 const ids = z.array(uuid).min(1).max(500);
 const unique = (list: string[]) => new Set(list).size === list.length;
@@ -16,6 +18,8 @@ export const transactionRuleSchemas = {
  tags: z.object({ ids, add: tags, remove: tags }),
  // One transaction's comment, from its details.
  note: z.object({ id: uuid, notes: z.string().max(2000) }),
+ // Every loan or debt of one kind under one name gets a new name (Loans & debts, a card of several records).
+ rename_person: z.object({ kind: z.enum(loanPersonKinds), from: personName, to: personName }),
  // A rule sets a category, a business, tags, or any of them; without a category it may match income and expenses alike.
  // Its criteria are a name (contained or exact) and, optionally, an account, a business, a category and an amount range.
  save_rule: z.object({

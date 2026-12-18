@@ -6,13 +6,13 @@ import { loadTS } from './helpers/load-ts.mjs';
 
 const h = React.createElement;
 const { formatMoney } = loadTS('lib/format.ts');
-const { loanCards, loanCardFacts, loanCardRows, loanNameKey } = loadTS('lib/loan-cards.ts');
+const { loanCards, loanCardFacts, loanCardRows, loanNameKey, renameLoanPerson } = loadTS('lib/loan-cards.ts');
 const usd = amount => formatMoney(amount, 'USD', 'en-US');
 const base = { quantity: 1, cost: 0, rate: 0, frequency: 'Once', notes: '', date: '' };
 // Uncle Sherzod borrowed three times (one typed with other spaces and case, one paid back); a mortgage of the same name
 // is another card, since it is owed rather than owed to you.
 const lent = (id, amount, lent_date, date = '', name = 'Uncle Sherzod') => ({ ...base, id, name, kind: 'Money lent', currency: 'USD', amount, lent_date, date });
-const first = lent('s1', 1000, '2026-02-05', '2027-03-01'), second = lent('s2', 500, '2026-09-10', '2027-01-15', ' uncle  sherzod'), repaid = lent('s3', 0, '2026-01-01', '2026-06-01');
+const first = { ...lent('s1', 1000, '2026-02-05', '2027-03-01'), notes: '  For the car ' }, second = lent('s2', 500, '2026-09-10', '2027-01-15', ' uncle  sherzod'), repaid = lent('s3', 0, '2026-01-01', '2026-06-01');
 const ali = lent('ali', 300, '2026-04-01', '', 'Ali');
 const flat = { ...base, id: 'flat', name: 'Uncle Sherzod', kind: 'Mortgage', currency: 'USD', amount: 9000, rate: 12, date: '2030-01-01', opened_on: '2025-03-10' };
 const card = { ...base, id: 'card', name: 'Card', kind: 'Debt', currency: 'USD', amount: 2300, date: '2026-11-20', opened_on: '2026-02-01' };
@@ -90,7 +90,7 @@ test('a card of several lists each record with its dates and amount; a line open
  press(r.all(element => element.type === 'article' && element.props['aria-label'] === 'Open Uncle Sherzod')[1]); r.update();
  assert.match(html(), /loan-group-details/);
  const list = words().slice(words().indexOf('Details'));
- assert.ok(list.startsWith(`DetailsBalance${usd(1500)}TypeMoney lent10 September 2026Due date: 15 January 2027${usd(500)}Receive5 February 2026Due date: 1 March 2027${usd(1000)}Receive`), list);
+ assert.ok(list.startsWith(`DetailsBalance${usd(1500)}TypeMoney lent10 September 2026Due date: 15 January 2027${usd(500)}Receive5 February 2026Due date: 1 March 2027For the car${usd(1000)}Receive`), list);
  assert.deepEqual(calls, []);
  // Each line is named as its record is, spelling and all.
  const lines = r.all(element => element.type === 'li' && element.props['data-clickable']);
@@ -144,4 +144,34 @@ test('money lent has Receive: a lone card, the table row and the details open it
  blocked.props.onClick();
  assert.equal(blocked.props['aria-disabled'], true);
  assert.deepEqual(sample.calls, []);
+});
+
+test('a person is renamed on every record of the card at once; the sample workspace renames its own rows', () => {
+ const records = [first, second, repaid, ali, flat];
+ const { changed, records: renamed } = renameLoanPerson(records, 'Money lent', 'UNCLE sherzod', '  Uncle   Sherzod Aka ');
+ assert.equal(changed, 3);
+ assert.deepEqual(renamed.map(record => record.name), ['Uncle Sherzod Aka', 'Uncle Sherzod Aka', 'Uncle Sherzod Aka', 'Ali', 'Uncle Sherzod'], 'another name and the mortgage keep theirs');
+ assert.equal(renamed[0].amount, 1000);
+ assert.equal(renameLoanPerson(renamed, 'Money lent', 'Uncle Sherzod Aka', 'Uncle Sherzod Aka').changed, 0);
+});
+
+test('Rename in a card of several renames them together and the list keeps the new name; a viewer has no Rename', async () => {
+ const renames = [];
+ const { r, html } = grid(undefined, { renamePerson: async (...args) => { renames.push(args); return 2; } });
+ press(r.all(element => element.type === 'article' && element.props['aria-label'] === 'Open Uncle Sherzod')[1]); r.update();
+ const rename = r.find(element => element.props?.className === 'loan-group-rename');
+ assert.equal(rename.props['aria-label'], 'Rename Uncle Sherzod');
+ rename.props.onClick(); r.update();
+ const input = r.find(element => element.type === 'input' || element.props?.['aria-label'] === 'Name');
+ input.props.onChange({ target: { value: '  Uncle   Sherzod Aka ' } }); r.update();
+ await r.find(element => element.type === 'form').props.onSubmit({ preventDefault() {} }); await r.flush();
+ assert.deepEqual(renames, [['Money lent', 'Uncle Sherzod', 'Uncle Sherzod Aka']]);
+ assert.match(html(), /<h2>Uncle Sherzod Aka<\/h2>/);
+ // Saving the same name, or nothing, asks the database for nothing.
+ r.find(element => element.props?.className === 'loan-group-rename').props.onClick(); r.update();
+ await r.find(element => element.type === 'form').props.onSubmit({ preventDefault() {} }); await r.flush();
+ assert.equal(renames.length, 1);
+ const viewer = grid(undefined, { readOnly: true });
+ press(viewer.r.all(element => element.type === 'article' && element.props['aria-label'] === 'Open Uncle Sherzod')[1]); viewer.r.update();
+ assert.equal(viewer.r.all(element => element.props?.className === 'loan-group-rename').length, 0);
 });

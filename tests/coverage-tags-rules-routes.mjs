@@ -83,6 +83,7 @@ test('transaction rules: POST sends each bulk change to its function and reports
   [{action:'categorize',data:{ids:[RECORD],kind:'Living expense',category_id:CATEGORY}},'set_transaction_category',{p_ids:[RECORD],p_kind:'Living expense',p_category:CATEGORY}],
   [{action:'business',data:{ids:[RECORD],business_id:null}},'set_transaction_business',{p_ids:[RECORD],p_business:null}],
   [{action:'note',data:{id:RECORD,notes:'  Paid early '}},'set_transaction_note',{p_id:RECORD,p_note:'Paid early'}],
+  [{action:'rename_person',data:{kind:'Money lent',from:' uncle  sherzod',to:' Uncle Sherzod '}},'rename_loan_person',{p_kind:'Money lent',p_from:'uncle  sherzod',p_to:'Uncle Sherzod'}],
   [{action:'account_business',data:{account_id:ACCOUNT,business_id:BUSINESS}},'set_account_business',{p_account:ACCOUNT,p_business:BUSINESS}],
   [{action:'tags',data:{ids:[RECORD],add:[TAG],remove:[]}},'set_transaction_tags',{p_ids:[RECORD],p_add:[TAG],p_remove:[]}],
  ];

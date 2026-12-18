@@ -49,6 +49,7 @@ function useLoanFacts(record: Entry, progress: Props['progress']) {
  if (owed && (record.estimated_monthly_payment ?? 0) > 0) rows.push([t('Monthly payment'), entered(record.estimated_monthly_payment!, record.currency)]);
  rows.push([t('Due date'), record.date ? formatDate(record.date, locale) : t('No due date')]);
  if (began) rows.push([t('Start date'), formatDate(began, locale)]);
+ if (record.notes?.trim()) rows.push([t('Notes'), record.notes.trim(), true]);
  if (progress) {
   const percent = formatPercent(progress.share, locale, 0);
   rows.push([t('Paid off'), <span key="p" className="loan-details-progress">

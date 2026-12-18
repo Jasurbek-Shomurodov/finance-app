@@ -12,6 +12,7 @@ import { applyRecordChange } from '@/lib/record-balance';
 import { freshEntry as fresh } from '@/lib/record-save';
 import { recategorize, type CategoryChoice } from '@/lib/transaction-rules';
 import { cleanNote, withNote } from '@/lib/transaction-notes';
+import { cleanPersonName, renameLoanPerson } from '@/lib/loan-cards';
 import type { TransactionSplit } from '@/lib/transaction-tools';
 
 type Change = { changed: number; records: Entry[] };
@@ -119,6 +120,11 @@ export function useRecordActions({ demo, rows, setRows, refreshRecords, splits, 
         if (demo) return changeRows(records => withNote(records, id, notes));
         return sendChange('note', { id, notes: cleanNote(notes) });
     }
+    /** Renames every loan or debt of one kind under one name at once (a card of several records); resolves to how many changed. */
+    async function renamePerson(kind: string, from: string, to: string) {
+        if (demo) return changeRows(records => renameLoanPerson(records, kind, from, to));
+        return sendChange('rename_person', { kind, from, to: cleanPersonName(to) });
+    }
     /** Puts an account in a business (or the household); its transactions that followed it move too. */
     async function setAccountBusiness(accountId: string, business: string | null) {
         if (demo) return changeRows(records => moveAccountToBusiness(records, accountId, business));
@@ -149,5 +155,5 @@ export function useRecordActions({ demo, rows, setRows, refreshRecords, splits, 
         if (demo) setRows(previous => applyRecordChange(previous, previous.find(row => row.id === record.id), record));
         else { await requestJson('/api/records', { body: record }); refreshRecords(); }
     }
-    return { stopRecord, recordMortgagePayment, recordRepayment, editMortgagePayment, mortgagePaymentSource, saveHoldingAccount, assignHolding, categorize, assignTransactionsBusiness, setTransactionNote, setAccountBusiness, assignRecordOwner, setAccountOwner, saveBusiness };
+    return { stopRecord, recordMortgagePayment, recordRepayment, editMortgagePayment, mortgagePaymentSource, saveHoldingAccount, assignHolding, categorize, assignTransactionsBusiness, setTransactionNote, renamePerson, setAccountBusiness, assignRecordOwner, setAccountOwner, saveBusiness };
 }

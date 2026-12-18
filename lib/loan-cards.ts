@@ -8,6 +8,25 @@ export type LoanCard<T> = { key: string; name: string; kind: string; rows: T[] }
 /** A name as the grid gathers it: spaces trimmed and squeezed, case ignored. */
 export const loanNameKey = (name: string) => name.trim().replace(/\s+/g, ' ').toLocaleLowerCase();
 
+/** The kinds whose records are renamed together, one person at a time (`rename_loan_person`, migration 178). */
+export const loanPersonKinds = ['Money lent', 'Loan', 'Debt', 'Mortgage'] as const;
+
+/** A name as it is saved: spaces trimmed and squeezed. */
+export const cleanPersonName = (name: string) => name.trim().replace(/\s+/g, ' ');
+
+/** Every record of `kind` under the name `from` (spaces and case ignored) renamed to `to`, as the database does it in
+ * `rename_loan_person`; `changed` counts the records whose name changed. */
+export function renameLoanPerson(records: Entry[], kind: string, from: string, to: string) {
+ const key = loanNameKey(from), next = cleanPersonName(to);
+ let changed = 0;
+ const renamed = records.map(record => {
+  if (record.kind !== kind || loanNameKey(record.name) !== key || record.name === next) return record;
+  changed++;
+  return { ...record, name: next };
+ });
+ return { changed, records: renamed };
+}
+
 /** The list's records gathered into cards, one per kind and name, each placed where its first record was. A mortgage and
  * money lent under the same name stay two cards, since one is owed and the other is owed to you. */
 export function loanCards<T>(rows: readonly T[], entryOf: (row: T) => Entry, nameOf: (row: T) => string = row => entryOf(row).name): LoanCard<T>[] {

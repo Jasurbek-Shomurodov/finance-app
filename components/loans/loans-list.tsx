@@ -43,7 +43,7 @@ export function LoansList({ events, historyLoading }: { events: readonly History
  // Cards first, as Investments shows its holdings: one card per name, its records listed on a press. The table is one press away.
  const [layout, setLayout] = useState<Layout>('grid'), [openedCard, setOpenedCard] = useState<LoanCard<string> | null>(null);
  const { filters, setFilters, filtersActive, visible, totalRecords, tableLoading, planning, rows: tableRows, demo, currency, money, storedRecord, refreshRecords,
-  addRecord, editRecord, requestDelete, setTracking, collectFrom, setViewing, openPayment } = useWorkspace();
+  addRecord, editRecord, requestDelete, setTracking, collectFrom, setViewing, openPayment, renamePerson, readOnly } = useWorkspace();
  const today = depositToday();
  const open = visible.filter(entry => !settled(entry)), paid = visible.filter(settled);
  // With nothing else to show, or while searching, the paid-off records are simply listed.
@@ -84,7 +84,7 @@ export function LoansList({ events, historyLoading }: { events: readonly History
   // The card's records while they are still listed: a delete takes one off, a filter that hides them all closes it.
   const rows = openedCard && layout === 'grid' ? visible.filter(entry => openedCard.rows.includes(entry.id)) : [];
   if (!openedCard || !rows.length) return null;
-  return <LoanGroupDialog card={{ ...openedCard, rows }} parts={parts} onOpenRecord={shown => { setOpenedCard(null); setOpened(shown.id); }} onReceive={shown => { setOpenedCard(null); parts(shown).receive?.(); }} onClose={() => setOpenedCard(null)}/>;
+  return <LoanGroupDialog card={{ ...openedCard, rows }} parts={parts} onOpenRecord={shown => { setOpenedCard(null); setOpened(shown.id); }} onReceive={shown => { setOpenedCard(null); parts(shown).receive?.(); }} onRename={readOnly ? undefined : async to => { await renamePerson(openedCard.kind, openedCard.name, to); setOpenedCard({ ...openedCard, name: to }); }} onClose={() => setOpenedCard(null)}/>;
  };
  // The record whose details are open, while it is still listed (a delete or a filter closes them).
  const shownDetails = opened ? visible.find(entry => entry.id === opened) : undefined;
