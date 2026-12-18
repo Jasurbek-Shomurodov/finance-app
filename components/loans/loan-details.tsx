@@ -4,6 +4,7 @@ import { Check, History, Pencil } from 'lucide-react';
 import { useDisplayMoney } from '@/components/display-money';
 import { TrackerHistory } from '@/components/investment-tracker-history';
 import { useLanguage } from '@/components/language-provider';
+import { useLentPlan } from '@/components/loans/lent-plan-text';
 import { Count } from '@/components/presentation-foundation/count';
 import { DeleteButton } from '@/components/presentation-foundation/delete-button';
 import { LoadingPlaceholder } from '@/components/presentation-foundation/loading-placeholder';
@@ -41,6 +42,7 @@ type Props = {
 function useLoanFacts(record: Entry, progress: Props['progress']) {
  const { t, locale } = useLanguage();
  const { entered } = useDisplayMoney();
+ const plan = useLentPlan();
  const owed = liabilities.includes(record.kind), done = settled(record);
  const began = owed ? record.opened_on : record.lent_date;
  const rows: [string, ReactNode, boolean?][] = [[t(historyValueLabel(record.kind)), <strong key="b" className="transaction-details-amount">{entered(record.amount, record.currency)}</strong>, true]];
@@ -49,6 +51,8 @@ function useLoanFacts(record: Entry, progress: Props['progress']) {
  if (owed && (record.estimated_monthly_payment ?? 0) > 0) rows.push([t('Monthly payment'), entered(record.estimated_monthly_payment!, record.currency)]);
  rows.push([t('Due date'), record.date ? formatDate(record.date, locale) : t('No due date')]);
  if (began) rows.push([t('Start date'), formatDate(began, locale)]);
+ const planned = !done && plan.line(record);
+ if (planned) rows.push([t('Repayment plan'), planned, true]);
  if (record.notes?.trim()) rows.push([t('Notes'), record.notes.trim(), true]);
  if (progress) {
   const percent = formatPercent(progress.share, locale, 0);

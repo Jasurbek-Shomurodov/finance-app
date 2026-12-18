@@ -15,6 +15,7 @@ import { depositToday as today } from '@/lib/deposit-interest';
 import { liabilities, type Entry } from '@/lib/finance';
 import { asksLoanAccount, loanProblem, loanStepLabels, loanSteps, type MoneyRoute } from '@/lib/loan-flow';
 import { BorrowerField } from './borrower-field';
+import { RepaymentPlanField } from './repayment-plan-field';
 import { DateFields } from './date-fields';
 import { LoanAccountField } from './loan-account-field';
 import { RepaymentFields, useRepayment, withKind, type Repayment } from './loan-form';
@@ -59,7 +60,7 @@ function DetailsStep(flow: Flow) {
   <IdentityFields form={form}/>
   <div className="form-grid">{lent && <BorrowerField entry={editing} records={form.rows} disabled={form.busy} onChange={value => form.field('borrower_group', value)}/>}<RecordCurrency form={form}/></div>
   <label className="record-amount">{t(lent ? 'Amount still owed' : 'Amount owed')}<FormattedNumberInput key={editing.id + ':amount'} value={editing.amount} max={1e15} onValueChange={value => lent ? form.field('amount', value) : repayment.change({ field: 'amount', value })}/></label>
-  {lent ? <><InterestFields form={form}/><DateFields form={form}/></> : <RepaymentFields form={form} repayment={repayment}/>}
+  {lent ? <><InterestFields form={form}/><DateFields form={form}/><RepaymentPlanField entry={editing} disabled={form.busy} onChange={plan => form.setEditing({ ...editing, ...plan })}/></> : <RepaymentFields form={form} repayment={repayment}/>}
   {asksLoanAccount(editing.kind) && <MoneyFields {...flow}/>}
   <OptionalRecordDetails form={form}/>
  </section>;

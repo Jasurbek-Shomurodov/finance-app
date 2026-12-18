@@ -5,6 +5,7 @@ import { useDisplayMoney } from '@/components/display-money';
 import { useLanguage } from '@/components/language-provider';
 import { cardTotal, type LoanParts } from '@/components/loans/loan-cards';
 import { ReceiveButton } from '@/components/loans/loan-row';
+import { useLentPlan } from '@/components/loans/lent-plan-text';
 import { Count } from '@/components/presentation-foundation/count';
 import { Field, FieldRow } from '@/components/presentation-foundation/field-row';
 import { RecordIcon } from '@/components/presentation-foundation/record-icon';
@@ -55,7 +56,7 @@ function PersonName({ name, onRename }: { name: string; onRename?: Props['onRena
 export function LoanGroupDialog({ card, parts, onOpenRecord, onReceive, onRename, onClose }: Props) {
  const { t, locale } = useLanguage();
  const { showSum, entered } = useDisplayMoney();
- const rows = loanCardRows(card.rows, row => parts(row).saved);
+ const rows = loanCardRows(card.rows, row => parts(row).saved), plan = useLentPlan();
  const first = parts(rows[0]).saved;
  return <Dialog open onOpenChange={open => { if (!open) onClose(); }}><DialogContent className="transaction-details loan-details loan-group-details" onOpenAutoFocus={event => { event.preventDefault(); (event.currentTarget as HTMLElement).focus(); }}>
   <div className="transaction-details-head"><RecordIcon record={first}/><PersonName name={card.name} onRename={onRename}/><Count value={rows.length}/></div>
@@ -70,6 +71,7 @@ export function LoanGroupDialog({ card, parts, onOpenRecord, onReceive, onRename
     <span className="loan-group-record-dates">
      <strong>{began ? formatDate(began, locale) : name}</strong>
      <small>{t('Due date')}: {saved.date ? formatDate(saved.date, locale) : t('No due date')}{saved.rate > 0 && <>{' · '}{formatPercent(saved.rate, locale, 2)}</>}{done && <span className="status-badge is-paid">{t('Paid off')}</span>}</small>
+     {!done && plan.line(saved) && <small className="loan-group-record-plan">{plan.line(saved)}</small>}
      {saved.notes?.trim() && <small className="loan-group-record-notes">{saved.notes.trim()}</small>}
     </span>
     <strong className="loan-group-record-amount">{entered(value(saved), saved.currency)}</strong>

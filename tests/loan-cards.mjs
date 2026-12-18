@@ -6,6 +6,9 @@ import { loadTS } from './helpers/load-ts.mjs';
 
 const h = React.createElement;
 const { formatMoney } = loadTS('lib/format.ts');
+const { lentPlan, lentPlanFacts } = loadTS('lib/lent-plan.ts');
+const { recordSchema } = loadTS('lib/record-schema.ts');
+const { changeRecordKind } = loadTS('lib/record-kind.ts');
 const { loanCards, loanCardFacts, loanCardRows, loanNameKey, renameLoanPerson } = loadTS('lib/loan-cards.ts');
 const usd = amount => formatMoney(amount, 'USD', 'en-US');
 const base = { quantity: 1, cost: 0, rate: 0, frequency: 'Once', notes: '', date: '' };
@@ -51,6 +54,7 @@ function grid(visible = [flat, card, first, second, ali, repaid], overrides = {}
   '@/lib/deposit-interest': { depositToday: () => '2026-11-14' },
   '@/components/loans/loan-details': { LoanDetailsDialog: props => { details.push(props); return h('div', { 'data-details': props.record.id }); } },
  };
+ modules['@/components/loans/lent-plan-text'] = r.load('components/loans/lent-plan-text.tsx', modules);
  modules['@/components/loans/loan-cards'] = r.load('components/loans/loan-cards.tsx', modules);
  modules['@/components/loans/loan-group-details'] = r.load('components/loans/loan-group-details.tsx', modules);
  const { LoansList } = r.load('components/loans/loans-list.tsx', modules);
@@ -178,4 +182,51 @@ test('Rename in a card of several renames them together and the list keeps the n
  const viewer = grid(undefined, { readOnly: true });
  press(viewer.r.all(element => element.type === 'article' && element.props['aria-label'] === 'Open Uncle Sherzod')[1]); viewer.r.update();
  assert.equal(viewer.r.all(element => element.props?.className === 'loan-group-rename').length, 0);
+});
+
+test('money lent repaid in parts: the plan, its next day and how many parts are left', () => {
+ const planned = { ...ali, repay_amount: 100, repay_every: 'month', lent_date: '2026-10-31' };
+ assert.deepEqual(lentPlan(planned), { amount: 100, every: 'month' });
+ assert.equal(lentPlan({ ...planned, kind: 'Debt' }), null, 'only money lent has a plan');
+ assert.equal(lentPlan({ ...planned, repay_amount: 0 }), null);
+ // Lent on the last day of October: the next part is due on the last day of the next month, then the same day after.
+ assert.deepEqual(lentPlanFacts(planned, 2075, '2026-11-14'), { amount: 100, every: 'month', next: '2026-11-30', payments: 21 }, 'the last part is the smaller 75');
+ assert.deepEqual(lentPlanFacts(planned, 2075, '2026-12-18'), { amount: 100, every: 'month', next: '2026-12-31', payments: 21 });
+ assert.equal(lentPlanFacts(planned, 300, '2026-12-31').next, '2026-12-31', 'a part due today is the next');
+ assert.equal(lentPlanFacts(planned, 300, '2026-12-31').payments, 3, 'a whole number of parts gives no extra one');
+ assert.equal(lentPlanFacts({ ...planned, repay_every: 'day' }, 50, '2026-10-20').next, '2026-11-01', 'before the loan began, the first part is the day after');
+ assert.equal(lentPlanFacts({ ...planned, repay_every: 'week' }, 50, '2026-11-14').next, '2026-11-14');
+ assert.equal(lentPlanFacts({ ...planned, repay_every: 'day' }, 50, '2026-12-18').next, '2026-12-18');
+ assert.equal(lentPlanFacts(planned, 0, '2026-11-14'), null, 'nothing left, nothing expected');
+ // The form sends both fields or neither, only on money lent; changing the kind clears the plan.
+ const record = { ...planned, id: '17900000-0000-4000-8000-000000000001' };
+ assert.equal(recordSchema.safeParse(record).success, true);
+ assert.equal(recordSchema.safeParse({ ...record, repay_every: null }).success, false);
+ assert.equal(recordSchema.safeParse({ ...record, kind: 'Debt', opened_on: '2026-01-01', lent_date: null, date: '2027-01-01' }).success, false);
+ assert.equal(recordSchema.safeParse({ ...record, repay_amount: null, repay_every: null }).success, true);
+ const moved = changeRecordKind(planned, 'Debt', '2026-11-14');
+ assert.deepEqual([moved.repay_amount, moved.repay_every], [null, null]);
+ const kept = changeRecordKind(ali, 'Debt', '2026-11-14');
+ assert.ok(!('repay_amount' in kept) || kept.repay_amount === undefined, 'a record without a plan sends no plan, so older databases accept it');
+});
+
+test('a plan shows on the card as the next repayment, and on the person\'s list as what is expected', () => {
+ const planned = { ...first, repay_amount: 100.5, repay_every: 'month' };
+ const { r, words } = grid([flat, planned, second, ali]);
+ assert.ok(words().includes('Next repayment5 December 2026'), words());
+ press(r.all(element => element.type === 'article' && element.props['aria-label'] === 'Open Uncle Sherzod')[1]); r.update();
+ assert.ok(words().includes(`${formatMoney(100.5, 'USD', 'en-US')} every month · Next: 5 December 2026 · Payments left: 10For the car`), words());
+});
+
+test('the form sets a plan from an amount and how often, and an empty amount clears it', () => {
+ const r = createRenderer(), ui = stubs(), changes = [];
+ let entry = { ...ali, repay_amount: null, repay_every: null };
+ const { RepaymentPlanField } = r.load('components/record-dialog/repayment-plan-field.tsx', { ...ui.modules, '@/components/presentation-foundation/segmented': { Segmented: ({ options, onChange }) => h('nav', null, options.map(option => h('button', { key: option.value, 'data-every': option.value, onClick: () => onChange(option.value) }, option.label))) } });
+ const view = () => h(RepaymentPlanField, { entry, onChange: plan => { changes.push(plan); entry = { ...entry, ...plan }; } });
+ r.mount(view());
+ assert.ok(text(r.tree).includes('Repaid in parts (optional)How oftenEvery dayEvery weekEvery month'), text(r.tree));
+ r.find(element => element.props?.['data-number'] !== undefined || element.type?.displayName === 'FormattedNumberInput').props.onValueChange(100, false); r.render(view());
+ r.find(element => element.props?.['data-every'] === 'week').props.onClick(); r.render(view());
+ r.find(element => element.type?.displayName === 'FormattedNumberInput').props.onValueChange(0, true);
+ assert.deepEqual(changes, [{ repay_amount: 100, repay_every: 'month' }, { repay_amount: 100, repay_every: 'week' }, { repay_amount: null, repay_every: null }]);
 });

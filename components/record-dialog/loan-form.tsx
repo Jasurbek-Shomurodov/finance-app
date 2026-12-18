@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button';
 import { loanAccountKinds } from '@/lib/loan-account';
 import { balanceAfter, changeLoanTerms, loanSchedule, loanTermsOf, paymentTooSmall, type LoanTerms, type LoanTermsChange } from '@/lib/loan-terms';
 import { changeRecordKind } from '@/lib/record-kind';
+import { RepaymentPlanField } from './repayment-plan-field';
 import { BorrowerField } from './borrower-field';
 import { DateFields } from './date-fields';
 import { LoanAccountField } from './loan-account-field';
@@ -147,7 +148,7 @@ export function LoanRecordForm({ form, history }: { form: FormContext; history?:
   </div>
   {!lent && <KindSelect form={kindForm} kinds={liabilities}/>}
   {loanAccountKinds.includes(editing.kind) && <LoanAccountField key={editing.id} entry={editing} existing={existing} demo={form.demo} history={tracked} records={form.planning.data.records} loading={form.planning.loading} error={form.planning.error} busy={form.busy} onChange={lent_from => setEditing({ ...editing, lent_from })}/>}
-  {lent ? <><DateFields form={form}/><div className="form-grid"><BorrowerField entry={editing} records={form.rows} disabled={form.busy} onChange={value => form.field('borrower_group', value)}/><InterestFields form={form}/></div></> : <RepaymentFields form={form} repayment={repayment}/>}
+  {lent ? <><DateFields form={form}/><div className="form-grid"><BorrowerField entry={editing} records={form.rows} disabled={form.busy} onChange={value => form.field('borrower_group', value)}/><InterestFields form={form}/></div><RepaymentPlanField entry={editing} disabled={form.busy} onChange={plan => setEditing({ ...editing, ...plan })}/></> : <RepaymentFields form={form} repayment={repayment}/>}
   <LoanFormFooter form={form} history={history}/>
  </form>;
 }

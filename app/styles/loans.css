@@ -211,3 +211,4 @@
 .loan-group-record-notes{color:var(--muted-foreground);font-size:var(--type-caption);white-space:pre-line;overflow-wrap:anywhere}
 .loan-group-details .transaction-details-head>.loan-group-rename{flex:none;color:var(--muted-foreground)}
 .loan-group-rename-form{flex:1;min-inline-size:0}
+.loan-group-record-plan{color:var(--foreground);font-size:var(--type-caption)}

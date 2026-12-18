@@ -22,6 +22,9 @@ export function changeRecordKind(entry: Entry, kind: Entry['kind'], today: strin
   ownership_percentage: valuedKinds.includes(kind) ? entry.ownership_percentage : 100,
   unit_label: valuedKinds.includes(kind) ? entry.unit_label : entry.unit_label == null ? undefined : null,
   co_owners: valuedKinds.includes(kind) ? entry.co_owners : entry.co_owners == null ? undefined : [],
+  // A repayment plan belongs to money lent; cleared only where it was set, so older databases accept the save.
+  repay_amount: kind === 'Money lent' ? entry.repay_amount : entry.repay_amount == null ? undefined : null,
+  repay_every: kind === 'Money lent' ? entry.repay_every : entry.repay_every == null ? undefined : null,
   estimated_monthly_income: kind === 'Property' || kind === 'Business' ? entry.estimated_monthly_income : 0,
   // Every loan, debt and mortgage has a monthly payment (lib/loan-terms.ts); other kinds carry none.
   estimated_monthly_payment: liabilities.includes(kind) ? entry.estimated_monthly_payment : 0,
