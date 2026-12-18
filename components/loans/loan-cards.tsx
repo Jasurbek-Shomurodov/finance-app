@@ -10,7 +10,7 @@ import { RowMenu, type RowMenuItem } from '@/components/presentation-foundation/
 import { ReceiveButton } from '@/components/loans/loan-row';
 import { Button } from '@/components/ui/button';
 import { categoryColor } from '@/lib/category-colors';
-import { value, type Entry } from '@/lib/finance';
+import { liabilities, value, type Entry } from '@/lib/finance';
 import { formatDate, formatNumber } from '@/lib/format';
 import { loanCardFacts, loanCards, type LoanCard } from '@/lib/loan-cards';
 import { lendingKinds, settled } from '@/lib/lending-groups';
@@ -63,8 +63,18 @@ export function LoanCards({ open, paid, showPaid, onTogglePaid, parts, menu, onO
  const { t } = useLanguage();
  const nameOf = (row: Entry) => parts(row).name;
  const grid = (rows: readonly Entry[]) => <div className="asset-card-grid loan-card-grid">{loanCards(rows, row => row, nameOf).map(card => <LoanGroupCard key={card.key} card={card} parts={parts} menu={menu} onOpen={() => onOpen(card)}/>)}</div>;
+ const { showSum } = useDisplayMoney();
+ const ordered = lendingKinds(open, row => row).flatMap(group => group.rows);
+ // What you owe and what is owed to you are two sections, each with its own total, as two columns of a ledger.
+ const sides = [
+  { label: t('What you owe'), rows: ordered.filter(row => liabilities.includes(row.kind)) },
+  { label: t('Owed to you'), rows: ordered.filter(row => !liabilities.includes(row.kind)) },
+ ].filter(side => side.rows.length > 0);
  return <div className="loan-cards">
-  {open.length > 0 && grid(lendingKinds(open, row => row).flatMap(group => group.rows))}
+  {sides.map(side => <section key={side.label} className="loan-card-section" aria-label={side.label}>
+   <h3 className="loan-card-heading"><span>{side.label}<Count value={loanCards(side.rows, row => row, nameOf).length}/></span><strong>{showSum(cardTotal(side.rows))}</strong></h3>
+   {grid(side.rows)}
+  </section>)}
   {paid.length > 0 && <section className="loan-card-section loan-paid-group" aria-label={t('Paid off')}>
    <h3 className="loan-card-heading">{onTogglePaid ? <button type="button" className="loan-group-toggle" aria-expanded={showPaid} onClick={onTogglePaid}><ChevronDown size={16} aria-hidden="true"/>{t('Paid off')}<Count value={paid.length}/></button> : <span>{t('Paid off')}<Count value={paid.length}/></span>}</h3>
    {showPaid && grid(paid)}

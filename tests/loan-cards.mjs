@@ -60,7 +60,7 @@ function grid(visible = [flat, card, first, second, ali, repaid], overrides = {}
 }
 const press = node => node.props.onClick({ currentTarget: { contains: () => true }, target: { closest: () => null } });
 
-test('cards open first in one grid, by kind, one per name and kind; Group by is the table\'s', () => {
+test('cards open first in two sections, what you owe and what is owed to you, one card per name and kind; Group by is the table\'s', () => {
  const { r, words, html } = grid();
  const shown = words();
  assert.deepEqual(r.all(element => element.props?.className === 'asset-layout-switch')[0].children.map(button => [button.props['aria-label'], button.props['aria-pressed']]), [['Card view', true], ['Compact view', false]]);
@@ -69,7 +69,11 @@ test('cards open first in one grid, by kind, one per name and kind; Group by is 
  assert.ok(shown.includes(`Uncle SherzodMoney lentBalance${usd(1500)}2 recordsDue date15 January 2027Start date5 February 2026`), shown);
  assert.ok(shown.includes(`Uncle SherzodMortgageTrackerEditDeleteBalance${usd(9000)}Due date1 January 2030Start date10 March 2025`), shown);
  assert.ok(shown.indexOf('Mortgage') < shown.indexOf('CardDebt') && shown.indexOf('CardDebt') < shown.indexOf('Money lent'), shown);
- assert.equal(r.all(element => element.props?.className === 'asset-card-grid loan-card-grid').length, 1, 'one grid while paid-off cards are folded');
+ assert.equal(r.all(element => element.props?.className === 'asset-card-grid loan-card-grid').length, 2, 'two grids while paid-off cards are folded');
+ // Each section has its heading, how many cards and what they come to in the display currency.
+ assert.ok(shown.includes(`What you owe2${usd(11300)}`), shown);
+ assert.ok(shown.includes(`Owed to you2${usd(1800)}`), shown);
+ assert.ok(shown.indexOf('What you owe') < shown.indexOf('CardDebt') && shown.indexOf('CardDebt') < shown.indexOf('Owed to you') && shown.indexOf('Owed to you') < shown.indexOf('Money lent'), shown);
  // A lone record keeps Pay and its menu on its card; a card of several has neither.
  const pays = r.all(element => element.props?.className === 'loan-row-pay').map(button => button.props['aria-label']);
  assert.deepEqual(pays, ['Record payment: Uncle Sherzod', 'Record payment: Card']);

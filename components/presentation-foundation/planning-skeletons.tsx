@@ -137,7 +137,7 @@ export function LoansSkeleton({ label, side = true, plan = side, heading = false
       <section className="panel loans-list">
         <div className="panel-title"><h2><Ink className="h-5" width={200}/>{blank}</h2><Skeleton className="asset-layout-switch h-10 w-[76px] rounded-xl"/></div>
         <div className="record-filters"><div className="record-filter-bar"><Skeleton className="h-[46px] w-full flex-1 rounded-xl"/><Skeleton className="h-[46px] w-36 rounded-xl"/><Skeleton className="h-[46px] w-28 rounded-xl"/></div></div>
-        <div className="loan-cards"><div className="asset-card-grid loan-card-grid">{times(4).map(card => <LoanCardSkeleton key={card} card={card}/>)}</div></div>
+        <div className="loan-cards">{[1, 3].map(count => <section key={count} className="loan-card-section"><h3 className="loan-card-heading"><Skeleton className="h-4 w-28"/><Skeleton className="h-5 w-20"/></h3><div className="asset-card-grid loan-card-grid">{times(count).map(card => <LoanCardSkeleton key={card} card={card}/>)}</div></section>)}</div>
       </section>
       {side && <div className="loans-side"><OwedSkeleton/>{plan && <PayoffPlanCardSkeleton/>}</div>}
     </div>
