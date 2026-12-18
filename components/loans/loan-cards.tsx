@@ -7,6 +7,7 @@ import { CategoryBadge } from '@/components/presentation-foundation/category-bad
 import { Count } from '@/components/presentation-foundation/count';
 import { RecordIcon } from '@/components/presentation-foundation/record-icon';
 import { RowMenu, type RowMenuItem } from '@/components/presentation-foundation/row-menu';
+import { ReceiveButton } from '@/components/loans/loan-row';
 import { Button } from '@/components/ui/button';
 import { categoryColor } from '@/lib/category-colors';
 import { value, type Entry } from '@/lib/finance';
@@ -16,7 +17,7 @@ import { lendingKinds, settled } from '@/lib/lending-groups';
 import { openProps } from '@/lib/row-open';
 
 /** What the list knows of one record: the record as stored, the name it shows and its one payment action. */
-export type LoanParts = { saved: Entry; name: string; pay?: () => void; payBlocked?: string };
+export type LoanParts = { saved: Entry; name: string; pay?: () => void; payBlocked?: string; receive?: () => void; receiveBlocked?: string };
 
 type Props = {
  open: readonly Entry[]; paid: readonly Entry[];
@@ -33,13 +34,17 @@ type Props = {
 export const cardTotal = (rows: readonly Entry[]) => rows.map(row => ({ amount: value(row), currency: row.currency }));
 
 /** One name's records of one kind as a card, the way Investments shows a holding: what they come to together, how many
- * there are, the nearest due date and the day the first began. A lone record keeps Pay and its ⋯ menu on the card. */
+ * there are, the nearest due date and the day the first began. A lone record keeps Pay (or Receive, for money lent) and
+ * its ⋯ menu on the card; Receive on a card of several opens its list. */
 function LoanGroupCard({ card, parts, menu, onOpen }: Pick<Props, 'parts' | 'menu'> & { card: LoanCard<Entry>; onOpen: () => void }) {
  const { t, locale } = useLanguage();
  const { showSum } = useDisplayMoney();
  const lone = card.rows.length === 1 ? card.rows[0] : null, part = lone && parts(lone);
  const saved = card.rows.map(row => parts(row).saved), facts = loanCardFacts(saved), done = facts.paid === card.rows.length;
  const count = formatNumber(card.rows.length, locale, 0);
+ // Receive on a card of several opens its list, where each loan that is still owed has its own.
+ const receivable = card.rows.some(row => parts(row).receive && !settled(parts(row).saved));
+ const receive = lone ? part!.receive && !settled(part!.saved) && part!.receive : receivable ? onOpen : undefined;
  return <article className="asset-card loan-card" data-settled={done || undefined} style={{ '--asset-color': categoryColor(card.kind) } as CSSProperties} {...openProps(onOpen, t('Open {name}', { name: card.name }))}>
   <header className="asset-card-header"><RecordIcon record={saved[0]}/><div><h3>{card.name}</h3><CategoryBadge kind={card.kind} label={t(card.kind)}/></div>{lone && <RowMenu label={t('Actions for {name}', { name: card.name })} items={menu(lone)}/>}</header>
   <div className="asset-card-worth"><span className="sr-only">{t('Balance')}</span><strong>{showSum(cardTotal(card.rows))}</strong>{!lone && <small>{t('{count} records', { count })}</small>}</div>
@@ -47,6 +52,7 @@ function LoanGroupCard({ card, parts, menu, onOpen }: Pick<Props, 'parts' | 'men
    <div><dt>{t('Due date')}</dt><dd>{facts.due ? formatDate(facts.due, locale) : t(done ? 'Paid off' : 'No due date')}</dd></div>
    {facts.began && <div><dt>{t('Start date')}</dt><dd>{formatDate(facts.began, locale)}</dd></div>}
   </dl>
+  {receive && <footer className="asset-card-actions"><ReceiveButton name={card.name} blocked={lone ? part!.receiveBlocked : undefined} onReceive={receive}/></footer>}
   {part?.pay && !settled(part.saved) && <footer className="asset-card-actions"><Button size="sm" variant="outline" className="loan-row-pay" aria-label={`${t('Record payment')}: ${card.name}`} title={part.payBlocked ?? t('Record payment')} aria-disabled={part.payBlocked ? true : undefined} onClick={() => { if (!part.payBlocked) part.pay!(); }}>{t('Pay')}</Button></footer>}
  </article>;
 }

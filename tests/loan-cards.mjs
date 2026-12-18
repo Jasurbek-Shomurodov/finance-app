@@ -35,7 +35,7 @@ function grid(visible = [flat, card, first, second, ali, repaid], overrides = {}
  const workspace = {
   filters: { order: 'newest' }, setFilters() {}, filtersActive: false, visible, totalRecords: visible.length, tableLoading: false, planning: { error: '', data: { records: [] } }, demo: false, currency: 'USD',
   money: (amount, currency) => formatMoney(amount, currency, 'en-US'), storedRecord: record => stored.get(record.id), refreshRecords() {}, addRecord() {},
-  editRecord: record => calls.push(['edit', record.id]), requestDelete: record => calls.push(['delete', record.id]), setTracking: record => calls.push(['tracker', record.id]), setViewing() {}, rows: [],
+  editRecord: record => calls.push(['edit', record.id]), requestDelete: record => calls.push(['delete', record.id]), setTracking: record => calls.push(['tracker', record.id]), collectFrom: record => calls.push(['receive', record.id]), setViewing() {}, rows: [],
   openPayment: request => calls.push(['pay', request.record.id]), ...overrides,
  };
  const modules = {
@@ -90,7 +90,7 @@ test('a card of several lists each record with its dates and amount; a line open
  press(r.all(element => element.type === 'article' && element.props['aria-label'] === 'Open Uncle Sherzod')[1]); r.update();
  assert.match(html(), /loan-group-details/);
  const list = words().slice(words().indexOf('Details'));
- assert.ok(list.startsWith(`DetailsBalance${usd(1500)}TypeMoney lent10 September 2026Due date: 15 January 2027${usd(500)}5 February 2026Due date: 1 March 2027${usd(1000)}`), list);
+ assert.ok(list.startsWith(`DetailsBalance${usd(1500)}TypeMoney lent10 September 2026Due date: 15 January 2027${usd(500)}Receive5 February 2026Due date: 1 March 2027${usd(1000)}Receive`), list);
  assert.deepEqual(calls, []);
  // Each line is named as its record is, spelling and all.
  const lines = r.all(element => element.type === 'li' && element.props['data-clickable']);
@@ -114,4 +114,34 @@ test('a deleted record leaves the open card\'s list, and a card with none left c
  assert.match(view.html(), /loan-group-details/);
  visible.splice(0, 2); view.r.update();
  assert.doesNotMatch(view.html(), /loan-group-details/);
+});
+
+test('money lent has Receive: a lone card, the table row and the details open its Tracker on Repayment received; a card of several opens its list, each line with its own', () => {
+ const { r, calls, cardOf, details, html } = grid();
+ const receives = () => r.all(element => element.props?.className === 'loan-row-receive');
+ // Ali's lone card and Uncle Sherzod's card of two; the paid-off loan and what you owe have none.
+ assert.deepEqual(receives().map(button => [button.props['aria-label'], text(button)]), [['Repayment received: Uncle Sherzod', 'Receive'], ['Repayment received: Ali', 'Receive']]);
+ receives()[1].props.onClick();
+ assert.deepEqual(calls, [['receive', 'ali']]);
+ receives()[0].props.onClick(); r.update();
+ assert.match(html(), /loan-group-details/, 'the card of several lists its loans first');
+ const lines = receives().filter(button => button.props['aria-label'] !== 'Repayment received: Ali' && button.props['aria-label'] !== 'Repayment received: Uncle Sherzod');
+ assert.deepEqual(lines.map(button => button.props['aria-label']), ['Repayment received:  uncle  sherzod']);
+ const own = receives().filter(button => button.props['aria-label'] === 'Repayment received: Uncle Sherzod');
+ assert.equal(own.length, 2, 'the card and the first loan of the list');
+ own[1].props.onClick(); r.update();
+ assert.deepEqual(calls, [['receive', 'ali'], ['receive', 's1']]);
+ assert.doesNotMatch(html(), /loan-group-details/, 'the list gives way to the Tracker');
+ // The details of a lone loan carry Receive too, closing them first.
+ press(cardOf('Ali')); r.update();
+ details.at(-1).onReceive(); r.update();
+ assert.deepEqual(calls.at(-1), ['receive', 'ali']);
+ assert.doesNotMatch(html(), /data-details/);
+ assert.equal(details.at(-1).onPay, undefined, 'money lent is not paid');
+ // The sample workspace says why it cannot be used.
+ const sample = grid(undefined, { demo: true });
+ const blocked = sample.r.all(element => element.props?.className === 'loan-row-receive')[1];
+ blocked.props.onClick();
+ assert.equal(blocked.props['aria-disabled'], true);
+ assert.deepEqual(sample.calls, []);
 });

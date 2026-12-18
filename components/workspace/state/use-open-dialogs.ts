@@ -28,6 +28,8 @@ export function useOpenDialogs() {
     const [trackingType, setTrackingType] = useState<HistoryUpdateType | null>(null);
     /** Opens the Tracker on Money invested: a purchase or a repair for the asset, paid from a cash account. */
     const investIn = (record: Entry) => { setTrackingType('contribution'); setTracking(record); };
+    /** Opens the Tracker on Repayment received: money lent coming back, into a cash account. */
+    const collectFrom = (record: Entry) => { setTrackingType('withdrawal'); setTracking(record); };
     const closeTracker = () => { setTracking(null); setTrackingType(null); };
     /** The payment the one Record payment dialog is open for, worked out when it was opened (`openPayment` on the workspace). */
     const [paying, setPaying] = useState<PaymentPlan | null>(null);
@@ -37,5 +39,5 @@ export function useOpenDialogs() {
     const [settingUpBusinesses,setSettingUpBusinesses]=useState<boolean|'guide'>(false);
     /** Signing out closes the record dialogs and business setup. */
     const closeRecordDialogs = () => { setStopping(null); setSplitting(null); setViewing(null); setSankey(null); closeTracker(); setPaying(null); setEditingPayment(null); setSettingUpBusinesses(false); };
-    return { stopping, setStopping, splitting, setSplitting, viewing, setViewing, sankey, setSankey, tracking, setTracking, trackingType, investIn, closeTracker, paying, setPaying, editingPayment, setEditingPayment, editingIncomeSource, setEditingIncomeSource, settingUpBusinesses, setSettingUpBusinesses, closeRecordDialogs };
+    return { stopping, setStopping, splitting, setSplitting, viewing, setViewing, sankey, setSankey, tracking, setTracking, trackingType, investIn, collectFrom, closeTracker, paying, setPaying, editingPayment, setEditingPayment, editingIncomeSource, setEditingIncomeSource, settingUpBusinesses, setSettingUpBusinesses, closeRecordDialogs };
 }

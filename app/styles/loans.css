@@ -207,3 +207,4 @@
 .loan-group-record-dates small{color:var(--muted-foreground);font-size:var(--type-caption)}
 .loan-group-record-amount{font-variant-numeric:tabular-nums;white-space:nowrap}
 .loan-group-record[data-settled] .loan-group-record-amount{color:var(--muted-foreground)}
+.loan-group-record>.loan-row-receive{flex-shrink:0}

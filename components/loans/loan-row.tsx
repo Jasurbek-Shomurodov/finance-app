@@ -24,8 +24,16 @@ type Props = {
  onOpen: () => void;
  /** Pay, the row's one visible action, opens Record payment; `payBlocked` says why it cannot be used. */
  onPay?: () => void; payBlocked?: string;
+ /** Receive, money lent's one visible action, opens its Tracker on Repayment received; `receiveBlocked` says why it cannot be used. */
+ onReceive?: () => void; receiveBlocked?: string;
  menu: readonly (RowMenuItem | false | null | undefined)[];
 };
+
+/** Receive on money lent: what comes back is recorded in its Tracker as Repayment received, into a cash account. */
+export function ReceiveButton({ name, blocked, onReceive, variant = 'outline' }: { name: string; blocked?: string; onReceive: () => void; variant?: 'outline' | 'default' }) {
+ const { t } = useLanguage();
+ return <Button size="sm" variant={variant} className="loan-row-receive" aria-label={`${t('Repayment received')}: ${name}`} title={blocked ?? t('Repayment received')} aria-disabled={blocked ? true : undefined} onClick={() => { if (!blocked) onReceive(); }}>{t('Receive')}</Button>;
+}
 
 /** The loans table's columns, in order; the row and its heading both read them. */
 export const loanColumns = ['Name', 'Due date', 'Paid off', 'Monthly payment', 'Balance'] as const;
@@ -67,7 +75,7 @@ function ProgressCell({ record, progress, label }: { record: Entry; progress: Pr
  * the balance is in view without scrolling sideways on a laptop. Pay stays in view on what you owe; a press on the row
  * opens its details (its terms, history, Record payment, then Edit), as a transaction's do. A settled record (nothing left) is marked Paid off,
  * sits on a muted background and has nothing to pay. */
-export function LoanRow({ record, name, balance, today, progress, onOpen, onPay, payBlocked, menu }: Props) {
+export function LoanRow({ record, name, balance, today, progress, onOpen, onPay, payBlocked, onReceive, receiveBlocked, menu }: Props) {
  const { t, locale } = useLanguage();
  const { entered } = useDisplayMoney();
  const owed = liabilities.includes(record.kind), done = settled(record);
@@ -83,6 +91,7 @@ export function LoanRow({ record, name, balance, today, progress, onOpen, onPay,
   <td className="num loan-balance"><strong>{balance}</strong></td>
   <td><div className="row-actions">
    {onPay && !done && <Button size="sm" variant="outline" className="loan-row-pay" aria-label={`${t('Record payment')}: ${name}`} title={payBlocked ?? t('Record payment')} aria-disabled={payBlocked ? true : undefined} onClick={() => { if (!payBlocked) onPay(); }}>{t('Pay')}</Button>}
+   {onReceive && !done && <ReceiveButton name={name} blocked={receiveBlocked} onReceive={onReceive}/>}
    <RowMenu label={t('Actions for {name}', { name })} items={menu}/>
   </div></td>
  </tr>;

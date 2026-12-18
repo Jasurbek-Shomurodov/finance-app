@@ -43,7 +43,7 @@ export function LoansList({ events, historyLoading }: { events: readonly History
  // Cards first, as Investments shows its holdings: one card per name, its records listed on a press. The table is one press away.
  const [layout, setLayout] = useState<Layout>('grid'), [openedCard, setOpenedCard] = useState<LoanCard<string> | null>(null);
  const { filters, setFilters, filtersActive, visible, totalRecords, tableLoading, planning, rows: tableRows, demo, currency, money, storedRecord, refreshRecords,
-  addRecord, editRecord, requestDelete, setTracking, setViewing, openPayment } = useWorkspace();
+  addRecord, editRecord, requestDelete, setTracking, collectFrom, setViewing, openPayment } = useWorkspace();
  const today = depositToday();
  const open = visible.filter(entry => !settled(entry)), paid = visible.filter(settled);
  // With nothing else to show, or while searching, the paid-off records are simply listed.
@@ -60,6 +60,9 @@ export function LoansList({ events, historyLoading }: { events: readonly History
    // What you owe is paid in the one Record payment dialog; money lent is collected from its Tracker.
    pay: liabilities.includes(shown.kind) ? () => { openPayment({ record: saved, tracked: true }); } : undefined,
    payBlocked: demo && shown.kind !== 'Mortgage' ? t('Available after you sign in.') : undefined,
+   // Money lent coming back opens its Tracker on Repayment received, into the account it is received into.
+   receive: shown.kind === 'Money lent' ? () => collectFrom(saved) : undefined,
+   receiveBlocked: demo ? t('Available after you sign in.') : undefined,
    tracker: !demo && trackedKinds.includes(shown.kind) ? () => setTracking(saved) : undefined };
  };
  const menu = (shown: Entry) => {
@@ -71,9 +74,9 @@ export function LoansList({ events, historyLoading }: { events: readonly History
   ];
  };
  const row = (shown: Entry) => {
-  const { saved, name, progress, pay, payBlocked } = parts(shown);
+  const { saved, name, progress, pay, payBlocked, receive, receiveBlocked } = parts(shown);
   return <LoanRow key={shown.id} record={saved} name={name} balance={money(value(shown), shown.currency)} today={today} progress={progress}
-   onOpen={() => setOpened(shown.id)} onPay={pay} payBlocked={payBlocked} menu={menu(shown)}/>;
+   onOpen={() => setOpened(shown.id)} onPay={pay} payBlocked={payBlocked} onReceive={receive} receiveBlocked={receiveBlocked} menu={menu(shown)}/>;
  };
  // A card of one record opens its details straight away; a card of several lists them first.
  const openCard = (card: LoanCard<Entry>) => card.rows.length === 1 ? setOpened(card.rows[0].id) : setOpenedCard({ ...card, rows: card.rows.map(entry => entry.id) });
@@ -81,16 +84,16 @@ export function LoansList({ events, historyLoading }: { events: readonly History
   // The card's records while they are still listed: a delete takes one off, a filter that hides them all closes it.
   const rows = openedCard && layout === 'grid' ? visible.filter(entry => openedCard.rows.includes(entry.id)) : [];
   if (!openedCard || !rows.length) return null;
-  return <LoanGroupDialog card={{ ...openedCard, rows }} parts={parts} onOpenRecord={shown => { setOpenedCard(null); setOpened(shown.id); }} onClose={() => setOpenedCard(null)}/>;
+  return <LoanGroupDialog card={{ ...openedCard, rows }} parts={parts} onOpenRecord={shown => { setOpenedCard(null); setOpened(shown.id); }} onReceive={shown => { setOpenedCard(null); parts(shown).receive?.(); }} onClose={() => setOpenedCard(null)}/>;
  };
  // The record whose details are open, while it is still listed (a delete or a filter closes them).
  const shownDetails = opened ? visible.find(entry => entry.id === opened) : undefined;
  const details = () => {
   if (!shownDetails) return null;
-  const { saved, name, progress, pay, payBlocked, tracker } = parts(shownDetails);
+  const { saved, name, progress, pay, payBlocked, receive, receiveBlocked, tracker } = parts(shownDetails);
   const close = () => setOpened(null), then = (action: () => void) => () => { close(); action(); };
   return <LoanDetailsDialog record={saved} name={name} progress={progress} events={events} loading={historyLoading} accounts={planning.data.records}
-   onPay={pay && then(pay)} payBlocked={payBlocked} onTracker={tracker && then(tracker)} openPayment={event => { const open = openHistoryPayment(event); return open && then(open); }}
+   onPay={pay && then(pay)} payBlocked={payBlocked} onReceive={receive && then(receive)} receiveBlocked={receiveBlocked} onTracker={tracker && then(tracker)} openPayment={event => { const open = openHistoryPayment(event); return open && then(open); }}
    onEdit={then(() => editRecord(shownDetails))} onDelete={then(() => requestDelete(shownDetails))} onClose={close}/>;
  };
  // A group's heading spans the columns up to Balance, where its total sits.

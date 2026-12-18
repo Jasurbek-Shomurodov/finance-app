@@ -26,6 +26,8 @@ type Props = {
  accounts: Entry[];
  /** Record payment, opened for this loan; `payBlocked` says why it cannot be used yet. */
  onPay?: () => void; payBlocked?: string;
+ /** Money lent coming back: its Tracker on Repayment received; `receiveBlocked` says why it cannot be used yet. */
+ onReceive?: () => void; receiveBlocked?: string;
  onEdit: () => void; onDelete: () => void;
  /** The loan's Tracker, with its whole history; absent where there is none (the sample workspace). */
  onTracker?: () => void;
@@ -60,7 +62,7 @@ function useLoanFacts(record: Entry, progress: Props['progress']) {
 /** A loan, debt, mortgage or money lent, read without editing, as a transaction's details are: what is left, its terms
  * and how far it is paid off, Record payment so a payment of any size is one press away, its latest history as the
  * Tracker lists it, and Edit (with Delete) at the foot. */
-export function LoanDetailsDialog({ record, name, progress, events, loading, accounts, onPay, payBlocked, onEdit, onDelete, onTracker, openPayment, onClose }: Props) {
+export function LoanDetailsDialog({ record, name, progress, events, loading, accounts, onPay, payBlocked, onReceive, receiveBlocked, onEdit, onDelete, onTracker, openPayment, onClose }: Props) {
  const { t } = useLanguage();
  const done = settled(record);
  const { latest, total } = loanHistory(record.id, events);
@@ -69,7 +71,8 @@ export function LoanDetailsDialog({ record, name, progress, events, loading, acc
   <div className="transaction-details-head"><RecordIcon record={record}/><DialogTitle>{name}</DialogTitle></div>
   <DialogDescription className="sr-only">{t('Details')}</DialogDescription>
   <dl className="transaction-details-fields">{rows.map(([label, value, wide]) => <div key={label} data-wide={wide || undefined}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-  {(onPay && !done || onTracker) && <div className="loan-details-actions">
+  {((onPay || onReceive) && !done || onTracker) && <div className="loan-details-actions">
+   {onReceive && !done && <Button aria-label={`${t('Repayment received')}: ${name}`} title={receiveBlocked} aria-disabled={receiveBlocked ? true : undefined} onClick={() => { if (!receiveBlocked) onReceive(); }}><Check size={16} aria-hidden="true"/>{t('Receive')}</Button>}
    {onPay && !done && <Button aria-label={`${t('Record payment')}: ${name}`} title={payBlocked} aria-disabled={payBlocked ? true : undefined} onClick={() => { if (!payBlocked) onPay(); }}><Check size={16} aria-hidden="true"/>{t('Record payment')}</Button>}
    {onTracker && <Button variant="outline" onClick={onTracker}><History size={16} aria-hidden="true"/>{t('Tracker')}</Button>}
   </div>}
