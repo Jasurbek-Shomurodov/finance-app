@@ -61,3 +61,10 @@ test('diversified portfolio quotes list only market-priced assets with a weight'
  const assets=[{id:'a',kind:'crypto',name:'',weight:40,symbol:'ETH',currency:'USD',rate:0},{id:'b',kind:'deposit',name:'',weight:60,symbol:'',currency:'UZS',rate:21},{id:'c',kind:'stock',name:'',weight:0,symbol:'QQQ',currency:'USD',rate:0}];
  assert.deepEqual(portfolioQuotes({...defaultDiversifiedPortfolio,assets}),[{key:'portfolio_a',symbol:'ETH'}]);
 });
+
+test('the funding total includes purchases paid from investment income, and names that part',()=>{
+ const text=node=>node==null||typeof node==='boolean'?'':typeof node!=='object'?String(node):Array.isArray(node)?node.map(text).join(' '):text(node.props?.children);
+ const shown=text(BenchmarkTooltip({...props,payload:[{payload:{date:'2026-09-25',contributed:1000,fromIncome:250}}]}));
+ assert.match(shown,/Total funding invested by this date\s+\S*1,250/);assert.match(shown,/Paid from investment income\s+\S*250/);
+ assert.doesNotMatch(text(BenchmarkTooltip({...props,payload:[{payload:{date:'2026-09-25',contributed:1000,fromIncome:0}}]})),/Paid from investment income/);
+});

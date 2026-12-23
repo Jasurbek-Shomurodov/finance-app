@@ -19,7 +19,7 @@ export async function GET(req: Request) {
   if(auth?await rateLimited(req,'market-user',limits.market,auth.user.id,{perIp:false}):await rateLimited(req,'market',limits.publicMarket))return tooManyAttempts();
   const stockAccess=signedIn&&stocks.length+metals.length>0&&!!process.env.TWELVE_DATA_API_KEY;
   // Metals also have a free source (gold-api.com), so a signed-in reader gets them without the market-data key.
-  // Kept prices answer at once; only a feed nobody holds yet is fetched before replying (lib/market-cache.ts).
+  // Kept prices answer at once; only a feed nobody holds yet, or holds an old price of, is fetched before replying (lib/market-cache.ts).
   const data=await cachedMarket({fx:true,rates:true,crypto,stocks,metals,stockAccess,metalAccess:signedIn&&metals.length>0},{later:afterResponse});
   return Response.json(data,{headers:{'Cache-Control':'private, no-store'}});
 }

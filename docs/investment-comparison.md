@@ -26,13 +26,13 @@ The actual line is labelled **Net worth**. It is remaining holdings plus cumulat
 
 ## Summary figures
 
-The three figures under the chart use the same rules as the chart, for the period shown and at current exchange rates:
+The three figures under the chart use the same rules as the chart, for the period shown and at each day's exchange rates:
 
-- **Money invested** is what funds benchmarks under Excluding expenses: purchases, contributions and principal repayments. Money moved from another investment is not counted again, and a purchase fee is not part of it.
+- **Money invested** is every purchase, contribution and principal repayment, with the value held on a chosen start date when the period opens on it, and equals the tooltip's **Total funding invested by this date** for the whole history. The part paid from investment income counts in both and is named in the tooltip; it funds no benchmark. Money moved from another investment is not counted again, and a purchase fee is not part of it.
 - **Expenses paid** is what Including expenses adds: every actual one-time expense, mortgage and loan interest, and trade and transfer fees.
 - **Overall income received** is recorded income, with Tracker receipts counted once.
 
-Recorded values that joined without a purchase fund benchmarks but are not money invested, and the chart converts each amount at its dated exchange rate, so its funding total can differ slightly from these figures.
+Recorded values that joined without a purchase count as money invested on the day they were recorded.
 
 A purchase fee remains part of the holding's recorded cost until its next valuation. Under Excluding expenses the chart therefore shows the fee as a small gain until then; under Including expenses the fee funds benchmarks and the two agree.
 

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {loadTS} from './helpers/load-ts.mjs';
 
-const {cachedMarket,keepMarket,freshForMs,usableForMs,failedForMs}=loadTS('lib/market-cache.ts');
+const {cachedMarket,keepMarket,freshForMs,waitForMs,usableForMs,failedForMs}=loadTS('lib/market-cache.ts');
 const NOW=Date.parse('2026-10-29T10:00:00Z');
 const at=ago=>new Date(NOW-ago).toISOString();
 const quote=(usd,ago=0)=>({usd,source:'Coinbase',fetchedAt:at(ago)});
@@ -61,6 +61,20 @@ test('a kept price past its freshness answers now and is refreshed after the rep
  for(const work of later)await work();
  assert.deepEqual(asked.map(r=>r.crypto),[['BTC']]);
  assert.equal(writes[0].rows[0].data.usd,71000);
+});
+
+test('a price from last night is refreshed before replying, and stands in when the feed fails',async()=>{
+ const night=[...kept.slice(0,2),{key:'Crypto:BTC',data:quote(69000,waitForMs),fetched_at:at(waitForMs)},{key:'Crypto:ETH',data:quote(3000,freshForMs.quote),fetched_at:at(freshForMs.quote)}];
+ const {db,writes}=database(night),{asked,load}=feeds({BTC:71000,ETH:3100}),later=[];
+ const data=await cachedMarket(ask({crypto:['BTC','ETH']}),{db,load,now:()=>NOW,later:work=>later.push(work)});
+ assert.equal(data.quotes['Crypto:BTC'].usd,71000);assert.equal(data.quotes['Crypto:ETH'].usd,3000,'a price just past its freshness does not hold the reader');
+ assert.deepEqual(asked.map(r=>r.crypto),[['BTC']]);
+ for(const work of later)await work();
+ assert.deepEqual(asked.map(r=>r.crypto),[['BTC'],['ETH']],'each is asked once');assert.equal(writes.length,2);
+ const down=feeds({BTC:null}),failing=database(night);
+ const old=await cachedMarket(ask({crypto:['BTC']}),{db:failing.db,load:down.load,now:()=>NOW,later:()=>{}});
+ assert.equal(old.quotes['Crypto:BTC'].usd,69000);assert.deepEqual(old.errors,{});
+ assert.equal(failing.writes.length,0,'a holding with a last good price is never remembered as unpriced');
 });
 
 test('a failing feed keeps its last good answer instead of reading as unavailable; a long-gone one is not shown',async()=>{

@@ -21,7 +21,7 @@ const history=async(d,n)=>(await d.query('SELECT id,event_type,occurred_on::text
 
 test('migration 177 is in setup.sql, moves the schema version and is safe to re-run',async()=>{
  assert.ok(setup.includes(migration),'setup.sql includes migration 177');
- assert.match(fs.readFileSync('lib/database-capabilities.ts','utf8'),/requiredSchemaVersion = 179/);
+ assert.match(fs.readFileSync('lib/database-capabilities.ts','utf8'),/requiredSchemaVersion = 180/);
  const d=await db(setup.slice(0,setup.indexOf(migration)));
  try{await d.exec(migration);await d.exec(migration);assert.equal((await d.query('SELECT finance_capabilities() AS c')).rows[0].c.schema_version,177);}finally{await d.close();}
 });

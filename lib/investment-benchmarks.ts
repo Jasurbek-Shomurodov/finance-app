@@ -212,7 +212,8 @@ export function investmentDecisionComparison(input:DecisionInput,data:BenchmarkD
  const counted=(date:string,repayment=false)=>date>start||((!dated||repayment)&&date===start);
  const balances=new Map<string,number>(),cost=new Map<string,number>();
  // `own` is the money put in from outside the investments, without the spending that "Including expenses" also funds.
- const flows:CashFlow[]=[],own:CashFlow[]=[],details:FundingDetail[]=[],points:WealthPoint[]=[];
+ // `fromPot` is the part of purchases that investment income paid for: invested, but never given to a benchmark.
+ const flows:CashFlow[]=[],own:CashFlow[]=[],fromPot:CashFlow[]=[],details:FundingDetail[]=[],points:WealthPoint[]=[];
  const observed=new Set<string>();let principal=0,payouts=0,cursor=0,next=0,spent=0,paid=0,seeded=false;
  // Income the investments paid out and not yet put back in. A later purchase spends it first, in any holding:
  // that part is earnings staying invested, so no benchmark receives it and the actual side does not count it twice.
@@ -229,7 +230,7 @@ export function investmentDecisionComparison(input:DecisionInput,data:BenchmarkD
   if(item.principal!==undefined||!counted(item.date)||!(earnings>0))return 0;
   const cost=Math.max(0,item.amount-item.reused),converted=usd(cost,item.currency,item.date);
   if(!(converted>0))return 0;
-  const used=Math.min(earnings,converted);earnings-=used;reinvested+=used;
+  const used=Math.min(earnings,converted);earnings-=used;reinvested+=used;fromPot.push({date:item.date,amount:used});
   return cost*used/converted;
  };
  const openings=openingFunding(input.records,input.events,input.today);
@@ -294,14 +295,15 @@ export function investmentDecisionComparison(input:DecisionInput,data:BenchmarkD
  // instead of moving with today's dollar. Today's live rate covers a day the feed has no rate for.
  const shown=(amount:number,date:string)=>convertHistorical(amount,'USD',input.currency,date,data.fx)??convertAmount(amount,'USD',input.currency,rates)!;
  // Money put in is a sum of dated amounts: each counts at its own day's rate and never moves afterwards, so a change in
- // the exchange rate is not read as new money. `contributed` is all benchmark funding, `invested` the part from outside.
+ // the exchange rate is not read as new money. `contributed` is all benchmark funding, `invested` the part from outside,
+ // and `fromIncome` what purchases took from investment income: with `contributed` it is all the money invested.
  const running=(list:CashFlow[])=>{
   const sorted=list.filter(flow=>flow.date<=data.end).sort((a,b)=>a.date.localeCompare(b.date));
   let index=0,total=0;
   return (date:string)=>{while(index<sorted.length&&sorted[index].date<=date){total+=shown(sorted[index].amount,sorted[index].date);index++;}return total;};
  };
- const contributedBy=running(flows),investedBy=running(own);
- const shownPoints=compared.points.map(point=>({...Object.fromEntries(Object.entries(point).map(([key,amount])=>[key,key==='date'||amount===null?amount:shown(Number(amount),point.date)])),contributed:contributedBy(point.date),invested:investedBy(point.date)}) as typeof point&{invested:number});
+ const contributedBy=running(flows),investedBy=running(own),fromIncomeBy=running(fromPot);
+ const shownPoints=compared.points.map(point=>({...Object.fromEntries(Object.entries(point).map(([key,amount])=>[key,key==='date'||amount===null?amount:shown(Number(amount),point.date)])),contributed:contributedBy(point.date),invested:investedBy(point.date),fromIncome:fromIncomeBy(point.date)}) as typeof point&{invested:number;fromIncome:number});
  // The starting value adds every holding, so it reads in the display currency like any other total.
  const shownDetails=details.map(detail=>detail.id==='opening'?{...detail,amount:shown(detail.amount,detail.date),currency:input.currency}:detail);
  return {missingPurchases:[...observed].map(id=>byId.get(id)!.name),details:shownDetails,result:{...compared,points:shownPoints}};

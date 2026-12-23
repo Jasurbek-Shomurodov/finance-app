@@ -6,7 +6,7 @@ import {loadTS} from './helpers/load-ts.mjs';
 const SOURCE='10000000-0000-4000-8000-000000000001',TARGET='10000000-0000-4000-8000-000000000002',MOVE='10000000-0000-4000-8000-000000000003';
 function harness(){
  const state={auth:{token:'owner-token',user:{id:'owner'}},calls:[],events:[],rateCalls:[],reports:[],
-  accounts:[{id:SOURCE,currency:'USD'},{id:TARGET,currency:'USD'}],prior:[],rate:{rate:12500,effective_date:'2026-09-29'},rateError:null,
+  accounts:[{id:SOURCE,currency:'USD',kind:'Cash',name:'Card'},{id:TARGET,currency:'USD',kind:'Crypto',name:'Bitcoin (BTC)'}],prior:[],rate:{rate:12500,effective_date:'2026-09-29'},rateError:null,
   failAccounts:false,failPrior:false,rpc:()=>new Response('null',{status:200}),throws:false};
  const api=loadTS('app/api/asset-movements/route.ts',{
   '@/lib/supabase':{session:async()=>state.auth,sameOrigin:loadTS('lib/api-route.ts',{'@/lib/monitoring':{reportError:async()=>{}}}).sameOrigin,supa:async(path,init,token)=>{
@@ -49,13 +49,13 @@ test('POST refuses cross-site requests, anonymous callers and malformed movement
  assert.equal(state.calls.length,0);
 });
 
-test('POST saves buys, sells and interest through record_asset_movement without reading accounts',async()=>{
+test('POST saves buys and sells with the sides that have a market price, and interest without reading accounts',async()=>{
  const {api,state}=harness();
  assert.deepEqual(await json(await api.POST(post(movement({kind:'buy'})))),{status:200,body:{ok:true}});
  assert.deepEqual(await json(await api.POST(post(movement({kind:'interest',target_id:SOURCE,sent:0,received:12})))),{status:200,body:{ok:true}});
- assert.deepEqual(state.calls.map(call=>call.path),['/rest/v1/rpc/record_asset_movement','/rest/v1/rpc/record_asset_movement']);
- assert.equal(state.calls[0].token,'owner-token');
- assert.deepEqual(state.calls[0].body,{p_data:movement({kind:'buy'})});
+ assert.deepEqual(state.calls.map(call=>call.path),[`/rest/v1/finance_records?select=id,kind,name,metal&id=in.(${SOURCE},${TARGET})`,'/rest/v1/rpc/record_asset_movement','/rest/v1/rpc/record_asset_movement']);
+ assert.ok(state.calls.every(call=>call.token==='owner-token'));
+ assert.deepEqual(state.calls[1].body,{p_data:{...movement({kind:'buy'}),source_quoted:false,target_quoted:true}});
  assert.deepEqual(state.events,[
   {type:'movement',kind:'buy',source_id:SOURCE,target_id:TARGET,sent:100,received:100,date:'2026-09-30'},
   {type:'movement',kind:'interest',source_id:SOURCE,target_id:SOURCE,sent:0,received:12,date:'2026-09-30'},
@@ -78,6 +78,10 @@ test('POST refuses a transfer whose accounts cannot be read or are not the calle
  state.accounts=[{id:SOURCE,currency:'USD'}];// the destination belongs to someone else, so RLS hides it
  assert.deepEqual(await json(await api.POST(post(movement()))),{status:400,body:{error:'Choose your own source and destination.'}});
  assert.equal(rpcCalls(state).length,0);assert.equal(state.events.length,0);
+ ({api,state}=harness());
+ state.failAccounts=true;
+ assert.equal((await api.POST(post(movement({kind:'sell'})))).status,503,'a trade is not saved without knowing which side is quoted');
+ assert.equal(rpcCalls(state).length,0);
 });
 
 test('POST checks a new cross-currency transfer against the dated rate of its day',async()=>{

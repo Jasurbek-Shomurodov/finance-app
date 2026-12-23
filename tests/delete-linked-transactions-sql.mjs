@@ -21,6 +21,8 @@ test('migration 126 is in setup.sql, reports its schema version and changes noth
   assert.ok(Number((await db.query('SELECT finance_capabilities()->>\'schema_version\' AS v')).rows[0].v)>=126,'reports 126 or a later migration');
   const before=await functions(db);
   await db.exec(migration);
+  // 180 patches restore_linked_balance after it.
+  await db.exec(fs.readFileSync('migrations/180_trade_price_snapshots.sql','utf8'));
   assert.equal(await functions(db),before);
   const grants=(await db.query(`SELECT p.proname,has_function_privilege('authenticated',p.oid,'EXECUTE') AS run FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.proname IN ('delete_linked_transaction','delete_linked_rows','restore_linked_balance','reverse_cash_link','linked_state','linked_missing','restore_linked_transaction') ORDER BY 1`)).rows;
   // Only the delete is called directly; restoring goes through restore_deleted_item.

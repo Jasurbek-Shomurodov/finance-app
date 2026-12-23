@@ -2,7 +2,8 @@ import { benchmarkExpenseFunding, benchmarkInvestment, investmentActivity, openi
 import { income, liabilities, ownAmount, type Entry } from './finance';
 import { convertAmount, marketRates } from './market';
 import { convertHistorical } from './investment-comparison';
-import type { FxPoint } from './benchmark-data';
+import type { FxPoint, PricePoint } from './benchmark-data';
+import { startingHoldings } from './starting-holdings';
 import type { InvestmentPortfolioInput } from './investment-portfolio';
 import { capitalizedInterest, copiesCapitalizedInterest } from './investment-history';
 
@@ -17,7 +18,9 @@ type RowContext=Omit<PeriodRow,'amount'>;
  * the workspace, naming a business or property that is not a holding in the history (a Household business, say). */
 type Named=readonly {id:string;name:string}[];
 /** With `businesses` true, a transaction for no business or property is the Household's (`household`), as its details say. */
-type PeriodInput=InvestmentPortfolioInput&{movements?:BenchmarkMovement[];fx?:FxPoint[];categories?:Named;holdings?:Named;businesses?:boolean};
+/** `opening`: the period starts on the chart's chosen start date, so what was held at the end of that day counts as
+ * invested then, as the chart's starting value does; `prices` carry quoted holdings to that day. */
+type PeriodInput=InvestmentPortfolioInput&{opening?:boolean;prices?:ReadonlyMap<string,readonly PricePoint[]>;movements?:BenchmarkMovement[];fx?:FxPoint[];categories?:Named;holdings?:Named;businesses?:boolean};
 /** What a transaction's row shows and opens: its category by its own name, the holding it belongs to, and itself. */
 function transactionRow(row:Entry,input:PeriodInput,records:ReadonlyMap<string,Entry>):RowContext{
  const own=input.categories?.find(category=>category.id===row.custom_category_id)?.name;
@@ -28,30 +31,42 @@ function transactionRow(row:Entry,input:PeriodInput,records:ReadonlyMap<string,E
 type PeriodDetails=Record<'income'|'invested'|'expenses',PeriodRow[]>;
 // With `scope` 'expenses' the benchmarks invest that spending too, so money invested includes it.
 export function investmentPeriodTotals(input:PeriodInput,start:string,details?:PeriodDetails,scope:FundingScope='investments'){
- const totals=periodTotals(input,start,details);
+ const rows=details??{income:[],invested:[],expenses:[]};
+ const totals=periodTotals(input,start,rows);
  if(scope!=='expenses')return totals;
  // The expenses stay together under their own heading, apart from the purchases, each naming its category.
- details?.invested.push(...details.expenses.map(row=>({...row,category:'Expenses paid',detail:row.category})));
- return {...totals,invested:totals.invested+totals.expenses};
+ // The chart's starting value already stands for its first day, so that day's spending funds nothing there.
+ const counted=(row:PeriodRow)=>!input.opening||row.date>start;
+ const spending=rows.expenses.filter(counted);
+ details?.invested.push(...spending.map(row=>({...row,category:'Expenses paid',detail:row.category})));
+ return {...totals,invested:totals.invested+spending.reduce((sum,row)=>sum+(row.amount??0),0)};
+}
+/** With the chart's dated rates, converts like the chart: to USD and on to the display currency, both at the day's rate. */
+function shownAmount(input:PeriodInput,amount:number,currency:string,date:string){
+ const rates=marketRates(input.market)??{},usd=input.fx?.length?convertHistorical(amount,currency,'USD',date,input.fx):null;
+ return usd===null?convertAmount(amount,currency,input.currency,rates):convertHistorical(usd,'USD',input.currency,date,input.fx!)??convertAmount(usd,'USD',input.currency,rates);
 }
 function periodTotals(input:PeriodInput,start:string,details?:PeriodDetails){
  const totals={income:0,invested:0,expenses:0};
  const missing=new Set<string>();
  const records=new Map(input.records.map(record=>[record.id,record]));
- const rates=marketRates(input.market)??{};
  let context:RowContext={name:'',date:'',category:''};
  // `category` replaces the context's when the row belongs under another heading.
  const add=(key:keyof typeof totals,amount:number,currency:string,category=context.category)=>{
-  // With the chart's dated rates, convert like the chart: to USD at the day's rate, then to the display currency at today's.
-  const usd=input.fx?.length?convertHistorical(amount,currency,'USD',context.date,input.fx):null;
-  const converted=usd===null?convertAmount(amount,currency,input.currency,rates):convertAmount(usd,'USD',input.currency,rates);
+  const converted=shownAmount(input,amount,currency,context.date);
   if(amount!==0)details?.[key].push({...context,category,amount:converted});
   if(converted===null||!Number.isFinite(converted))missing.add(currency);else totals[key]+=converted;
  };
  const inPeriod=(date:string)=>date>=start&&date<=input.today;
  const activity=investmentActivity(input.records,input.events,input.movements,input.today);
+ // From a chosen start date, the holdings of that day are the starting value; only a principal repayment adds to it.
+ const seeded=(date:string)=>!!input.opening&&date===start;
+ if(input.opening)for(const item of startingHoldings(input.records,activity.events,start,input.prices)){
+  context={name:item.name,date:start,category:'Starting investment value',holdingId:item.recordId};
+  add('invested',item.amount,item.currency);
+ }
  for(const item of activity.items){
-  if(item.payout||!inPeriod(item.date))continue;
+  if(item.payout||!inPeriod(item.date)||(seeded(item.date)&&item.principal===undefined))continue;
   const kind=records.get(item.recordId)?.kind??'';
   context={name:item.name,date:item.date,category:kind==='Property'?'Rental improvements':kind==='Valuables'?'Valuables purchase':kind==='Vehicle'?'Vehicle purchase':kind==='Retirement account'?'Retirement contribution':kind==='Business'?'Business investment':kind,holdingId:item.recordId};
   // Money moved from another investment is the same capital, not a new investment.
@@ -59,7 +74,7 @@ function periodTotals(input:PeriodInput,start:string,details?:PeriodDetails){
  }
  // A holding valued without a recorded purchase counts its first value as invested that day, as in the chart.
  for(const item of openingFunding(input.records,input.events,input.today).values()){
-  if(!inPeriod(item.date))continue;
+  if(!inPeriod(item.date)||seeded(item.date))continue;
   context={name:item.name,date:item.date,category:'Recorded value · purchase not recorded',holdingId:item.recordId};
   add('invested',item.amount,item.currency);
  }

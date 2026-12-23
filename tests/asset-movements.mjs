@@ -9,14 +9,14 @@ const id=n=>`60000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
 
 test('movement API checks origin, authentication, dates and finite amounts',async()=>{
  let signedIn=true,calls=[];
- const post=apiFunction('z','session','sameOrigin','supa','queueMilestoneCheck',compile('app/api/asset-movements/route.ts')+';return POST;')(z,async()=>signedIn?{token:'owner'}:null,req=>req.headers.get('origin')==='https://local',async(path,init,token)=>{calls.push({path,data:JSON.parse(init.body),token});return Response.json({ok:true});},()=>{});
+ const post=apiFunction('z','session','sameOrigin','supa','queueMilestoneCheck','instrumentFor',compile('app/api/asset-movements/route.ts')+';return POST;')(z,async()=>signedIn?{token:'owner'}:null,req=>req.headers.get('origin')==='https://local',async(path,init,token)=>{if(!init.body)return Response.json([{id:id(2),kind:'Crypto',name:'Bitcoin (BTC)'},{id:id(3),kind:'Cash',name:'Bank'}]);calls.push({path,data:JSON.parse(init.body),token});return Response.json({ok:true});},()=>{},record=>record.kind==='Crypto'?{}:null);
  const data={id:id(1),kind:'sell',source_id:id(2),target_id:id(3),sent:.01,received:600,source_value:600,target_value:600,fee:1,date:'2026-09-17',notes:''};
  const req=(body,origin='https://local')=>new Request('https://local',{method:'POST',headers:{origin},body:JSON.stringify(body)});
  assert.equal((await post(req(data,'https://evil'))).status,403);
  signedIn=false;assert.equal((await post(req(data))).status,401);signedIn=true;
  for(const invalid of [{sent:-1},{received:0},{date:'2026-02-30'},{target_id:id(2)},{kind:'bad'},{source_value:null}])assert.equal((await post(req({...data,...invalid}))).status,400);
  assert.equal(calls.length,0);assert.equal((await post(req(data))).status,200);
- assert.equal(calls[0].token,'owner');assert.deepEqual(calls[0].data,{p_data:data});
+ assert.equal(calls[0].token,'owner');assert.deepEqual(calls[0].data,{p_data:{...data,source_quoted:true,target_quoted:false}});
 });
 
 test('trades, stablecoin conversion, deposits and mortgage payments conserve recorded balances',{skip:!process.env.PGLITE_MODULE},async()=>{

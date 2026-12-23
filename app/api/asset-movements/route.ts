@@ -4,7 +4,18 @@ import { isoDate, nonnegativeAmount, uuid } from '@/lib/api-validation';
 import { crossSite, postgrestFailure, readJson, signInAgain } from '@/lib/api-route';
 import { session, sameOrigin, supa } from '@/lib/supabase';
 import { queueMilestoneCheck } from '@/lib/notify-action';
+import { instrumentFor } from '@/lib/market';
+import type { Entry } from '@/lib/finance';
 const amount = nonnegativeAmount;
+/** Which sides of a trade have a market price: the database values those at the trade's own price (migration 180), and a
+ * holding priced by hand at its saved one. */
+async function quotedSides(sourceId:string,targetId:string,token:string){
+ const response=await supa(`/rest/v1/finance_records?select=id,kind,name,metal&id=in.(${sourceId},${targetId})`,{},token);
+ if(!response.ok)return null;
+ const records=await response.json() as Pick<Entry,'id'|'kind'|'name'|'metal'>[];
+ const quoted=(id:string)=>{const record=records.find(row=>row.id===id);return !!record&&instrumentFor(record)!==null;};
+ return {source_quoted:quoted(sourceId),target_quoted:quoted(targetId)};
+}
 const schema = z.object({
  exchange_rate:z.number().finite().positive().max(1e15).optional(),id:uuid, kind:z.enum(['transfer','buy','sell','interest']), source_id:uuid, target_id:uuid,
  sent:amount, received:amount.positive(), source_value:amount, target_value:amount.positive(), fee:amount,
@@ -16,7 +27,9 @@ export async function POST(req:Request) {
   const auth=await session();if(!auth)return signInAgain();
   const parsed=schema.safeParse(await readJson(req));if(!parsed.success)return Response.json({error:'Check the movement fields.'},{status:400});
   const p=parsed.data;
-  let rpc='record_asset_movement',args:Record<string,unknown>={p_data:p};
+  const sides=p.kind==='buy'||p.kind==='sell'?await quotedSides(p.source_id,p.target_id,auth.token):{};
+  if(!sides)return Response.json({error:'Could not load accounts or exchange history.'},{status:503});
+  let rpc='record_asset_movement',args:Record<string,unknown>={p_data:{...p,...sides}};
   if(p.kind==='transfer'){
    const accountsResponse=await supa(`/rest/v1/finance_records?select=id,currency&id=in.(${p.source_id},${p.target_id})`,{},auth.token);
    if(!accountsResponse.ok)return Response.json({error:'Could not load accounts or exchange history.'},{status:503});

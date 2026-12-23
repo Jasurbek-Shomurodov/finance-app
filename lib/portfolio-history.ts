@@ -39,7 +39,9 @@ function zeroOpenings(included: Entry[], firstBalances: ReadonlyMap<string, Hist
  for (const event of events) if (!(earliest.get(event.record_id)! <= event.occurred_on)) earliest.set(event.record_id, event.occurred_on);
  for (const record of included) {
   const first = firstBalances.get(record.id);
-  const openedOn = record.opened_on || (valuedKinds.includes(record.kind) ? record.date : undefined);
+  // Money lent keeps its first day in `lent_date`: money that left a cash account to be lent is still owned, so the
+  // loan is known from the start instead of joining on the day the cash fell (`joinTracker`).
+  const openedOn = record.opened_on || (record.kind === 'Money lent' ? record.lent_date : valuedKinds.includes(record.kind) ? record.date : undefined);
   if (first?.event_type === 'baseline' && Number(first.balance) === 0 && openedOn === first.occurred_on
    && !(earliest.get(record.id)! < openedOn)) balances.set(record.id, 0);
  }

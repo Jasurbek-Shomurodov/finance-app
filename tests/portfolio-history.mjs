@@ -166,6 +166,12 @@ test('a holding first recorded inside the period does not hide the period\'s cha
  // An explicit zero opening is known from the start, so the money put into it later is not left out.
  const opened=portfolioHistory([record('cash','Cash'),{...record('new','Stock'),opened_on:'2026-06-01'}],[event('cash','2026-01-01',1000),{...event('new','2026-06-01',0),event_type:'baseline'},event('new','2026-07-01',250)],'USD',undefined,today,true);
  assert.deepEqual(periodChange(opened.points),{change:250,joined:0});
+ // Money lent from a cash account moves, it is not lost: the loan opens at zero on the day it was lent.
+ const lent=portfolioHistory([record('cash','Cash'),{...record('friend','Money lent'),lent_date:'2026-06-01'}],[event('cash','2026-01-01',1000),event('cash','2026-06-01',700),{...event('friend','2026-06-01',0),event_type:'baseline',created_at:'2026-06-01T08:00:00Z'},{...event('friend','2026-06-01',300),event_type:'contribution',created_at:'2026-06-01T09:00:00Z'}],'USD',undefined,today,true);
+ assert.deepEqual(periodChange(lent.points),{change:0,joined:0});
+ // Money lent before the app knew of it was owned all along: it still joins.
+ const older=portfolioHistory([record('cash','Cash'),{...record('friend','Money lent'),lent_date:'2026-06-01'}],[event('cash','2026-01-01',1000),{...event('friend','2026-06-01',300),event_type:'baseline'}],'USD',undefined,today,true);
+ assert.deepEqual(periodChange(older.points),{change:0,joined:300});
  assert.deepEqual(periodChange(result.points.slice(0,1)),{change:null,joined:0},'one day is no change');
  assert.deepEqual(periodChange([]),{change:null,joined:0});
 });

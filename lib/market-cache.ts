@@ -1,6 +1,7 @@
 // Kept market prices (migration 156). Each answer (the CBU dollar rate, the global rate table, one instrument's quote) is
 // kept in `market_quotes` for every workspace. A reader is answered from the kept rows at once. An instrument nobody holds
-// yet is fetched before replying and one past its freshness is refreshed after the reply (`later`); a feed that fails
+// yet, or whose price is older than `waitForMs`, is fetched before replying; one a little past its freshness is
+// refreshed after the reply (`later`); a feed that fails
 // keeps its last good answer for up to `usableForMs`, and an instrument no feed prices is remembered as such for
 // `failedForMs`. The two exchange rates are read only: the daily jobs keep them
 // (lib/exchange-rate-service.ts).
@@ -10,6 +11,8 @@ import type { MarketData, Quote } from './market';
 
 /** How long a quote counts as current. */
 export const freshForMs = { quote: 5 * 60_000 };
+/** A quote older than this is refreshed before replying: the first visit of a day must not show last night's price. */
+export const waitForMs = 15 * 60_000;
 /** A kept answer older than this is not shown at all: an instrument is fetched before replying, as if never kept. After
  * this long the CBU dollar rate gives way to the global table's own UZS. */
 export const usableForMs = 3 * 24 * 60 * 60_000;
@@ -88,18 +91,20 @@ const allowedKeys = (request: MarketRequest) => [...(request.fx ? ['fx'] : []), 
  ...(request.stockAccess && process.env.TWELVE_DATA_API_KEY ? request.stocks.map(s => `Stock:${s}`) : []), ...(request.metalAccess ? request.metals.map(s => `Metal:${s}`) : [])];
 
 /** Answers `request` from the kept prices: what is kept and current at once, what nobody holds yet live (within the
- * feeds' own budget), and what is kept but past its freshness from the kept row while `later` refreshes it. A stock or
+ * feeds' own budget), what is older than `waitForMs` live too (the kept row stands in when the feed fails), and what is
+ * a little past its freshness from the kept row while `later` refreshes it. A stock or
  * metal the reader may not fetch is never read from the kept rows either; the feeds answer it with their own note. */
 export async function cachedMarket(request: MarketRequest, deps: MarketCacheDeps = {}): Promise<MarketData> {
  const db = deps.db === undefined ? serviceDatabase() : deps.db, load = deps.load ?? loadFeeds, now = (deps.now ?? Date.now)();
  const allowed = allowedKeys(request);
  const kept = db ? (await readKept(db, allowed)).filter(row => now - Date.parse(row.fetched_at) < (failedRow(row) ? failedForMs : row.key === 'rates' ? ratesUsableForMs : usableForMs)) : [];
  const keptKeys = new Set(kept.map(row => row.key));
- const stale = new Set(kept.filter(row => !rateKeys.has(row.key) && !failedRow(row) && now - Date.parse(row.fetched_at) >= freshForMs.quote).map(row => row.key));
- // Everything not kept goes to the feeds now, including the stocks and metals this reader may not fetch, which the
+ const olderThan = (age: number) => new Set(kept.filter(row => !rateKeys.has(row.key) && !failedRow(row) && now - Date.parse(row.fetched_at) >= age).map(row => row.key));
+ const old = olderThan(waitForMs), stale = new Set([...olderThan(freshForMs.quote)].filter(key => !old.has(key)));
+ // Everything not kept, or kept too long ago, goes to the feeds now, including the stocks and metals this reader may not fetch, which the
  // feeds answer at once with their note and no request.
  const all = new Set([...allowed.filter(key => !rateKeys.has(key)), ...request.stocks.map(s => `Stock:${s}`), ...request.metals.map(s => `Metal:${s}`)]);
- const missing = narrowed(request, new Set([...all].filter(key => !keptKeys.has(key))));
+ const missing = narrowed(request, new Set([...all].filter(key => !keptKeys.has(key) || old.has(key))));
  const live = asks(missing) ? await load(missing) : null;
  // Only what this reader was allowed to ask and the feeds could not price: an access note is never remembered.
  const failed = live ? allowed.filter(key => !rateKeys.has(key) && !keptKeys.has(key) && !live.quotes[key] && live.errors[key] === unavailable) : [];

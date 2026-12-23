@@ -191,3 +191,28 @@ test('details group entries with one name: total, count and dates; a missing amo
  assert.equal(groupPeriodRows([row('Repair','2026-11-01',5,{investment:'Flat'}),row('Repair','2026-11-02',5,{investment:'Car'}),row('Repair','2026-11-03',5,{household:true})]).length,3);
  assert.deepEqual(groupPeriodRows([]),[]);
 });
+
+// Live audit, 23 December 2026: "Money invested" left out money lent before the tracking start, and the tooltip's
+// total left out the purchases investment income paid for, so the two differed by thousands.
+test('from a chosen start date, Money invested equals the total funding the chart shows, income put back included',()=>{
+ const day='2026-09-17',today='2026-09-25';
+ const scenario={
+  records:[holding('Friend','Money lent',{lent_date:'2026-05-01',amount:3000}),holding('Farm','Business',{amount:5500})],
+  events:[dated('lent','Friend','2026-05-01','baseline',0,3000),dated('farm','Farm',day,'baseline',0,5000),dated('same-day','Farm',day,'contribution',200,5200),dated('earned','Farm','2026-09-20','income',400,null),dated('more','Farm','2026-09-22','contribution',1000,5500)],
+  cashflows:[{id:'first',kind:'Living expense',name:'Food',amount:30,currency:'USD',date:day,frequency:'Once'},{id:'next',kind:'Living expense',name:'Food',amount:40,currency:'USD',date:'2026-09-21',frequency:'Once'}],
+  movements:[],today,currency:'USD',market:{quotes:{},rates:{USD:1}},
+ };
+ const market={start:day,end:today,fx:[],prices:{},errors:{}};
+ for(const [scope,total] of [['investments',9200],['expenses',9240]]){
+  const chart=investmentDecisionComparison({...scenario,method:{mode:'date',date:day,scope}},market).result.points.at(-1);
+  assert.equal(chart.fromIncome,400,'the purchase spent the income first');
+  const details={income:[],expenses:[],invested:[]};
+  const summary=investmentPeriodTotals({...scenario,opening:true},day,details,scope);
+  assert.equal(chart.contributed+chart.fromIncome,total);assert.equal(summary.invested,total);
+  assert.equal(details.invested.reduce((sum,row)=>sum+row.amount,0),total,'the list adds up to it');
+  assert.equal(summary.expenses,70,'Expenses paid still shows them all');
+  assert.equal(details.invested.find(row=>row.name==='Friend').category,'Starting investment value');
+ }
+ // A shorter period shows only what was invested in it.
+ assert.equal(investmentPeriodTotals(scenario,'2026-09-21').invested,1000);
+});
