@@ -82,6 +82,18 @@ test('source loading and save failures remain owner-isolated, including late res
  run('third');run('fourth');assert.equal(requests[3].options.signal.aborted,true);requests[3].reply([variable]);requests[4].reply([]);await flush();assert.deepEqual(run('fourth').sources,[]);
 });
 
+test('a sample source with a readable id can be archived, keeps its ids, and is still checked',async()=>{
+ const seed={...fixed,id:'demo-rent',kind:'Rent income',linked_record_id:'demo-condo',schedule_id:'demo-rent'};
+ const saved=[];
+ const render=harness('hooks/use-earning-sources.ts','useEarningSources',{fetch:()=>{throw Error('no request');},earningSourceSchema});
+ const run=()=>render(null,true,0,()=>{},source=>saved.push(source),[seed]);
+ await run().save({...seed,archived:true});
+ assert.deepEqual([saved[0].id,saved[0].linked_record_id,saved[0].schedule_id,saved[0].archived],['demo-rent','demo-condo','demo-rent',true]);
+ assert.deepEqual(run().sources.map(source=>[source.id,source.archived]),[['demo-rent',true]]);
+ await assert.rejects(run().save({...seed,amount:0}),/Check the income source fields/);
+ await assert.rejects(run().save({...seed,linked_record_id:null}),/Check the income source fields/);
+});
+
 test('a receipt\'s scheduled date is chosen from the open scheduled dates only, never typed, while the received date stays editable',()=>{
  const ui=fs.readFileSync('components/income-record-form.tsx','utf8');
  assert.match(ui,/<DueDateField[^>]*date=\{editing\.earning_due_on\?\?''\} choices=\{fixedSource\?dueChoices:\[\]\}/);

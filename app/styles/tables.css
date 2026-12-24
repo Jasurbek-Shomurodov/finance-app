@@ -9,6 +9,8 @@ table{width:100%;border-collapse:collapse;text-align:start;white-space:nowrap}
 /* A header starts where its column's cells start: browsers centre a th by default, so the side is set here once and
    a column that ends its figures (`.amount`, a last column) ends its header by the same rule as its cells. */
 th{padding:10px 16px;text-align:start;border-bottom:1px solid var(--border);color:var(--muted-foreground);font-size:var(--type-micro);font-weight:600;letter-spacing:.05em;text-transform:uppercase}
+/* Five columns of long names: they wrap over their figures instead of pushing the last column out of the panel. */
+.allocation-table th{white-space:normal;vertical-align:bottom}
 td{padding:14px 16px;border-bottom:1px solid var(--hairline);font-size:var(--type-small)}
 tbody tr:last-child td{border-bottom:0}
 .workspace .content tbody tr{transition:background .15s}
@@ -59,7 +61,13 @@ roll-strip>roll-char{display:block;height:1lh}
 /* Touch screens: every control the thumb aims at is at least 44px; small icons grow an invisible hit area instead of a bigger glyph. */
 @media(pointer:coarse){
  /* One floor for every tappable control; screen-specific sizes above it only ever make controls larger. */
- :is(button,[role=button],[role=tab],[role^=menuitem],summary,.date-picker-trigger,a[data-slot=button],input[type=range]):not(.pos-day,.drag-handle,.info-hint,.recurring-chip,.switch,.recurring-edit,.transaction-category-button,.pnl-toggle,.pnl-drill,.report-drill>button){min-height:44px!important}
+ :is(button,[role=button],[role=tab],[role^=menuitem],summary,.date-picker-trigger,a[data-slot=button],input[type=range]):not(.pos-day,.drag-handle,.info-hint,.recurring-chip,.switch,.recurring-edit,.transaction-category-button,.pnl-toggle,.pnl-drill,.report-drill>button,[role=checkbox],.business-color-field button,.benchmark-color){min-height:44px!important}
+ /* Colour dots stay round: like the ⓘ, an invisible area takes the tap, and rows of them stand further apart. */
+ :is(.business-color-field button,.benchmark-color){position:relative}
+ .business-color-field button::after{content:"";position:absolute;inset:-9px -4px}.benchmark-color::after{content:"";position:absolute;inset:-11px}
+ fieldset.business-color-field [role=radiogroup]{row-gap:18px}
+ /* A checkbox stays square; its label and an invisible area around it take the tap. */
+ [role=checkbox]{position:relative}[role=checkbox]::after{content:"";position:absolute;inset:-13px}
  :is(button,a)[data-size^=icon]:not(.drag-handle,.info-hint){min-width:44px!important}
  .topbar-actions :is(button,a),.theme-toggle,[data-sidebar=trigger]{min-width:44px}
  .nav-item,.user-link,.brand-compact{min-height:44px!important}

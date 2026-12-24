@@ -42,6 +42,19 @@ test('a form row is FieldRow: a label, a switch and a button share one line whet
  assert.match(fs.readFileSync('components/presentation-foundation/tab-skeletons.tsx','utf8'),/className="forecast-what-if-form"><div className="field-row">/);
 });
 
+test('long labels, pickers and switches keep a row of fields level (QA of 24 December 2026)',()=>{
+ // A label longer than its control wraps over it instead of running into the next field's.
+ assert.doesNotMatch(rule('.field-row>.field>.field-label'),/nowrap/);
+ // The coin and share picker is one line and as tall as the fields beside it (the Trade dialog).
+ assert.match(rule('.field-row .instrument-trigger'),/height:var\(--control-height\)/);
+ assert.match(rule('.field-row .instrument-trigger>span'),/text-overflow:ellipsis;white-space:nowrap/);
+ assert.match(rule('.instrument-field'),/grid-template-columns:minmax\(0,1fr\)/);
+ // On touch a switch's options are 44px, so its padding and edge add nothing to its height in a row.
+ assert.match(css,/@media\(pointer:coarse\)\{\.field-row>\.field>\.segmented\{padding-block:0;border:0;/);
+ // The touch floor never stretches a checkbox or a round colour dot.
+ assert.match(css,/\.report-drill>button,\[role=checkbox\],\.business-color-field button,\.benchmark-color\)\{min-height:44px!important\}/);
+});
+
 test('everything filled in or picked is one height, from one token',()=>{
  assert.match(css,/--control-height:\s*44px/);
  assert.match(rule('input,select,textarea'),/min-height:var\(--control-height\)!important/);

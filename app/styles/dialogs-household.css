@@ -94,7 +94,7 @@
 .business-setup-group{display:flex;flex-direction:column;gap:2px}
 .business-setup-group>h2{margin:0;color:var(--muted-foreground);font-size:var(--type-caption);font-weight:500}
 .goal-setup-heading{font-size:var(--type-body);font-weight:600}
-@container goal-setup (max-width:520px){.business-setup-accounts>li{grid-template-columns:auto minmax(0,1fr)}.business-setup-accounts>li>[data-slot=native-select-wrapper]{grid-column:2}.business-setup-guidance>li{flex-wrap:wrap}.business-setup-guidance>li>a{margin-inline-start:58px}}
+@container goal-setup (max-width:520px){.business-setup-accounts>li{grid-template-columns:auto minmax(0,1fr)}.business-setup-accounts>li>[data-slot=native-select-wrapper]{grid-column:2}.business-setup-guidance>li{flex-wrap:wrap}.business-setup-guidance>li>span:nth-child(2){flex-basis:calc(100% - 76px)}.business-setup-guidance>li>a{margin-inline-start:58px}}
 /* Settings lists the person orders: businesses and tags. */
 .settings-list{display:flex;flex-direction:column;margin:0;padding:0;list-style:none}
 /* A business or tag in Settings opens its Sankey. */

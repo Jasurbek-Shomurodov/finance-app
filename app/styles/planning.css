@@ -214,10 +214,13 @@
 .account-type-options span span{font-size:var(--type-small);line-height:1.5;color:var(--muted-foreground)}
 
 /* Searchable crypto and stock selectors share the record form's theme. */
-.instrument-field{display:grid;gap:8px;min-width:0}
+.instrument-field{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0}
 .instrument-trigger{width:100%;min-height:44px;justify-content:space-between;text-align:start;white-space:normal;border-radius:10px;font-weight:400}
 .instrument-trigger>span{min-width:0;overflow-wrap:anywhere}
 .instrument-trigger>svg{flex-shrink:0}
+/* In a row of fields the picker is as tall as the others and a long name ends in an ellipsis. */
+.field-row .instrument-trigger{height:var(--control-height);min-height:var(--control-height)}
+.field-row .instrument-trigger>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .instrument-popover{width:max(320px,var(--radix-popover-trigger-width));max-width:calc(100vw - 32px);height:min(440px,70dvh);overflow:hidden;padding:0;border-radius:12px}
 /* Keep floating geometry independent of observer-reported available height.
    Only the results scroll; search and help remain outside that scroll area. */

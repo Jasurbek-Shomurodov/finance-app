@@ -110,7 +110,7 @@ function LoanTiles() {
   const figure = <strong><Ink className="h-7" width={112}/></strong>, name = (width: number) => <h3><Ink className="h-3" width={width}/></h3>;
   return <div className="stat-tiles" data-columns={4}>
     <article className="stat-tile">{name(104)}{figure}</article>
-    <article className="stat-tile">{name(128)}{figure}<p><Ink className="h-3" width={112}/></p></article>
+    <article className="stat-tile">{name(128)}{figure}<p><span data-slot="skeleton" className="skeleton-sheen inline-block h-3 max-w-full rounded-md align-middle" style={{ width: 112 }}/></p></article>
     <article className="stat-tile">{name(136)}{figure}</article>
     {/* Two words each, so the label and the month wrap where the loaded ones do in a narrow tile. */}
     <article className="stat-tile"><div className="stat-tile-head"><h3><Ink className="h-3" width={100}/> <Ink className="h-3" width={72}/></h3><span><Ink className="h-3" width={44}/></span></div><strong><span><Ink className="h-7" width={130}/> <Ink className="h-7" width={60}/></span></strong></article>

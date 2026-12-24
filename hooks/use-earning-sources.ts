@@ -19,8 +19,11 @@ export function useEarningSources(user:string|null,demo:boolean,revision:number,
  const saved=useMemo(()=>remote.data.map(normalize),[remote.data]);
  const sources=demo?[...sample,...demoSeeds.filter(source=>!sample.some(row=>row.id===source.id))]:saved;
  async function save(source:EarningSource){
-  const result=earningSourceSchema.safeParse(source);if(!result.success)throw Error('Check the income source fields.');
-  const parsed=result.data,scope=owner;
+  // The sample workspace's records have readable ids ('demo-…'), which only the database's rule refuses: everything
+  // else about the source is checked the same way there, so its sources can be edited and archived too.
+  const uuid='00000000-0000-4000-8000-000000000000';
+  const result=earningSourceSchema.safeParse(demo?{...source,id:uuid,linked_record_id:source.linked_record_id&&uuid}:source);if(!result.success)throw Error('Check the income source fields.');
+  const parsed=demo?{...result.data,id:source.id,linked_record_id:source.linked_record_id}:result.data,scope=owner;
   if(!scope)throw Error('Please sign in again.');
   if(demo){const saved={...parsed,schedule_id:source.schedule_id??(source.mode==='fixed'?source.id:null)};onDemoSave(saved,sources.find(source=>source.id===saved.id));setSample([...sources.filter(row=>row.id!==source.id),saved]);}
   else{

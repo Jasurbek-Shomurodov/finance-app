@@ -62,3 +62,11 @@ test('the Summary reads — with the rate note when a transaction cannot be conv
  assert.deepEqual(r.all(node => node.props?.className === 'progress-track', [summary()]).map(node => node.children[0].props.style.width), ['0%', '0%'], 'and its bars stay empty');
  planning.data.records.pop();
 });
+
+test('the Summary leaves out the daily average when nothing was spent (the Income tab)', () => {
+ const {TransactionsSummary}=r.load('components/transactions/transactions-summary.tsx', modules);
+ const labels = (spent, missing = 0) => { r.mount(React.createElement(TransactionsSummary, { title: 'T', summary: { count: 1, received: 10, spent, largest: null, missing }, average: spent / 10, top: [], currency: 'USD' })); return r.all(node => node.type === 'dt').map(node => node.children.join('')); };
+ assert.ok(!labels(0).includes('Average a day'));
+ assert.ok(labels(50).includes('Average a day'));
+ assert.ok(labels(0, 1).includes('Average a day'), 'an unknown total still reads —');
+});

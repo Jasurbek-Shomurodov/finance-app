@@ -1,7 +1,9 @@
 // Smaller readings built on the investment history: what a property yields, the prices a coin was bought at, a plan
 // for buying more on a schedule, the payouts to expect, and price alerts. Pure.
 import { addMonths, daysBetween, shiftDay } from './calendar-days';
-import type { Entry } from './finance';
+import { isClosed, isEmptyRecord } from './closed-records';
+import { depositTerm } from './deposit-interest';
+import { simpleInterestKinds, type Entry } from './finance';
 import type { BenchmarkMovement } from './investment-benchmarks';
 import type { HistoryEvent } from './investment-history';
 import type { HoldingPnl, PnlFlow } from './investment-pnl';
@@ -67,6 +69,8 @@ export type ExpectedPayout = { key: string; recordId: string; name: string; kind
  * forecasts (interest schedules, rent schedules, estimates), so they are left to those. */
 export const payoutKinds: readonly string[] = ['Stock', 'Equity compensation', 'Bond', 'Treasury bill', 'Crypto', 'Retirement account', 'Precious metals'];
 const cadences = [1, 3, 6, 12];
+/** Days a payout may be recorded after the day it was paid. */
+const recordedLate = 7;
 
 /** Months between payouts, read from the gaps between the last ones: monthly, quarterly, twice a year or yearly. */
 function payoutCadence(dates: readonly string[]) {
@@ -77,18 +81,23 @@ function payoutCadence(dates: readonly string[]) {
 
 /** The payouts to expect through `until`, from each holding's own record: a holding that paid at least twice in the
  * last two years is expected to pay its latest amount again at the same rhythm. A holding that has stopped paying
- * (more than a rhythm and a half since the last one) is expected to pay nothing. */
+ * (more than a rhythm and a half since the last one) is expected to pay nothing, nor is one that was closed or sold
+ * completely; a bond or Treasury bill pays up to its maturity date and nothing after it. */
 export function expectedPayouts(records: readonly Entry[], events: readonly HistoryEvent[], today: string, until: string): ExpectedPayout[] {
  const since = shiftDay(today, -730), payouts: ExpectedPayout[] = [];
- for (const record of records.filter(record => payoutKinds.includes(record.kind))) {
+ for (const record of records.filter(record => payoutKinds.includes(record.kind) && !isClosed(record) && !isEmptyRecord(record))) {
   const paid = events.filter(event => event.record_id === record.id && event.event_type === 'income' && event.occurred_on > since && event.occurred_on <= today && Number(event.amount) > 0)
    .sort((a, b) => a.occurred_on.localeCompare(b.occurred_on));
   if (paid.length < 2) continue;
+  const matures = simpleInterestKinds.includes(record.kind) ? depositTerm(events.filter(event => event.record_id === record.id), record.date) : null;
+  const end = matures && matures < until ? matures : until;
   const months = payoutCadence(paid.map(event => event.occurred_on)), last = paid.at(-1)!;
   if (daysBetween(last.occurred_on, today) > months * 30.44 * 1.5) continue;
-  for (let step = 1, date = addMonths(last.occurred_on, months); date <= until; date = addMonths(last.occurred_on, months * ++step)) {
-   if (date > today) payouts.push({ key: `payout:${record.id}:${date}`, recordId: record.id, name: record.name, kind: record.kind, date, amount: Number(last.amount), currency: record.currency });
-  }
+  const expect = (date: string) => { if (date > today) payouts.push({ key: `payout:${record.id}:${date}`, recordId: record.id, name: record.name, kind: record.kind, date, amount: Number(last.amount), currency: record.currency }); };
+  let step = 1, date = addMonths(last.occurred_on, months);
+  for (; date <= end; date = addMonths(last.occurred_on, months * ++step)) expect(date);
+  // Payouts recorded some days late put the last one just past maturity: it is paid on the maturity date.
+  if (matures === end && daysBetween(end, date) <= recordedLate) expect(end);
  }
  return payouts.sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name));
 }

@@ -63,6 +63,8 @@
  [data-slot=dialog-content]>[data-slot=dialog-close]{top:14px;inset-inline-end:12px}
  :is(.record-form-footer,[data-slot=dialog-footer]) :is(button,a)[data-slot=button]:not(.delete-button){flex:1 1 0;min-width:0;height:auto;padding-inline:12px;white-space:normal;text-wrap:balance}
  [data-slot=dialog-body] .record-form-footer .primary{min-width:0}
+ /* A label that wraps makes its button taller; the ones beside it grow with it. */
+ [data-slot=dialog-body] :is(.record-form-footer,[data-slot=dialog-footer]){align-items:stretch}
  /* With three buttons (Cancel, Save and add another, Save) the main one takes a row of its own under the others. */
  [data-slot=dialog-content] .record-form-footer:has(>button:nth-of-type(3)) .primary{flex-basis:100%}
  /* The two above it share their row by their labels, so a long one (Save and add another) keeps one line beside Cancel. */

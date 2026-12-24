@@ -31,12 +31,15 @@
 .field-row>.field[data-fit]{flex:0 1 auto}
 /* A date is never cut short: its field keeps the room a full date needs. */
 .field-row>.field:has(>.date-picker-trigger){flex:0 0 auto}
-.field-row>.field>.field-label{line-height:1.5;white-space:nowrap}
+/* A long label wraps over its own control; the row lines up from the bottom, so the controls stay level. */
+.field-row>.field>.field-label{line-height:1.5;overflow-wrap:break-word}
 /* A note under a control (an amount's "Only … available") hangs below the field instead of lengthening it, so the row's
    controls keep one bottom and one top; the row makes room for the note under itself. */
 .field-row>.field>small{font-size:var(--type-small);line-height:1.5;margin-block-end:calc(var(--type-small) * -1.5 - 6px)}
 .field-row:has(>.field>small){padding-block-end:calc(var(--type-small) * 1.5 + 6px)}
 .field-row>.field>:is([data-slot=button],.date-picker-trigger,input,select,[data-slot=select-trigger]){height:var(--control-height);min-height:var(--control-height)}
+/* On touch a switch's options are 44px themselves, so in a row its edge is drawn inside them and it stays level. */
+@media(pointer:coarse){.field-row>.field>.segmented{padding-block:0;border:0;box-shadow:inset 0 0 0 1px var(--border)}.field-row>.field>.segmented>button::before{inset-block:4px}}
 /* A button right after a field is the field's height: a default button is 40px, which sat 2px off beside a 44px field. */
 :is(input:not([type=checkbox],[type=radio],[type=range],[type=file]),[data-slot=native-select-wrapper],[data-slot=select-trigger],.date-picker-trigger)+[data-slot=button]:not([data-size^=icon]){height:var(--control-height);min-height:var(--control-height)}
 /* Without room for a line of fields, each takes the full width, its switch and button with it. */

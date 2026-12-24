@@ -23,7 +23,7 @@ export function HistoryChart({ points, currency, fill, done, outline }: { points
    <XAxis xAxisId="scheduled" dataKey="month" hide/>
    <XAxis xAxisId="recorded" dataKey="month" tickFormatter={monthTick(locale)} minTickGap={16} {...chartAxis}/>
    <YAxis tickFormatter={moneyTick(currency, locale)} {...chartValueAxis}/>
-   <Tooltip {...chartTooltip} labelFormatter={monthLabel(locale)} formatter={(amount, name) => [money(Number(amount)), names[String(name)] ?? name]}/>
+   <Tooltip {...chartTooltip} axisId="recorded" labelFormatter={monthLabel(locale)} formatter={(amount, name) => [money(Number(amount)), names[String(name)] ?? name]}/>
    {!hidden.includes('scheduled') && <Bar xAxisId="scheduled" dataKey="scheduled" name="scheduled" {...plannedBar}/>}
    {!hidden.includes('recorded') && <Bar xAxisId="recorded" dataKey="recorded" name="recorded" {...recordedBar} fill={fill}/>}
   </BarChart></ResponsiveContainer></div>

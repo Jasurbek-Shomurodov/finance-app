@@ -16,7 +16,7 @@ const share = (part: number, whole: number) => ({ width: `${whole > 0 ? Math.min
 /** Beside the list: the period's net first, income against spending as two bars on one scale, then the count, the largest
  * expense (as entered) and the average spent a day; under it the categories most was spent in, with the way to Reports.
  * Every sum is in the display currency. */
-export function TransactionsSummary({ title, summary, average, top, currency }: { /** The period the figures cover. */ title: string; summary: ReturnType<typeof summarizeTransactions>; /** Spending per day of the period. */ average: number; top: readonly TopCategory[]; currency: string }) {
+export function TransactionsSummary({ title, summary, average, top, currency }: { /** The period the figures cover. */ title: string; summary: ReturnType<typeof summarizeTransactions>; /** Spending per day of the period; left out when nothing was spent (the Income tab). */ average: number; top: readonly TopCategory[]; currency: string }) {
  const { t, locale } = useLanguage();
  const { entered: enteredMoney } = useDisplayMoney(), categoryHue = useCategoryHue();
  // A total that adds amounts no rate converts is missing, never a partial figure (MONEY-008).
@@ -36,7 +36,7 @@ export function TransactionsSummary({ title, summary, average, top, currency }: 
    <dl className="budget-left-summary">
     <div><dt>{t('Transactions')}</dt><dd>{formatNumber(summary.count, locale, 0)}</dd></div>
     {summary.largest && <div><dt>{t('Largest expense')}</dt><dd><RollingText text={enteredMoney(summary.largest.entered.amount, summary.largest.entered.currency)}/></dd></div>}
-    <div><dt>{t('Average a day')}</dt><dd><RollingText text={total(average)}/></dd></div>
+    {(summary.spent > 0 || !known) && <div><dt>{t('Average a day')}</dt><dd><RollingText text={total(average)}/></dd></div>}
    </dl>
    {summary.missing > 0 && <p role="status" className="muted">{t('Exchange rate unavailable.')}</p>}
   </aside>

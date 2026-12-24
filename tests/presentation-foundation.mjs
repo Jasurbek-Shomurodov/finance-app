@@ -521,6 +521,8 @@ test('the history chart draws what was recorded inside an outline named by its c
  const points=[{month:'2026-09',scheduled:700,recorded:70},{month:'2026-10',scheduled:700,recorded:630}];
  r.mount(h(HistoryChart,{points,currency:'USD',fill:'var(--foreground)',done:'Spent',outline:'Planned'}));
  assert.deepEqual(r.all(byType(Bar)).map(bar=>bar.props.dataKey),['scheduled','recorded']);
+ // The chart has two named month axes and no default one, so the popup must name the axis it reads its month from (it showed “—”).
+ assert.ok(r.all(byType(recharts.XAxis)).map(axis=>axis.props.xAxisId).includes(r.find(byType(recharts.Tooltip)).props.axisId));
  const legend=r.find(node=>Array.isArray(node.props?.items)&&node.props.onToggle);
  assert.deepEqual(legend.props.items.map(item=>item.label),['Spent','Planned']);
  legend.props.onToggle('scheduled');r.update();

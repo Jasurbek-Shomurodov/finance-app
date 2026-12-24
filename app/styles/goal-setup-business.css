@@ -5,7 +5,7 @@
 .goal-setup-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;border-bottom:1px solid var(--hairline)}
 .goal-setup-spacer{width:36px}
 .goal-setup-steps{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 24px;min-width:0;margin:0;padding:0;list-style:none;font-size:var(--type-small);color:var(--muted-foreground)}
-.goal-setup-steps>li{position:relative;padding-block:6px}
+.goal-setup-steps>li{position:relative;display:flex;align-items:center;padding-block:6px}
 .goal-setup-steps>li::after{content:"";position:absolute;inset-inline:0;bottom:-11px;height:2px;border-radius:2px;background:var(--foreground);transform:scaleX(0);transform-origin:left;transition:transform var(--motion-slow) var(--ease-out)}
 [dir=rtl] .goal-setup-steps>li::after{transform-origin:right}
 .goal-setup-steps>li[aria-current=step]{color:var(--foreground);font-weight:600}

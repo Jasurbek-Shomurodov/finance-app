@@ -93,7 +93,7 @@
 .goal-funding-controls{display:grid;gap:12px;border:0;margin:0;padding:0;min-width:0}
 .goal-funding-enable{margin:0;display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;font-size:var(--type-small)}
 .goal-funding-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;border:0;margin:0;padding:0;min-width:0}
-.goal-funding-fields>label{margin:0;display:grid;align-content:start;gap:8px;min-width:0;font-size:var(--type-small);line-height:1.5}
+.goal-funding-fields>label{margin:0;display:grid;align-content:end;gap:8px;min-width:0;font-size:var(--type-small);line-height:1.5}
 .goal-funding-fields :is(input,textarea,[data-slot="native-select-wrapper"],.date-picker-trigger){width:100%;min-width:0;max-width:100%}
 .goal-funding-fields textarea{resize:vertical;min-height:80px!important;max-height:180px}
 .goal-funding-advanced{border-top:1px solid var(--border)}
@@ -190,6 +190,8 @@
 .account-security-panel h2{margin-bottom:4px}
 .account-security-panel>p:not(.error){font-size:var(--type-small);color:var(--muted-foreground);margin:4px 0 16px}
 .account-security-panel .record-form{margin:0}
+.account-security-panel .record-form>[data-slot=button]{margin-block-start:8px}
+.account-security-panel .record-form>[data-slot=button]:not(:last-child){margin-inline-end:12px}
 .account-security-panel .tracker-fields{gap:12px;align-items:start;margin-bottom:14px}
 .account-security-panel[data-mode="change_password"] .tracker-fields{grid-template-columns:repeat(3,minmax(0,1fr))}
 .account-security-panel .tracker-fields label{min-width:0;margin:0;gap:6px;font-size:var(--type-compact)}

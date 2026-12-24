@@ -157,6 +157,25 @@ test('expected payouts repeat a holding\'s latest amount at its own rhythm, and 
  assert.deepEqual(expectedPayouts(records,events,today,today),[]);
 });
 
+test('a bond or Treasury bill pays nothing after it matures, and a closed or sold-out holding pays nothing at all',()=>{
+ const dated=(id,extra={})=>[event(id+'0',id,'baseline',0,'2026-06-20',1000),event(id+'1',id,'income',9,'2026-08-10'),event(id+'2',id,'income',9,'2026-09-10',null,extra)];
+ const days=record=>expectedPayouts([record],dated(record.id),'2026-09-20','2027-09-20').map(item=>item.date);
+ // The bill matures on 10 December: that day's interest is the last one.
+ assert.deepEqual(days(record('bill','Treasury bill',1000,{date:'2026-12-10'})),['2026-10-10','2026-11-10','2026-12-10']);
+ assert.deepEqual(days(record('bond','Bond',1000,{date:'2026-10-30'})),['2026-10-10']);
+ // Coupons recorded a day or two late still leave the last one, on the maturity date, once.
+ assert.deepEqual(days(record('late','Bond',1000,{date:'2026-11-08'})),['2026-10-10','2026-11-08']);
+ // Already matured: nothing more, however recent the last coupon.
+ assert.deepEqual(days(record('done','Bond',1000,{date:'2026-09-10'})),[]);
+ // A maturity past the days asked for adds nothing at their end.
+ assert.deepEqual(expectedPayouts([record('later','Bond',1000,{date:'2027-12-10'})],dated('later'),'2026-09-20','2026-11-08').map(item=>item.date),['2026-10-10']);
+ // A date on or before the first balance is the day it was added, not a term; a share's date never ends its dividends.
+ assert.equal(days(record('open','Bond',1000,{date:'2026-06-20'})).length,12);
+ assert.equal(days(record('share','Stock',100,{date:'2026-12-10'})).length,12);
+ assert.deepEqual(days(record('closed','Stock',100,{closed_on:'2026-09-15'})),[]);
+ assert.deepEqual(days(record('sold','Stock',100,{quantity:0})),[]);
+});
+
 test('a price alert is reached at its price or beyond, and announced once',()=>{
  assert.ok(priceAlertReached({direction:'above',price:100},100));assert.ok(!priceAlertReached({direction:'above',price:100},99.99));
  assert.ok(priceAlertReached({direction:'below',price:100},90));assert.ok(!priceAlertReached({direction:'below',price:100},null));

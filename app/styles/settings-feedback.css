@@ -75,6 +75,7 @@
 /* Categories: one list a direction at a time. Each row is grip, icon tile, name and colour, this month's budget and the
    recurring bill; Edit and the bin show under the pointer and on focus, and always where nothing hovers. */
 .category-settings .panel-title .segmented{flex:none}
+.category-settings .panel-title [data-slot=button]{height:var(--control-height)}
 .category-settings .panel-title h2{flex:1 0 auto;flex-wrap:nowrap}
 .category-search{position:relative;display:flex;align-items:center;flex:1 1 11rem;max-width:13rem;margin:0}
 .category-search>svg{position:absolute;inset-inline-start:10px;color:var(--muted-foreground);pointer-events:none}
