@@ -1,0 +1,19 @@
+/* Phones, loaded last: the controls the touch floor (tables.css) leaves at a smaller shape still take the tap across 44px (RESP-044). A calendar day is 44px tall
+ * and as wide as its seventh of the picker; wider ones would make the month scroll sideways. */
+@media(pointer:coarse) and (max-width:767px){
+ .pos-day{height:var(--control-height)}
+ .pos-month-heading{grid-template-columns:var(--control-height) minmax(0,1fr) var(--control-height)}
+ .pos-month-heading button:not(.pos-year-trigger){width:var(--control-height)}
+ .segmented.page-tabs>:is(button,.page-tab-skeleton){min-width:var(--control-height)}
+ /* Up to seven page buttons stand 44px apart; more stay closer (40px), or the last one would drop to a line of its own. */
+ .records-pagination button{position:relative}.records-pagination button::after{content:"";position:absolute;inset:0 -2px}
+ .records-pagination>div:not(:has(>:nth-child(8))){gap:4px 8px}.records-pagination>div:not(:has(>:nth-child(8)))>button::after{inset:0 -4px}
+ /* The row ends 10px under the chip; a longer area would make the list itself scroll. */
+ .transaction-category-button{min-height:33px}.transaction-category-button::after{inset-block-end:-11px}
+ .transaction-member-button{position:relative}.transaction-member-button::after{content:"";position:absolute;inset:0 -10px}
+ .transaction-details-link{position:relative}.transaction-details-link::after{content:"";position:absolute;inset:-8px -9px}
+ .tag-selector-open{width:var(--control-height);height:var(--control-height);justify-content:flex-start;padding-inline-start:4px}
+ .record-dialog [data-slot=dialog-body] [data-slot=dialog-close]::after{content:"";position:absolute;inset:0 -14px}
+ .sortable-item>.drag-handle:not(.dashboard-card>*)::after{content:"";position:absolute;inset:0 -6px}
+ :where(.sortable-item>.drag-handle){position:relative}
+}

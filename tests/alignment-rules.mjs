@@ -109,3 +109,16 @@ test('a dialog footer keeps its bin a 44px square beside Cancel and Save, also o
   assert.ok(phoneShare, 'no phone rule sharing the footer width');
   assert.match(phoneShare.selector, /:not\(\.delete-button\)/);
 });
+
+test('on a phone the small controls take the tap across 44px, from the last stylesheet so no screen undoes it (RESP-044)',()=>{
+ const entry=fs.readFileSync('app/globals.css','utf8'),phone=fs.readFileSync('app/styles/phone-targets.css','utf8');
+ assert.match(entry,/phone-targets\.css";\s*$/,'the phone sizes load last');
+ // Only touch phones: tablets and desktops keep their sizes.
+ assert.match(phone,/^\/\*[^]*?\*\/\s*@media\(pointer:coarse\) and \(max-width:767px\)\{[^]*\n\}\s*$/);
+ for(const rule of [/\.pos-day\{height:var\(--control-height\)\}/,/\.pos-month-heading\{grid-template-columns:var\(--control-height\) minmax\(0,1fr\) var\(--control-height\)\}/,/\.page-tabs>:is\(button,\.page-tab-skeleton\)\{min-width:var\(--control-height\)\}/,/\.records-pagination button::after\{[^}]*inset:0 -2px\}/,/>div:not\(:has\(>:nth-child\(8\)\)\)\{gap:4px 8px\}/,/\.transaction-category-button\{min-height:33px\}/,/\.transaction-member-button::after\{[^}]*inset:0 -10px\}/,/\.record-dialog \[data-slot=dialog-body\] \[data-slot=dialog-close\]::after\{[^}]*inset:0 -14px\}/,/\.sortable-item>\.drag-handle:not\(\.dashboard-card>\*\)::after\{[^}]*inset:0 -6px\}/,/:where\(\.sortable-item>\.drag-handle\)\{position:relative\}/,/\.tag-selector-open\{width:var\(--control-height\);height:var\(--control-height\)/,/\.transaction-details-link::after\{[^}]*inset:-8px -9px\}/]) assert.match(phone,rule);
+ // The chip's area ends inside its row's 10px of padding, so the list never scrolls by itself.
+ const below=Number(phone.match(/category-button::after\{inset-block-end:-(\d+)px/)[1])-1,pad=Number(fs.readFileSync('app/styles/transactions-table.css','utf8').match(/tr\.transaction-row\{[^}]*padding:(\d+)px/)[1]);
+ assert.ok(below<=pad,`${below}px under the chip, ${pad}px of padding`);
+ // The seven columns share the picker's width, so taller days never make a month scroll sideways.
+ assert.match(fs.readFileSync('app/styles/forms.css','utf8'),/\.pos-month-grid\{display:grid;grid-template-columns:repeat\(7,minmax\(0,1fr\)\)/);
+});
