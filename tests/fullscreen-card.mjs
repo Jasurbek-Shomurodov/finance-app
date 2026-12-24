@@ -81,5 +81,8 @@ test('the net worth card carries the button, and the stylesheet lays the open ca
  const rule=css.match(/\.overview-hero\[data-fullscreen\]\{([^}]*)\}/)?.[1]??'';
  assert.match(rule,/position:fixed;inset:0;z-index:40/);assert.match(rule,/height:100dvh/);
  assert.match(css,/\.overview-hero\[data-fullscreen\]>\.portfolio-chart\{flex:1 1 0;min-height:320px/);
+ // The card sits in a sticky dashboard column, whose own stacking would keep it under the drawer and the other column.
+ const letGo=css.indexOf('.sticky-side:has([data-fullscreen]){position:static}');
+ assert.ok(letGo>css.indexOf('.sticky-side{position:sticky'),'the column stops being sticky while its card is full screen');
  for(const file of fs.readdirSync('lib/locales')){const labels=JSON.parse(fs.readFileSync('lib/locales/'+file,'utf8'));assert.ok(labels['Open in full screen']&&labels['Exit full screen'],file);}
 });

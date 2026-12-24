@@ -78,6 +78,9 @@
 /* A side column beside a longer one (`useStickySide`): one that fits the screen stays under the top bar; a taller one
    scrolls with the page until its foot shows, then holds, so the long column never runs beside a blank strip. */
 .sticky-side{position:sticky;top:min(84px,calc(100dvh - var(--side-height,0px) - 24px));align-self:start}
+/* A sticky column stacks its cards apart from the page, so a card filling the screen from inside it would open under the
+   drawer, the top bar and the next column. The column lets go while it holds one. */
+.sticky-side:has([data-fullscreen]){position:static}
 
 /* Page title block. */
 .page-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px 24px;min-height:40px}
