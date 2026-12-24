@@ -122,3 +122,19 @@ test('on a phone the small controls take the tap across 44px, from the last styl
  // The seven columns share the picker's width, so taller days never make a month scroll sideways.
  assert.match(fs.readFileSync('app/styles/forms.css','utf8'),/\.pos-month-grid\{display:grid;grid-template-columns:repeat\(7,minmax\(0,1fr\)\)/);
 });
+
+test('a dropdown\u2019s arrow and the record form\u2019s Close sit at the end edge in either direction (RTL-012)',()=>{
+ const select=loadTS('components/ui/native-select.tsx',{'@/lib/utils':{cn:(...parts)=>parts.filter(Boolean).join(' ')}}).NativeSelect;
+ const html=renderToStaticMarkup(React.createElement(select,null,React.createElement('option',null,'A')));
+ const icon=html.match(/<svg[^>]*>/)[0];
+ assert.match(icon,/\bend-3\.5\b/);assert.match(html,/\bpe-10\b/);
+ // A physical side wins over the stylesheet's logical one in a right-to-left page, and the arrow covers the text.
+ assert.doesNotMatch(html,/(?<![\w-])(?:right|left|pr|pl)-[\d.]+/);
+ assert.match(fs.readFileSync('components/record-dialog.tsx','utf8'),/<DialogClose className="absolute top-4 end-4"/);
+});
+
+test('a month switcher wraps on a narrow phone, so Today is never cut off (RESP-045)',()=>{
+ assert.match(css,/\.budget-month-nav\{display:flex;flex-wrap:wrap;/);
+ // A date field fills its line by default, which in a wrapping row would split the switcher over three lines.
+ assert.match(css,/\.budget-month-nav \.date-picker-trigger\{width:auto\}/);
+});

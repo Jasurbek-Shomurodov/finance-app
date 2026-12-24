@@ -220,7 +220,11 @@ button.overview-row{width:auto;border:0;background:none;font:inherit;text-align:
 .overview-content-loading{display:flex;flex-direction:column;gap:20px}
 
 /* Budget: the Planned / Actual / Remaining table with the Left to budget card beside it. */
-.budget-month-nav{display:flex;align-items:center;gap:6px}
+/* On a 320px phone Today moves under the month instead of past the edge. */
+.budget-month-nav{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+/* Its month is as wide as its words: a full-width field would push the arrows to lines of their own. */
+.budget-month-nav .date-picker-trigger{width:auto}
+@media(max-width:400px){.budget-month-nav{column-gap:4px}}
 /* The arrows, the month and Today are one height on the page; in the top bar the bar's own rule sizes them. */
 .budget-month-nav :is([data-slot=button],.date-picker-trigger){height:var(--control-height);min-height:var(--control-height)}
 .budget-period{min-width:8.5em;font-size:var(--type-compact);font-weight:600;text-align:center;white-space:nowrap}

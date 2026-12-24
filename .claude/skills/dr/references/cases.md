@@ -334,6 +334,7 @@ secondary text `#68655f` in light mode (the reference app's `#777573` fails AA o
 | RESP-042 | D1 | The 44px touch floor never stretches a shape | Touch at 375: Plan funding checkboxes; colour dots in Edit category, tag, business and benchmark | Checkboxes and dots keep equal width and height; an invisible area takes the tap `[dr 2026-12-24]`. Fixed 2026-12-24 |
 | RESP-043 | D1 | Setup guide on a phone | Settings › Businesses › Setup guide at 375 | Text beside its icon at full width with the button under it (it was one word a line) `[dr 2026-12-24]`. Fixed 2026-12-24 |
 | RESP-044 | D1 | Small controls take the tap across 44px on a phone | Touch at 375 and 320, light and dark, and in Arabic: probe with `elementFromPoint` around each calendar day, month arrow, page tab, page number, category chip, owner picture, details link, tag arrow, drag handle and the record dialog's Close | 44px both ways; a calendar day is 44px tall and a seventh of the picker wide, no sideways scroll; tablet and desktop sizes unchanged. Known exceptions: page numbers when there are more than seven buttons (40px wide), Sankey labels, colour dots (34px wide), the Recurring calendar's days at 320 (40px wide), an ⓘ beside a field (38px or more) `[dr 2026-12-24]`. Fixed 2026-12-24 |
+| RESP-045 | D1 | Today is never cut off beside a month | Reports, Cash flow and Budget at 320: right edge of Today against the page's | Inside the page; it moves under the month when the row is full (324 and 359 > 320 before) `[bug 2026-12-24]`. Fixed 2026-12-24 |
 
 ## THEME — light and dark
 
@@ -367,6 +368,7 @@ secondary text `#68655f` in light mode (the reference app's `#777573` fails AA o
 | RTL-009 | D1 | Sheets and drawers in RTL | Arabic: Edit multiple sheet, mobile drawer | Slide in from the left; close button and footer mirrored |
 | RTL-010 | D0 | Server-rendered RTL | `curl -s -H 'Accept-Language: ar' <host>/` and `/sign-in` | Root of the page has `dir="rtl"` and `lang="ar"` in the served HTML before JavaScript |
 | RTL-011 | D2 | Legal page language marks | /terms in ar | English body keeps `dir=ltr lang=en`; the translated h1 and the "This document is available in English." note carry the page language |
+| RTL-012 | D1 | A dropdown's arrow and the record form's Close sit at the end edge | Arabic at 375: Transactions' category filter, any income source form, Add income: distance of `native-select-icon` from the inline end, and Close against the title | Arrow 14px from the end edge, clear of the text; Close opposite the title (both sat on the text) `[bug 2026-12-24]`. Fixed 2026-12-24 |
 
 ## I18N — copy
 
