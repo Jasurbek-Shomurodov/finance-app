@@ -456,3 +456,21 @@ test('SET-011 the financial report downloads as a multi-page PDF built from the 
   expect(pdf.getPageCount()).toBeGreaterThan(3);
   await expect(page.getByRole('status').filter({ hasText: 'Your PDF is ready.' })).toBeVisible();
 });
+
+test('SHELL-034 a tab left open across an update of the app reloads by itself when its old code is gone', async ({ page }) => {
+  await page.goto('/upcoming');
+  await expect(page.locator('.recurring-row').first()).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  // The new deployment no longer serves the files this page was built with; a fresh page asks for files that exist.
+  let missing = 0;
+  await page.route('**/_next/static/chunks/**', route => { missing++; return route.fulfill({ status: 404, body: 'Not found' }); });
+  page.once('framenavigated', () => page.unroute('**/_next/static/chunks/**'));
+  const reloaded = page.waitForEvent('load');
+  await page.locator('.recurring-row .recurring-edit').first().click();
+  await reloaded;
+  expect(missing).toBeGreaterThan(0);
+  await expect(page.locator('.recurring-row').first()).toBeVisible();
+  await expect(page.getByText('Please try again.')).toHaveCount(0);
+  await page.locator('.recurring-row .recurring-edit').first().click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+});

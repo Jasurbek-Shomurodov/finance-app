@@ -168,6 +168,7 @@ currencies (USD primary). Compute every expected figure yourself first.
 | SHELL-031 | P1 | ⌘/Ctrl+Enter saves, Escape dismisses alerts `[e2e KEY-004 KEY-005]` | Edit an expense, type two lines in Notes with Enter between them, press ⌘Enter; when "Saved" shows, press Escape | Enter in the note is a line break; ⌘Enter saves and closes; the Saved alert goes at once on Escape; with a dialog open Escape closes the dialog and leaves the alert |
 | SHELL-032 | P1 | Enter passes what is not a field | Add expense: Enter from Amount onward; a form with a ⓘ, a checkbox and a date | Focus stops on typed fields, lists and picker buttons (date, account, category) in reading order; ⓘ hints, checkboxes, switches and the footer are passed; a picker button opens on Enter; a suggestion list takes a highlighted option on Enter |
 | SHELL-033 | P2 | Phone action key and input methods | Phone: focus each field of Add expense and Sign in; desktop: type a Japanese or Chinese word with an input method and confirm it with Enter | The keyboard's action key reads Next while fields follow and Done on the last field of a form; the confirming Enter keeps the focus in the field and saves nothing |
+| SHELL-034 | P0 | A tab open across an app update `[e2e SHELL-034]` | Open Recurring, deploy a new version (or block `/_next/static/chunks/`), then tap a schedule or open another page | The page reloads by itself onto the new version and works; "Please try again." shows only when the reload did not help, and its Retry loads the page afresh |
 
 ## DASH — dashboard
 
