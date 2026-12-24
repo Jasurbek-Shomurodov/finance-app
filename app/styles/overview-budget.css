@@ -7,9 +7,15 @@
 .overview-hero-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 /* The card laid over the whole app: it stays in the page's tree and only its box moves, under dialogs (z 50), over the top bar (z 30). */
 .workspace .content .overview-hero[data-fullscreen]{position:fixed;inset:0;z-index:40;width:100%;height:100dvh;margin:0;border:0;border-radius:0;box-shadow:none;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column}
-/* Everything keeps its own height and the chart takes the room left; a window too short for that scrolls the card. */
+/* Everything keeps its own height and the chart takes the room left; a window too short for that scrolls the card. The
+   chart does not clip, so a day's popup taller than it runs over the figures below instead of being cut off. */
 .overview-hero[data-fullscreen]>*{flex:none}
-.workspace .content .overview-hero[data-fullscreen]>.portfolio-chart{flex:1 1 0;min-height:320px;overflow:hidden}
+.workspace .content .overview-hero[data-fullscreen]>.portfolio-chart{flex:1 1 0;min-height:320px}
+/* The popup ends inside the window: the figures and tools above the chart take about 340px. A longer list of that day's
+   activity stops there, and pressing the day opens all of it. */
+.overview-hero[data-fullscreen] .portfolio-tooltip{display:flex;flex-direction:column;max-height:max(380px,calc(100dvh - 345px))}
+.overview-hero[data-fullscreen] .portfolio-tooltip>header{flex:none}
+.overview-hero[data-fullscreen] .portfolio-tooltip-body{min-height:0}
 .overview-hero-value{display:grid;gap:4px;min-width:0}
 .overview-hero-value h2{font-family:var(--font-display);font-size:var(--type-display);font-weight:var(--weight-display);letter-spacing:var(--tracking-display);line-height:1.15}
 .overview-hero-value>p{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:2px;font-size:var(--type-small);color:var(--muted-foreground)}

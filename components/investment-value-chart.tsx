@@ -78,6 +78,9 @@ export function InvestmentValueChart({points,series,currency,tooltip,onPointSele
  // Each line's latest figure sits at its right end, spread so close lines keep readable labels (about 24px apart).
  const endMoney=endLabelMoney(currency,locale);
  const ends=spreadLabels(series.flatMap(item=>{const value=lastPoint?.[item.key];return typeof value==='number'&&Number.isFinite(value)?[{value,color:item.color}]:[];}),axis.domain,(axis.domain[1]-axis.domain[0])*24/Math.max(1,height-65)).map(item=>({at:item.at,color:item.color,text:endMoney(item.value)}));
+ // In the page the popup may hang below the chart, since the page scrolls. Full screen has nothing below to scroll to, so
+ // there it moves up beside the day, no higher than the chart's top, and lets the pointer through: it lies in the pointer's
+ // way, and would otherwise hold the chart on one day. Pressing the day opens the same details, with their links.
  const chart=<ResponsiveContainer width="100%" height={navigable?Math.max(200,height-44):height}><ComposedChart data={data} accessibilityLayer onClick={state=>{
    // A drag through time ends in a click; it moved the chart and opens no day. Clicks in the axis margins report a
    // stale index; only open the hovered point.
@@ -92,7 +95,7 @@ export function InvestmentValueChart({points,series,currency,tooltip,onPointSele
   <XAxis dataKey="timestamp" type="number" scale="time" domain={timeDomain(first,last,view)} allowDataOverflow={!!view} ticks={dayTicks(first,last,view,mobile?3:5)} interval="preserveStartEnd" tickFormatter={date=>formatDate(historyChartDate(Number(date)),locale)} minTickGap={32} {...chartAxis}/>
   <YAxis domain={axis.domain} ticks={axis.ticks} allowDataOverflow tickFormatter={distinctMoneyTick(axis.ticks,currency,locale)} {...chartValueAxis}/>
   {ends.length>0&&<YAxis yAxisId="ends" domain={axis.domain} ticks={ends.map(item=>item.at)} width={endLabelWidth(ends)} tick={<EndLabelTick labels={ends}/>} {...chartEndAxis}/>}
-  <Tooltip {...chartTooltip} position={mobile?{x:0,y:40}:undefined} offset={{x:0,y:20}} allowEscapeViewBox={{x:false,y:true}} content={tapOpensDetails?noTooltip:tooltip} labelFormatter={date=>formatDate(historyChartDate(Number(date)),locale)} formatter={amount=>money(Number(amount))} wrapperStyle={{zIndex:20,pointerEvents:'auto',maxWidth:'100%',...(mobile?{width:'100%',whiteSpace:'normal' as const}:{})}}/>
+  <Tooltip {...chartTooltip} position={mobile?{x:0,y:40}:undefined} offset={{x:0,y:20}} allowEscapeViewBox={{x:false,y:!navigable}} content={tapOpensDetails?noTooltip:tooltip} labelFormatter={date=>formatDate(historyChartDate(Number(date)),locale)} formatter={amount=>money(Number(amount))} wrapperStyle={{zIndex:20,pointerEvents:navigable?'none':'auto',maxWidth:'100%',...(mobile?{width:'100%',whiteSpace:'normal' as const}:{})}}/>
   {series.map(item=><Area key={item.key} type="monotone" dataKey={item.key} name={item.label} baseValue="dataMin" {...(item.primary?leadArea(id):{...chartLine,fill:'none'})} stroke={item.color} strokeDasharray={item.dash} connectNulls={false} activeDot={false}/>)}
  </ComposedChart></ResponsiveContainer>;
  if(!navigable)return <div className="portfolio-chart" role="group" aria-label={t(label)}>{chart}</div>;

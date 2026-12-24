@@ -72,6 +72,13 @@ test('full screen: a zoomed chart draws only the days in view and fits both axes
  try{
   const root=InvestmentValueChart({points,series,currency:'USD',floor:100,navigable:true});
   assert.equal(root.props['data-navigable'],'');
+  // Full screen has no page below to hang into: the popup stays level with the chart. In the page it may drop below.
+  const popup=node=>[node.props.children].flat(3).find(child=>child?.type==='Tooltip')??[node.props.children].flat(3).filter(child=>child?.props).map(popup).find(Boolean);
+  assert.deepEqual(popup(root).props.allowEscapeViewBox,{x:false,y:false});
+  assert.deepEqual(popup(InvestmentValueChart({points,series,currency:'USD'})).props.allowEscapeViewBox,{x:false,y:true});
+  // Level with the chart it lies in the pointer's way, so it must not catch it and hold the chart on one day.
+  assert.equal(popup(root).props.wrapperStyle.pointerEvents,'none');
+  assert.equal(popup(InvestmentValueChart({points,series,currency:'USD'})).props.wrapperStyle.pointerEvents,'auto');
   const result=root.props.children[1].props.children;
   assert.deepEqual(result.props.data.map(point=>point.date),['2026-09-05','2026-09-10','2026-09-15','2026-09-20']);
   const axis=result.props.children.find(child=>child.type==='XAxis');
