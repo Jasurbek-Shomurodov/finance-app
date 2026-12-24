@@ -61,6 +61,14 @@ name, amount or date that happens to match (migration 119).
   of its start month and change its end date, and `move_schedule_day` moves its receipts' `earning_due_on` too.
   `keepsRecordedPayments` (`lib/earning-sources.ts`) is the same check for the sample workspace.
   `tests/income-source-day-sql.mjs` covers this.
+- An asset's estimated monthly income and the monthly plan made from it are one amount (migration 181): editing the
+  plan in Recurring or Income sources changes the estimate, and editing the estimate changes the plan. It holds
+  between an open property or business and its one active monthly plan in the same currency, also when a plan is added,
+  resumed or made monthly; one that ends before a newer one starts was replaced and no longer counts
+  (so a rise planned ahead shows in the estimate at once), and the newer one keeps its own start when the asset is saved;
+  an estimate of zero, another rhythm, a paused plan or several plans are left alone. The monthly estimate counts the
+  asset and skips its plan (`duplicatesAssetEstimate`), so the two may never differ. The sample workspace does the same
+  through `withOneIncomeAmount` (`lib/earning-sources.ts`). `tests/asset-income-amount-sql.mjs` covers this.
 - A loan's month is settled by a payment dated in it, whichever way it was recorded: Recurring's Record payment
   (`account_activity`, action `repayment`) or Loans › Record payment (an `investment_history` withdrawal), joined by
   `withTrackerRepayments` (`lib/planning.ts`), deduped by id, for the planning read, the bot and the PDF. Rent and

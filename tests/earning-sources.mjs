@@ -82,6 +82,13 @@ test('source loading and save failures remain owner-isolated, including late res
  run('third');run('fourth');assert.equal(requests[3].options.signal.aborted,true);requests[3].reply([variable]);requests[4].reply([]);await flush();assert.deepEqual(run('fourth').sources,[]);
 });
 
+test('a sample source saved earlier reads its amount from its schedule, so a later estimate edit is not undone',async()=>{
+ const render=harness('hooks/use-earning-sources.ts','useEarningSources',{earningSourceSchema});
+ const seed=amount=>({...fixed,id:id(91),schedule_id:id(91),amount}),run=amount=>render(null,true,0,()=>{},()=>{},[seed(amount)]);
+ await run(2100).save(seed(2100));
+ assert.equal(run(2100).sources.length,1);assert.equal(run(2500).sources[0].amount,2500);
+});
+
 test('a receipt\'s scheduled date is chosen from the open scheduled dates only, never typed, while the received date stays editable',()=>{
  const ui=fs.readFileSync('components/income-record-form.tsx','utf8');
  assert.match(ui,/<DueDateField[^>]*date=\{editing\.earning_due_on\?\?''\} choices=\{fixedSource\?dueChoices:\[\]\}/);
