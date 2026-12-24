@@ -28,11 +28,11 @@ import { sortAssetsByWorth } from '@/lib/asset-sort';
 import { portfolioHoldings } from '@/lib/portfolio-performance';
 import { isInvestmentRecord } from '@/lib/comparison-profile';
 import { UnassignedHoldings, useAccountTools } from '@/components/planning/accounts/account-tools';
-import { marketEntry, type MarketData } from '@/lib/market';
+import { convertAmount, marketEntry, marketRates, type MarketData } from '@/lib/market';
 import { Segmented } from '@/components/presentation-foundation/segmented';
 import { Pagination } from '@/components/presentation-foundation/pagination';
 import type { PropertyTotals } from '@/lib/property-totals';
-import { holdingGain, monthlyAssetIncome, type HoldingSum } from '@/lib/holding-figures';
+import { holdingGain, monthlyAssetIncome, type PricedHolding } from '@/lib/holding-figures';
 import { depositToday } from '@/lib/deposit-interest';
 import { pnlOf, type InvestmentPnl, type PnlTotals } from '@/lib/investment-pnl';
 import { PortfolioPnl, pnlFact } from '@/components/investment-pnl/pnl-figure';
@@ -41,7 +41,7 @@ import { scrollBehavior } from '@/hooks/scroll-behavior';
 type Props = {
  excludedCurrencies?:string[];
  accounts: HoldingAccount[]; accountsLoading:boolean; accountsError:string; onRetryAccounts:()=>void; onAddHolding:(kind:'Cash'|'Stock'|'Crypto',accountId:string)=>void;
- records: Entry[]; currency: string; market: MarketData | null; /** The workspace's net worth (`lib/net-worth.ts`), the same one Overview shows. */ worth: NetWorth;
+ records: Entry[]; /** The planning read's records: the income plans of the assets (loading and failing with the accounts). */ plannedRecords: readonly Entry[]; currency: string; market: MarketData | null; /** The workspace's net worth (`lib/net-worth.ts`), the same one Overview shows. */ worth: NetWorth;
  forecast: ReturnType<typeof estimatedCashFlow>; forecastReady: boolean; loading: boolean; demo: boolean;
  onAdd: () => void; onEdit: (entry: Entry) => void; onTrack: (entry: Entry) => void; onDelete: (entry: Entry) => void; /** Retires a holding: its history stays and it leaves the lists. */ onClose?: (entry: Entry) => void;
  /** Opens the Tracker on Money invested for an asset (a purchase or a repair, paid from a cash account). */
@@ -71,9 +71,10 @@ function PropertyYear({ totals, money }: { totals?: PropertyTotals; money: (amou
 const figureLoading = <Skeleton className="h-7 w-28 max-w-full"/>;
 
 /** What the rentals, businesses and interest-bearing holdings bring in a month; "—" with a note when one has no rate. */
-function AssetIncome({ income, currency, loading }: { income: HoldingSum; currency: string; loading: boolean }) {
- const { t } = useLanguage();
- if (!income.count) return null;
+function AssetIncome({ holdings, records = [], market, currency, waiting, error }: { holdings: readonly PricedHolding[]; /** The planning records, with the assets' income plans. */ records?: readonly Entry[]; market: MarketData | null; currency: string; /** The reads it needs: the holdings and the plans. */ waiting: boolean[]; error: string }) {
+ const { t } = useLanguage(), loading = waiting.some(Boolean);
+ const income = monthlyAssetIncome(holdings, depositToday().slice(0, 7), records, (amount, from) => convertAmount(amount, from, currency, marketRates(market)));
+ if (error || !income.count) return null;
  const missing = !loading && income.amount === null;
  return <div><span>{t('Monthly income from assets')}</span><strong>{loading ? figureLoading : income.amount === null ? '—' : <AnimatedMoney value={income.amount} currency={currency}/>}</strong>{missing && <small>{t('Exchange rate unavailable.')}</small>}</div>;
 }
@@ -128,7 +129,7 @@ function useKindLink({ openKind, ready, hasCards, onFilter, holdings, accounts }
  useEffect(() => { if (linked.at) (linked.at === 'holdings' ? holdings : accounts).current?.scrollIntoView({ block: 'start', behavior: scrollBehavior() }); }, [linked, holdings, accounts]);
 }
 
-export function AssetDashboard({ excludedCurrencies=[], accounts, accountsLoading, accountsError, onRetryAccounts, onAddHolding, records, currency, market, worth, loading, demo, onAdd, onEdit, onTrack, onInvest, onDelete, onClose, quoteLabel, openKind, propertyTotals = null, pnl = null, pnlError = false, onShowPnl }: Props) {
+export function AssetDashboard({ excludedCurrencies=[], accounts, accountsLoading, accountsError, onRetryAccounts, onAddHolding, records, plannedRecords, currency, market, worth, loading, demo, onAdd, onEdit, onTrack, onInvest, onDelete, onClose, quoteLabel, openKind, propertyTotals = null, pnl = null, pnlError = false, onShowPnl }: Props) {
  const { t, locale } = useLanguage();
  const [category, setCategory] = useState('all');
  const holdingsRef = useRef<HTMLElement>(null), accountsRef = useRef<HTMLElement>(null);
@@ -151,7 +152,6 @@ export function AssetDashboard({ excludedCurrencies=[], accounts, accountsLoadin
  const visible = filtered.slice((page - 1) * assetsPerPage, page * assetsPerPage);
  const money = (amount: number, unit = currency) => formatMoney(amount, unit, locale);
  const counted = (key: string, count: number) => t(key, { count: formatNumber(count, locale, 0) });
- const income = monthlyAssetIncome(holdings, depositToday().slice(0, 7));
  const selectCategory = (kind: string) => { setCategory(kind); setAssetPage(1); };
  const scrollTo = (target: HTMLElement | null) => target?.scrollIntoView({ block: 'start', behavior: scrollBehavior() });
  // Tapping a row in the allocation list moves the reader down to the filtered assets it now shows. A kind held only in
@@ -191,7 +191,7 @@ export function AssetDashboard({ excludedCurrencies=[], accounts, accountsLoadin
      <PartialTotal currencies={excludedCurrencies}/>
     </div>
     <div className="portfolio-summary-metrics"><div><span>{t('Outstanding debt')}</span><strong>{loading ? figureLoading : <AnimatedMoney value={worth.totalDebt} currency={currency}/>}</strong></div><div><span>{t('Net worth')}</span><strong>{loading ? figureLoading : <AnimatedMoney value={worth.netWorth} currency={currency}/>}</strong></div>
-    <AssetIncome income={income} currency={currency} loading={loading}/>{onShowPnl && <PortfolioPnl pnl={loading ? null : pnl} error={pnlError} currency={currency} onOpen={onShowPnl}/>}</div>
+    <AssetIncome holdings={holdings} records={plannedRecords} market={market} currency={currency} waiting={[loading, accountsLoading]} error={accountsError}/>{onShowPnl && <PortfolioPnl pnl={loading ? null : pnl} error={pnlError} currency={currency} onOpen={onShowPnl}/>}</div>
    </div>
    <div className="portfolio-summary-allocation">
     <h3>{t('Asset allocation')}</h3>

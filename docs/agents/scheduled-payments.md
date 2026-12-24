@@ -61,14 +61,11 @@ name, amount or date that happens to match (migration 119).
   of its start month and change its end date, and `move_schedule_day` moves its receipts' `earning_due_on` too.
   `keepsRecordedPayments` (`lib/earning-sources.ts`) is the same check for the sample workspace.
   `tests/income-source-day-sql.mjs` covers this.
-- An asset's estimated monthly income and the monthly plan made from it are one amount (migration 181): editing the
-  plan in Recurring or Income sources changes the estimate, and editing the estimate changes the plan. It holds
-  between an open property or business and its one active monthly plan in the same currency, also when a plan is added,
-  resumed or made monthly; one that ends before a newer one starts was replaced and no longer counts
-  (so a rise planned ahead shows in the estimate at once), and the newer one keeps its own start when the asset is saved;
-  an estimate of zero, another rhythm, a paused plan or several plans are left alone. The monthly estimate counts the
-  asset and skips its plan (`duplicatesAssetEstimate`), so the two may never differ. The sample workspace does the same
-  through `withOneIncomeAmount` (`lib/earning-sources.ts`). `tests/asset-income-amount-sql.mjs` covers this.
+- An entered amount is never changed by another one (the user's rule, 24 December 2026; migration 182 undid the copying
+  of 181). An asset's estimated monthly income and the plan made from it may differ. The monthly estimate, the income
+  cards, Income over time and Goals count the plans in force that month and fall back on the asset's estimate only when
+  it has none (`assetPlans` / `assetMonthlyIncome` in `lib/finance.ts`); the asset's own card shows what was entered.
+  Saving an asset leaves the start of a plan that replaced an earlier one alone (181).
 - A loan's month is settled by a payment dated in it, whichever way it was recorded: Recurring's Record payment
   (`account_activity`, action `repayment`) or Loans › Record payment (an `investment_history` withdrawal), joined by
   `withTrackerRepayments` (`lib/planning.ts`), deduped by id, for the planning read, the bot and the PDF. Rent and

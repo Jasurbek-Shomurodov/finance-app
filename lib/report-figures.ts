@@ -5,7 +5,7 @@ import { unwrapSignedBackup } from './backup-envelope';
 import { isCurrency } from './currencies';
 import type { EarningSource } from './earning-sources';
 import { emptyBudget, type BudgetState } from './budget';
-import { assets, expenses, income, liabilities, normalizeEntry, unitPricedKinds, value, type Entry } from './finance';
+import { assetPlans, assets, expenses, income, liabilities, normalizeEntry, unitPricedKinds, value, type Entry } from './finance';
 import { convertAmount, instrumentFor, instrumentKey, marketEntry, marketRates, quotedUnitPrice, type MarketData, type Quote } from './market';
 import { incomeCardTotals, monthlyIncomeCards } from './monthly-income-cards';
 import type { Activity, PlanningData } from './planning';
@@ -143,5 +143,8 @@ export function consolidatedCashFlow(ledger: ReportLedger, flows: ReadonlyMap<st
 export function expectedMonthlyIncome(sources: readonly EarningSource[], records: readonly Entry[], currency: string, month: string, period: { start: string; end: string }) {
  const current = sources.filter(s => s.currency === currency && !s.archived && (!s.start_date || s.start_date <= period.end) && (!s.end_date || s.end_date >= period.start));
  if (current.some(s => s.mode === 'variable' ? !((s.approx_monthly ?? 0) > 0) : reportNumber(s.amount) === null)) return null;
- return incomeCardTotals(monthlyIncomeCards(records.filter(r => r.currency === currency), month, current)).estimate;
+ // An asset whose plans are in another currency is counted there, by its plans, never here by the estimate entered on it.
+ const elsewhere = new Set(records.filter(r => r.currency === currency && assetPlans(records, r, month).some(plan => plan.currency !== currency)).map(r => r.id));
+ const inCurrency = records.filter(r => r.currency === currency && !(r.kind === 'Other income' && r.business_id && elsewhere.has(r.business_id)));
+ return incomeCardTotals(monthlyIncomeCards(inCurrency.map(r => elsewhere.has(r.id) ? { ...r, estimated_monthly_income: 0 } : r), month, current)).estimate;
 }

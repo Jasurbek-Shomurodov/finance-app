@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadTS } from './helpers/load-ts.mjs';
-const { monthlyIncomeCards } = loadTS('lib/monthly-income-cards.ts');
+const { monthlyIncomeCards, incomeCardTotals } = loadTS('lib/monthly-income-cards.ts');
+const { incomeStillExpected } = loadTS('lib/cash-flow-outlook.ts');
 const entry = (id, kind, extra = {}) => ({ id, kind, name: 'Snoonu', currency: 'USD', amount: 5700, date: '2026-09-01', frequency: 'Monthly', ...extra });
 test('salary receipts that name their schedule annotate its card without adding their amounts', () => {
  const rows = [entry('schedule', 'Salary'), entry('receipt', 'Salary', { frequency: 'Once', occurrence_record_id: 'schedule' }), entry('receipt2', 'Salary', { frequency: 'Once', occurrence_record_id: 'schedule' })];
@@ -10,9 +11,17 @@ test('salary receipts that name their schedule annotate its card without adding 
  assert.equal(cards.length, 1); assert.equal(cards[0].amount, 5700); assert.equal(cards[0].excluded, false); assert.equal(cards[0].notes.length, 1);
  assert.deepEqual(rows, before);
 });
-test('linked asset schedules annotate their existing estimate even with different names', () => {
+test('linked asset schedules join their asset card, which reads the plan and not the entered estimate', () => {
  const cards = monthlyIncomeCards([entry('business', 'Business', { estimated_monthly_income: 1500 }), entry('plan', 'Business income', { name: 'Payout', business_id: 'business' })], '2026-09');
- assert.equal(cards.length, 1); assert.equal(cards[0].amount, 1500); assert.deepEqual(cards[0].notes, ['Already included in the business estimate.']);
+ assert.equal(cards.length, 1); assert.equal(cards[0].amount, 5700); assert.equal(cards[0].entry.estimated_monthly_income, 1500); assert.deepEqual(cards[0].notes, ['Already included in the business estimate.']);
+});
+test('a plan in another currency is converted into its asset card, and without a rate the estimate is unknown', () => {
+ const records = [entry('flat', 'Property', { currency: 'USD', estimated_monthly_income: 1000 }), entry('rent', 'Rent income', { currency: 'UZS', amount: 6000000, income_source_id: 'flat' })];
+ const [card] = monthlyIncomeCards(records, '2026-09', [], undefined, { USD: 1, UZS: 12000 });
+ assert.equal(card.amount, 500);
+ const unknown = monthlyIncomeCards(records, '2026-09');
+ assert.equal(unknown[0].amount, null); assert.deepEqual(incomeCardTotals(unknown), { estimate: 0, received: 0, missing: 1 });
+ assert.equal(incomeStillExpected(unknown, amount => amount), null);
 });
 test('distinct explicit sources and unmatched inactive schedules are preserved', () => {
  const cards = monthlyIncomeCards([entry('s1', 'Salary', { earning_source_id: 'one' }), entry('s2', 'Salary', { earning_source_id: 'two', frequency: 'Once' }), entry('later', 'Other income', { name: 'Later', date: '2027-01-01' })], '2026-09');

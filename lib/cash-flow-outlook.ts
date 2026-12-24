@@ -21,7 +21,7 @@ export type MonthOutlook = {
  rate: number | null;
 };
 
-type Card = { amount: number; excluded: boolean; receivedAmount: number; missing: number; entry: Pick<Entry, 'currency'> };
+type Card = { amount: number | null; excluded: boolean; receivedAmount: number; missing: number; entry: Pick<Entry, 'currency'> };
 
 /** Income still expected this month: every scheduled or estimated source's shortfall, in its own currency, converted
  * and added. A source that already brought more than its estimate expects nothing more; it never lowers another's. */
@@ -29,7 +29,7 @@ export function incomeStillExpected(cards: readonly Card[], convert: Convert): n
  let total = 0;
  for (const card of cards) {
   if (card.excluded) continue;
-  if (card.missing) return null;
+  if (card.missing || card.amount === null) return null;
   const value = convert(Math.max(0, card.amount - card.receivedAmount), card.entry.currency);
   if (value === null) return null;
   total += value;

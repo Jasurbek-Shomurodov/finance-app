@@ -30,7 +30,7 @@ test('asset plans backfill once, save atomically, preserve precision and isolate
 
 import {loadTS} from './helpers/load-ts.mjs';
 import {stylesheet} from './helpers/stylesheet.mjs';
-const {withAssetIncomePlans,withOneIncomeAmount,legacyEarningSources}=loadTS('lib/earning-sources.ts');
+const {withAssetIncomePlans,legacyEarningSources}=loadTS('lib/earning-sources.ts');
 const {estimatedCashFlow}=loadTS('lib/finance.ts');
 test('demo generates selectable linked plans without counting asset income twice',()=>{
  const asset={id:id(20),kind:'Property',name:'Qushbegi',currency:'USD',amount:60000,date:'2020-01-01',frequency:'Once',estimated_monthly_income:450.125,quantity:1,ownership_percentage:100};
@@ -39,24 +39,6 @@ test('demo generates selectable linked plans without counting asset income twice
  assert.equal(withAssetIncomePlans(rows).length,2);
  assert.equal(estimatedCashFlow(rows,'2020-01').plannedIncome,450.125);
  assert.equal(withAssetIncomePlans([asset],[{linked_record_id:asset.id,archived:true}]).length,1);
-});
-test('the sample workspace keeps an asset estimate and its monthly plan at one amount, as migration 181 does',()=>{
- const asset={id:id(20),kind:'Business',name:'Cafe',currency:'USD',amount:60000,date:'2020-01-01',frequency:'Once',estimated_monthly_income:1000,quantity:1,ownership_percentage:100};
- const [first,plan]=withAssetIncomePlans([asset]);
- const edited=withOneIncomeAmount([first,{...plan,amount:1}],plan.id);
- assert.deepEqual([edited[0].estimated_monthly_income,edited[1].amount],[1,1]);
- assert.equal(estimatedCashFlow(edited,'2020-01').plannedIncome,1,'the monthly estimate follows the edited plan');
- const raised=withOneIncomeAmount([{...first,estimated_monthly_income:1200.5},plan],asset.id);
- assert.deepEqual([raised[0].estimated_monthly_income,raised[1].amount],[1200.5,1200.5]);
- const kept=(rows,changed)=>assert.equal(withOneIncomeAmount(rows,changed),rows);
- kept([first,{...plan,amount:1,frequency:'Yearly'}],plan.id);
- kept([first,{...plan,amount:1,currency:'EUR'}],plan.id);
- kept([first,{...plan,amount:1},{...plan,id:id(21),amount:2}],plan.id);
- kept([{...first,estimated_monthly_income:0},plan],asset.id);
- kept([first,{...plan,amount:1,source_paused:true}],plan.id);
- kept([first,plan],'missing');
- const replaced=withOneIncomeAmount([first,{...plan,end_date:'2026-06-30'},{...plan,id:id(21),date:'2026-07-01',amount:1400}],id(21));
- assert.deepEqual([replaced[0].estimated_monthly_income,replaced[1].amount],[1400,1000],'a plan that ended before the new one began keeps its amount');
 });
 test('picker supports category hover, focus, touch, searching, and keyboard selection',()=>{
  // Income source and Linked to share one picker, which holds the interaction.

@@ -151,3 +151,13 @@ test('the report values holdings and totals net worth exactly as Overview does',
   assert.equal(report.net,overview.netWorth);assert.equal(report.debt,overview.totalDebt);assert.deepEqual(report.excluded,overview.excludedCurrencies);
  }
 });
+
+test('expected income by currency counts an asset plan once, in the plan\'s own currency, never beside the entered estimate',()=>{
+ const {expectedMonthlyIncome}=loadTS('lib/report-figures.ts');
+ const flat={id:'flat',kind:'Property',name:'Flat',currency:'USD',amount:60000,date:'2026-01-01',frequency:'Once',estimated_monthly_income:1000};
+ const rent=(currency,amount)=>({id:'rent',kind:'Rent income',name:'Rent',currency,amount,date:'2026-01-01',frequency:'Monthly',income_source_id:'flat'});
+ const expected=(currency,records)=>expectedMonthlyIncome([],records,currency,'2026-09',{start:'2026-09-01',end:'2026-09-30'});
+ assert.equal(expected('USD',[flat]),1000);
+ assert.equal(expected('USD',[flat,rent('USD',450)]),450);
+ assert.equal(expected('USD',[flat,rent('UZS',6000000)]),0);assert.equal(expected('UZS',[flat,rent('UZS',6000000)]),6000000);
+});

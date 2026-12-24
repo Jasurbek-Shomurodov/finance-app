@@ -115,6 +115,23 @@ export const monthly=(e:Entry,month?:string)=>{
 const duplicatesBusinessEstimate = (entry: Entry, businessIds: Set<string>) => ['Other income','Business income'].includes(entry.kind) && !!entry.business_id && businessIds.has(entry.business_id);
 export const duplicatesAssetEstimate = (entry:Entry,businessIds:Set<string>,propertyIds:Set<string>) => duplicatesBusinessEstimate(entry,businessIds)||(entry.kind==='Rent income'&&!!entry.income_source_id&&propertyIds.has(entry.income_source_id));
 
+/** The repeating income plans linked to an asset that are in force in `month`: not paused, archived, ended before it or
+ * starting after it. `duplicatesAssetEstimate` leaves them out of the other income, so they are never counted twice. */
+export const assetPlans = (entries: readonly Entry[], asset: Entry, month?: string) => {
+ const ids = new Set([asset.id]), none = new Set<string>();
+ return entries.filter(e => ['Business income', 'Rent income'].includes(e.kind) && e.frequency !== 'Once' && !e.source_paused && !(month ? archivedIn(e, month) : e.archived)
+  && !(month && ((e.date && e.date.slice(0, 7) > month) || (e.end_date && e.end_date.slice(0, 7) < month)))
+  && duplicatesAssetEstimate(e, asset.kind === 'Business' ? ids : none, asset.kind === 'Property' ? ids : none));
+};
+/** What an asset is expected to bring in `month`, in one currency: what its plans in force come to, else the
+ * estimate entered on it. The user's two amounts may differ; neither is ever changed to match the other. `convert`
+ * brings a plan into the currency asked for; one without a rate leaves the income unknown (null), never the entered one. */
+export function assetMonthlyIncome(entries: readonly Entry[], asset: Entry, month?: string, convert: (amount: number, currency: string) => number | null = amount => amount): number | null {
+ const plans = assetPlans(entries, asset, month);
+ if (!plans.length) return convert(asset.estimated_monthly_income ?? 0, asset.currency);
+ return plans.reduce<number | null>((sum, plan) => { const amount = convert(monthly(plan, month), plan.currency); return sum === null || amount === null ? null : sum + amount; }, 0);
+}
+
 // Budget lines as the forecasts read them (lib/budget-forecast.ts makes them from a Budget state).
 /** A month's spending budget as the forecasts read it: one Budget line, the spending categories it covers and its
  * amount in the display currency. In flex mode the Flexible bucket is one line over every flexible category. */
@@ -154,7 +171,7 @@ export function estimatedCashFlow(entries: Entry[], month?: string, lines?: read
  const estimatedAssets = entries.filter(e => ['Business','Property',...interestKinds].includes(e.kind) && (e.estimated_monthly_income ?? 0) > 0 && earnsIn(e, month));
  const businessIds = new Set(estimatedAssets.filter(e => e.kind === 'Business').map(e => e.id));
  const propertyIds = new Set(estimatedAssets.filter(e=>e.kind==='Property').map(e=>e.id));
- const estimatedIncome = estimatedAssets.reduce((sum,e) => sum + (e.estimated_monthly_income ?? 0), 0);
+ const estimatedIncome = estimatedAssets.reduce((sum,e) => sum + (assetMonthlyIncome(entries, e, month) ?? 0), 0);
  const otherIncome = variableIncome + entries.filter(e => income.includes(e.kind) && !duplicatesAssetEstimate(e, businessIds, propertyIds)).reduce((sum,e) => sum + monthly(e, month), 0);
  // Entries are already in one currency, so every bill converts to itself.
  const monthlyExpenses = budgetedSpending(lines ?? [], scheduledByKey(entries, month, e => expenses.includes(e.kind), amount => amount));

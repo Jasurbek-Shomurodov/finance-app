@@ -87,20 +87,6 @@ export function withAssetIncomePlans(records:Entry[],sources:EarningSource[]=[])
  return additions.length?[...records,...additions]:records;
 }
 
-/** An asset's estimated monthly income and its monthly plan are one amount: `changedId` is the asset or the plan just
- * saved, and the other follows it. The database does the same for a saved workspace (migration 181), under the same
- * rules: the asset's one active monthly plan, in its currency (a plan that ends before a newer one starts was replaced by it); an
- * estimate of zero is neither made nor carried over. */
-export function withOneIncomeAmount(records:Entry[],changedId:string):Entry[]{
- const planned=(row:Entry)=>row.frequency==='Once'||row.source_paused||row.archived?null:row.kind==='Business income'?row.business_id:row.kind==='Rent income'?row.income_source_id:null;
- const changed=records.find(row=>row.id===changedId),assetId=changed&&(['Property','Business'].includes(changed.kind)?changed.id:planned(changed));
- const asset=assetId?records.find(row=>row.id===assetId):undefined,all=asset?records.filter(row=>planned(row)===asset.id):[];
- const plans=all.filter(row=>!row.end_date||!all.some(newer=>newer.date>row.end_date!));
- if(!asset||asset.closed_on||!(Number(asset.estimated_monthly_income)>0)||plans.length!==1||plans[0].frequency!=='Monthly'||plans[0].currency!==asset.currency)return records;
- const [plan]=plans,amount=changed===asset?asset.estimated_monthly_income!:plan.amount;
- return amount>0?records.map(row=>row===asset?{...row,estimated_monthly_income:amount}:row===plan?{...row,amount}:row):records;
-}
-
 export function earningSourcePaymentStatus(source:EarningSource,date:string,occurrences:readonly {record_id:string;due_on:string;status:string}[]){
  if(source.mode!=='fixed'||!source.start_date||!source.frequency)return null;
  const due=salaryDueDate({date:source.start_date,recurrence_days:source.recurrence_days,frequency:source.frequency},date);

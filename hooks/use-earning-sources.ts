@@ -17,9 +17,7 @@ export function useEarningSources(user:string|null,demo:boolean,revision:number,
  if(!demo&&sample!==noSources)setSample(noSources);
  // Rendering never exposes the previous account's sources.
  const saved=useMemo(()=>remote.data.map(normalize),[remote.data]);
- // A sample source reads its amount from its schedule, which an asset's edited estimate changes too (withOneIncomeAmount).
- const scheduled=(source:EarningSource)=>{const seed=source.mode==='fixed'&&!source.archived?demoSeeds.find(row=>row.id===(source.schedule_id??source.id)):undefined;return seed?{...source,amount:seed.amount}:source;};
- const sources=demo?[...sample.map(scheduled),...demoSeeds.filter(source=>!sample.some(row=>row.id===source.id))]:saved;
+ const sources=demo?[...sample,...demoSeeds.filter(source=>!sample.some(row=>row.id===source.id))]:saved;
  async function save(source:EarningSource){
   const result=earningSourceSchema.safeParse(source);if(!result.success)throw Error('Check the income source fields.');
   const parsed=result.data,scope=owner;

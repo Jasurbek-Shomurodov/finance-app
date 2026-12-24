@@ -7,6 +7,25 @@ test('forecast uses personal estimates without multiplying ownership or duplicat
  const result=estimatedCashFlow([business,{id:'p',kind:'Property',estimated_monthly_income:500},{kind:'Other income',business_id:'b',amount:900,frequency:'Monthly'},{kind:'Salary',amount:2000,frequency:'Monthly'},{kind:'Living expense',amount:600,frequency:'Monthly'}]);
  assert.equal(result.estimatedAssets.length,2);assert.equal(result.plannedIncome,3500);assert.equal(result.otherIncome,2000);assert.equal(result.monthlyExpenses,600);assert.equal(result.estimatedIncome,1500);assert.equal(result.forecast,2900);assert.equal(value(business),22000);
 });
+test('an asset with a plan counts the plan in force, not the estimate entered on it',()=>{
+ const asset=(id,kind,estimate)=>({id,kind,estimated_monthly_income:estimate});
+ const plan=(link,amount,change={})=>({kind:'Business income',business_id:link,amount,frequency:'Monthly',date:'2020-01-01',...change});
+ const rent=(link,amount,change={})=>plan(null,amount,{kind:'Rent income',income_source_id:link,...change});
+ const income=(entries,month='2026-12')=>{const flow=estimatedCashFlow(entries,month);assert.equal(flow.otherIncome,0,'the plan is never added twice');return flow.plannedIncome;};
+ const cafe=asset('b','Business',1000),flat=asset('p','Property',450);
+ assert.equal(income([cafe,plan('b',1)]),1);assert.equal(cafe.estimated_monthly_income,1000,'the entered estimate is only read');
+ assert.equal(income([cafe,plan('b',1),flat,rent('p',500)]),501);
+ assert.equal(income([cafe]),1000,'no plan');
+ assert.equal(income([cafe,plan('b',1,{source_paused:true})]),1000,'a paused plan');
+ assert.equal(income([cafe,plan('b',1,{archived:true})]),1000,'an archived plan');
+ assert.equal(income([cafe,plan('b',1,{end_date:'2026-10-31'})]),1000,'an ended plan');
+ assert.equal(income([cafe,plan('b',1,{frequency:'Once',date:'2026-12-05'})]),1000,'a receipt is not a plan');
+ assert.equal(income([cafe,plan('b',12000,{frequency:'Yearly'})]),1000,'a yearly plan is spread over the year');
+ // A rent that goes up counts from its own month.
+ const rise=[flat,rent('p',400,{end_date:'2027-06-30'}),rent('p',600,{date:'2027-07-01'})];
+ assert.deepEqual(['2027-06','2027-07'].map(month=>income(rise,month)),[400,600]);
+ assert.equal(estimatedCashFlow([cafe,plan('b',1)]).plannedIncome,1,'an average month');
+});
 test('estimates convert with records and do not become asset value',()=>{
  const record={id:'p',name:'Rental',kind:'Property',amount:10000,cost:0,currency:'USD',estimated_monthly_income:500};
  const converted=marketEntry(record,'UZS',{fx:{rate:12000},quotes:{}});

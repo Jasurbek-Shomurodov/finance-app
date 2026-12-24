@@ -27,7 +27,10 @@ test('income from assets adds rentals, businesses and interest until their term 
  const cd = entry('CD', 'Deposit', 20000, { rate: 4.6, estimated_monthly_income: 76.67, interest_ends: '2026-10-15' });
  const car = entry('Car', 'Vehicle', 24000, { estimated_monthly_income: 50 });
  assert.ok(earnsMonthly(condo, '2026-11') && earnsMonthly(cd, '2026-10') && !earnsMonthly(cd, '2026-11') && !earnsMonthly(car, '2026-11'));
- assert.deepEqual(monthlyAssetIncome([priced(condo), priced(cd), priced(car)], '2026-10'), { amount: 2176.67, count: 2 });
- assert.deepEqual(monthlyAssetIncome([priced(condo, 2), priced(cd, 2)], '2026-11'), { amount: 4200, count: 1 }, 'converted, and a matured deposit earns nothing');
- assert.deepEqual(monthlyAssetIncome([priced(condo), priced(cd, null)], '2026-10'), { amount: null, count: 2 }, 'a missing rate reads as missing');
+ const income = (holdings, month, rate = 1, records = []) => monthlyAssetIncome(holdings, month, records, amount => rate === null ? null : amount * rate);
+ assert.deepEqual(income([priced(condo), priced(cd), priced(car)], '2026-10'), { amount: 2176.67, count: 2 });
+ assert.deepEqual(income([priced(condo), priced(cd)], '2026-11', 2), { amount: 4200, count: 1 }, 'converted, and a matured deposit earns nothing');
+ assert.deepEqual(income([priced(condo), priced(cd)], '2026-10', null), { amount: null, count: 2 }, 'a missing rate reads as missing');
+ const plan = { ...entry('Rent', 'Rent income', 1800), frequency: 'Monthly', date: '2026-01-01', income_source_id: condo.id };
+ assert.deepEqual(income([priced(condo), priced(cd)], '2026-10', 1, [condo, plan]), { amount: 1876.67, count: 2 }, 'a plan in force counts instead of the entered estimate, as on the Dashboard');
 });

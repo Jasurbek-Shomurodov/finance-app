@@ -1,5 +1,5 @@
 import { shiftMonth } from './calendar-days';
-import { monthly, income, ownAmount, interestKinds, interestCompounding, duplicatesAssetEstimate, type Entry } from './finance';
+import { monthly, income, ownAmount, interestKinds, interestCompounding, duplicatesAssetEstimate, assetPlans, type Entry } from './finance';
 import { capitalizedInterest, copiesCapitalizedInterest, type HistoryEvent } from './investment-history';
 import { convertAmount } from './market';
 import { depositInterest } from './deposit-interest';
@@ -59,11 +59,15 @@ export function incomeHistory(records:Entry[],events:HistoryEvent[],incomeRecord
   const estimates=records.filter(record=>['Business','Property',...interestKinds].includes(record.kind)).map(record=>({record,amount:interestKinds.includes(record.kind)?depositInterest(events.filter(event=>event.record_id===record.id),Number(record.rate),month,interestCompounding(record),record.date):Number(record.estimated_monthly_income??0)}));
   const businessIds=new Set(estimates.filter(({record,amount})=>record.kind==='Business'&&amount>0).map(({record})=>record.id));
   const propertyIds=new Set(estimates.filter(({record,amount})=>record.kind==='Property'&&amount>0).map(({record})=>record.id));
-  const addEstimate=(entry:Entry,amount:number)=>{
-   if(!amount)return;const converted=convertAmount(amount,entry.currency,currency,rates);
+  const addEstimate=(entry:Entry,amount:number,unit=entry.currency)=>{
+   if(!amount)return;const converted=convertAmount(amount,unit,currency,rates);
    if(converted===null||!Number.isFinite(converted)){estimateMissing++;return;}expected[group(entry)]+=converted;
   };
-  for(const {record,amount} of estimates)addEstimate(record,amount);
+  // An asset with a plan in force counts the plan, each in its own currency (assetMonthlyIncome's rule).
+  for(const {record,amount} of estimates){
+   const plans=amount>0?assetPlans(incomeRecords,record,month):[];
+   if(plans.length)for(const plan of plans)addEstimate(record,monthly(plan,month),plan.currency);else addEstimate(record,amount);
+  }
   for(const entry of incomeRecords)if(income.includes(entry.kind)&&!duplicatesAssetEstimate(entry,businessIds,propertyIds))addEstimate(entry,monthly(entry,month));
   const estimatedTotal=Object.values(expected).reduce((sum,amount)=>sum+amount,0);
   return {expected,estimatedTotal,estimateMissing};

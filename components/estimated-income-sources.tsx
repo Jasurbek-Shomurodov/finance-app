@@ -22,7 +22,7 @@ export function EstimatedIncomeSources({ entries, month, earningSources = [], ra
    return <li key={entry.id} className={isExcluded ? 'income-source-card is-excluded' : 'income-source-card'} style={{ '--source-color': categoryColor(entry.kind) } as CSSProperties}>
     <span className={`income-receipt-indicator${received ? ' is-received' : ''}`} role="img" aria-label={t(received ? 'Income received this month' : 'No income received this month')} title={t(received ? 'Income received this month' : 'No income received this month')}>{received ? <Check size={16} strokeWidth={2.5} aria-hidden="true"/> : <Clock3 size={16} aria-hidden="true"/>}</span>
     <div className="income-source-heading"><span className="income-source-icon">{entry.kind === 'Salary' ? <BriefcaseBusiness size={20}/> : <ArrowDownLeft size={20}/>}</span><strong>{entry.name || t(entry.kind)}</strong><CategoryBadge kind={entry.kind} label={t(entry.kind)}/></div>
-    <span className="income-source-amount">{formatMoney(amount, entry.currency, locale)}</span>
+    <span className="income-source-amount">{amount === null ? '—' : formatMoney(amount, entry.currency, locale)}</span>
    </li>;
   })}</ul> : <p className="muted">{t('No income is included for this month. Add a monthly salary or another income source below.')}</p>}
  </section>;

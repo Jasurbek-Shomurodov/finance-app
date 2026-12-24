@@ -1,7 +1,7 @@
 "use client";
 import type { Dispatch, SetStateAction } from 'react';
 import { requestJson } from '@/lib/api-client';
-import { withAssetIncomePlans, withOneIncomeAmount, resolveEarningSource, type EarningSource } from '@/lib/earning-sources';
+import { withAssetIncomePlans, resolveEarningSource, type EarningSource } from '@/lib/earning-sources';
 import { showDeleted, showSaved } from '@/lib/feedback';
 import { liabilities, type Entry } from '@/lib/finance';
 import { resolveIncomeSource } from '@/lib/income-sources';
@@ -64,7 +64,7 @@ export function useRecordSave(input: RecordSaveInput) {
             if(move)record.business_id=move.from;
             const datesProblem=debtDatesProblem(record);
             if(datesProblem)throw Error(datesProblem);
-            if (demo) { const lent=lendFromAccount(rows,record); setRows(withOneIncomeAmount(withAssetIncomePlans(applyRecordChange(lent.rows,lent.rows.find(row=>row.id===record.id),lent.loan),input.sources),record.id)); }
+            if (demo) { const lent=lendFromAccount(rows,record); setRows(withAssetIncomePlans(applyRecordChange(lent.rows,lent.rows.find(row=>row.id===record.id),lent.loan),input.sources)); }
             else {
                 await requestJson('/api/records', { body: record });
                 // The lists show the change now; the reload that follows takes a few seconds.

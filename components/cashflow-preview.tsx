@@ -26,7 +26,7 @@ function IncomeStatus({card}:{card:Card}){
  const {t}=useLanguage();
  if(card.excluded)return null;
  if(!card.received)return <span className="status-badge">{t('Expected')}</span>;
- return card.missing||card.receivedAmount>=card.amount?<span className="status-badge is-paid">{t('Received')}</span>:<span className="status-badge">{t('Partly received')}</span>;
+ return card.missing||card.amount===null||card.receivedAmount>=card.amount?<span className="status-badge is-paid">{t('Received')}</span>:<span className="status-badge">{t('Partly received')}</span>;
 }
 /** One source of the month: its estimate and what came in, each in the source's own currency (AGENTS.md, entered or converted). */
 function IncomeRow({card,onOpen}:{card:Card;/** Opens the source, schedule or payment behind the row. */onOpen?:(card:Card)=>void}){
@@ -34,9 +34,9 @@ function IncomeRow({card,onOpen}:{card:Card;/** Opens the source, schedule or pa
  const received=card.entered??{amount:card.receivedAmount,currency:card.entry.currency};
  return <tr {...openProps(onOpen&&(()=>onOpen(card)),t('Open {name}',{name:card.entry.name||t(card.entry.kind)}))}><td><div className="record-name"><CategoryIcon kind={card.entry.kind}/><div><strong>{card.entry.name||t(card.entry.kind)}</strong><small>{card.excluded?`${t('Not scheduled')} · ${t(card.entry.kind)}`:t(card.entry.kind)}</small></div></div></td>
   <td data-label={t('Status')}><IncomeStatus card={card}/></td>
-  <td data-label={t('Expected')}>{card.excluded?'—':formatMoney(card.amount,card.entry.currency,locale)}</td>
+  <td data-label={t('Expected')}>{card.excluded||card.amount===null?'—':formatMoney(card.amount,card.entry.currency,locale)}</td>
   <td data-label={t('Received')} className={card.received&&!card.missing&&received.amount>0?'positive':undefined}>{card.received&&!card.missing?formatSignedMoney(received.amount,received.currency,locale):'—'}</td>
-  <td data-label={t('Progress')}>{!card.excluded&&!card.missing&&<ProgressLine value={card.receivedAmount} target={card.amount} tone="income"/>}</td></tr>;
+  <td data-label={t('Progress')}>{!card.excluded&&!card.missing&&card.amount!==null&&<ProgressLine value={card.receivedAmount} target={card.amount} tone="income"/>}</td></tr>;
 }
 
 /** Cash flow's overview: the month's income by source beside what is still to come (`closing`). The budget, mortgage

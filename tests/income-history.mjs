@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import ts from 'typescript';
-import {monthly,income,ownAmount,interestKinds,interestCompounding,duplicatesAssetEstimate} from '../lib/finance.ts';
+import {monthly,income,ownAmount,interestKinds,interestCompounding,duplicatesAssetEstimate,assetPlans} from '../lib/finance.ts';
 import {convertAmount} from '../lib/market.ts';
 import {depositInterest} from '../lib/deposit-interest.ts';
 import {capitalizedInterest,copiesCapitalizedInterest} from '../lib/investment-history.ts';
@@ -10,7 +10,7 @@ import * as days from '../lib/calendar-days.ts';
 import {loadTS} from './helpers/load-ts.mjs';
 const {ratesOf}=loadTS('lib/transaction-rates.ts');
 const source=ts.transpileModule(fs.readFileSync('lib/income-history.ts','utf8').replace(/^import .*;\n/gm,'').replace(/export /g,''),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
-const history=new Function('monthly','income','ownAmount','interestKinds','interestCompounding','duplicatesAssetEstimate','convertAmount','depositInterest','shiftMonth','ratesOf','capitalizedInterest','copiesCapitalizedInterest',source+';return incomeHistory;')(monthly,income,ownAmount,interestKinds,interestCompounding,duplicatesAssetEstimate,convertAmount,depositInterest,days.shiftMonth,ratesOf,capitalizedInterest,copiesCapitalizedInterest);
+const history=new Function('monthly','income','ownAmount','interestKinds','interestCompounding','duplicatesAssetEstimate','assetPlans','convertAmount','depositInterest','shiftMonth','ratesOf','capitalizedInterest','copiesCapitalizedInterest',source+';return incomeHistory;')(monthly,income,ownAmount,interestKinds,interestCompounding,duplicatesAssetEstimate,assetPlans,convertAmount,depositInterest,days.shiftMonth,ratesOf,capitalizedInterest,copiesCapitalizedInterest);
 const event=(id,record_id,amount,type='income')=>({id,record_id,event_type:type,amount,occurred_on:'2026-09-10',balance:null});
 const payment=(id,kind,amount,extra={})=>({id,kind,amount,currency:'USD',frequency:'Once',date:'2026-09-10',...extra});
 test('income includes dividends, salaries, rent, business and interest without counting Tracker copies twice',()=>{
@@ -26,6 +26,15 @@ test('recurring salary is forecast-only, ownership is not reapplied to personal 
  const result=history(records,[],cash,'USD',undefined,'2026-09-17');
  assert.equal(result.expected.salary,2000);assert.equal(result.expected.business,1000);assert.equal(result.estimatedTotal,3000);assert.equal(result.totalReceived,0);
  assert.ok(result.points.every(point=>point.estimate===3000));assert.equal(result.points[0].month,'2026-09');
+});
+test('the estimate counts an asset plan in force in its own currency, from its own month, instead of the entered estimate',()=>{
+ const records=[{id:'b',kind:'Business',currency:'USD',estimated_monthly_income:1000},{id:'p',kind:'Property',currency:'USD',estimated_monthly_income:450}];
+ const plan=(id,kind,amount,extra)=>payment(id,kind,amount,{frequency:'Monthly',date:'2026-01-01',...extra});
+ const cash=[plan('cafe','Business income',1,{business_id:'b'}),plan('old','Rent income',400,{income_source_id:'p',end_date:'2026-10-31'}),plan('new','Rent income',7200000,{income_source_id:'p',currency:'UZS',date:'2026-11-01'})];
+ const result=history(records,[],cash,'USD',{USD:1,UZS:12000},'2026-09-17');
+ assert.equal(result.expected.business,1);assert.equal(result.expected.rent,400);
+ assert.deepEqual(result.points.slice(0,3).map(point=>point.estimate),[401,401,601]);
+ assert.equal(history(records,[],cash,'USD',{USD:1},'2026-11-17').points[0].estimate,null,'a plan without a rate leaves the estimate unknown');
 });
 test('dated deposit balances estimate interest but do not invent a received payment',()=>{
  const result=history([{id:'d',kind:'Deposit',currency:'USD',rate:12}],[{...event('base','d',0,'baseline'),balance:1000,occurred_on:'2026-09-01'}],[],'USD',undefined,'2026-09-17');

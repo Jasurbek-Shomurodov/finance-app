@@ -1,6 +1,6 @@
 import { depositToday } from './deposit-interest';
 import type { EarningSource } from './earning-sources';
-import { income, monthly, duplicatesAssetEstimate, ownAmount, type Entry } from './finance';
+import { income, monthly, duplicatesAssetEstimate, assetMonthlyIncome, ownAmount, type Entry } from './finance';
 import { earnsMonthly } from './holding-figures';
 import { convertAmount } from './market';
 import { amountIn, type Money, type PairRate, type RateTable } from './money';
@@ -10,8 +10,9 @@ import { ratesOrPair } from './transaction-rates';
  * what came in as it was entered, when every payment shares one currency (a mix leaves it null and `receivedAmount`, in the
  * card's currency, is shown). `missing` counts payments in another currency that no rate converts: the card is marked
  * received, but its received amount is unknown (—, with "Exchange rate unavailable."), never counted as zero. `paid` lists
- * the month's payments, so a total can convert each one at the rates of its own day. */
-type IncomeCard = { entry: Entry; amount: number; asset: boolean; excluded: boolean; notes: string[]; received: boolean; receivedAmount: number; missing: number; paid: Entry[]; entered?: Money | null };
+ * the month's payments, so a total can convert each one at the rates of its own day. `amount` is null when an asset's plan
+ * is in a currency no rate converts: its estimate is unknown. */
+type IncomeCard = { entry: Entry; amount: number | null; asset: boolean; excluded: boolean; notes: string[]; received: boolean; receivedAmount: number; missing: number; paid: Entry[]; entered?: Money | null };
 
 /** Unlinked one-time receipts group only by the ids they carry (AGENTS: never by name); without one each stands alone. */
 function receiptKey(entry: Entry): string {
@@ -81,7 +82,7 @@ export function monthlyIncomeCards(entries: Entry[], month: string, sources: Ear
  const included = recurring.filter(entry => monthly(entry, month) > 0 && !duplicatesAssetEstimate(entry, businessIds, propertyIds));
  const cards: IncomeCard[] = [
   ...included.map(entry => ({ entry, amount: monthly(entry, month), asset: false, excluded: false, notes: [] as string[], received: false, receivedAmount: 0, missing: 0, paid: [] as Entry[] })),
-  ...assets.map(entry => ({ entry, amount: entry.estimated_monthly_income ?? 0, asset: true, excluded: false, notes: [] as string[], received: false, receivedAmount: 0, missing: 0, paid: [] as Entry[] })),
+  ...assets.map(entry => ({ entry, amount: assetMonthlyIncome(entries, entry, month, (amount, currency) => amountIn({ amount, currency }, entry.currency, rates)), asset: true, excluded: false, notes: [] as string[], received: false, receivedAmount: 0, missing: 0, paid: [] as Entry[] })),
   ...sources.filter(estimatedVariably).map(approximateCard),
  ];
  for (const entry of recurring.filter(entry => !included.includes(entry))) {
@@ -96,7 +97,7 @@ export function monthlyIncomeCards(entries: Entry[], month: string, sources: Ear
    : entry.frequency === 'Once' ? 'One-time payments are not added to the monthly estimate.' : 'Outside its start and end dates for this month.';
   if (existing) {
    // Actual payments accumulate only within this month; estimates stay intact.
-   if (existing.excluded && existing.entry.frequency === 'Once' && entry.frequency === 'Once') existing.amount += entry.amount;
+   if (existing.excluded && existing.entry.frequency === 'Once' && entry.frequency === 'Once') existing.amount = (existing.amount ?? 0) + entry.amount;
    existing.received ||= received;
    // What was received counts the owner's share of a "Whole business" figure, as Cash flow's Income received does.
    const value = received ? amountIn({ amount: ownAmount(entry), currency: entry.currency }, existing.entry.currency, ratesOrPair(entry, rates)) : 0;
@@ -108,7 +109,7 @@ export function monthlyIncomeCards(entries: Entry[], month: string, sources: Ear
   }
  }
  // Larger sources first, compared in one currency: each card is in its own (a source in sums is not larger than one in dollars).
- const size = (card: IncomeCard) => amountIn({ amount: card.amount, currency: card.entry.currency }, 'USD', rates) ?? card.amount;
+ const size = (card: IncomeCard) => amountIn({ amount: card.amount ?? 0, currency: card.entry.currency }, 'USD', rates) ?? card.amount ?? 0;
  return cards.sort((a, b) => Number(a.excluded) - Number(b.excluded) || Number(b.entry.kind === 'Salary') - Number(a.entry.kind === 'Salary') || size(b) - size(a));
 }
 
@@ -126,7 +127,7 @@ function enteredWith(before: Money | null | undefined, payment: Entry): Money | 
  * `missing` counts amounts no rate converts; the received total is then unknown. */
 export function incomeCardTotals(cards: readonly (Pick<IncomeCard, 'amount' | 'excluded' | 'receivedAmount' | 'missing'> & { entry?: Pick<Entry, 'currency'>; paid?: readonly Entry[] })[], convert: (amount: number, currency: string) => number | null = amount => amount, convertPaid?: (payment: Entry) => number | null) {
  return cards.reduce((sum, card) => {
-  const currency = card.entry?.currency ?? '', estimate = card.excluded ? 0 : convert(card.amount, currency);
+  const currency = card.entry?.currency ?? '', estimate = card.excluded ? 0 : card.amount === null ? null : convert(card.amount, currency);
   const paid = convertPaid ? (card.paid ?? []).map(convertPaid) : [convert(card.receivedAmount, currency)];
   const unknown = (convertPaid ? 0 : card.missing ?? 0) + paid.filter(value => value === null).length;
   return { estimate: sum.estimate + (estimate ?? 0), received: paid.reduce<number>((total, value) => total + (value ?? 0), sum.received), missing: sum.missing + unknown + Number(estimate === null) };
