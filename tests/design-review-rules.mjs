@@ -341,7 +341,7 @@ test('the 9 October 2026 full review fixes stay fixed (SCR-097…SCR-104, HEAD-0
  assert.match(css,/\.comparison-table th\{text-align:start;white-space:normal;/);assert.match(css,/\.comparison-table :is\(th,td\):not\(:first-child\)\{text-align:end\}/);
  // Small figure tables become labelled cards on a phone.
  assert.match(css,/\.label-table tbody td\[data-label\]::before\{content:attr\(data-label\)/);
- assert.match(read('components/portfolio-allocation-plan.tsx'),/<table className="label-table">/);
+ assert.match(read('components/portfolio-allocation-plan.tsx'),/<table className="label-table allocation-table">/);
  // Reminders: the explanation is behind the ⓘ, not a grey sentence under the heading.
  assert.match(read('components/reminder-panel.tsx'),/<PanelTitle title=\{t\('Reminders'\)\} hint=/);
  // Form dialogs keep their explanation behind the ⓘ and read it to screen readers only.
@@ -369,7 +369,7 @@ test('the 9 October 2026 follow-up stays fixed (THEME-009, MOT-001, MOT-005, A11
  assert.match(reports,/rowId = \(key: string\) => `\$\{idBase\}\$\{encodeURIComponent\(key\)\}`/);
  assert.match(reports,/className="pnl-drill" id=\{rowId\(key\) \+ ":drill"\} aria-label=\{t\('Show transactions'\)\} aria-labelledby=/);
  // Small report-row controls keep their size but take a 44px tap on touch screens.
- assert.match(css,/:not\([^)]*\.pnl-toggle,\.pnl-drill,\.report-drill>button\)\{min-height:44px!important\}/);
+ assert.match(css,/:not\([^)]*\.pnl-toggle,\.pnl-drill,\.report-drill>button[^)]*\)\{min-height:44px!important\}/);
  assert.match(css,/:is\(\.pnl-toggle,\.pnl-drill\)::after\{content:"";position:absolute;inset:-11px\}/);
  assert.match(css,/\.report-drill>button::after\{content:"";position:absolute;inset:-12px\}/);
 });
