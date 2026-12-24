@@ -5,11 +5,13 @@ const {historyCashflowColumns}=await import('../lib/investment-history.ts');
 const {historyIncomeRecords}=loadTS('lib/portfolio-history.ts');
 let closes=async()=>[];
 let rates=async()=>[];
+let dated=async data=>data;
 // The route with its real import graph; only the session, the database, the price feed and the kept rates are stand-ins.
 const api=(session,supa)=>loadTS('app/api/portfolio-history/route.ts',{
  '@/lib/supabase':{session:async()=>{const auth=await session();return auth&&{user:{id:'me'},...auth};},supa},
  '@/lib/holding-price-reader':{keptSeries:(...args)=>closes(...args)},
  '@/lib/history-fx':{...loadTS('lib/history-fx.ts'),keptHistoryRates:(...args)=>rates(...args)},
+ '@/lib/viewer-day-rates':{withViewerDayRates:async(data,auth,currencies)=>dated(data,auth,await currencies)},
  '@/lib/deposit-interest':{...loadTS('lib/deposit-interest.ts'),depositToday:()=>'2026-09-30'},
 }).GET;
 test('history and actual cash flows remain owner-scoped and cash-flow pagination is complete',async()=>{
@@ -188,6 +190,26 @@ test('the history comes with each past day\'s rates, in the currencies it is kep
   rates=async()=>{throw Error('no key');};
   const without=await GET();assert.equal(without.status,200);assert.deepEqual((await without.json()).fx,[]);
  }finally{rates=async()=>[];}
+});
+
+test('a receipt saved without its day\'s rates still shows in another display currency (Income over time read — in UZS)',async()=>{
+ const {incomeHistory}=loadTS('lib/income-history.ts');
+ const {withPlanningDayRates}=loadTS('lib/day-rate-tables.ts');
+ const row=(id,date,day_rates)=>({id,kind:'Salary',frequency:'Once',amount:100,currency:'USD',date,day_rates});
+ const GET=api(async()=>({token:'owner'}),async path=>{
+  if(path.includes('user_preferences'))return Response.json([{currencies:['USD','UZS']}]);
+  if(path.includes('frequency=eq.Once'))return Response.json([row('old','2026-09-10',null),row('new','2026-09-20',{USD:1,UZS:12200})]);
+  return Response.json([]);
+ });
+ const db={read:async()=>[{day:'2026-09-10',rates:{USD:1,UZS:12000,EUR:.9}}]},asked=[];
+ dated=async(data,auth,currencies)=>{asked.push([auth.token,currencies]);return withPlanningDayRates(data,currencies,{db,today:'2026-09-30'});};
+ try{
+  const result=await(await GET()).json();
+  assert.deepEqual(asked,[['owner',['USD','UZS']]]);
+  assert.deepEqual(result.cashflows.map(item=>item.day_rates),[{USD:1,UZS:12000},{USD:1,UZS:12200}],'a saved table is kept, a missing one is looked up');
+  const history=incomeHistory([],[],historyIncomeRecords(result),'UZS',{USD:1,UZS:13000},'2026-09-30',3);
+  assert.equal(history.missing,0);assert.equal(history.totalReceived,100*12000+100*12200,'each receipt at its own day');
+ }finally{dated=async data=>data;}
 });
 
 test('kept rates are read by currency from the day tables, in windows read together, thinned to the days that changed',async()=>{

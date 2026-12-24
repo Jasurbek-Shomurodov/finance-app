@@ -27,6 +27,8 @@ export type HistoryReadDeps = {
  closes: (series: string, start: string, end: string) => Promise<PricePoint[]>;
  /** The kept day rates of some currencies (lib/history-fx.ts). */
  rates: (from: string, to: string, currencies: readonly string[]) => Promise<FxPoint[]>;
+ /** The transactions with their own day's rates, in the currencies a total can be shown in (lib/viewer-day-rates.ts). */
+ dated: (rows: Entry[], currencies: string[]) => Promise<Entry[]>;
  today: string;
 };
 
@@ -60,7 +62,7 @@ function firstBalanceDay(events: readonly HistoryEvent[], today: string) {
 /** Everything the Overview charts read. The reads that do not depend on one another run together: the records, the
  * transactions, the operations, the movements and the preferred currencies first; then each batch of records' balance
  * events; then the closes and the day rates those events ask for. */
-export async function readPortfolioHistory({ read, preferred, closes, rates, today }: HistoryReadDeps) {
+export async function readPortfolioHistory({ read, preferred, closes, rates, dated, today }: HistoryReadDeps) {
  const [records, activity, cashflows, recurringIncome, movements, currencies] = await Promise.all([
   // Only records still on file enter the chart: a deleted one leaves every past day, a closed one keeps its past
   // (it carries `closed_on`, from which it counts nothing).
@@ -82,12 +84,14 @@ export async function readPortfolioHistory({ read, preferred, closes, rates, tod
  const from = firstBalanceDay(events, today);
  const wanted = historyCurrencies(currencies, records.map(record => record.currency), cashflows.flatMap(row => [row.currency, row.account_currency]));
  // Past closes for quoted holdings, so their value follows the market between edits (lib/holding-prices.ts), and each
- // past day's exchange rates, so a day is not restated at today's (lib/history-rates.ts).
- const [prices, fx] = await Promise.all([
+ // past day's exchange rates, so a day is not restated at today's (lib/history-rates.ts). A transaction saved without
+ // its day's rates looks them up, as on every other screen: Income over time adds each receipt at them.
+ const [prices, fx, transactions] = await Promise.all([
   holdingPrices(records, events, today, closes),
   from ? rates(from, today, wanted).catch(() => [] as FxPoint[]) : Promise.resolve([] as FxPoint[]),
+  dated(cashflows, currencies),
  ]);
  // Income receipts are already among the cash flows; the browser joins them to the schedules (`historyIncomeRecords`)
  // rather than receiving them twice.
- return { records, events, cashflows, recurringIncome, movements, operations, prices, fx, today };
+ return { records, events, cashflows: transactions, recurringIncome, movements, operations, prices, fx, today };
 }

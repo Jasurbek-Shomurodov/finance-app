@@ -1,5 +1,6 @@
 import { signInAgain, tooManyAttempts } from '@/lib/api-route';
 import { depositToday } from '@/lib/deposit-interest';
+import type { Entry } from '@/lib/finance';
 import { keptHistoryRates } from '@/lib/history-fx';
 import { keptSeries } from '@/lib/holding-price-reader';
 import { personalRequest } from '@/lib/household';
@@ -7,6 +8,7 @@ import { pagePath, readPagesTogether } from '@/lib/owner-rows';
 import { limits, rateLimited } from '@/lib/rate-limit';
 import { readPortfolioHistory } from '@/lib/portfolio-history-read';
 import { session, supa } from '@/lib/supabase';
+import { withViewerDayRates } from '@/lib/viewer-day-rates';
 
 export async function GET(req: Request) {
  try {
@@ -22,7 +24,8 @@ export async function GET(req: Request) {
    return response.ok ? (await response.json() as { currencies?: string[] | null }[])[0]?.currencies ?? [] : [];
   };
   // The day is the one the database dates balance snapshots by; the chart ends on the day named here.
-  const history = await readPortfolioHistory({ read, preferred, closes: keptSeries, rates: keptHistoryRates, today: depositToday() });
+  const dated = async (rows: Entry[], currencies: string[]) => (await withViewerDayRates({ records: rows }, auth, Promise.resolve(currencies))).records as Entry[];
+  const history = await readPortfolioHistory({ read, preferred, closes: keptSeries, rates: keptHistoryRates, dated, today: depositToday() });
   return Response.json(history, { headers: { 'Cache-Control': 'no-store' } });
  } catch {
   return Response.json({ error: 'Could not load portfolio history.' }, { status: 503 });
