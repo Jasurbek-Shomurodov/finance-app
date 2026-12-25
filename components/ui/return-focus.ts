@@ -10,6 +10,20 @@ function openerOf(active: Element | null) {
   return trigger ?? active
 }
 
+/** Whether the person is already working in another dialog, one that does not hold `target`. A menu or dialog that opened it
+ * finishes closing a moment later; taking focus back then makes the new dialog pull it in again with its field's whole text
+ * selected, so the next letter would replace what was typed. */
+export function focusMovedOn(target: Element | null, active: Element | null = document.activeElement) {
+  const dialog = active?.closest?.("[role=dialog],[role=alertdialog]")
+  return !!dialog && !dialog.contains(target)
+}
+
+/** For a menu: focus returns to its button when it closes, unless the item chosen opened a dialog. */
+export function keepFocusInDialog(event: Event) {
+  const menu = event.currentTarget as Element | null
+  if (focusMovedOn(document.getElementById(menu?.getAttribute("aria-labelledby") ?? ""))) event.preventDefault()
+}
+
 /** A dialog with fields opens on its first editable field (or the one marked `data-autofocus`), not on the ⓘ beside its title; a dialog of choices keeps Radix's first
  * focusable element. A dialog that sets its own focus prevents this. */
 function focusFirstField(event: Event) {
@@ -38,7 +52,7 @@ export function useReturnFocus(onCloseAutoFocus?: (event: Event) => void, onOpen
       if (event.defaultPrevented) return
       event.preventDefault()
       const target = opener.current
-      if (target instanceof HTMLElement && target !== document.body && target.isConnected) target.focus({ preventScroll: true })
+      if (target instanceof HTMLElement && target !== document.body && target.isConnected && !focusMovedOn(target)) target.focus({ preventScroll: true })
     },
   }
 }

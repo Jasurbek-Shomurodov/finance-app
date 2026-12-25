@@ -111,7 +111,8 @@ it instead of styling a page on its own.
     (`useDiscardChanges`), and an inline editor inside a dialog takes Escape for itself by stopping it
     (`onEscapeKeyDown`, as the transaction comment does). An Escape that no layer took dismisses the alerts on screen.
   - *Focus*: a dialog opens on its first field (or `data-autofocus`), keeps Tab inside, and hands the focus back to what
-    opened it (`ui/return-focus.ts`). A question (`AlertDialog`, `ConfirmDialog`) opens on Cancel, so Enter never
+    opened it (`ui/return-focus.ts`). A menu or dialog that opens another dialog leaves the focus there as it closes
+    (`focusMovedOn`), or the next key would replace what was typed. A question (`AlertDialog`, `ConfirmDialog`) opens on Cancel, so Enter never
     deletes by accident.
   - *Enter* in a single-line field goes to the next field and saves from the last one; ⌘Enter / Ctrl+Enter saves from
     any field, a note included. The rules are `lib/keyboard-flow.ts`, heard once for the whole document by

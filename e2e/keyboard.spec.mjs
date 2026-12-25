@@ -79,6 +79,21 @@ test('KEY-004 KEY-005 ⌘/Ctrl+Enter saves from a note, and Escape dismisses the
   await expect(saved).toBeHidden({ timeout: 1500 });
 });
 
+// The menu's closing animation outlasts the dialog's opening. It then took focus back, the dialog pulled it in again with
+// the field's text selected, and the next key replaced what was typed: 1250 became 250.
+test('KEY-007 what is typed as soon as a dialog opens from a menu is kept', async ({ page }) => {
+  await page.goto('/transactions');
+  for (const item of ['Add expense', 'Add income']) {
+    await page.getByRole('button', { name: 'Add transaction' }).click();
+    await page.getByRole('menuitem', { name: item }).click();
+    const amount = page.getByRole('dialog', { name: item }).getByPlaceholder('0').first();
+    await expect(amount).toBeFocused();
+    await page.keyboard.type('1234567', { delay: 70 });
+    await expect(amount).toHaveValue('1,234,567');
+    await closeDialog(page);
+  }
+});
+
 // The optional Name shows a category standing in for a name as empty. It once did so on every keystroke, so the last
 // letter of "charity" under Charity emptied the field and the word could not be typed.
 test('KEY-006 the Name field keeps a typed word that spells the category, on Add and on Edit', async ({ page }) => {

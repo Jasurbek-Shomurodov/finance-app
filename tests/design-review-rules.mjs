@@ -29,6 +29,28 @@ test('business marks keep their initial readable on every palette colour (COMP-0
  assert.doesNotMatch(fs.readFileSync('app/styles/goal-setup-business.css','utf8'),/\.business-mark\{[^}]*color:#fff/);
 });
 
+test('a menu or dialog that finishes closing leaves focus in the dialog it opened, so nothing typed there is replaced (SHELL-035)',()=>{
+ const {focusMovedOn,keepFocusInDialog,useReturnFocus}=loadTS('components/ui/return-focus.ts',{react:{...React,useState:initial=>[typeof initial==='function'?initial():initial],useRef:current=>({current})}});
+ const previous=globalThis.document,previousElement=globalThis.HTMLElement,focused=[];
+ globalThis.HTMLElement=function HTMLElement(){};
+ const trigger=Object.assign(Object.create(globalThis.HTMLElement.prototype),{isConnected:true,closest:()=>null,focus:()=>focused.push('trigger')});
+ const field=holdsTrigger=>({closest:selector=>selector==='[role=menu]'?null:{contains:target=>holdsTrigger&&target===trigger}});
+ globalThis.document={activeElement:null,body:{},getElementById:id=>id==='add'?trigger:null};
+ const closing=(prevented=false)=>({defaultPrevented:prevented,preventDefault(){this.defaultPrevented=true;},currentTarget:{getAttribute:()=>'add'}});
+ try{
+  const menuKeeps=active=>{globalThis.document.activeElement=active;const event=closing();keepFocusInDialog(event);return event.defaultPrevented;};
+  assert.equal(menuKeeps(field(false)),true,'its item opened a dialog: focus stays there');
+  assert.equal(menuKeeps(field(true)),false,'a menu inside a dialog gives focus back to its own button');
+  assert.equal(menuKeeps(globalThis.document.body),false,'nothing opened: focus returns to the button');
+  assert.equal(focusMovedOn(trigger,null),false);
+  // A dialog that opens another as it closes (the ⌘K menu, then Add expense) leaves the new one alone too.
+  globalThis.document.activeElement=trigger;const dialog=useReturnFocus();
+  globalThis.document.activeElement=field(false);dialog.onCloseAutoFocus(closing());assert.deepEqual(focused,[]);
+  globalThis.document.activeElement=field(true);dialog.onCloseAutoFocus(closing());assert.deepEqual(focused,['trigger']);
+ }finally{globalThis.document=previous;globalThis.HTMLElement=previousElement;}
+ assert.match(fs.readFileSync('components/ui/dropdown-menu.tsx','utf8'),/onCloseAutoFocus=\{event => \{ onCloseAutoFocus\?\.\(event\); keepFocusInDialog\(event\) \}\}/);
+});
+
 test('a dialog opened from state returns focus to whatever opened it (DLG-018, DLG-020)',()=>{
  const focused=[];
  const element=(name,extra={})=>Object.assign(Object.create(globalThis.HTMLElement.prototype),{isConnected:true,focus:()=>focused.push(name),closest:()=>null},extra);
