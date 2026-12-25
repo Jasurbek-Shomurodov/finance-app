@@ -2952,7 +2952,7 @@
   "Partly received": "一部受取済み",
   "Not scheduled": "予定なし",
   "Still to come": "今後の見込み",
-  "Income its sources still expect, less the scheduled bills not paid yet and the rest of the month’s expected spending. Loan and mortgage principal payments are transfers and are not counted.": "収入源がまだ見込んでいる収入から、未払いの予定請求と今月の残りの予想支出を引いた額です。ローンや住宅ローンの元金返済は振替であり、含まれません。",
+  "Income its sources still expect, less the bills and mortgage interest not paid yet and what is left of each of this month’s budgets. A budget already overspent adds nothing. Loan and mortgage principal payments are transfers and are not counted.": "収入源がまだ見込んでいる収入から、未払いの請求と住宅ローンの利息、今月の各予算の残りを引いた額です。すでに超過した予算は何も加えません。ローンや住宅ローンの元金返済は振替であり、含まれません。",
   "Income expected": "見込み収入",
   "Bills due": "支払予定の請求",
   "Other expected spending": "その他の予想支出",

@@ -1,9 +1,10 @@
 import { validDay } from './benchmark-data';
 import { shiftDay, shiftMonth } from './calendar-days';
-import { budgetKey, expenses, income, liabilities, scheduleDates, type BudgetLine, type Entry } from './finance';
+import { budgetsLeft, type ExpectedBudget } from './expected-spending';
+import { budgetKey, expenses, income, liabilities, scheduleDates, type Entry } from './finance';
 import type { ExpectedPayout } from './investment-insights';
 import { convertAmount } from './market';
-import { hasMonthlyInstallment, installmentAnchor, installmentsFrom, paidInstallmentMonths, upcomingPayments, type DebtPayment, type Occurrence } from './planning';
+import { hasMonthlyInstallment, installmentAnchor, installmentsFrom, paidInstallmentMonths, upcomingPayments, type DebtPayment, type DueItem, type Occurrence } from './planning';
 
 /** How far ahead the forecast looks, in days. */
 export const forecastHorizons = [30, 90, 180, 365] as const;
@@ -27,16 +28,12 @@ export type ForecastMonth = { month: string; events: ForecastEvent[]; total: num
  * events no rate converts are left out of it and counted in `missing`; `converted` is true when none is. */
 export type CashForecast = { today: string; end: string; events: ForecastEvent[]; accounts: ForecastSeries[]; totals: ForecastSeries[]; converted: boolean; missing: number; months: ForecastMonth[]; belowZero: ForecastSeries[] };
 
-/** Budget as the projected cash reads it, in the display currency: each month's spending lines with the count of
- * budgets no rate converts, and this month's spending so far per category key. */
-export type CashForecastBudget = { linesFor: (month: string) => { lines: BudgetLine[]; missing: number }; spent: ReadonlyMap<string, number> };
-
 type Input = {
  records: Entry[]; occurrences: Occurrence[]; debtPayments?: DebtPayment[];
  adjustments?: readonly ForecastAdjustment[];
  /** Payouts expected from holdings, each in its holding's currency. They name no cash account, so they move total cash only. */
  payouts?: readonly ExpectedPayout[];
- budget?: CashForecastBudget;
+ budget?: ExpectedBudget;
  today: string; days: number; currency: string; rates?: number | Record<string, number>;
 };
 
@@ -67,44 +64,33 @@ function forecastMonths(today: string, end: string) {
  return months;
 }
 
-/** Budgets of each month in the horizon that no rate converts: left out of the projection and counted, never as zero. */
-function missingBudgets(input: Input, end: string) {
- const budget = input.budget;
- if (!budget) return new Map<string, number>();
- return new Map(forecastMonths(input.today, end).map(month => [month, budget.linesFor(month).missing] as const).filter(([, count]) => count > 0));
-}
-
-/** What each month's budgets add beyond the bills already scheduled in their categories, in the display currency:
- * this month what is left after the spending so far and the bills still due, today; a later month the rest, on its
- * first day. A bill that no rate converts leaves its budget out rather than counting it twice. */
-function budgetEvents(scheduled: readonly ForecastEvent[], input: Input, end: string): ForecastEvent[] {
- const budget = input.budget, { today, currency, rates } = input;
- if (!budget) return [];
- const result: ForecastEvent[] = [];
- for (const month of forecastMonths(today, end)) {
-  const current = month === today.slice(0, 7);
-  for (const line of budget.linesFor(month).lines) {
-   const bills = scheduled.filter(event => event.amount < 0 && event.date.slice(0, 7) === month && line.categoryKeys.includes(event.category ?? '')).map(event => convertAmount(-event.amount, event.currency, currency, rates));
-   if (bills.some(amount => amount === null)) continue;
-   const spent = current ? line.categoryKeys.reduce((sum, key) => sum + (budget.spent.get(key) ?? 0), 0) : 0;
-   const rest = line.amount - spent - bills.reduce<number>((sum, amount) => sum + amount!, 0);
-   if (rest > 0) result.push({ key: 'budget:' + line.key + ':' + month, date: current ? today : month + '-01', name: line.name, kind: expenses.includes(line.key) ? line.key as Entry['kind'] : 'Other expense', source: 'budget', amount: -rest, currency, accountId: null, category: line.key });
-  }
+/** What each month's budgets add beyond the bills already scheduled in their categories (`budgetsLeft`), in the display
+ * currency: this month's rest today, a later month's on its first day. `missing` counts, by month, the budgets whose rest
+ * no rate tells: left out of the projection, never counted as zero. */
+function budgetEvents(items: readonly DueItem[], { budget, debtPayments: payments, today, currency, rates }: Input, end: string) {
+ const events: ForecastEvent[] = [], missing = new Map<string, number>();
+ for (const month of budget ? forecastMonths(today, end) : []) {
+  const rest = budgetsLeft({ budget: budget!, items, payments, month, today, currency, rates });
+  if (rest.missing) missing.set(month, rest.missing);
+  for (const { line, amount } of rest.lines) events.push({ key: 'budget:' + line.key + ':' + month, date: month === today.slice(0, 7) ? today : month + '-01', name: line.name, kind: expenses.includes(line.key) ? line.key as Entry['kind'] : 'Other expense', source: 'budget', amount: -amount, currency, accountId: null, category: line.key });
  }
- return result;
+ return { events, missing };
 }
 
 /** Payouts expected from holdings inside the horizon. They name no cash account, so they move total cash only. */
 const payoutEvents = (payouts: readonly ExpectedPayout[] = [], today: string, end: string): ForecastEvent[] => payouts.filter(payout => payout.date >= today && payout.date <= end)
  .map(payout => ({ key: payout.key, date: payout.date, name: payout.name, kind: payout.kind, source: 'payout', amount: payout.amount, currency: payout.currency, accountId: null }));
 
-/** Every cash movement from today through the horizon, by date. Overdue items are left out: the forecast starts from today's balances. */
-export function forecastEvents(input: Input): ForecastEvent[] {
+/** Every cash movement from today through the horizon, by date, and the budgets left out by month for want of a rate.
+ * Overdue items are left out: the forecast starts from today's balances. An overdue bill still counts as owed from its
+ * budget (`budgetsLeft`), so it never comes back as budget to spend. */
+function movements(input: Input): { events: ForecastEvent[]; missing: Map<string, number> } {
  const { records, occurrences, today } = input;
  const end = shiftDay(today, input.days);
  const events: ForecastEvent[] = [];
- for (const item of upcomingPayments(records, occurrences, today, end)) {
-  if (item.date < today) continue;
+ // Loan payments are projected by `installmentEvents`; here they only tell the budgets the mortgage interest owed.
+ const items = upcomingPayments(records, occurrences, today, end, input.debtPayments ?? []);
+ for (const item of items.filter(({ date, type }) => date >= today && type !== 'installment')) {
   const record = item.record;
   if (item.type === 'scheduled') {
    events.push({ key: item.key, date: item.date, name: record.name, kind: record.kind, source: 'scheduled', amount: (income.includes(record.kind) ? 1 : -1) * Number(item.amount), currency: record.currency, accountId: record.account_id ?? null, category: budgetKey(record) });
@@ -116,15 +102,19 @@ export function forecastEvents(input: Input): ForecastEvent[] {
  }
  const paid = paidInstallmentMonths(input.debtPayments ?? []);
  for (const record of records) events.push(...installmentEvents(record, today, end, paid));
- events.push(...budgetEvents(events.filter(event => event.source === 'scheduled'), input, end));
+ const budgets = budgetEvents(items, input, end);
+ events.push(...budgets.events);
  for (const adjustment of input.adjustments ?? []) {
   if (!Number.isFinite(adjustment.amount) || !adjustment.amount) continue;
   for (const date of scheduleDates({ date: adjustment.date, frequency: adjustment.frequency }, today, end))
    events.push({ key: adjustment.id + ':' + date, date, name: adjustment.name, kind: adjustment.amount > 0 ? 'Other income' : 'Other expense', source: 'adjustment', amount: adjustment.amount, currency: adjustment.currency, accountId: null });
  }
  events.push(...payoutEvents(input.payouts, today, end));
- return events.filter(event => Number.isFinite(event.amount) && event.amount !== 0).sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name) || a.key.localeCompare(b.key));
+ return { missing: budgets.missing, events: events.filter(event => Number.isFinite(event.amount) && event.amount !== 0).sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name) || a.key.localeCompare(b.key)) };
 }
+
+/** Every cash movement from today through the horizon, by date (`movements`). */
+export const forecastEvents = (input: Input) => movements(input).events;
 
 /** Balance at the end of each day, from today's balance plus that day's events. */
 function series(id: string, name: string, currency: string, accountId: string | null, start: number, deltas: Map<string, number>, today: string, days: number): ForecastSeries {
@@ -153,7 +143,8 @@ export function cashForecast(input: Input): CashForecast {
  const end = shiftDay(today, days);
  const cash = input.records.filter(record => record.kind === 'Cash');
  const byId = new Map(cash.map(account => [account.id, account]));
- const events = forecastEvents(input).map(event => {
+ const { events: moved, missing: unconverted } = movements(input);
+ const events = moved.map(event => {
   const account = event.accountId ? byId.get(event.accountId) : undefined;
   return account && account.currency === event.currency ? event : { ...event, accountId: null };
  });
@@ -163,7 +154,6 @@ export function cashForecast(input: Input): CashForecast {
   return series(account.id, account.name, account.currency, account.id, Number(account.amount), deltas, today, days);
  });
  const convert = (amount: number, from: string) => { const value = convertAmount(amount, from, currency, rates); return value !== null && Number.isFinite(value) ? value : null; };
- const unconverted = missingBudgets(input, end);
  let missing = [...unconverted.values()].reduce((sum, count) => sum + count, 0), start = 0;
  for (const account of cash) { const value = convert(Number(account.amount), account.currency); if (value === null) missing += 1; else start += value; }
  const deltas = new Map<string, number>();

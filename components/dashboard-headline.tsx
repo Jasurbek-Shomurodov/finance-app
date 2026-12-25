@@ -12,8 +12,9 @@ import type { useMonthBudget } from '@/components/dashboard-cards';
 import { paceDifference, type SpendingPaceState } from '@/components/spending-pace-card';
 import type { ExpectedPayout } from '@/lib/investment-insights';
 import { monthEnd } from '@/lib/calendar-days';
-import { cashForecast, type CashForecast, type CashForecastBudget } from '@/lib/cash-forecast';
+import { cashForecast, type CashForecast } from '@/lib/cash-forecast';
 import { incomeStillExpected } from '@/lib/cash-flow-outlook';
+import type { ExpectedBudget } from '@/lib/expected-spending';
 import { safeToSpend, type SafeToSpend } from '@/lib/dashboard-glance';
 import { depositToday } from '@/lib/deposit-interest';
 import type { EarningSource } from '@/lib/earning-sources';
@@ -30,7 +31,7 @@ type Input = {
  /** Null until the planning read is in. */
  data: PlanningData | null;
  /** The budget lines the cash forecast spends, as on the Lowest balance ahead card; undefined while they load. */
- forecastBudget?: CashForecastBudget;
+ forecastBudget?: ExpectedBudget;
  /** Payouts expected from holdings, which the projection counts as the Forecast view does. */
  payouts?: readonly ExpectedPayout[];
  forecastLoading?: boolean;

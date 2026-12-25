@@ -48,8 +48,8 @@ export function CashFlowScreen() {
  const payouts = useExpectedPayouts(user, demo, reload, rows);
  const estimates = forecastReady ? { income: forecast.plannedIncome, spending: forecast.monthlyExpenses + forecast.mortgageInterest, net: forecast.forecast } : null;
  // What the running month is still expected to bring: the tiles, the month's bars and the closing card all read this.
- const outlook = useMonthOutlook({ data: planning.data, sources: incomeSources, splits: transactionTools.data.splits, month: forecastMonth, currency, market, spendingEstimate: estimates?.spending ?? null });
- const settled = !planning.loading && !planning.error && !transactionTools.loading && !transactionTools.error && !earningSources.loading && !earningSources.error;
+ const outlook = useMonthOutlook({ data: planning.data, sources: incomeSources, splits: transactionTools.data.splits, month: forecastMonth, currency, market, budget: forecastBudgetState.error ? null : forecastBudget });
+ const settled = !planning.loading && !forecastBudgetState.loading && !planning.error && !transactionTools.loading && !transactionTools.error && !earningSources.loading && !earningSources.error;
  const expected = settled && outlook && outlook.income !== null && outlook.bills !== null && outlook.other !== null ? { income: outlook.income, spending: outlook.bills + outlook.other } : null;
  const showIncome = () => { setTab('Income'); setAddingSource(false); };
  // A row of Income this month opens what it is: a payment its details, a schedule or an earning asset its form, and a

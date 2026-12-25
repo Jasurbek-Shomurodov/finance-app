@@ -46,7 +46,7 @@ test('GET full scope reads every table, adds debt payments and deposit estimates
  assert.equal(response.status,200);assert.equal(response.headers.get('cache-control'),'no-store');
  const body=await response.json();
  assert.deepEqual(tables(state).slice(0,8),['asset_movements','holding_accounts','finance_records','transaction_categories','savings_goals','payment_occurrences','account_activity','investment_account_links']);
- assert.deepEqual(state.reads.slice(8).map(read=>[read.table,read.extra]),[['finance_records',{select:'id,occurrence_record_id,occurrence_due_on,amount,currency,date',occurrence_record_id:'not.is.null'}],['mortgage_payments',{select:'id,mortgage_id,paid_on,principal,interest'}]]);
+ assert.deepEqual(state.reads.slice(8).map(read=>[read.table,read.extra]),[['finance_records',{select:'id,occurrence_record_id,occurrence_due_on,amount,currency,date',occurrence_record_id:'not.is.null'}],['mortgage_payments',{select:'id,mortgage_id,paid_on,principal,interest,transaction:finance_records!mortgage_payment_id(kind,custom_category_id)'}]]);
  assert.ok(state.reads.every(read=>read.token==='owner-token'));
  assert.deepEqual(state.reads[2].extra,{},'a full read keeps every record');
  assert.deepEqual(body.debtPayments,[{record_id:'loan',date:'2026-09-05'},{record_id:'home',date:'2026-09-10'}]);

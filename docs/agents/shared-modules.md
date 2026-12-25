@@ -20,6 +20,10 @@
   left out) and `netWorthBy` (a worth per record, null when one has none). Total assets is holdings (what Investments
   lists) + cash accounts + money owed to you; net worth is total assets − total debt. Every screen, the bot's snapshots,
   the assistant and the reports read it; never add assets or debts by hand, and label each figure by its part.
+- Spending a month still expects: `lib/expected-spending.ts` (`budgetsLeft`, `expectedSpending`, `billsStillDue`), the one
+  rule (the user's choice, 25 December 2026). Each budget's amount less what was spent and its bills still to pay, never
+  below zero; overspending or unbudgeted spending never uses up another budget. Cash flow's Other expected spending,
+  the Forecast and the Dashboard's lowest balance read it. Safe to spend is a different question (`safeToSpend`).
 - Closed accounts and holdings: `lib/closed-records.ts` (`splitClosed`, `openOnly`, `recordAmong`, `isEmptyRecord`).
   A list people choose from reads `planning.data.records`, which holds no closed record; a read of its own filters with
   `openOnly`. What still points at an account before a delete: `deletionBlockers` (`lib/account-deletion.ts`) and

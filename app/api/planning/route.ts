@@ -5,7 +5,7 @@ import { depositForecasts } from '@/lib/deposit-forecasts';
 import { interestKinds, type Entry } from '@/lib/finance';
 import { fiatCurrency, isoDate } from '@/lib/api-validation';
 import { planningSchemas } from '@/lib/planning-schemas';
-import { debtPaymentsFrom, debtPaymentsInLoanCurrency, trackerRepaymentColumns, withExtraPayments, withTrackerRepayments, type TrackerRepayment } from '@/lib/planning';
+import { debtPaymentsFrom, debtPaymentsInLoanCurrency, mortgagePaymentColumns, trackerRepaymentColumns, withExtraPayments, withTrackerRepayments, type MortgagePaymentRow, type TrackerRepayment } from '@/lib/planning';
 import { inScheduleCurrency } from '@/lib/schedule-currency';
 import { crossSite,parseAction,postgrestFailure,readJson,signInAgain } from '@/lib/api-route';
 import { session,supa,sameOrigin } from '@/lib/supabase';
@@ -25,14 +25,13 @@ const debtRows=(read:boolean,filter:{and?:string},activity:RepaymentRow[],token:
 /** Later payments for recorded occurrences add to them; limited scopes leave those transactions out of `records`.
  * A failed read answers 503 like the other reads: counting none would show scheduled payments as less paid than they are. */
 const readExtraPayments=(historyOnly:boolean,token:string)=>historyOnly?Promise.resolve([] as ExtraPayment[]):readOwnerRows<ExtraPayment>('finance_records',token,{select:'id,occurrence_record_id,occurrence_due_on,amount,currency,date',occurrence_record_id:'not.is.null'});
-type MortgagePaymentRow={id:string;mortgage_id:string;paid_on:string;principal:number;interest:number};
 /** The loan payments a debts read can ask for before its tables answer: the mortgage payments, and the repayments when
  * the read's own operations do not hold every one. A repayment held in those operations is taken from them later
  * (`null` here). Both are marked handled, so a failure while the other reads run is not an unhandled rejection. */
 function earlyDebtReads(debts:boolean,holdsEveryOperation:boolean,token:string){
  if(!debts)return {repayments:null,mortgages:null};
  const repayments=holdsEveryOperation?null:Promise.resolve(debtRows(false,{},[],token));
- const mortgages=readOwnerRows<MortgagePaymentRow>('mortgage_payments',token,{select:'id,mortgage_id,paid_on,principal,interest'});
+ const mortgages=readOwnerRows<MortgagePaymentRow>('mortgage_payments',token,{select:mortgagePaymentColumns});
  repayments?.catch(()=>null);mortgages.catch(()=>null);
  return {repayments,mortgages};
 }

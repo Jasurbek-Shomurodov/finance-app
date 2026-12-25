@@ -2952,7 +2952,7 @@
   "Partly received": "部分收到",
   "Not scheduled": "未排期",
   "Still to come": "仍将到来",
-  "Income its sources still expect, less the scheduled bills not paid yet and the rest of the month’s expected spending. Loan and mortgage principal payments are transfers and are not counted.": "各来源仍预计的收入，减去尚未支付的定期账单和本月其余的预计支出。贷款和房贷的本金还款属于转账，不计入。",
+  "Income its sources still expect, less the bills and mortgage interest not paid yet and what is left of each of this month’s budgets. A budget already overspent adds nothing. Loan and mortgage principal payments are transfers and are not counted.": "各来源仍预计的收入，减去尚未支付的账单和房贷利息，以及本月每项预算的剩余部分。已超支的预算不增加任何金额。贷款和房贷的本金还款属于转账，不计入。",
   "Income expected": "预计收入",
   "Bills due": "待付账单",
   "Other expected spending": "其他预计支出",

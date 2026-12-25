@@ -2952,7 +2952,7 @@
   "Partly received": "Partly received",
   "Not scheduled": "Not scheduled",
   "Still to come": "Still to come",
-  "Income its sources still expect, less the scheduled bills not paid yet and the rest of the month’s expected spending. Loan and mortgage principal payments are transfers and are not counted.": "Income its sources still expect, less the scheduled bills not paid yet and the rest of the month’s expected spending. Loan and mortgage principal payments are transfers and are not counted.",
+  "Income its sources still expect, less the bills and mortgage interest not paid yet and what is left of each of this month’s budgets. A budget already overspent adds nothing. Loan and mortgage principal payments are transfers and are not counted.": "Income its sources still expect, less the bills and mortgage interest not paid yet and what is left of each of this month’s budgets. A budget already overspent adds nothing. Loan and mortgage principal payments are transfers and are not counted.",
   "Income expected": "Income expected",
   "Bills due": "Bills due",
   "Other expected spending": "Other expected spending",

@@ -2952,7 +2952,7 @@
   "Partly received": "مستلم جزئيًا",
   "Not scheduled": "غير مجدول",
   "Still to come": "ما زال قادمًا",
-  "Income its sources still expect, less the scheduled bills not paid yet and the rest of the month’s expected spending. Loan and mortgage principal payments are transfers and are not counted.": "الدخل الذي ما زالت مصادره تتوقعه، ناقص الفواتير المجدولة غير المدفوعة وباقي الإنفاق المتوقع للشهر. دفعات أصل القروض والرهن العقاري تحويلات ولا تُحتسب.",
+  "Income its sources still expect, less the bills and mortgage interest not paid yet and what is left of each of this month’s budgets. A budget already overspent adds nothing. Loan and mortgage principal payments are transfers and are not counted.": "الدخل الذي ما زالت مصادره تتوقعه، ناقص الفواتير وفائدة الرهن العقاري غير المدفوعة وما تبقى من كل ميزانية لهذا الشهر. الميزانية التي تم تجاوزها لا تضيف شيئًا. دفعات أصل القروض والرهن العقاري تحويلات ولا تُحتسب.",
   "Income expected": "الدخل المتوقع",
   "Bills due": "فواتير مستحقة",
   "Other expected spending": "إنفاق متوقع آخر",

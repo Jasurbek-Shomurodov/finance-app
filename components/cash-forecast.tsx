@@ -20,16 +20,17 @@ import { signTone } from '@/components/presentation-foundation/tone';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
-import { cashForecast, forecastHorizons, type CashForecastBudget, readAdjustments, seriesIn, type CashForecast, type ForecastAdjustment, type ForecastEvent, type ForecastHorizon, type ForecastSeries } from '@/lib/cash-forecast';
+import { cashForecast, forecastHorizons, readAdjustments, seriesIn, type CashForecast, type ForecastAdjustment, type ForecastEvent, type ForecastHorizon, type ForecastSeries } from '@/lib/cash-forecast';
 import { depositToday } from '@/lib/deposit-interest';
 import { formatDate, formatMoney, formatMonthYear, formatNumber, formatSignedMoney } from '@/lib/format';
+import type { ExpectedBudget } from '@/lib/expected-spending';
 import type { ExpectedPayout } from '@/lib/investment-insights';
 import type { PlanningData } from '@/lib/planning';
 import { useDisplayMoney } from '@/components/display-money';
 
 type Rates = number | Record<string, number> | undefined;
 /** `budget`: Budget's spending lines and this month's spending, which the projection spends what is left of. */
-type Props = { owner?: string | null; data: PlanningData; budget?: CashForecastBudget; /** Dividends, coupons and interest expected from holdings. */ payouts?: readonly ExpectedPayout[]; currency: string; rates: Rates; loading: boolean; error: string; onRetry: () => void };
+type Props = { owner?: string | null; data: PlanningData; budget?: ExpectedBudget; /** Dividends, coupons and interest expected from holdings. */ payouts?: readonly ExpectedPayout[]; currency: string; rates: Rates; loading: boolean; error: string; onRetry: () => void };
 
 const storageKey = (owner?: string | null) => 'hoggish-forecast-adjustments:' + (owner ?? 'demo');
 function storedAdjustments(owner: string | null | undefined, currency: string) {

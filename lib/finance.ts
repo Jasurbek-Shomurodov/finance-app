@@ -164,6 +164,10 @@ export function budgetedSpending(lines: readonly BudgetLine[], scheduled: Readon
  return outside + inside;
 }
 
+/** The interest part of a mortgage's monthly payment: a month's interest on its balance at its annual rate, never more
+ * than the payment (`typicalMortgagePayment` splits one payment the same way). */
+export const monthlyMortgageInterest = (mortgage: Pick<Entry, 'amount' | 'rate' | 'estimated_monthly_payment'>) => Math.min(mortgage.estimated_monthly_payment ?? 0, mortgage.amount * Math.max(0, Number(mortgage.rate) || 0) / 1200);
+
 /** The month's estimate. With the month's Budget `lines` (in the entries' currency), each budgeted category expects the
  * larger of its budget and its recurring bills; spending outside a budget is its recurring bills alone.
  * `variableIncome` is the variable sources' approximate monthly income (`approximateIncome`), in the same currency. */
@@ -177,10 +181,8 @@ export function estimatedCashFlow(entries: Entry[], month?: string, lines?: read
  const monthlyExpenses = budgetedSpending(lines ?? [], scheduledByKey(entries, month, e => expenses.includes(e.kind), amount => amount));
  const monthlyPayment = (kinds: string[]) => entries.filter(e => kinds.includes(e.kind) && e.amount > 0).reduce((sum,e) => sum + (e.estimated_monthly_payment ?? 0), 0);
  const mortgagePayments = monthlyPayment(['Mortgage']);
- // The interest part of a month's mortgage payments: a month's interest on each balance at its annual rate, never more than
- // the payment (`typicalMortgagePayment` splits one payment the same way). Only this part is spending (lib/spending.ts);
- // the principal, like loan and debt repayments, is a transfer.
- const mortgageInterest = entries.filter(e => e.kind === 'Mortgage' && e.amount > 0).reduce((sum, e) => sum + Math.min(e.estimated_monthly_payment ?? 0, e.amount * Math.max(0, Number(e.rate) || 0) / 1200), 0);
+ // Only the interest is spending (lib/spending.ts); the principal, like loan and debt repayments, is a transfer.
+ const mortgageInterest = entries.filter(e => e.kind === 'Mortgage' && e.amount > 0).reduce((sum, e) => sum + monthlyMortgageInterest(e), 0);
  // Loans and debts with a monthly payment are due every month too (see hasMonthlyInstallment in planning).
  const loanPayments = monthlyPayment(['Loan','Debt']);
  return { estimatedAssets, otherIncome, plannedIncome: estimatedIncome + otherIncome, monthlyExpenses, mortgagePayments, mortgageInterest, loanPayments, estimatedIncome, forecast: estimatedIncome + otherIncome - monthlyExpenses - mortgagePayments - loanPayments };

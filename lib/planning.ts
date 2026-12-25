@@ -49,7 +49,7 @@ export const emptyPlanning:PlanningData={records:[],categories:[],goals:[],occur
 export type DueItem = {key:string;record:Entry;date:string;overdue:boolean;type:'scheduled'|'repayment'|'maturity'|'installment';amount:number};
 /** A repayment or mortgage payment made against a loan, debt or mortgage on a day. `amount` is what it paid (principal
  * and interest) in `currency`, when the read knows it; null when it could not be counted in the loan's currency. */
-export type DebtPayment = {record_id:string;date:string;amount?:number|null;currency?:string;/** The cash account it was paid from, when known. */account_id?:string};
+export type DebtPayment = {record_id:string;date:string;amount?:number|null;currency?:string;/** The cash account it was paid from, when known. */account_id?:string;/** The budget key its transaction is filed under (`budgetKey`): a mortgage payment's, when the read says. */category?:string};
 type RepaymentRow={id?:string;action:string;target_id:string|null;occurred_on:string;amount?:number;fee?:number;account_id?:string;/** `amount` is in the loan's currency, not the account's. */inLoanCurrency?:boolean};
 /** A loan's or debt's withdrawal in its Tracker history, with the cash account that paid it. */
 export type TrackerRepayment={id:string;record_id:string;occurred_on:string;amount?:number;account_link?:{account_id:string;/** Loan units per account unit, as the payment was saved. */exchange_rate?:number|null}|null};
@@ -66,7 +66,11 @@ export function withTrackerRepayments(activity:RepaymentRow[],tracked:TrackerRep
  };
  return [...activity.map(inLoan),...tracked.filter(row=>!saved.has(row.id)).map(row=>({id:row.id,action:'repayment',target_id:row.record_id,occurred_on:row.occurred_on,amount:row.amount,account_id:row.account_link?.account_id,inLoanCurrency:true}))];
 }
-type MortgagePaymentRow={id?:string;mortgage_id:string;paid_on:string;principal?:number;interest?:number};
+type PaymentTransaction={kind:string;custom_category_id?:string|null};
+export type MortgagePaymentRow={id?:string;mortgage_id:string;paid_on:string;principal?:number;interest?:number;/** The payment's own transaction, one per payment. */transaction?:PaymentTransaction|PaymentTransaction[]|null};
+/** What a payments read asks of each mortgage payment, its transaction's category included. */
+export const mortgagePaymentColumns='id,mortgage_id,paid_on,principal,interest,transaction:finance_records!mortgage_payment_id(kind,custom_category_id)';
+const paymentCategory=({transaction}:MortgagePaymentRow)=>{const row=Array.isArray(transaction)?transaction[0]:transaction;return row?{category:budgetKey(row)}:{};};
 /** Repayments from account activity and mortgage payments, as one list. A mortgage payment from an account is in both
  * under one id; it is counted once. Given the records' currencies, each payment carries what it paid: a repayment in
  * its account's currency, a mortgage payment in the mortgage's. */
@@ -76,7 +80,7 @@ export function debtPaymentsFrom(activity:RepaymentRow[],mortgagePayments:Mortga
  const paid=(amount:number|undefined,extra:number|undefined,currency:string|undefined)=>amount===undefined||!currency?{}:{amount:Number(amount)+Number(extra??0),currency};
  const from=(account:string|undefined)=>account?{account_id:account}:{};
  return [...activity.filter(row=>(row.action==='repayment'||row.action==='mortgage')&&row.target_id&&!(row.id&&mortgageIds.has(row.id))).map(row=>({record_id:row.target_id!,date:row.occurred_on,...paid(row.amount,row.fee,currencyOf?.get((row.inLoanCurrency?row.target_id:row.account_id)??'')),...from(row.account_id)})),
-  ...mortgagePayments.map(row=>({record_id:row.mortgage_id,date:row.paid_on,...paid(row.principal,row.interest,currencyOf?.get(row.mortgage_id)),...from(row.id?accountOf.get(row.id):undefined)}))];
+  ...mortgagePayments.map(row=>({record_id:row.mortgage_id,date:row.paid_on,...paid(row.principal,row.interest,currencyOf?.get(row.mortgage_id)),...from(row.id?accountOf.get(row.id):undefined),...paymentCategory(row)}))];
 }
 /** Each payment's amount in its loan's currency, at the official rate of the payment's day; null when no rate is found.
  * Each currency pair and day is asked for once, a few at a time. */

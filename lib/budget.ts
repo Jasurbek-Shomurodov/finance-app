@@ -105,7 +105,7 @@ export function setBudgetAmount(amounts: readonly BudgetAmount[], key: string, m
 
 type Rates = number | Record<string, number> | undefined;
 type Actuals = Map<string, number>;
-export type MonthActuals = { month: string; byCategory: Actuals; missing: number };
+export type MonthActuals = { month: string; byCategory: Actuals; missing: number; /** The categories of the spending counted in `missing`. */ unknown?: ReadonlySet<string> };
 
 /** Received and spent per category for one month, in `currency`. Spending reuses the Monthly review, so the figures agree. */
 export function monthActuals(data: Pick<PlanningData, 'records' | 'activity' | 'investmentLinks'>, splits: TransactionSplit[], month: string, currency: string, today: string, rates: Rates): MonthActuals {
@@ -120,7 +120,7 @@ export function monthActuals(data: Pick<PlanningData, 'records' | 'activity' | '
   const key = budgetKey(item.record);
   byCategory.set(key, (byCategory.get(key) ?? 0) + value);
  }
- return { month, byCategory, missing: review.missing };
+ return { month, byCategory, missing: review.missing, unknown: review.unknown };
 }
 
 /** The budget in display currency; null when its currency cannot be converted. */

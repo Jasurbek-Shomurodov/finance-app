@@ -2952,7 +2952,7 @@
   "Partly received": "आंशिक रूप से प्राप्त",
   "Not scheduled": "निर्धारित नहीं",
   "Still to come": "अभी आना बाकी",
-  "Income its sources still expect, less the scheduled bills not paid yet and the rest of the month’s expected spending. Loan and mortgage principal payments are transfers and are not counted.": "वह आय जिसकी स्रोतों से अभी अपेक्षा है, उसमें से अभी तक न चुकाए गए निर्धारित बिल और महीने का बाकी अपेक्षित खर्च घटाकर। ऋण और बंधक के मूलधन भुगतान स्थानांतरण हैं और गिने नहीं जाते।",
+  "Income its sources still expect, less the bills and mortgage interest not paid yet and what is left of each of this month’s budgets. A budget already overspent adds nothing. Loan and mortgage principal payments are transfers and are not counted.": "वह आय जिसकी स्रोतों से अभी अपेक्षा है, उसमें से अभी तक न चुकाए गए बिल और मॉर्गेज ब्याज और इस महीने के हर बजट का बचा हुआ हिस्सा घटाकर। जो बजट पहले ही पार हो चुका है, वह कुछ नहीं जोड़ता। ऋण और बंधक के मूलधन भुगतान स्थानांतरण हैं और गिने नहीं जाते।",
   "Income expected": "अपेक्षित आय",
   "Bills due": "देय बिल",
   "Other expected spending": "अन्य अपेक्षित खर्च",

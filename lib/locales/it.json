@@ -2952,7 +2952,7 @@
   "Partly received": "Ricevuto in parte",
   "Not scheduled": "Non programmato",
   "Still to come": "Ancora in arrivo",
-  "Income its sources still expect, less the scheduled bills not paid yet and the rest of the month’s expected spending. Loan and mortgage principal payments are transfers and are not counted.": "Le entrate che le fonti prevedono ancora, meno le bollette programmate non ancora pagate e il resto della spesa prevista del mese. I rimborsi del capitale di prestiti e mutui sono trasferimenti e non vengono contati.",
+  "Income its sources still expect, less the bills and mortgage interest not paid yet and what is left of each of this month’s budgets. A budget already overspent adds nothing. Loan and mortgage principal payments are transfers and are not counted.": "Le entrate che le fonti prevedono ancora, meno le bollette e gli interessi del mutuo non ancora pagati e ciò che resta di ogni budget di questo mese. Un budget già superato non aggiunge nulla. I rimborsi del capitale di prestiti e mutui sono trasferimenti e non vengono contati.",
   "Income expected": "Entrate previste",
   "Bills due": "Bollette in scadenza",
   "Other expected spending": "Altra spesa prevista",

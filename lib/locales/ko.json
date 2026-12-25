@@ -2952,7 +2952,7 @@
   "Partly received": "일부 수령",
   "Not scheduled": "일정 없음",
   "Still to come": "아직 남은 항목",
-  "Income its sources still expect, less the scheduled bills not paid yet and the rest of the month’s expected spending. Loan and mortgage principal payments are transfers and are not counted.": "수입원에서 아직 예상되는 수입에서 아직 내지 않은 예정 청구서와 이번 달의 나머지 예상 지출을 뺀 금액입니다. 대출 및 주택담보대출 원금 상환은 이체이며 포함되지 않습니다.",
+  "Income its sources still expect, less the bills and mortgage interest not paid yet and what is left of each of this month’s budgets. A budget already overspent adds nothing. Loan and mortgage principal payments are transfers and are not counted.": "수입원에서 아직 예상되는 수입에서 아직 내지 않은 청구서와 주택담보대출 이자, 이번 달 각 예산의 남은 금액을 뺀 금액입니다. 이미 초과한 예산은 아무것도 더하지 않습니다. 대출 및 주택담보대출 원금 상환은 이체이며 포함되지 않습니다.",
   "Income expected": "예상 수입",
   "Bills due": "납부할 청구서",
   "Other expected spending": "기타 예상 지출",

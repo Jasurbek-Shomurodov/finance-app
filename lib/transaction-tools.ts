@@ -21,15 +21,16 @@ export function monthlyReview(records:Entry[],splits:TransactionSplit[],snapshot
  const start=month+'-01';
  const end=monthEnd(month);
  let received=0,spent=0,missing=0;
+ const unknown=new Set<string>();
  const categories=new Map<string,number>();
  for(const item of cashFlowItems(records,start,today<end?today:end,{splits,investmentLinks})){
   const amount=item.currency===null?null:convertAmount(item.amount,item.currency,currency,ratesOf(item.dated,rates));
-  if(amount===null||!Number.isFinite(amount)){missing++;continue;}
+  if(amount===null||!Number.isFinite(amount)){missing++;if(!item.income)for(const part of item.parts)unknown.add(part.category);continue;}
   if(item.income){received+=amount;continue;}
   spent+=amount;
   for(const part of item.parts)categories.set(part.category,(categories.get(part.category)??0)+convertAmount(part.amount,item.currency!,currency,ratesOf(item.dated,rates))!);
  }
  const points=snapshotPoints(snapshots,currency).sort((a,b)=>a.date.localeCompare(b.date));
  const before=points.filter(point=>point.date<start).at(-1),after=points.filter(point=>point.date>=start&&point.date<=end&&point.date<=today).at(-1);
- return {received,spent,missing,saved:received-spent,categories:[...categories].map(([id,amount])=>({id,amount})).sort((a,b)=>b.amount-a.amount),netWorthChange:before&&after?after.net-before.net:null,from:before?.date,to:after?.date};
+ return {received,spent,missing,/** The categories of the spending counted in `missing`. */unknown,saved:received-spent,categories:[...categories].map(([id,amount])=>({id,amount})).sort((a,b)=>b.amount-a.amount),netWorthChange:before&&after?after.net-before.net:null,from:before?.date,to:after?.date};
 }

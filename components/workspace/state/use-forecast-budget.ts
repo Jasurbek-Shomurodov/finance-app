@@ -4,8 +4,8 @@ import type { WorkspaceBudget } from '@/hooks/use-budget';
 import { monthActuals } from '@/lib/budget';
 import { useOwnerResource } from '@/hooks/use-owner-resource';
 import { forecastBudget, type ForecastBudget } from '@/lib/budget-forecast';
-import type { CashForecastBudget } from '@/lib/cash-forecast';
 import { depositToday } from '@/lib/deposit-interest';
+import type { ExpectedBudget } from '@/lib/expected-spending';
 import { normalizeEntry } from '@/lib/finance';
 import { marketRates, type MarketData } from '@/lib/market';
 import { emptyPlanning, type PlanningData } from '@/lib/planning';
@@ -20,7 +20,7 @@ type Input = {
 };
 
 /** The workspace's Budget as the forecasts read it: the monthly estimate (Overview, Cash flow, Goals) counts each
- * budget, and the projected cash spends what is left of it. `budget` is the provider's one copy, so a Budget edit
+ * budget, and Cash flow and the projected cash expect what is left of it (`budgetsLeft`). `budget` is the provider's one copy, so a Budget edit
  * reaches every forecast at once. `ready` waits for the saved budget, so a forecast never shows without it;
  * `missing` counts budgets of `month` that no rate converts. The spending so far is always this month's own read, whatever
  * the open screen's planning scope or picked month holds (the workspace scope has no one-time transactions), and it
@@ -32,7 +32,7 @@ export function useForecastBudget({ budget, data, splits, currency, market, owne
  const today = depositToday(), month = today.slice(0, 7);
  const read = useOwnerResource('/api/planning?scope=review&month=' + month, owner, !!owner && projecting, revision, emptyPlanning);
  const own = useMemo(() => owner ? { ...read.data, records: read.data.records.map(normalizeEntry) } : data, [owner, read.data, data]);
- const spent = useMemo(() => monthActuals(own, splits, month, currency, today, rates).byCategory, [own, splits, month, currency, today, rates]);
- const cash: CashForecastBudget = useMemo(() => ({ linesFor: month => view.linesIn(month, currency, rates), spent }), [view, currency, rates, spent]);
+ const actuals = useMemo(() => monthActuals(own, splits, month, currency, today, rates), [own, splits, month, currency, today, rates]);
+ const cash: ExpectedBudget = useMemo(() => ({ linesFor: month => view.linesIn(month, currency, rates), spent: actuals.byCategory, unknown: actuals.unknown }), [view, currency, rates, actuals]);
  return { ready: !budget.loading && !budget.error, loading: budget.loading || read.initialLoading, error: budget.error || read.error, retry: () => { budget.retry(); read.retry(); }, linesIn: (month: string) => view.linesIn(month, currency, rates), view, cash };
 }

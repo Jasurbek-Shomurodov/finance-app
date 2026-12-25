@@ -2952,7 +2952,7 @@
   "Partly received": "Получено частично",
   "Not scheduled": "Вне расписания",
   "Still to come": "Ещё ожидается",
-  "Income its sources still expect, less the scheduled bills not paid yet and the rest of the month’s expected spending. Loan and mortgage principal payments are transfers and are not counted.": "Доход, который ещё ожидается от источников, минус неоплаченные запланированные счета и остальные ожидаемые расходы месяца. Платежи по основному долгу кредитов и ипотеки — это переводы и не учитываются.",
+  "Income its sources still expect, less the bills and mortgage interest not paid yet and what is left of each of this month’s budgets. A budget already overspent adds nothing. Loan and mortgage principal payments are transfers and are not counted.": "Доход, который ещё ожидается от источников, минус неоплаченные счета и проценты по ипотеке и остаток каждого бюджета этого месяца. Уже превышенный бюджет ничего не добавляет. Платежи по основному долгу кредитов и ипотеки — это переводы и не учитываются.",
   "Income expected": "Ожидаемый доход",
   "Bills due": "Счета к оплате",
   "Other expected spending": "Прочие ожидаемые расходы",

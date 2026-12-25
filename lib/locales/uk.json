@@ -2952,7 +2952,7 @@
   "Partly received": "Отримано частково",
   "Not scheduled": "Поза розкладом",
   "Still to come": "Ще очікується",
-  "Income its sources still expect, less the scheduled bills not paid yet and the rest of the month’s expected spending. Loan and mortgage principal payments are transfers and are not counted.": "Дохід, який ще очікується від джерел, мінус несплачені заплановані рахунки та решта очікуваних витрат місяця. Платежі за основним боргом кредитів та іпотеки — це перекази і не враховуються.",
+  "Income its sources still expect, less the bills and mortgage interest not paid yet and what is left of each of this month’s budgets. A budget already overspent adds nothing. Loan and mortgage principal payments are transfers and are not counted.": "Дохід, який ще очікується від джерел, мінус несплачені рахунки й відсотки за іпотекою та залишок кожного бюджету цього місяця. Уже перевищений бюджет нічого не додає. Платежі за основним боргом кредитів та іпотеки — це перекази і не враховуються.",
   "Income expected": "Очікуваний дохід",
   "Bills due": "Рахунки до сплати",
   "Other expected spending": "Інші очікувані витрати",
