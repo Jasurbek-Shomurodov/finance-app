@@ -44,7 +44,8 @@ function postgrest(){
      const sameId=/^(\w+):(\w+)\((.*)\)$/.exec(column);
      if(column==='*')columns.push('t.*');
      else if(sameId)columns.push(`(SELECT json_build_object(${sameId[3].split(',').map(name=>`'${name}',x."${name}"`).join(',')}) FROM public."${sameId[2]}" x WHERE x.id=t.id) AS "${sameId[1]}"`);
-     else if(toOne)columns.push(`(SELECT json_build_object(${toOne[4].split(',').map(name=>`'${name}',x."${name}"`).join(',')}) FROM public."${toOne[2]}" x WHERE x.id=t."${toOne[3]}") AS "${toOne[1]}"`);
+     // The one row that points back through its own unique column (`transaction:finance_records!mortgage_payment_id`) reads the same.
+     else if(toOne)columns.push(`(SELECT json_build_object(${toOne[4].split(',').map(name=>`'${name}',x."${name}"`).join(',')}) FROM public."${toOne[2]}" x WHERE ${table==='mortgage_payments'&&toOne[2]==='finance_records'?`x."${toOne[3]}"=t.id`:`x.id=t."${toOne[3]}"`}) AS "${toOne[1]}"`);
      else if(embed){
       const filter=embedded?' AND '+condition('h','and'+embedded,values):'';
       columns.push(`(SELECT json_build_object(${embed[2].split(',').map(name=>`'${name}',h."${name}"`).join(',')}) FROM public.investment_history h WHERE h.id=t.id${filter}) AS investment_history`);
@@ -100,6 +101,9 @@ async function fixture(db){
    SELECT gen_random_uuid(),p.uid,'transfer',(SELECT id FROM finance_records WHERE user_id=p.uid AND kind='Cash' ORDER BY id LIMIT 1),(SELECT id FROM finance_records WHERE user_id=p.uid AND kind='Stock' ORDER BY id LIMIT 1),1,1,1,1,date '2024-01-05'+i,0,0,0,0 FROM people p,generate_series(1,52*p.scale) i;
   -- Some spending and income is booked to a cash account, as the Recent activity view of Accounts lists it.
   UPDATE finance_records r SET account_id=(SELECT id FROM finance_records c WHERE c.user_id=r.user_id AND c.kind='Cash' ORDER BY id LIMIT 1) WHERE r.name LIKE 'Shop %' AND r.notes NOT LIKE '%0';
+  -- Some mortgage payments have their transaction, whose category the read carries.
+  UPDATE finance_records r SET mortgage_payment_id=m.id FROM (SELECT id,user_id,row_number() OVER (PARTITION BY user_id ORDER BY id) n FROM mortgage_payments) m
+   JOIN (SELECT id,user_id,row_number() OVER (PARTITION BY user_id ORDER BY id) n FROM finance_records WHERE name LIKE 'Shop %' AND kind='Living expense') s ON s.user_id=m.user_id AND s.n=m.n WHERE r.id=s.id AND m.n<=20;
   SET session_replication_role=origin;ANALYZE;`);
 }
 
@@ -161,6 +165,7 @@ test('every planning scope answers the same as the offset reader, for the owner,
   assert.deepEqual(full.records.map(record=>record.id),[...full.records.map(record=>record.id)].sort(),'records stay in id order');
   assert.ok(full.records.some(record=>record.kind==='Deposit'&&record.estimated_monthly_income>0),'deposits carry their estimate');
   assert.ok(full.debtPayments.length>500);
+  assert.equal(full.debtPayments.filter(payment=>payment.category==='Living expense').length,20,'a mortgage payment carries its transaction\'s category');
   assert.equal(ownerView['?scope=review&month=2026-03'].records.filter(record=>record.frequency==='Once'&&['Salary','Living expense'].includes(record.kind)).every(record=>record.date>='2026-02-01'&&record.date<'2026-04-01'),true);
   // Someone else sees only their own rows; asking for a workspace they are not part of is refused.
   // Accounts has every holding, schedule and operation but no income or spending; its activity view reads what was
@@ -169,7 +174,7 @@ test('every planning scope answers the same as the offset reader, for the owner,
   assert.deepEqual(accounts.records.map(record=>record.id),full.records.filter(record=>record.frequency!=='Once'||!['Salary','Rent income','Business income','Other income','Rent expense','Living expense','Charity','Other expense'].includes(record.kind)).map(record=>record.id));
   assert.ok(accounts.records.length<full.records.length);
   for(const key of ['activity','movements','investmentLinks','occurrences','goals','debtPayments'])assert.deepEqual(accounts[key],full[key],key);
-  assert.deepEqual(booked.records.map(record=>record.id),full.records.filter(record=>record.account_id&&record.frequency==='Once').map(record=>record.id));
+  assert.deepEqual(booked.records.map(record=>record.id),full.records.filter(record=>(record.account_id||record.mortgage_payment_id)&&record.frequency==='Once').map(record=>record.id),'booked to an account or by a mortgage payment');
   assert.ok(booked.records.length>0&&booked.records.every(record=>record.frequency==='Once'&&record.revision!=null));
   viewer=stranger;workspace=null;
   const own=await read(current,'?scope=full');assert.ok(own.records.length>0&&own.records.length<200);
