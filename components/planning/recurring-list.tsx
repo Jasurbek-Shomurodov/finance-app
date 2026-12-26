@@ -11,7 +11,8 @@ import { useDisplayMoney } from '@/components/display-money';
 import { formatDate, formatMoney, formatNumber, formatSignedMoney } from '@/lib/format';
 import type { Category } from '@/lib/planning';
 import { groupRecurring, searchRecurring, type RecurringGrouping, type RecurringItem } from '@/lib/recurring';
-import { customCategory, useDueLabel } from './recurring-rows';
+import { useDueLabel } from './recurring-rows';
+import { categoryName } from '@/lib/transaction-categories';
 
 const statusLabels: Record<RecurringItem['status'], string> = { overdue: 'Overdue', due: 'Upcoming', paid: 'Paid', skipped: 'Skipped' };
 const directionLabels: Record<RecurringItem['direction'], string> = { income: 'Income', expense: 'Expenses' };
@@ -55,7 +56,7 @@ export function RecurringList({ items, carried, categories, listRef, today, row,
  const dueLabel = useDueLabel();
  const [grouping, setGrouping] = useState<RecurringGrouping>('date');
  const [search, setSearch] = useState('');
- const categoryOf = (item: RecurringItem) => customCategory(item.record, categories) ?? t(item.record.kind);
+ const categoryOf = (item: RecurringItem) => categoryName(item.record, categories, t);
  const searching = search.trim() !== '';
  const found = searchRecurring(items, search, categoryOf), foundCarried = searchRecurring(carried, search, categoryOf);
  const day = (key: string) => today ? dueLabel(today, key) + ' · ' + formatDate(key, locale) : formatDate(key, locale);

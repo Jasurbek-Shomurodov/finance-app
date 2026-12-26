@@ -6,10 +6,11 @@ import { trendMonths } from './cash-flow-report';
 import { assets, income, liabilities } from './finance';
 import { formatCompactMoney, formatMonthShort, formatNumber, formatPercent, formatSignedMoney } from './format';
 import { convertAmount, marketRates } from './market';
-import { debtPaymentsFrom, upcomingPayments, withTrackerRepayments, type DueItem, type Occurrence, type TrackerRepayment } from './planning';
+import { debtPaymentsFrom, upcomingPayments, withTrackerRepayments, type Category, type DueItem, type Occurrence, type TrackerRepayment } from './planning';
 import { reportNumber as number, wealthTotals } from './report-figures';
 import { axisTicks, cashFlow, categoryLooks, plain, type Flow } from './financial-report-visuals';
 import type { Report } from './financial-report-context';
+import { categoryName } from './transaction-categories';
 
 /** The figures the new sections share, worked out once. */
 export type Insights = ReturnType<typeof reportInsights>;
@@ -153,12 +154,12 @@ export function comparisonTable(r: Report, x: Insights) {
 
 /** Bills, income, loan payments and maturities due in the next 30 days, each as entered, with totals in and out. */
 export function nextDaysSection(r: Report, x: Insights) {
- const { t, reporting } = r, { items } = x.next;
+ const { t, reporting } = r, { items } = x.next, categories = (r.tables.transaction_categories ?? []) as unknown as Category[];
  r.add('heading', `${t('Next 30 days')} · ${r.date(r.today)} - ${r.date(x.next.through)}`);
  if (!items.length) { r.add('text', t('Nothing scheduled in the next 30 days.')); return; }
  r.table(['Date', 'Item', 'Money in', 'Money out'], items.map(item => {
   const amount = r.money(Number(item.amount), item.record.currency), incoming = isIncoming(item);
-  return [r.date(item.date), `${item.record.name} · ${t(item.record.kind)}`, incoming ? amount : '', incoming ? '' : amount];
+  return [r.date(item.date), `${item.record.name} · ${categoryName(item.record, categories, t)}`, incoming ? amount : '', incoming ? '' : amount];
  }), [.2, .44, .18, .18], [2, 3]);
  r.add('text', `${t('Expected in: {in} · Expected out: {out}', { in: r.money(x.next.in, reporting), out: r.money(x.next.out, reporting) })}. ${t('Unpaid scheduled payments as entered; totals in the reporting currency.')}`);
 }

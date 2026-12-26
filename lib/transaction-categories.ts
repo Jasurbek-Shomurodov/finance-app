@@ -1,6 +1,13 @@
 import { income, expenses, type Entry } from './finance';
 import type { Category } from './planning';
 
+type Categorised=Pick<Entry,'custom_category_id'>;
+type Named=readonly Pick<Category,'id'|'name'>[];
+/** The name of the category a person added, when the record has one and it can be found. */
+export const customCategory=(record:Categorised, categories:Named)=>record.custom_category_id?categories.find(row=>row.id===record.custom_category_id)?.name||undefined:undefined;
+/** The one category name a record reads as: the added category's own name, else its translated kind. */
+export const categoryName=(record:Categorised&Pick<Entry,'kind'>, categories:Named, t:(key:string)=>string)=>customCategory(record,categories)??t(record.kind);
+
 /** The labels a transaction's category reads as: the added category alone when it has one (the general kind it is saved
  * under is bookkeeping, not a second category), else its kind. Bonus is a payment type, so it stays beside an added one. */
 export function categoryLabels(record:Pick<Entry,'kind'|'custom_category_id'|'payment_type'>, customName:string|undefined, t:(key:string)=>string):{kind:string;label:string}[] {

@@ -226,3 +226,14 @@ test('row actions show for the hovered or focused row only where a pointer hover
  assert.match(all, /:is\([^)]*\.recurring-coming-row,[^)]*\.recurring-bar,[^{]*:active[^{]*\{transform:scale\(var\(--press-wide\)\)\}/);
  assert.match(all, /@media\(prefers-reduced-motion:reduce\)\{[^@]*:root\{--press:1;--press-wide:1\}/);
 });
+
+test('Coming up names the category a person added, and the general one when it cannot be found', () => {
+ const r = createRenderer();
+ const { ComingUp } = r.load('components/planning/coming-up.tsx', pieces);
+ const row = custom_category_id => {
+  r.mount(h(ComingUp, { today, categories: [{ id: 'gifts', name: 'Gifts', direction: 'expense' }], onOpen() {}, onDay() {}, onCalendar() {}, days: comingUp({ records: [{ ...rent, kind: 'Other expense', custom_category_id }], occurrences: [] }, today) }));
+  return text(r.find(byType('li')));
+ };
+ assert.match(row('gifts'), / · Gifts/);
+ for (const missing of [null, 'gone']) assert.match(row(missing), / · Other expense/);
+});

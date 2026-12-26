@@ -121,3 +121,10 @@ test('the list opens the details on a tap and its close dismisses them', () => {
  r.find(byType(RecurringDetails)).props.onClose(); r.update();
  assert.equal(hook.dialog, null);
 });
+
+test('the details name the category a person added, and the general one when there is none or it cannot be found', () => {
+ const header = (kind, custom_category_id) => text(mount({ item: { ...item, direction: kind === 'Other income' ? 'income' : 'expense', record: { ...pay, kind, custom_category_id } }, data: { ...data, categories: [{ id: 'gifts', name: 'Gifts', direction: 'expense' }, { id: 'tutoring', name: 'Tutoring', direction: 'income' }] }, today: '2026-10-20', onClose() {} }).tree);
+ assert.ok(header('Other expense', 'gifts').includes('Every month · Gifts · ' + usd(1000)));
+ assert.ok(header('Other income', 'tutoring').includes('Every month · Tutoring · ' + usd(1000)));
+ for (const missing of [null, 'gone']) assert.ok(header('Other expense', missing).includes('Every month · Other expense · ' + usd(1000)));
+});

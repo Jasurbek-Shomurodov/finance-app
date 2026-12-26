@@ -159,3 +159,11 @@ test('the shell holds one command menu, the top bar its search button, and the s
  assert.match(css,/@media\(prefers-reduced-motion:reduce\)\{[^@]*:root\{--press:1;--press-wide:1\}\s*\*,\*::before,\*::after\{transition:none!important\}/);
  assert.match(fs.readFileSync('app/globals.css','utf8'),/interaction\.css";\n@import "\.\/styles\/command\.css";/);
 });
+
+test('a saved bill reads as the category a person added and is found by it, or by the general one',()=>{
+ const bill=(id,name,custom_category_id)=>({id,name,kind:'Other expense',frequency:'Monthly',currency:'USD',custom_category_id});
+ const view=menu({workspace:{planning:{data:{records:[bill('a','Flowers','gifts'),bill('b','Storage',null),bill('c','Lost','gone')],goals:[],categories:[{id:'gifts',name:'Gifts',direction:'expense'}]}}}});
+ view.type('gifts');assert.equal(view.labels()[0],'FlowersGifts');
+ view.type('other exp');
+ assert.deepEqual(view.labels().slice(0,3).sort(),['FlowersGifts','LostOther expense','StorageOther expense']);
+});

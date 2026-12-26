@@ -10,6 +10,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { sections } from '@/components/workspace/navigation';
 import { useWorkspace } from '@/components/workspace/workspace-provider';
+import { categoryName } from '@/lib/transaction-categories';
 import { commandMenuEvent as openEvent, matchCommands, recordPath, searchableRecords, type Command as MenuCommand } from '@/lib/command-menu';
 
 type Line = MenuCommand & { icon: ReactNode; run: () => void };
@@ -38,7 +39,7 @@ export function CommandMenu({ onNavigate }: { onNavigate: (path: string) => void
  const change = (next: boolean) => { setOpen(next); if (!next) setQuery(''); };
  /** Closes the menu first, so a form the command opens takes the focus the menu gives back. */
  const run = (action: () => void) => () => { change(false); action(); };
- const records = planning.data.records, goals = planning.data.goals;
+ const { records, goals, categories } = planning.data;
  const lines = useMemo<Line[]>(() => {
   const pages: Line[] = sections.map(({ name, label, icon: Icon, path }) => ({ id: 'page:' + path, group: 'pages', label: t(label), keywords: `${t(name)} ${name} ${label}`, icon: <Icon aria-hidden="true"/>, run: () => onNavigate(path) }));
   // Each feature has one home; a search for it opens that home with the feature showing.
@@ -63,11 +64,11 @@ export function CommandMenu({ onNavigate }: { onNavigate: (path: string) => void
    ...preferencesData.currencies.filter(code => code !== currency).map((code): Line => ({ id: 'currency:' + code, group: 'actions', label: t('Show amounts in {currency}', { currency: code }), keywords: t('Display currency'), icon: <Coins aria-hidden="true"/>, run: () => setCurrency(code) })),
   ];
   const saved: Line[] = [
-   ...searchableRecords(records).map((record): Line => ({ id: 'record:' + record.id, group: 'records', label: record.name, keywords: t(record.kind), detail: t(record.kind), icon: <RecordIcon record={record}/>, run: () => onNavigate(recordPath(record)) })),
+   ...searchableRecords(records).map((record): Line => ({ id: 'record:' + record.id, group: 'records', label: record.name, keywords: `${categoryName(record, categories, t)} ${t(record.kind)}`, detail: categoryName(record, categories, t), icon: <RecordIcon record={record}/>, run: () => onNavigate(recordPath(record)) })),
    ...goals.filter(goal => !goal.archived).map((goal): Line => ({ id: 'goal:' + goal.id, group: 'records', label: goal.name, keywords: t('Goals'), detail: t('Goals'), icon: <Target aria-hidden="true"/>, run: () => onNavigate('/goals') })),
   ];
   return [...pages, ...features, ...adds, ...display, ...saved];
- }, [t, readOnly, resolvedTheme, currency, preferencesData.currencies, records, goals]); // eslint-disable-line react-hooks/exhaustive-deps -- the actions are rebuilt by the workspace on every render and read only when a line runs
+ }, [t, readOnly, resolvedTheme, currency, preferencesData.currencies, records, goals, categories]); // eslint-disable-line react-hooks/exhaustive-deps -- the actions are rebuilt by the workspace on every render and read only when a line runs
  const shown = matchCommands(lines, query, locale);
  const group = (name: Line['group'], heading: string) => {
   const items = shown.filter(line => line.group === name);

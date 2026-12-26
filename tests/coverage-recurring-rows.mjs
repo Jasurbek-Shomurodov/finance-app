@@ -221,3 +221,9 @@ test('under its own day an open payment shows no pill; a debt falling due says w
  assert.deepEqual(calls, [['pay', 'card'], ['open', 'card'], ['dismiss', 'cd:2026-10-09']]);
  assert.equal(mount(ReminderRow, { item: due, ...actions, onOpen: undefined }).find(byType('li')).props['data-editable'], undefined, 'a read-only row is plain');
 });
+
+test('the Archived fold names the category a person added, and the general one when it cannot be found', () => {
+ const fold = custom_category_id => text(mount(ArchivedFold, { records: [{ ...rent, kind: 'Other expense', custom_category_id }], categories: [{ id: 'gifts', name: 'Gifts', direction: 'expense' }], busy: false, onRestore() {} }).tree);
+ assert.match(fold('gifts'), /Rent · Gifts · /);
+ for (const missing of [null, 'gone']) assert.match(fold(missing), /Rent · Other expense · /);
+});

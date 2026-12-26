@@ -28,6 +28,7 @@ import { investmentGoalCompletion } from '@/lib/investment-goals';
 import { emptyPlanning, type Goal, type PlanningData } from '@/lib/planning';
 import { newestRecordFirst } from '@/lib/record-dates';
 import { shownName } from '@/lib/record-names';
+import { categoryName, customCategory } from '@/lib/transaction-categories';
 
 /** The most recent income and spending, newest first: the "Transactions · Most recent" card. */
 export function recentTransactions(records: Entry[], today: string, limit = 5) {
@@ -42,14 +43,15 @@ export function RecentTransactionsCard({ owner = null, demo = false, revision = 
  const today = depositToday();
  const remote = useOwnerResource('/api/planning?scope=review&month=' + today.slice(0, 7), owner, !!owner && !demo, revision, emptyPlanning);
  const records = owner && !demo ? remote.data.records.map(normalizeEntry) : provided.records;
+ const categories = owner && !demo ? remote.data.categories : provided.categories;
  const recent = recentTransactions(records, today);
  // A run of one category names it once; the icon tile shows it on every row.
- const named = namesCategory(recent);
+ const names = recent.map(record => categoryName(record, categories, t)), named = namesCategory(names.map(kind => ({ kind })));
  return <section className="panel overview-panel dashboard-transactions">
   <PanelTitle title={t('Transactions')}><DrawerLink href="/transactions">{t('View all')}</DrawerLink></PanelTitle>
   {owner && !demo && remote.loading ? <LoadingPlaceholder label={t('Loading records…')} rows={4}/> : owner && !demo && remote.error ? <InlineError message={t(remote.error)} onRetry={remote.retry}/> : recent.length ? <ul className="overview-list overview-due">{recent.map((record, index) => {
    const incoming = income.includes(record.kind);
-   const row = <><CategoryIcon kind={record.kind}/><span>{shownName(record, t)}<small>{named[index] && <>{t(record.kind)} · </>}{formatDate(record.date, locale)}</small></span><strong className={incoming ? 'positive' : undefined}>{incoming ? '+' : ''}{entered(Math.abs(signedAmount(record)), record.currency)}</strong></>;
+   const row = <><CategoryIcon kind={customCategory(record, categories) ?? record.kind}/><span>{shownName(record, t)}<small>{named[index] && <>{names[index]} · </>}{formatDate(record.date, locale)}</small></span><strong className={incoming ? 'positive' : undefined}>{incoming ? '+' : ''}{entered(Math.abs(signedAmount(record)), record.currency)}</strong></>;
    // A row that opens its details is a real button inside the list item, so the list stays a list for screen readers.
    return <li key={record.id}>{onOpen ? <button type="button" className="overview-row" aria-label={t('View details for {name}', { name: shownName(record, t) })} onClick={() => onOpen(record)}>{row}</button> : row}</li>;
   })}</ul> : <EmptyState icon={<ReceiptText/>} description={t('No transactions recorded this month or last.')}/>}

@@ -56,6 +56,20 @@ test('a fetched unit price is shown with at most eight decimals, while the store
  assert.match(source, /value=\{editing\.cost\} required=\{false\} max=\{1e15\} displayFractionDigits=\{costDigits\}/);
 });
 
+test('Income this month names the category a person added, and the general one when it cannot be found', () => {
+ const r = createRenderer();
+ const { CashflowPreview } = r.load('components/cashflow-preview.tsx', {
+  ...stubs().modules, '@/components/language-provider': language('en'),
+  ...Object.fromEntries(['progress-line', 'category-icon', 'inline-error', 'loading-placeholder', 'panel-title'].map(name => ['@/components/presentation-foundation/' + name, hostModule()])),
+ });
+ const row = custom_category_id => {
+  r.mount(React.createElement(CashflowPreview, { entries: [{ id: 'r1', name: 'Lessons', kind: 'Other income', custom_category_id, currency: 'USD', amount: 800, date: '2026-10-08', frequency: 'Once', quantity: 1, cost: 0, rate: 0, notes: '' }], categories: [{ id: 'tutoring', name: 'Tutoring', direction: 'income' }], sources: [], month: '2026-10', currency: 'USD', loading: false, error: '', onRetry() {}, onIncome() {}, onAddSource() {} }));
+  return text(r.all(node => node.type === 'tr')[1]);
+ };
+ assert.match(row('tutoring'), /Not scheduled · Tutoring/);
+ for (const missing of [null, 'gone']) assert.match(row(missing), /Not scheduled · Other income/);
+});
+
 test('Cash flow lists five income sources and every other one that brought money in, then all after Show more (CF-042)', () => {
  const r = createRenderer();
  const ui = stubs();

@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/components/language-provider';
 import type { Category, DueItem } from '@/lib/planning';
 import { shownName } from '@/lib/record-names';
+import { categoryName, customCategory } from '@/lib/transaction-categories';
 import { frequencyLabels, income, type Entry } from '@/lib/finance';
 import { formatDate, formatMoney, formatNumber } from '@/lib/format';
 import { daysFrom, type ArchiveTarget, type RecurringItem } from '@/lib/recurring';
@@ -51,8 +52,6 @@ function rowActions(t: (key: string, values?: Record<string, string>) => string,
  return { edit, open: onOpen ? () => onOpen(item) : edit, openLabel: onOpen ? item.record.name : t('Edit {name}', { name: item.record.name }) };
 }
 
-/** A custom category is named, with its own icon, as on Transactions; built-in ones by their translated kind. */
-export const customCategory = (record: Entry, categories: readonly Category[]) => record.custom_category_id ? categories.find(row => row.id === record.custom_category_id)?.name : undefined;
 /** The line under an occurrence's name: how often, its category (null when its group heading names it) and, in the dated list, its day. */
 const occurrenceDetail = (t: (key: string) => string, locale: string, item: RecurringItem, category: string | null, dated: boolean) =>
  [t(frequencyLabels[item.installment ? 'Monthly' : item.record.frequency]), category, dated ? formatDate(item.date, locale) : null].filter(Boolean).join(' · ');
@@ -110,11 +109,11 @@ function OccurrenceStatus({ item, today }: { item: RecurringItem; today: string 
 }
 
 /** Archived incomes and bills, folded at the foot of the page, each with Restore. Only when there are some: an empty fold is just noise. */
-export function ArchivedFold({ records, busy, onRestore }: { records: Entry[]; busy: boolean; onRestore: (target: ArchiveTarget) => void }) {
+export function ArchivedFold({ records, categories, busy, onRestore }: { records: Entry[]; categories: readonly Category[]; busy: boolean; onRestore: (target: ArchiveTarget) => void }) {
  const { t, locale } = useLanguage();
  if (!records.length) return null;
  const restore = (target: ArchiveTarget, name: string, detail: string, amount: string) => <li key={target.record.id}><span>{[name, detail, amount].join(' · ')}</span><Button size="sm" variant="outline" disabled={busy} onClick={() => onRestore(target)}>{t('Restore')}</Button></li>;
  return <details className="panel tools-panel"><summary>{t('Archived')}<Count value={records.length}/></summary><ul className="tool-list">
-  {records.map(record => restore({ source: 'record', record }, record.name, t(record.kind), formatMoney(record.amount, record.currency, locale)))}
+  {records.map(record => restore({ source: 'record', record }, record.name, categoryName(record, categories, t), formatMoney(record.amount, record.currency, locale)))}
  </ul></details>;
 }

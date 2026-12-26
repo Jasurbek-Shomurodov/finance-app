@@ -50,3 +50,12 @@ test('an amount no rate converts is left out of total cash and the view says so'
  view({ data: data([cash, rent({ currency: 'EUR' })]) });
  assert.ok(r.all(node => node.type === 'p' && node.props.role === 'status').some(node => /could not be converted/.test(text(node))));
 });
+
+test('a cash movement names the category a person added, and the general one when it cannot be found', () => {
+ const event = custom_category_id => {
+  view({ data: { ...data([cash, rent({ kind: 'Other expense', custom_category_id })]), categories: [{ id: 'gifts', name: 'Gifts', direction: 'expense' }] } });
+  return text(r.find(node => node.type === 'tbody'));
+ };
+ assert.match(event('gifts'), /RentGifts/);
+ for (const missing of [null, 'gone']) assert.match(event(missing), /RentOther expense/);
+});

@@ -110,3 +110,11 @@ test('the line and list cards draw finite shapes and lay out on a page',()=>{
  const pages=layoutReport([line,list],fonts,'Report');
  assert.ok(pages[0].ops.some(op=>op.op==='text'&&op.text==='Highlights'));
 });
+
+test('the next 30 days name the category a person added, and the general one when there is none or it cannot be found',()=>{
+ const f=structuredClone(reportFixture);
+ const bill=(name,custom_category_id)=>entry(name,'Other expense',40,'USD',{frequency:'Monthly',date:'2026-09-05',custom_category_id});
+ f.tables.finance_records.push(bill('Cinema pass','leisure'),bill('Storage',null),bill('Lost','gone'));
+ const items=after(buildFinancialReport(f,'en','',reportMarket,{currency:'USD'}),'Next 30 days').rows.map(row=>row[1]);
+ for(const name of ['Cinema pass · Leisure custom','Storage · Other expense','Lost · Other expense'])assert.ok(items.includes(name),name+' in '+items);
+});

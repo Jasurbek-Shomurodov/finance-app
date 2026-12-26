@@ -12,6 +12,7 @@ import { convertAmount, marketEntry, type MarketData } from './market';
 import type { RecurringItem } from './recurring';
 import { upcomingPayments, type PlanningData } from './planning';
 import { monthOccurrences } from './recurring';
+import { categoryName as recordCategory } from './transaction-categories';
 import type { TransactionSplit } from './transaction-tools';
 
 /** Characters of conversation sent to the model with one question; older turns beyond it are left out. */
@@ -82,7 +83,7 @@ export function assistantContext(data: Pick<PlanningData, 'records' | 'categorie
   const top = report.categories.expense.slice(0, 8).map(entry => `${categoryName(entry.key)} ${money(entry.amount)}`).join(', ');
   return `${formatMonthYear(item, locale)}${item === month ? ' (so far)' : ''}: income ${money(report.income)}, spending ${money(report.expenses)}${top ? ` (${top})` : ''}${report.missing ? `; ${formatNumber(report.missing, locale, 0)} amounts in currencies without a rate are left out` : ''}`;
  });
- const recurring = monthOccurrences(records, data.occurrences, month, today).map(item => `${day(item.date)} ${item.record.name} (${t(item.record.kind)}, ${t(item.record.frequency)}): ${inCurrency(item.amount, item.record.currency)}, ${t(statusLabels[item.status])}`);
+ const recurring = monthOccurrences(records, data.occurrences, month, today).map(item => `${day(item.date)} ${item.record.name} (${recordCategory(item.record, data.categories, t)}, ${t(item.record.frequency)}): ${inCurrency(item.amount, item.record.currency)}, ${t(statusLabels[item.status])}`);
  const reminders = upcomingPayments(records, data.occurrences, today, undefined, data.debtPayments).filter(item => item.type !== 'scheduled').map(item => `${day(item.date)} ${item.record.name} (${t(item.record.kind)}): ${inCurrency(item.amount, item.record.currency)}${item.overdue ? `, ${t('Overdue')}` : ''}`);
  // Net worth in a goal's currency, for a net-worth goal; null when a holding or debt has no rate into it.
  const netWorthIn = (unit: string) => netWorthBy(records, record => holdingValue(record, unit))?.netWorth ?? null;

@@ -26,6 +26,7 @@ import { formatDate, formatMoney, formatMonthYear, formatNumber, formatSignedMon
 import type { ExpectedBudget } from '@/lib/expected-spending';
 import type { ExpectedPayout } from '@/lib/investment-insights';
 import type { PlanningData } from '@/lib/planning';
+import { categoryName, customCategory } from '@/lib/transaction-categories';
 import { useDisplayMoney } from '@/components/display-money';
 
 type Rates = number | Record<string, number> | undefined;
@@ -110,19 +111,20 @@ export function CashForecastView({ owner, data, budget, payouts, currency, rates
     <thead><tr><th>{t('Name')}</th><th>{t('Date')}</th><th>{t('Amount')}</th></tr></thead>
     <tbody>{forecast.months.map(month => <Fragment key={month.month}>
      <tr className="table-group-row"><th colSpan={3}><div className="table-group-label"><span>{formatMonthYear(month.month, locale)}</span><span className="forecast-month-total">{month.missing ? '—' : <RollingText text={formatSignedMoney(month.total, currency, locale)}/>}</span></div></th></tr>
-     {month.events.map(event => <EventRow key={event.key} event={event} account={event.accountId ? accountNames.get(event.accountId) : undefined}/>)}
+     {month.events.map(event => <EventRow key={event.key} event={event} categories={data.categories} account={event.accountId ? accountNames.get(event.accountId) : undefined}/>)}
     </Fragment>)}</tbody>
    </table></div> : <EmptyState icon={<CalendarCheck aria-hidden="true"/>} description={t('No scheduled cash movements in this period.')}/>}
   </section>
  </>;
 }
 
-function EventRow({ event, account }: { event: ForecastEvent; account?: string }) {
+function EventRow({ event, categories, account }: { event: ForecastEvent; categories: PlanningData['categories']; account?: string }) {
  const { t, locale } = useLanguage();
  const { enteredSigned } = useDisplayMoney();
- const source = event.source === 'installment' ? t('Monthly payment') : event.source === 'repayment' ? t('Repayment') : event.source === 'adjustment' ? t('What-if change') : event.source === 'budget' ? t('Budget') : event.source === 'payout' ? t('Expected payout') : t(event.kind);
+ const filed = { kind: event.kind, custom_category_id: event.category };
+ const source = event.source === 'installment' ? t('Monthly payment') : event.source === 'repayment' ? t('Repayment') : event.source === 'adjustment' ? t('What-if change') : event.source === 'budget' ? t('Budget') : event.source === 'payout' ? t('Expected payout') : categoryName(filed, categories, t);
  return <tr>
-  <td><div className="record-name"><CategoryIcon kind={event.source === 'budget' ? event.name : event.kind}/><div><strong>{event.source === 'budget' ? t(event.name) : event.name || t('What-if change')}</strong><small>{account ? source + ' · ' + account : source}</small></div></div></td>
+  <td><div className="record-name"><CategoryIcon kind={event.source === 'budget' ? event.name : customCategory(filed, categories) ?? event.kind}/><div><strong>{event.source === 'budget' ? t(event.name) : event.name || t('What-if change')}</strong><small>{account ? source + ' · ' + account : source}</small></div></div></td>
   <td className="muted">{formatDate(event.date, locale)}</td>
   <td className={event.amount > 0 ? 'amount positive' : 'amount'}>{enteredSigned(event.amount, event.currency)}</td>
  </tr>;

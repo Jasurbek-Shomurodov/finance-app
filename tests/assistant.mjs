@@ -210,3 +210,12 @@ test('the snapshot says what the investments earned, in total and by holding, in
  assert.match(text, /- Bitcoin \(Valuables\): \+100\s\$ \(\+25\s?%\)/);
  assert.doesNotMatch(assistantContext(data, '2026-10-02', 'USD', { USD: 1 }), /Investment profit and loss/, 'no history, no section');
 });
+
+test('scheduled items name the category a person added, and the general one when there is none or it cannot be found', () => {
+ const bill = (id, name, extra) => record(id, name, 'Other expense', 50, '2026-01-20', { frequency: 'Monthly', ...extra });
+ const records = [bill('a', 'Vet plan', { custom_category_id: 'pets' }), bill('b', 'Storage', {}), bill('c', 'Lost', { custom_category_id: 'gone' })];
+ const text = assistantContext({ ...data, records }, '2026-10-02', 'USD', { USD: 1 });
+ assert.match(text, /Vet plan \(Pets, Monthly\): \$50/);
+ assert.match(text, /Storage \(Other expense, Monthly\): \$50/);
+ assert.match(text, /Lost \(Other expense, Monthly\): \$50/);
+});

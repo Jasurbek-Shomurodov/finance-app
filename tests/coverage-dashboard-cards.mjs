@@ -189,3 +189,16 @@ test('figures worked out by the caller are shown without a read of their own',()
  const html=render(cards.BudgetCard,{currency:'USD',figures:{month,plan:100,spent:30,missing:0,watched:[],loading:false,error:''}});
  assert.match(plain(html),/30% used of \$100/);assert.equal(resources.length,0);
 });
+
+test('Transactions names the category a person added, and the general one when there is none or it cannot be found',()=>{
+ const records=[entry('Mum birthday','Other expense',100,'2026-10-19',{custom_category_id:'gifts'}),entry('Present','Other expense',20,'2026-10-18',{custom_category_id:'gifts'}),entry('Repair','Other expense',30,'2026-10-17'),entry('Lesson','Other income',40,'2026-10-16',{custom_category_id:'tutoring'}),entry('Lost','Other expense',50,'2026-10-15',{custom_category_id:'gone'})];
+ const data=planning(records,{categories:[{id:'gifts',name:'Gifts',direction:'expense'},{id:'tutoring',name:'Tutoring',direction:'income'}]});
+ const day=date=>formatDate(date,'en-US');
+ const check=html=>{const shown=plain(html);
+  for(const part of [`Mum birthday Gifts · ${day('2026-10-19')}`,`Present ${day('2026-10-18')}`,`Repair Other expense · ${day('2026-10-17')}`,`Lesson Tutoring · ${day('2026-10-16')}`,`Lost Other expense · ${day('2026-10-15')}`])assert.ok(shown.includes(part),part+' in '+shown);};
+ check(render(cards.RecentTransactionsCard,{data}));
+ // Signed in, the names come with the same read as the transactions.
+ remote={data,loading:false};
+ check(render(cards.RecentTransactionsCard,{owner:'me',data:planning()}));
+ remote={data:null,loading:false};
+});

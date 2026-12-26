@@ -13,6 +13,7 @@ import { formatDate, formatMoney, formatNumber, formatPercent } from '@/lib/form
 import type { PlanningData } from '@/lib/planning';
 import type { RecurringItem } from '@/lib/recurring';
 import { nextOccurrence, scheduleTrack, settlingTransactions } from '@/lib/recurring-history';
+import { categoryName, customCategory } from '@/lib/transaction-categories';
 import { useDueLabel } from './recurring-rows';
 import { BarChart3, Pencil } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -62,7 +63,7 @@ export function RecurringDetails({ item, data, today, onClose, onOpenPayment, on
  const income = direction === 'income';
  const done = t(income ? 'Received' : 'Paid'), fill = income ? 'var(--positive)' : 'var(--foreground)';
  return <Dialog open onOpenChange={open => { if (!open) onClose(); }}><DialogContent className="recurring-details" size="lg">
-  <header className="recurring-details-head"><CategoryIcon kind={record.kind}/><div><DialogTitle>{record.name}</DialogTitle><DialogDescription>{[t(frequencyLabels[item.installment ? 'Monthly' : record.frequency]), t(record.kind), money(item.amount)].join(' · ')}</DialogDescription></div>{onEdit && <Button type="button" variant="outline" size="sm" aria-label={t('Edit {name}', { name: record.name })} onClick={() => { onClose(); onEdit(record); }}><Pencil aria-hidden="true"/>{t('Edit')}</Button>}</header>
+  <header className="recurring-details-head"><CategoryIcon kind={customCategory(record, data.categories) ?? record.kind}/><div><DialogTitle>{record.name}</DialogTitle><DialogDescription>{[t(frequencyLabels[item.installment ? 'Monthly' : record.frequency]), categoryName(record, data.categories, t), money(item.amount)].join(' · ')}</DialogDescription></div>{onEdit && <Button type="button" variant="outline" size="sm" aria-label={t('Edit {name}', { name: record.name })} onClick={() => { onClose(); onEdit(record); }}><Pencil aria-hidden="true"/>{t('Edit')}</Button>}</header>
   <StatTiles columns={3} label={t('Summary')}>
    <StatTile label={t(income ? 'Received in this period' : 'Paid in this period')} value={total(track.recorded)} tone={income && track.recorded > 0 ? 'positive' : undefined}>{track.percent !== null && <p>{t('{percent} of {amount}', { percent: formatPercent(track.percent, locale, 0), amount: total(track.scheduled) })}</p>}</StatTile>
    <StatTile label={t('Average a month')} value={total(track.average)}/>
