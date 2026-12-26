@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { loadTS } from './helpers/load-ts.mjs';
 const { mainTarget, mainFlows } = loadTS('lib/cash-flow-main.ts');
 const { goalFlows, goalEventsIn } = loadTS('lib/cash-flow-goal.ts');
+const { drillFlows } = loadTS('lib/cash-flow-drill.ts');
 const { scheduleFlows, schedulePayments } = loadTS('lib/cash-flow-schedule.ts');
 
 const record = (id, name, kind, amount, date, extra = {}) => ({ id, name, kind, currency: 'USD', amount, quantity: 1, cost: 0, rate: 0, date, frequency: 'Once', notes: '', ...extra });
@@ -72,4 +73,41 @@ test('a schedule’s Sankey counts a payment it cannot convert as missing, names
  assert.deepEqual(shape(flows), [['Card', 'Living expense', 15], ['Remaining', 'Living expense', 25], ['Living expense', 'Living expense', 40]]);
  assert.equal(flows.missing, 1, 'the GBP payment has no rate');
  assert.deepEqual(scheduleFlows({ ...target, key: 'none' }, ctx), { nodes: [], links: [], missing: 0 });
+});
+
+const gifts = [{ id: 'gifts', name: 'Gifts', direction: 'expense' }, { id: 'tips', name: 'Tips', direction: 'income' }];
+const withCategories = (records, extra = {}) => { const base = context(records, extra); return { ...base, data: { ...base.data, categories: gifts }, label: key => gifts.find(item => item.id === key)?.name ?? key }; };
+
+test('an unnamed schedule in an added category is titled by it in its Sankey; its own name comes first, its kind when the category is gone', () => {
+ const title = extra => { const bill = record('bill', ' ', 'Other expense', 40, '2026-01-10', { frequency: 'Monthly', custom_category_id: 'gifts', ...extra });
+  return scheduleFlows({ side: 'schedule', key: 'bill', date: '2026-08-10', due: { amount: 40, currency: 'USD' }, direction: 'expense', open: true }, withCategories([bill])).nodes[1].name; };
+ assert.equal(title(), 'Gifts');
+ assert.equal(title({ name: 'Flowers' }), 'Flowers');
+ assert.equal(title({ custom_category_id: null }), 'Other expense');
+ assert.equal(title({ custom_category_id: 'gone' }), 'Other expense');
+});
+
+test('unnamed transactions are titled by their added category when they all share it; groups, amounts and what they open stay', () => {
+ const a = record('a', '', 'Other expense', 50, '2026-08-02', { custom_category_id: 'gifts' }), b = record('b', ' ', 'Other expense', 30, '2026-08-03', { custom_category_id: 'gifts' });
+ const plain = record('c', '', 'Other expense', 20, '2026-08-04'), named = record('d', 'Florist', 'Other expense', 10, '2026-08-05', { custom_category_id: 'gifts' });
+ const nodes = (records, key = 'gifts') => drillFlows({ side: 'expense', key }, 'Category', 0, withCategories(records)).nodes.slice(1).map(node => [node.name, node.open.key]);
+ assert.deepEqual(nodes([a, b, named]), [['Gifts', 'Other expense'], ['Florist', 'Florist']]);
+ assert.deepEqual(shape(drillFlows({ side: 'expense', key: 'gifts' }, 'Category', 0, withCategories([a, b, named]))).map(link => link[2]), [80, 10]);
+ assert.deepEqual(nodes([plain], 'Other expense'), [['Other expense', 'Other expense']], 'no added category');
+ assert.deepEqual(nodes([{ ...a, custom_category_id: 'gone' }], 'gone'), [['Other expense', 'Other expense']], 'its name cannot be found');
+ for (const order of [[a, plain, b], [plain, a, b], [a, b, plain]]) assert.deepEqual(nodes(order), [['Other expense', 'Other expense']], 'the group it opens also holds another category, so it is not named Gifts');
+});
+
+test('an unnamed transaction split over several categories is not titled by the one it is filed under', () => {
+ const spent = record('a', '', 'Other expense', 100, '2026-08-02', { custom_category_id: 'gifts' });
+ const splits = [{ record_id: 'a', category_id: 'gifts', amount: 40 }, { record_id: 'a', category_id: 'food', amount: 60 }];
+ for (const [key, amount] of [['food', 60], ['gifts', 40]]) assert.deepEqual(shape(drillFlows({ side: 'expense', key }, 'Category', 0, withCategories([spent], { splits }))), [['Category', 'Other expense', amount]]);
+});
+
+test('an account names an unnamed payer by its added category', () => {
+ const payer = extra => drillFlows({ side: 'account', key: 'card' }, 'Card', 0, withCategories([record('t', '', 'Other income', 50, '2026-08-02', { account_id: 'card', custom_category_id: 'tips', ...extra })])).nodes[0];
+ assert.deepEqual([payer().name, payer().open], ['Tips', { side: 'merchant', key: 'Other income', income: true }]);
+ assert.equal(payer({ name: 'Cafe' }).name, 'Cafe');
+ assert.equal(payer({ custom_category_id: null }).name, 'Other income');
+ assert.equal(payer({ custom_category_id: 'gone' }).name, 'Other income');
 });

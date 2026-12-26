@@ -8,14 +8,15 @@ import { niceAxis } from '@/lib/chart-scale';
 import { formatDate, formatMoney, formatMonthYear, formatNumber } from '@/lib/format';
 import type { PlanningData } from '@/lib/planning';
 import { spendingOnDay, type SpendingItem, type SpendingPace, type SpendingPacePoint } from '@/lib/spending-pace';
+import { categoryName, customCategory } from '@/lib/transaction-categories';
 
 /** One day's spending in the chart tooltip: where the money went, largest first, each transaction as it was entered. */
-function SpentOn({ title, items }: { title: string; items: SpendingItem[] }) {
+function SpentOn({ title, items, categories }: { title: string; items: SpendingItem[]; categories: PlanningData['categories'] }) {
  const { t, locale } = useLanguage();
- return <section><h4>{title}</h4>{items.length ? items.slice(0, 5).map(item => <div className="portfolio-tooltip-row" key={item.id}><CategoryIcon kind={item.kind} size="sm"/><div><strong>{item.name}</strong><span>{t(item.kind)}</span></div><b>{formatMoney(item.entered.amount, item.entered.currency, locale)}</b></div>) : <p className="portfolio-tooltip-note">{t('Nothing spent on this day.')}</p>}{items.length > 5 && <p className="portfolio-tooltip-note">{t('{count} more', { count: formatNumber(items.length - 5, locale, 0) })}</p>}</section>;
+ return <section><h4>{title}</h4>{items.length ? items.slice(0, 5).map(item => <div className="portfolio-tooltip-row" key={item.id}><CategoryIcon kind={customCategory(item, categories) ?? item.kind} size="sm"/><div><strong>{item.name}</strong><span>{categoryName(item, categories, t)}</span></div><b>{formatMoney(item.entered.amount, item.entered.currency, locale)}</b></div>) : <p className="portfolio-tooltip-note">{t('Nothing spent on this day.')}</p>}{items.length > 5 && <p className="portfolio-tooltip-note">{t('{count} more', { count: formatNumber(items.length - 5, locale, 0) })}</p>}</section>;
 }
 
-type Props = { pace: SpendingPace; data: Pick<PlanningData, 'records' | 'investmentLinks'>; currency: string; rates?: number | Record<string, number>;
+type Props = { pace: SpendingPace; data: Pick<PlanningData, 'records' | 'investmentLinks' | 'categories'>; currency: string; rates?: number | Record<string, number>;
  /** A short chart without axes, for a side panel (Budget). */ compact?: boolean };
 
 /** The Spending pace chart, the one the Dashboard and Budget share: the month's running total over last month's, beside
@@ -48,8 +49,8 @@ export function SpendingPaceChart({ pace, data, currency, rates, compact = false
       {planned && point.pace !== null && <div className="portfolio-tooltip-row"><i className="pace"/><div><strong>{t('Even pace')}</strong></div><b>{money(point.pace)}</b></div>}
      </header>
      <div className="portfolio-tooltip-body">
-      {point.current !== null && <SpentOn title={formatDate(day(pace.month), locale)} items={items(pace.month)}/>}
-      {point.day <= monthDays(pace.previousMonth) && <SpentOn title={formatDate(day(pace.previousMonth), locale)} items={items(pace.previousMonth)}/>}
+      {point.current !== null && <SpentOn title={formatDate(day(pace.month), locale)} items={items(pace.month)} categories={data.categories}/>}
+      {point.day <= monthDays(pace.previousMonth) && <SpentOn title={formatDate(day(pace.previousMonth), locale)} items={items(pace.previousMonth)} categories={data.categories}/>}
      </div>
     </div>;
    }}/>

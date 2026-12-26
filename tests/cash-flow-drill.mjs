@@ -241,6 +241,16 @@ test('a merchant Sankey lists its transactions as entered, newest first, and a t
  assert.deepEqual(opened, ['a', 'd']);
 });
 
+test('a transaction without a name is titled by its added category in the list under a Sankey, else by its kind', () => {
+ const rows = [record('a', '', 'Other expense', 50, '2026-08-02', { custom_category_id: 'gifts' }), record('b', ' ', 'Other expense', 30, '2026-08-03'), record('c', '', 'Other expense', 20, '2026-08-04', { custom_category_id: 'gone' }), record('d', 'Florist', 'Other expense', 10, '2026-08-05', { custom_category_id: 'gifts' })];
+ const base = context(rows), ctx = { ...base, data: { ...base.data, categories: [{ id: 'gifts', name: 'Gifts', direction: 'expense' }] } };
+ const r = createRenderer();
+ const modules = { 'recharts': hostModule(), 'lucide-react': hostModule(), '@/components/language-provider': language('en-US'), '@/components/ui/dialog': hostModule(), 'next/navigation': { useRouter: () => router }, '@/components/ui/button': hostModule(), '@/lib/sankey-labels': { measureLabel: () => 0, sankeyLabelMargins: () => ({ left: 0, right: 0 }), sankeyMinWidth: () => 0 } };
+ const { CashFlowDrillDialog } = r.load('components/cash-flow-sankey.tsx', modules);
+ r.mount(React.createElement(CashFlowDrillDialog, { target: { side: 'savings' }, title: 'Savings', period: 'August 2026', savings: 0, context: ctx, onClose() {}, onOpenRecord() {} }));
+ assert.deepEqual(r.all(node => node.type === 'button' && node.props['aria-label']?.startsWith('View details')).map(node => node.props['aria-label'].replace('View details for ', '')), ['Florist', 'Other expense', 'Other expense', 'Gifts']);
+});
+
 test('an account Sankey lists the transactions recorded against it; a tap opens one', () => {
  const records = [
   record('pay', 'EPAM', 'Salary', 3000, '2026-08-05', { account_id: 'card' }),

@@ -2,7 +2,8 @@ import { monthEnd } from './calendar-days';
 import type { DrillContext, DrillNode, DrillTarget } from './cash-flow-drill-types';
 import type { Share } from './cash-flow-report';
 import { assets, liabilities, type Entry } from './finance';
-import type { CashFlowItem } from './spending';
+import { cashFlowItems, type CashFlowItem } from './spending';
+import { categoryName } from './transaction-categories';
 import { transactionsHref, type TransactionLink } from './transaction-list';
 
 /** Helpers every Cash flow drill-down view shares (`cash-flow-drill`, `cash-flow-group`, `cash-flow-principal`…). */
@@ -17,6 +18,22 @@ export function span(months: string[], today: string) {
 export type Item = CashFlowItem<Entry>;
 /** The payer or merchant a transaction is grouped under: its name, else its category; a Tracker expense has neither. */
 export const merchantOf = (item: Item, t: (key: string) => string) => item.record ? item.record.name.trim() || t(item.record.kind) : t('Other expense');
+/** What a payer or merchant group reads as. Transactions without a name share their general category's group; when all of
+ * them in the period have the same added category, the group reads as that one. Otherwise it reads as its key, so a
+ * name never covers transactions of another category. Only the name: groups and their amounts stay as `merchantOf`
+ * makes them, and it is told from the same transactions the group opens. */
+export function merchantNames(income: boolean, { data, splits, months, today, t }: DrillContext): (key: string) => string {
+ const { from, to } = span(months, today), names = new Map<string, string>();
+ for (const item of cashFlowItems(data.records as Entry[], from, to, { splits, investmentLinks: data.investmentLinks })) {
+  if (item.income !== income) continue;
+  const key = merchantOf(item, t), record = item.record;
+  // Spending split over other categories is not all the record's own, so it keeps the general name.
+  const own = record && (income || item.parts.every(part => part.category === record.custom_category_id));
+  const name = record?.name.trim() || (own ? categoryName(record, data.categories ?? [], t) : key);
+  names.set(key, (names.get(key) ?? name) === name ? name : key);
+ }
+ return key => names.get(key) ?? key;
+}
 /** The account a transaction was recorded against, or the account of the operation that made it; '' for none. */
 export const accountOf = (item: Item, activityAccount: Map<string, string>) => (item.record ? item.record.account_id ?? activityAccount.get(item.record.id) : item.link?.account_id) ?? '';
 /** A category node; a tap on it opens that category's Sankey. */

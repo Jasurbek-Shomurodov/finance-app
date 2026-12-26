@@ -89,3 +89,8 @@ test('with a plan the month runs beside an even pace toward it, without excluded
  const ahead=spendingPace({records:rows,splits:[]},today,'USD',rates,{month:'2026-12',plan:600});
  assert.equal(ahead.day,0);assert.equal(ahead.spent,0);assert.equal(ahead.points[0].current,null);
 });
+
+test('a day\'s spending carries the added category it is filed under',()=>{
+ const records=[record('Mum birthday','Other expense',50,'2026-09-15',{custom_category_id:'gifts'}),record('Taxi','Other expense',20,'2026-09-15')];
+ assert.deepEqual(spendingOnDay(records,'2026-09-15','USD',{USD:1}).map(item=>[item.name,item.kind,item.custom_category_id??null]),[['Mum birthday','Other expense','gifts'],['Taxi','Other expense',null]]);
+});

@@ -3,7 +3,7 @@ import { convertAmount } from './market';
 import type { PlanningData } from './planning';
 import { newestRecordFirst } from './record-dates';
 import type { DrillContext, DrillFlows, DrillNode, DrillTarget } from './cash-flow-drill-types';
-import { accountNode, accountOf, add, categoryNode, merchantOf, pageOf, span, transactionsOf, type Item } from './cash-flow-drill-base';
+import { accountNode, accountOf, add, categoryNode, merchantNames, merchantOf, pageOf, span, transactionsOf, type Item } from './cash-flow-drill-base';
 import { categoryGroup, groupFlows, groupTransactions } from './cash-flow-group';
 import { cashFlowItems, spendingAmount, transferAmount, wholeScale } from './spending';
 import { ratesOf, type DatedRecord, type DayTable } from './transaction-rates';
@@ -171,13 +171,13 @@ function mortgageInterest(debt: string, context: DrillContext, byId: Map<string,
 function accountFlows(key: string, title: string, context: DrillContext): DrillFlows {
  const { t } = context;
  const { flows, missing, byId } = periodFlows(context);
- const self = accountNode(key, byId, t);
+ const self = accountNode(key, byId, t), payerName = merchantNames(true, context);
  const ends = new Map<string, { node: DrillNode; inflow: number; outflow: number }>();
  const tally = (end: End, side: 'inflow' | 'outflow', value: number) => {
   // Income shows by its source (a payer), which opens the payer's own Sankey; spending shows by category.
   const id = 'account' in end ? 'a:' + end.account : 'income' in end ? (end.payer ? 'p:' + end.payer : 'i:' + end.income) : 'expense' in end ? 'e:' + end.expense : 'u';
   // An account's untraced amounts open the transfers they belong to.
-  const node: DrillNode = 'account' in end ? accountNode(end.account, byId, t) : 'income' in end ? (end.payer ? { name: end.payer, kind: 'income', open: { side: 'merchant', key: end.payer, income: true } } : categoryNode(end.income, true, context)) : 'expense' in end ? categoryNode(end.expense, false, context) : { name: t('Not traced'), kind: 'untraced', open: { side: 'untraced', key } };
+  const node: DrillNode = 'account' in end ? accountNode(end.account, byId, t) : 'income' in end ? (end.payer ? { name: payerName(end.payer), kind: 'income', open: { side: 'merchant', key: end.payer, income: true } } : categoryNode(end.income, true, context)) : 'expense' in end ? categoryNode(end.expense, false, context) : { name: t('Not traced'), kind: 'untraced', open: { side: 'untraced', key } };
   const entry = ends.get(id) ?? { node, inflow: 0, outflow: 0 };
   entry[side] += value;
   ends.set(id, entry);

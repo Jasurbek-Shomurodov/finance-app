@@ -63,3 +63,10 @@ test('imports report counts through the shared number formatter',()=>{
  assert.equal(actionMessage({type:'import',added:1200,skipped:3},lookup,'en'),'Statement imported\n1,200 added · 3 skipped');
  assert.match(actionMessage({type:'import',added:1200,skipped:3},lookup,'ru'),/1 200/);
 });
+
+test('a deleted record is named by the category a person added, escaped, else by its kind',()=>{
+ const deleted=category_id=>({...lookup,categories:{gifts:'Gifts & <more>'},deleted:{gone:{...lookup.deleted.gone,category_id}}});
+ const message=category_id=>actionMessage({type:'record_deleted',id:'gone'},deleted(category_id),'en');
+ assert.equal(message('gifts'),'Deleted Gifts &amp; &lt;more&gt;\n<b>Old phone</b> · UZS 1,500,001');
+ for(const id of ['unknown',null,undefined])assert.match(message(id),/^Deleted Other expense\n/);
+});

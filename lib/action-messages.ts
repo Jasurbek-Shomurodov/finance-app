@@ -26,7 +26,7 @@ export type ActionEvent=
 export type NamedRecord={name:string;kind:string;currency:string};
 export type NamedGoal={name:string;currency:string};
 /** Names the caller must look up before the message can be written. `categories` maps a custom category id to its name. */
-export type ActionLookup={records:Record<string,NamedRecord>;goals:Record<string,NamedGoal>;deleted:Record<string,NamedRecord&{amount:number}>;categories?:Record<string,string>};
+export type ActionLookup={records:Record<string,NamedRecord>;goals:Record<string,NamedGoal>;deleted:Record<string,NamedRecord&{amount:number;category_id?:string|null}>;categories?:Record<string,string>};
 const unitKinds=unitPricedKinds;
 export function actionMessage(event:ActionEvent,lookup:ActionLookup,language:Language):string{
  const kit=messageKit(language),{locale,t}=kit;
@@ -35,10 +35,11 @@ export function actionMessage(event:ActionEvent,lookup:ActionLookup,language:Lan
  const record=(id:string)=>lookup.records[id]??{name:t('Unknown record'),kind:'',currency:''},goal=(id:string)=>lookup.goals[id]??{name:t('Unknown goal'),currency:''};
  const name=(value:string)=>`<b>${escapeHtml(value)}</b>`;
  const line=(title:string,...parts:Array<string|null|undefined>)=>`${title}\n${parts.filter(Boolean).join(' · ')}`;
+ // A record in a custom category is named by that category, as the app shows it, not by its stored Other income/expense kind.
+ const category=(kind:string,id?:string|null)=>id&&lookup.categories?.[id]?escapeHtml(lookup.categories[id]):t(kind);
  switch(event.type){
-  // A record in a custom category is named by that category, as the app shows it, not by its stored Other income/expense kind.
-  case 'record':return line(t(event.created?'Added {kind}':'Updated {kind}',{kind:(event.category_id&&lookup.categories?.[event.category_id])?escapeHtml(lookup.categories[event.category_id]):t(event.kind)}),name(event.name),money(event.amount,event.currency),event.date?day(event.date):null,event.frequency!=='Once'?t(event.frequency):null);
-  case 'record_deleted':{const deleted=lookup.deleted[event.id];return deleted?line(t('Deleted {kind}',{kind:t(deleted.kind)}),name(deleted.name),money(deleted.amount,deleted.currency)):t('Deleted a record');}
+  case 'record':return line(t(event.created?'Added {kind}':'Updated {kind}',{kind:category(event.kind,event.category_id)}),name(event.name),money(event.amount,event.currency),event.date?day(event.date):null,event.frequency!=='Once'?t(event.frequency):null);
+  case 'record_deleted':{const deleted=lookup.deleted[event.id];return deleted?line(t('Deleted {kind}',{kind:category(deleted.kind,deleted.category_id)}),name(deleted.name),money(deleted.amount,deleted.currency)):t('Deleted a record');}
   case 'occurrence':{const target=record(event.target_id),account=record(event.account_id);return line(t('Payment recorded'),name(target.name),money(event.amount,event.currency||target.currency||account.currency),day(event.date),t('from {account}',{account:escapeHtml(account.name)}));}
   case 'repayment':{const target=record(event.target_id),account=record(event.account_id);return line(t('Repayment recorded'),name(target.name),money(event.amount,target.currency||account.currency),day(event.date),t('from {account}',{account:escapeHtml(account.name)}));}
   case 'mortgage':{const target=record(event.target_id),account=record(event.account_id),currency=target.currency||account.currency;return line(t('Mortgage payment recorded'),name(target.name),t('principal {amount}',{amount:money(event.principal,currency)}),t('interest {amount}',{amount:money(event.interest,currency)}),day(event.date),t('from {account}',{account:escapeHtml(account.name)}));}

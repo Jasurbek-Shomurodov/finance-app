@@ -24,6 +24,7 @@ import { income, type Entry } from '@/lib/finance';
 import { formatDate, formatMoney } from '@/lib/format';
 import { newestFirstBy, newestRecordFirst } from '@/lib/record-dates';
 import { measureLabel, sankeyLabelMargins, sankeyMinWidth } from '@/lib/sankey-labels';
+import { categoryName } from '@/lib/transaction-categories';
 
 type Kind = 'income' | 'total' | 'expense' | 'savings' | 'account' | 'holding' | 'debt' | 'untraced';
 type Flows = { nodes: ReadonlyArray<{ name: string; kind: Kind }>; links: Array<{ source: number; target: number; value: number }> };
@@ -86,7 +87,7 @@ function DrillTransactions({ target: shown, context, onOpenRecord, onOpenOperati
   <ul>{rows.map(({ record, operation }) => {
    if (operation) return <OperationRow key={operation.id} row={operation} account={target.side === 'account' || target.side === 'principal' || target.side === 'untraced' ? target.key ?? '' : ''} context={context} onOpen={onOpenOperation}/>;
    if (!record) return null;
-   const incoming = income.includes(record.kind), title = record.name.trim() || t(record.kind);
+   const incoming = income.includes(record.kind), title = record.name.trim() || categoryName(record, context.data.categories ?? [], t);
    return <li key={record.id}><button type="button" onClick={() => onOpenRecord(record)} aria-label={t('View details for {name}', { name: title })}>
     <span><strong>{target.side === 'merchant' ? formatDate(record.date, locale) : title}</strong><small>{target.side === 'account' || target.side === 'savings' ? `${formatDate(record.date, locale)} · ${name(record.custom_category_id ?? record.kind)}` : target.side === 'merchant' ? name(record.custom_category_id ?? record.kind) : formatDate(record.date, locale)}</small></span>
     <span className={incoming ? 'positive' : undefined}>{`${incoming ? '+' : '−'}${formatMoney(Number(record.amount), record.currency, locale)}`}</span>

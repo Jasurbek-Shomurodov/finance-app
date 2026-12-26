@@ -43,3 +43,13 @@ test('every next/dynamic call spells out its options as an object literal', () =
  assert.ok(calls.length >= 5, 'the lazy charts and the tracker are found');
  for (const [file, start] of calls) assert.equal(start, '{', `${file} passes a literal`);
 });
+
+test('the spending chart\'s tooltip names the category a person added, and the general kind without one or without its name',()=>{
+ const record=(id,extra={})=>({id,name:id,kind:'Other expense',amount:50,quantity:1,cost:0,rate:0,currency:'USD',frequency:'Once',date:'2026-10-02',notes:'',...extra});
+ const categories=[{id:'gifts',name:'Gifts',direction:'expense'}];
+ const listed=records=>{const pace=spendingPace({records,splits:[],investmentLinks:[]},'2026-10-02','USD',{USD:1});return text(find(SpendingPaceChart({pace,data:{records,investmentLinks:[],categories},currency:'USD',rates:{USD:1}}),'Tooltip').props.content({active:true,payload:[{payload:pace.points[1]}]}));};
+ const added=listed([record('Mum birthday',{custom_category_id:'gifts'})]);
+ assert.match(added,/Mum birthday Gifts/);assert.doesNotMatch(added,/Other expense/);assert.match(added,/\$50/);
+ assert.match(listed([record('Taxi')]),/Taxi Other expense/);
+ assert.match(listed([record('Old',{custom_category_id:'gone'})]),/Old Other expense/);
+});

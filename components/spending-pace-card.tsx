@@ -47,7 +47,7 @@ export function paceDifference({ pace, loading }: Pick<SpendingPaceState, 'pace'
 const statusLabels: Record<PaceStatus, string> = { on_pace: 'On pace', above_pace: 'Above pace', over_plan: 'Over plan' };
 const statusClass: Record<PaceStatus, string> = { on_pace: 'status-badge is-paid', above_pace: 'status-badge is-caution', over_plan: 'status-badge is-overdue' };
 
-type CardProps = { pace: SpendingPace; data: Pick<PlanningData, 'records' | 'investmentLinks'>; rates?: number | Record<string, number>; currency: string;
+type CardProps = { pace: SpendingPace; data: Pick<PlanningData, 'records' | 'investmentLinks' | 'categories'>; rates?: number | Record<string, number>; currency: string;
  /** Budget's side panel: the month's figure heads a short chart without axes. The Dashboard leaves the figure to its Spent tile. */ compact?: boolean;
  loading?: boolean; error?: string; onRetry?: () => void;
  /** Where "View all" goes: the month's spending in Transactions. */ href?: string };

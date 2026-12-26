@@ -4,6 +4,7 @@ import type { Entry } from './finance';
 import { convertAmount } from './market';
 import { newestRecordFirst } from './record-dates';
 import { cashFlowItems } from './spending';
+import { categoryName } from './transaction-categories';
 import { ratesOf } from './transaction-rates';
 
 export type ScheduleTarget = Extract<DrillTarget, { side: 'schedule' }>;
@@ -42,7 +43,7 @@ export function scheduleFlows(target: ScheduleTarget, context: DrillContext): Dr
  const income = target.direction === 'income';
  const sides: Part[] = [...[...accounts].sort((a, b) => b[1] - a[1]).map(([key, value]) => ({ node: accountNode(key, byId, t), value })), { node: { name: t('Remaining'), kind: income ? 'income' : 'expense', open: details } as DrillNode, value: remaining }].filter(part => part.value >= .5);
  const category: Part = { node: categoryNode(schedule.custom_category_id ?? schedule.kind, income, context), value: sides.reduce((sum, part) => sum + part.value, 0) };
- const hub: DrillNode = { name: schedule.name.trim() || t(schedule.kind), kind: income ? 'income' : 'expense', open: details };
+ const hub: DrillNode = { name: schedule.name.trim() || categoryName(schedule, context.data.categories ?? [], t), kind: income ? 'income' : 'expense', open: details };
  const [left, right] = income ? [[category], sides] : [sides, [category]];
  const shownLeft = left.filter(part => part.value >= .5), shownRight = right.filter(part => part.value >= .5);
  return {
