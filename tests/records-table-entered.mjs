@@ -37,3 +37,13 @@ test('a failed planning read offers a retry instead of a fresh start', () => {
  assert.doesNotMatch(html, /class="empty"/);
  assert.match(table({ visible: [] }), /class="empty"/);
 });
+
+test('a row shows one category: the added one when it has one, else its kind; Bonus stays beside it', () => {
+ const row = { ...flat, mortgage_payment_id: null, estimated_monthly_payment: null, name: 'Mum birthday', currency: 'USD', amount: 100, rate: 0, date: '2030-01-01' };
+ const badges = record => [...table({ transactions: true, visible: [{ ...row, ...record }], planning: { error: '', data: { categories: [{ id: 'c1', name: 'Gifts', direction: 'expense' }, { id: 'c2', name: 'Tutoring', direction: 'income' }] } } }).matchAll(/class="badge category-badge"[^>]*>([^<]*)</g)].map(match => match[1]);
+ assert.deepEqual(badges({ kind: 'Other expense', custom_category_id: 'c1' }), ['Gifts']);
+ assert.deepEqual(badges({ kind: 'Other income', custom_category_id: 'c2' }), ['Tutoring']);
+ assert.deepEqual(badges({ kind: 'Charity', custom_category_id: null }), ['Charity']);
+ assert.deepEqual(badges({ kind: 'Other expense', custom_category_id: 'gone' }), ['Custom category']);
+ assert.deepEqual(badges({ kind: 'Other income', custom_category_id: 'c2', payment_type: 'bonus' }), ['Bonus', 'Tutoring']);
+});

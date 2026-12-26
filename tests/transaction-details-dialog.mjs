@@ -112,7 +112,7 @@ test('the category changes right in the details, and a transaction written by a 
  await view.r.fireAsync(picker(),'onChange',{kind:'Other expense',category_id:'c1'});
  assert.deepEqual(calls,[{kind:'Other expense',category_id:'c1'}]);
  assert.deepEqual(view.feedback,['saved']);
- assert.deepEqual(view.r.all(node=>node.type==='CategoryBadge').map(badge=>badge.props.label),['Other expense','Housing'],'the new category shows at once');
+ assert.deepEqual(view.r.all(node=>node.type==='CategoryBadge').map(badge=>badge.props.label),['Housing'],'the new category takes the place of the general one at once');
  assert.equal(view.r.find(node=>node.type==='CategoryIcon').props.kind,'Housing');
  // The source line names the mortgage and opens it.
  assert.equal(text(view.value('Source')),'Payment on HomeOpen mortgage');
@@ -129,6 +129,18 @@ test('the category changes right in the details, and a transaction written by a 
  const failed=open({record,categoryEditing:{categories,onChange:async()=>{throw Error('');}}});
  await failed.r.fireAsync(failed.r.find(node=>node.type==='CategoryPicker'),'onChange',{kind:'Charity',category_id:null});
  assert.deepEqual(failed.feedback,['error: Could not save changes.']);
+});
+
+test('an added category is the only category shown, for income too, and switching back shows the built-in one',async()=>{
+ const labels=view=>view.r.all(node=>node.type==='CategoryBadge').map(badge=>badge.props.label);
+ const categories=[{id:'c1',name:'Gifts',direction:'expense'},{id:'c2',name:'Tutoring',direction:'income'}];
+ const view=open({record:{kind:'Other expense',custom_category_id:'c1'},categoryName:'Gifts',categoryEditing:{categories,onChange:async()=>1}});
+ assert.deepEqual(labels(view),['Gifts']);
+ await view.r.fireAsync(view.r.find(node=>node.type==='CategoryPicker'),'onChange',{kind:'Charity',category_id:null});
+ assert.deepEqual(labels(view),['Charity'],'back to a built-in category');
+ assert.deepEqual(labels(open({incoming:true,record:{kind:'Other income',custom_category_id:'c2'},categoryEditing:{categories,onChange:async()=>1}})),['Tutoring']);
+ assert.deepEqual(labels(open({record:{kind:'Other expense',custom_category_id:'gone'}})),['Other expense'],'a category that cannot be found falls back to the kind');
+ assert.deepEqual(labels(open({incoming:true,record:{kind:'Salary',payment_type:'bonus'}})),['Bonus']);
 });
 
 test('the account, property, business and category open their own pages, each only where there is one to open',()=>{

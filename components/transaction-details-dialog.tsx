@@ -5,6 +5,7 @@ import type { BusinessOption } from '@/components/presentation-foundation/busine
 import { BusinessPicker, CategoryPicker } from '@/components/transactions/pickers';
 import type { Category } from '@/lib/planning';
 import type { CategoryChoice } from '@/lib/transaction-rules';
+import { categoryLabels } from '@/lib/transaction-categories';
 import { TagSelector } from '@/components/transactions/tags';
 import { commentEditorClass, TransactionComment } from '@/components/transactions/transaction-comment';
 import { showError, showNotice, showSaved } from '@/lib/feedback';
@@ -54,7 +55,7 @@ export function TransactionDetailsDialog({record:initial,incoming,categoryName,b
  if(accountName)rows.push([t('Account'),<Opens key="ac" name={accountName} onOpen={opens.account}/>]);
  // The category reads from the record as it stands, so a change made here shows at once.
  const customName=record.custom_category_id?categoryEditing?.categories.find(category=>category.id===record.custom_category_id)?.name??categoryName:undefined;
- const badges=<span key="c" className="flex flex-wrap gap-1"><CategoryBadge kind={record.kind} label={t(record.payment_type==='bonus'?'Bonus':record.kind)}/>{customName&&record.custom_category_id&&<CategoryBadge kind={record.custom_category_id} label={customName}/>}</span>;
+ const badges=<span key="c" className="flex flex-wrap gap-1">{categoryLabels(record,customName,t).map(item=><CategoryBadge key={item.kind} {...item}/>)}</span>;
  const categoryLabel=customName??t(record.kind),categoryHref=opens.categoryHref?.(record.custom_category_id??record.kind);
  rows.push([t('Category'),<Opens key="co" name={categoryLabel} href={categoryHref} onOpen={categoryHref?onClose:undefined}>{categoryEditing?<CategoryPicker key="c" record={record} categories={categoryEditing.categories} removed={categoryEditing.removed} onChange={choice=>void changeCategory(choice)}>{badges}</CategoryPicker>:badges}</Opens>]);
  if(schedule)rows.push([t('Recurring'),<Opens key="so" name={schedule.name} onOpen={schedule.onOpen}/>]);
