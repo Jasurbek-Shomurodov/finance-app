@@ -1,5 +1,5 @@
 "use client";
-import { useMemo } from 'react';
+import { useMemo, type CSSProperties } from 'react';
 import { Sparkles, TrendingDown, TrendingUp } from 'lucide-react';
 import { useLanguage } from '@/components/language-provider';
 import { DrawerLink } from '@/components/presentation-foundation/drawer-link';
@@ -18,7 +18,7 @@ import type { ExpectedBudget } from '@/lib/expected-spending';
 import { safeToSpend, type SafeToSpend } from '@/lib/dashboard-glance';
 import { depositToday } from '@/lib/deposit-interest';
 import type { EarningSource } from '@/lib/earning-sources';
-import { formatDate, formatMoney, formatSignedMoney, formatSignedPercent } from '@/lib/format';
+import { formatMoney, formatSignedMoney, formatSignedPercent } from '@/lib/format';
 import { convertAmount, marketRates, type MarketData } from '@/lib/market';
 import type { MonthComparison } from '@/lib/month-comparison';
 import { monthlyIncomeCards } from '@/lib/monthly-income-cards';
@@ -31,7 +31,7 @@ type Budget = ReturnType<typeof useMonthBudget>;
 type Input = {
  /** Null until the planning read is in. */
  data: PlanningData | null;
- /** The budget lines the cash forecast spends, as on the Lowest balance ahead card; undefined while they load. */
+ /** The budget lines the cash forecast spends, as the Forecast view does; undefined while they load. */
  forecastBudget?: ExpectedBudget;
  /** Payouts expected from holdings, which the projection counts as the Forecast view does. */
  payouts?: readonly ExpectedPayout[];
@@ -97,7 +97,7 @@ export function useHeadlineFigures({ data, forecastBudget, payouts, forecastLoad
 /** Safe to spend: what can still be spent this month without breaking the plan (`safeToSpend`), or how far over it is,
  * said by the label as well as the colour. The whole tile opens Budget; the ⓘ, which sits above that link, says in one
  * sentence what the figure counts. An amount no rate converts leaves it unknown (—) with the note, never a partial sum. */
-function SafeTile({ safe, currency }: { safe?: SafeToSpend | null; currency: string }) {
+function SafeTile({ safe, currency, className }: { safe?: SafeToSpend | null; currency: string; className: string }) {
  const { t, locale } = useLanguage();
  const money = (amount: number) => formatMoney(amount, currency, locale);
  const amount = safe?.amount ?? null, over = amount !== null && amount < 0;
@@ -105,7 +105,7 @@ function SafeTile({ safe, currency }: { safe?: SafeToSpend | null; currency: str
  const hint = safe?.basis === 'income'
   ? t('With no budget set: the income expected this month, minus what you have spent and everything still due this month.')
   : t('This month’s budget, minus what you have spent and the payments still due this month that no budget category covers.');
- return <article className="stat-tile stat-tile-link stat-tile-covered">
+ return <article className={'stat-tile stat-tile-link stat-tile-covered' + className}>
   <h3><DrawerLink href="/budget" className="stat-tile-cover">{t(over ? 'Over by' : 'Safe to spend')}</DrawerLink><InfoHint>{hint}</InfoHint></h3>
   <strong className={amount === null ? undefined : signTone(amount)}><RollingText text={amount === null ? '—' : money(Math.abs(amount))}/></strong>
   {safe && amount === null && <p>{t('Exchange rate unavailable.')}</p>}
@@ -116,60 +116,55 @@ function SafeTile({ safe, currency }: { safe?: SafeToSpend | null; currency: str
  </article>;
 }
 
-/** How a month's figure compares with last month's (`compareMonths`): the change by this day as an amount and a
- * percentage, then what last month had by this day and in all. `better` is the direction that is good news; the other
- * keeps the ink colour, since red is for overspent and owed amounts. */
+type MonthFigure = { side: 'spent' | 'saved'; label: string; href: string; hint?: string; /** Null while it is unknown. */ value: number | null; comparison: MonthComparison | null };
+
+/** The change against last month by the same day: its percentage, or the amount when there is no percentage to give.
+ * Green is good news only; the rest keeps the ink colour, since red is for overspent and owed amounts. */
 function MonthChange({ comparison, better, currency }: { comparison: MonthComparison; better: 'up' | 'down'; currency: string }) {
- const { t, locale } = useLanguage();
- const money = (amount: number) => formatMoney(amount, currency, locale);
- const { change, percent, byThisDay, whole } = comparison;
+ const { locale } = useLanguage();
+ const { change, percent } = comparison;
  const still = Math.round(change) === 0, up = change > 0, Trend = up ? TrendingUp : TrendingDown;
- return <>
-  <p className="stat-tile-line"><span className={!still && up === (better === 'up') ? 'overview-delta positive' : 'overview-delta'}>{!still && <Trend size={14} aria-hidden="true"/>}{formatSignedMoney(change, currency, locale)}{percent !== null && <> · {formatSignedPercent(percent, locale)}</>}</span></p>
-  <p>{Math.round(byThisDay) === Math.round(whole) ? <>{t('Last month')}: {money(whole)}</> : t('Last month: {amount} by this day, {total} in total', { amount: money(byThisDay), total: money(whole) })}</p>
- </>;
+ return <span className={!still && up === (better === 'up') ? 'overview-delta positive' : 'overview-delta'}>{!still && <Trend size={14} aria-hidden="true"/>}{percent === null ? formatSignedMoney(change, currency, locale) : formatSignedPercent(percent, locale)}</span>;
 }
 
-/** This month's spending against last month's. The figure is the Monthly review's (`monthlyReview.spent`, every
- * category), the same one the Spending pace card draws; the Budget card's `spent` (excluded categories dropped) only
- * stands in until the pace is known. A read that failed, or an amount no rate converts, leaves the figure unknown (—),
- * never a partial total. */
-function SpentTile({ budget, spending, currency }: { budget: Budget; spending?: SpendingPaceState; currency: string }) {
+/** One figure as two bars: this month over last month by this day, on the scale the whole graph shares. The row opens
+ * the page behind it. An amount below zero is drawn in red by its size, and its sign is written. */
+function MonthRow({ figure, peak, currency }: { figure: MonthFigure; peak: number; currency: string }) {
+ const { t, locale } = useLanguage();
+ const { side, label, href, hint, value, comparison } = figure;
+ const bar = (amount: number, before = false) => <span className="month-compare-bar" data-before={before || undefined} data-short={amount < 0 || undefined}>
+  <i aria-hidden="true" style={{ '--share': peak > 0 ? Math.abs(amount) / peak : 0 } as CSSProperties}/>
+  {before && <span className="sr-only">{t('Last month by this day')}</span>}
+  {before ? <span>{formatMoney(amount, currency, locale)}</span> : <strong><RollingText text={formatMoney(amount, currency, locale)}/></strong>}
+ </span>;
+ return <div className="month-compare-row" data-side={side}>
+  <div className="month-compare-name"><h3><DrawerLink href={href} className="stat-tile-cover">{label}</DrawerLink>{hint && <InfoHint>{hint}</InfoHint>}</h3>{comparison && <MonthChange comparison={comparison} better={side === 'saved' ? 'up' : 'down'} currency={currency}/>}</div>
+  <div className="month-compare-bars">{value === null ? <strong>—</strong> : bar(value)}{comparison && bar(comparison.byThisDay, true)}</div>
+ </div>;
+}
+
+/** What was spent and saved this month beside last month by the same day, as one graph. Spent is the Monthly review's
+ * figure (`monthlyReview.spent`, every category), the same one the Spending pace card draws; the Budget card's `spent`
+ * (excluded categories dropped) only stands in until the pace is known. Saved is income received minus spending
+ * (`monthlyReview.saved`). A read that failed, or an amount no rate converts, leaves a figure unknown (—), never partial. */
+function MonthCompare({ budget, spending, currency }: { budget: Budget; spending?: SpendingPaceState; currency: string }) {
  const { t, locale } = useLanguage();
  const spent = spending?.pace ? { loading: spending.loading, value: spending.pace.spent, failed: !!spending.error, missing: !!spending.pace.missing } : { loading: budget.loading, value: budget.spent, failed: !!budget.error, missing: !!budget.missing };
- const known = !spent.loading && !spent.failed && !spent.missing;
- const comparison = known && spending ? spentComparison(spending) : null;
- return <StatTile label={t('Spent this month')} value={known ? formatMoney(spent.value, currency, locale) : '—'} href={transactionsHref({ direction: 'expense', period: 'this_month' })}>
-  {!spent.loading && !spent.failed && spent.missing && <p>{t('Exchange rate unavailable.')}</p>}
-  {comparison && <MonthChange comparison={comparison} better="down" currency={currency}/>}
- </StatTile>;
-}
-
-/** What was saved this month: income received minus spending (`monthlyReview.saved`), against last month's. It opens
- * Cash flow, where both sides are listed. Below zero, more was spent than came in. */
-function SavedTile({ spending, currency }: { spending?: SpendingPaceState; currency: string }) {
- const { t, locale } = useLanguage();
- const read = !!spending && !spending.loading && !spending.error, missing = read && spending.month.missing > 0;
- const saved = read && !missing ? spending.month.saved : null;
- const comparison = saved !== null && spending ? savedComparison(spending) : null;
- return <article className="stat-tile stat-tile-link stat-tile-covered">
-  <h3><DrawerLink href="/income-expenses" className="stat-tile-cover">{t('Saved this month')}</DrawerLink><InfoHint>{t('Income received this month, minus what you have spent. The change compares it with last month up to the same day.')}</InfoHint></h3>
-  <strong className={saved === null ? undefined : signTone(saved, true)}><RollingText text={saved === null ? '—' : formatMoney(saved, currency, locale)}/></strong>
+ const read = !!spending && !spending.loading && !spending.error;
+ const spentKnown = !spent.loading && !spent.failed && !spent.missing, savedKnown = read && !spending.month.missing;
+ const figures: MonthFigure[] = [
+  { side: 'spent', label: t('Spent this month'), href: transactionsHref({ direction: 'expense', period: 'this_month' }), value: spentKnown ? spent.value : null, comparison: spentKnown && spending ? spentComparison(spending) : null },
+  { side: 'saved', label: t('Saved this month'), href: '/income-expenses', hint: t('Income received this month, minus what you have spent. The change compares it with last month up to the same day.'), value: savedKnown ? spending.month.saved : null, comparison: savedKnown ? savedComparison(spending) : null },
+ ];
+ const amounts = figures.flatMap(({ value, comparison }) => [value ?? 0, comparison?.byThisDay ?? 0]), peak = Math.max(...amounts.map(Math.abs));
+ // The longest amount as written: the bars leave it this much room, so an amount in the millions never leaves the card.
+ const letters = Math.max(...amounts.map(amount => formatMoney(amount, currency, locale).length));
+ const missing = (!spent.loading && !spent.failed && spent.missing) || (read && spending.month.missing > 0);
+ return <article className="stat-tile month-compare stat-tile-wide" style={{ '--letters': letters } as CSSProperties}>
+  {figures.map(figure => <MonthRow key={figure.side} figure={figure} peak={peak} currency={currency}/>)}
   {missing && <p>{t('Exchange rate unavailable.')}</p>}
-  {comparison && <MonthChange comparison={comparison} better="up" currency={currency}/>}
+  {figures.some(figure => figure.comparison) && <p className="month-compare-key" aria-hidden="true"><i/>{t('Last month by this day')}</p>}
  </article>;
-}
-
-/** The lowest total cash balance in the next 90 days and the day it falls, or the day cash goes below zero. It shows no
- * figure while any amount has no rate to the display currency (MONEY-008). */
-function LowestBalanceTile({ forecast }: { forecast: Figures['forecast'] }) {
- const { t, locale } = useLanguage();
- const total = forecast && forecast.missing === 0 ? forecast.totals[0] ?? null : null;
- return <StatTile label={t('Lowest balance ahead')} value={total ? formatMoney(total.lowest.balance, total.currency, locale) : '—'} tone={total ? signTone(total.lowest.balance, true) : undefined} href="/income-expenses#forecast">
-  {forecast && forecast.missing > 0 ? <p>{t('Exchange rate unavailable.')}</p>
-   : total?.belowZero ? <p className="negative">{t('Below zero on {date}', { date: formatDate(total.belowZero, locale) })}</p>
-   : total && <p>{formatDate(total.lowest.date, locale)} · {t(total.name)}</p>}
- </StatTile>;
 }
 
 /** A nudge under the figures while part of the monthly surplus has no goal: the amount, and the way to Plan funding on
@@ -184,17 +179,15 @@ function SurplusNudge({ unassigned, currency }: { unassigned?: number | null; cu
  </article>;
 }
 
-/** The dashboard's key figures, beside the Net worth over time card: what is safe to spend, what was spent and
- * saved this month against last month, and the lowest cash ahead, each a link to the page behind it. The budget figures are the
- * Budget card's own (useMonthBudget), worked out once. */
+/** The dashboard's key figures, beside the Net worth over time card: what is safe to spend, then what was
+ * spent and saved this month against last month as one graph, each a link to the page behind it. The budget figures are
+ * the Budget card's own (useMonthBudget), worked out once. */
 export function DashboardHeadline({ netWorth, netWorthTile = false, budget, spending, figures, currency }: Props) {
  const { t, locale } = useLanguage();
- return <StatTiles columns={netWorthTile ? 'auto' : 2} label={t('Overview')}>
+ return <StatTiles columns={2} label={t('Overview')}>
   {netWorthTile && <StatTile label={t('Net worth')} value={formatMoney(netWorth, currency, locale)} href="/assets"/>}
-  <SafeTile safe={figures.safe} currency={currency}/>
-  <SpentTile budget={budget} spending={spending} currency={currency}/>
-  <SavedTile spending={spending} currency={currency}/>
-  <LowestBalanceTile forecast={figures.forecast}/>
+  <SafeTile safe={figures.safe} currency={currency} className={netWorthTile ? '' : ' stat-tile-wide'}/>
+  <MonthCompare budget={budget} spending={spending} currency={currency}/>
   <SurplusNudge unassigned={figures.unassigned} currency={currency}/>
  </StatTiles>;
 }

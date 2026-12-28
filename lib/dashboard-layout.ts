@@ -12,7 +12,7 @@ export type DashboardColumn = 'left' | 'right';
 export const dashboardColumnIds: readonly DashboardColumn[] = ['left', 'right'];
 export const dashboardCardIds: readonly DashboardCard[] = [...dashboardCards.left, ...dashboardCards.right];
 /** Cards that were removed. Saved layouts may still name them; they load and are dropped. Lowest balance ahead
- * became a figure in the headline beside Net worth over time; Business tracking lives on in Reports. */
+ * lives on in Cash flow's Forecast, and What to improve warns before cash goes below zero; Business tracking lives on in Reports. */
 export const retiredDashboardCards = ['recap', 'forecast', 'business'] as const;
 export const dashboardCardLabels: Record<DashboardCard, string> = {
  net_worth: 'Net worth', where: 'Where it is going', spending: 'Spending pace', budget: 'Budget', commitments: 'Monthly commitments', allocation: 'Asset allocation',

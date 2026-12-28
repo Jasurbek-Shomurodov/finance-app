@@ -17,10 +17,9 @@ export function SkeletonRows({ rows }: { rows: number }) {
 }
 
 /** Placeholder tiles in the exact shape of a `StatTiles` row, so the figures do not push the page down when they arrive. */
-/** `count` tiles in `columns` columns: one row unless told otherwise (the dashboard's 2×2 is four in two). The tiles
- * whose index is in `compared` also hold the pill of their change against last month. */
-export function StatTilesSkeleton({ label, columns = 3, count = columns, compared = [] }: { label?: string; columns?: 2 | 3 | 4; count?: number; compared?: readonly number[] }) {
-  const tiles = <div aria-hidden="true" className="stat-tiles" data-columns={columns}>{Array.from({ length: count }, (_, index) => <article className="stat-tile" key={index}><Skeleton className="h-4 w-2/3"/><Skeleton className="h-7 w-3/4"/>{compared.includes(index) && <Skeleton className="h-7 w-28 max-w-full rounded-full"/>}<Skeleton className="h-3 w-full"/></article>)}</div>;
+/** `count` tiles in `columns` columns: one row unless told otherwise. */
+export function StatTilesSkeleton({ label, columns = 3, count = columns }: { label?: string; columns?: 2 | 3 | 4; count?: number }) {
+  const tiles = <div aria-hidden="true" className="stat-tiles" data-columns={columns}>{Array.from({ length: count }, (_, index) => <article className="stat-tile" key={index}><Skeleton className="h-4 w-2/3"/><Skeleton className="h-7 w-3/4"/><Skeleton className="h-3 w-full"/></article>)}</div>;
   return label ? <div role="status" aria-busy="true"><span className="sr-only">{label}</span>{tiles}</div> : tiles;
 }
 
@@ -66,18 +65,25 @@ function DashboardCardSkeleton({ card }: { card: string }) {
   return <section className={'panel overview-panel' + (dashboardCardClass[card] ?? '')} data-card={card}>{(dashboardCardBodies[card] ?? dashboardCardBodies.upcoming)()}</section>;
 }
 
-/** Spent this month and Saved this month, the second and third key figures. */
-const comparedTiles = [1, 2];
+/** The dashboard's key figures: Safe to spend (beside Net worth when that has no card of its own), then this month's
+ * spent and saved, two bars each. */
+function HeadlineSkeleton({ netWorthTile = false }: { netWorthTile?: boolean }) {
+  const tile = (key: string, wide: boolean) => <article className={wide ? 'stat-tile stat-tile-wide' : 'stat-tile'} key={key}><Skeleton className="h-4 w-28 max-w-full"/><Skeleton className="h-8 w-36 max-w-full"/><Skeleton className="h-1.5 w-full"/><Skeleton className="h-4 w-24"/></article>;
+  return <div aria-hidden="true" className="stat-tiles" data-columns="2">
+    {netWorthTile && tile('net-worth', false)}{tile('safe', !netWorthTile)}
+    <article className="stat-tile month-compare stat-tile-wide">{['spent', 'saved'].map(side => <div className="month-compare-row" key={side}><div className="month-compare-name"><Skeleton className="h-4 w-28 max-w-full"/><Skeleton className="h-6 w-20 rounded-full"/></div><div className="month-compare-bars"><Skeleton className="h-6 w-4/5"/><Skeleton className="h-4 w-1/2"/></div></div>)}<Skeleton className="h-4 w-40 max-w-full"/></article>
+  </div>;
+}
 
-/** The dashboard while the workspace loads, block for block: its four key figures over the board's two columns, with
+/** The dashboard while the workspace loads, block for block: its key figures over the board's two columns, with
  * every shown card in its place and shape, so nothing appears from nowhere when the records arrive. */
 export function WorkspaceSkeleton({ label, columns = defaultDashboardSkeleton }: { label: string; columns?: DashboardSkeletonColumns }) {
   const beside = columns.left.includes('net_worth') ? 1 : columns.right.includes('net_worth') ? 0 : -1;
   return <div role="status" aria-busy="true" className="overview-content-loading">
     <span className="sr-only">{label}</span>
     {/* The key figures, as the loaded page places them: atop the column beside Net worth over time, or above the board. */}
-    <div className="dashboard-headline" data-beside={beside >= 0 || undefined}><StatTilesSkeleton columns={beside >= 0 ? 2 : 4} count={4} compared={comparedTiles}/></div>
-    <div aria-hidden="true" className="dashboard-grid">{[columns.left, columns.right].map((cards, index) => <div className="dashboard-column" key={index}>{index === beside && <div className="dashboard-lead"><StatTilesSkeleton columns={2} count={4} compared={comparedTiles}/></div>}{cards.map(card => <DashboardCardSkeleton card={card} key={card}/>)}</div>)}</div>
+    <div className="dashboard-headline" data-beside={beside >= 0 || undefined}><HeadlineSkeleton netWorthTile={beside < 0}/></div>
+    <div aria-hidden="true" className="dashboard-grid">{[columns.left, columns.right].map((cards, index) => <div className="dashboard-column" key={index}>{index === beside && <div className="dashboard-lead"><HeadlineSkeleton/></div>}{cards.map(card => <DashboardCardSkeleton card={card} key={card}/>)}</div>)}</div>
   </div>;
 }
 

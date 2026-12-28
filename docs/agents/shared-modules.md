@@ -23,7 +23,7 @@
 - Spending a month still expects: `lib/expected-spending.ts` (`budgetsLeft`, `expectedSpending`, `billsStillDue`), the one
   rule (the user's choice, 25 December 2026). Each budget's amount less what was spent and its bills still to pay, never
   below zero; overspending or unbudgeted spending never uses up another budget. Cash flow's Other expected spending,
-  the Forecast and the Dashboard's lowest balance read it. Safe to spend is a different question (`safeToSpend`).
+  the Forecast and the Dashboard's below-zero warning read it. Safe to spend is a different question (`safeToSpend`).
 - Closed accounts and holdings: `lib/closed-records.ts` (`splitClosed`, `openOnly`, `recordAmong`, `isEmptyRecord`).
   A list people choose from reads `planning.data.records`, which holds no closed record; a read of its own filters with
   `openOnly`. What still points at an account before a delete: `deletionBlockers` (`lib/account-deletion.ts`) and

@@ -25,7 +25,7 @@ function openBills(items: readonly DueItem[], month: string, payments: readonly 
 }
 
 /** The one rule for spending a month still expects beyond its bills; Cash flow's Other expected spending and the
- * projected cash (Forecast, the Dashboard's lowest balance) both read it. Each budget is expected to be spent in full: what is
+ * projected cash (Forecast, the Dashboard's below-zero warning) both read it. Each budget is expected to be spent in full: what is
  * left of it after this month's spending so far and the bills of its categories still to pay, never below zero. One
  * category's overspending or spending without a budget never uses up another's. `missing` counts the budgets whose rest is
  * unknown for want of a rate: they are left out of `lines`, never counted as zero or twice. */

@@ -72,17 +72,34 @@
 .overview-details .form-grid label{display:grid;gap:8px;margin:0;font-size:var(--type-small)}
 .overview-details .comparison-note{font-size:var(--type-caption);max-width:820px}
 
-/* Dashboard key figures: a 2×2 at the top of the column beside Net worth over time. Rendered twice: in that column
+/* Dashboard key figures: at the top of the column beside Net worth over time. Rendered twice: in that column
    while the board has two, and above the board when it has one (or the net worth card is hidden). */
 .stat-tiles[data-columns="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
 .dashboard-headline[data-beside]{display:none}
 @container content (max-width:900px){.dashboard-headline[data-beside]{display:block}.dashboard-lead{display:none}}
 .overview-hero-figure{display:block;margin-top:6px;font-size:var(--type-hero);font-weight:600;letter-spacing:-.035em;line-height:1.1;font-variant-numeric:tabular-nums}
-/* A tile's live second line: a short figure, or a status pill beside it, wrapping as a whole. */
-.stat-tile>p.stat-tile-line{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
-/* The change against last month. Two tiles to a row on a phone leave no room for the pill, so there it is plain text. */
-.stat-tile-line>.overview-delta>svg{flex:none}
-@container content (max-width:520px){.stat-tile-line>.overview-delta{gap:4px;padding:0;border-radius:0;background:none}}
+/* A tile with the row to itself. */
+.stat-tiles>.stat-tile-wide{grid-column:1/-1}
+/* Spent and saved this month over last month by this day: a name and its change, then two bars on one shared scale. */
+.month-compare{gap:20px;container:month-compare/inline-size}
+.month-compare-row{position:relative;display:grid;grid-template-columns:minmax(0,11rem) minmax(0,1fr);align-items:center;gap:8px 20px}
+.month-compare-name{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0}
+.month-compare-name>h3{display:flex;align-items:center;gap:4px}
+.month-compare-name .info-hint{position:relative;z-index:1}
+.month-compare-name>.overview-delta{padding:2px 8px;font-size:var(--type-caption)}
+.month-compare-name>.overview-delta:not(.positive){color:var(--muted-foreground)}
+.month-compare-bars{display:grid;gap:6px;min-width:0}
+.month-compare-bars strong{font-size:var(--type-title);font-weight:600;letter-spacing:-.02em;line-height:1.2;white-space:nowrap}
+.month-compare-bar{display:flex;align-items:center;gap:10px;font-size:var(--type-caption);font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--muted-foreground)}
+.month-compare-bar>strong{color:var(--foreground)}
+.month-compare-bar[data-short]>strong{color:var(--negative)}
+.month-compare-bar>i{--bar:var(--spend);flex:none;width:calc((100% - var(--letters,10)*.7rem - 10px)*var(--share));min-width:min(3px,calc(var(--share)*1000px));height:22px;border-radius:4px;background:var(--bar)}
+.month-compare-row[data-side=saved] .month-compare-bar>i{--bar:var(--positive)}
+.month-compare-bar[data-short]>i,.month-compare-row[data-side=saved] .month-compare-bar[data-short]>i{--bar:var(--negative)}
+.month-compare-bar[data-before]>i{height:12px;background:color-mix(in srgb,var(--bar) 32%,var(--card))}
+.month-compare-key{display:flex;align-items:center;gap:8px}
+.month-compare-key>i{width:14px;height:8px;border-radius:3px;background:color-mix(in srgb,var(--foreground) 24%,var(--card))}
+@container month-compare (max-width:560px){.month-compare-row{grid-template-columns:minmax(0,1fr)}.month-compare-name{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;width:100%}}
 .stat-tile-bar{height:6px;border-radius:3px;background:color-mix(in srgb,var(--foreground) 8%,transparent);overflow:hidden}
 .stat-tile-bar>i{display:block;height:100%;border-radius:inherit;background:var(--brand)}
 .stat-tile-bar.negative>i{background:var(--negative)}
