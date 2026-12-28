@@ -97,15 +97,20 @@
 .month-compare-row[data-side=saved] .month-compare-bar>i{--bar:var(--positive)}
 .month-compare-bar[data-short]>i,.month-compare-row[data-side=saved] .month-compare-bar[data-short]>i{--bar:var(--negative)}
 .month-compare-bar[data-before]>i{height:12px;background:color-mix(in srgb,var(--bar) 32%,var(--card))}
+/* Its total carries a word, so where that does not fit beside the bar it goes under it and the scale stays. */
+.month-compare-row[data-side=safe] .month-compare-bar{flex-wrap:wrap;row-gap:4px}
 /* The plan's bar: what is used, then what is left of it in green; or the plan, then what went over it in red. */
 .month-compare-bar>i[data-split]{display:flex;justify-content:flex-end;overflow:hidden}
 .month-compare-bar>i>b{box-sizing:border-box;flex:none;min-width:4px;border-inline-start:2px solid var(--card);background:var(--positive)}
 .month-compare-bar>i[data-split=over]>b{background:var(--negative)}
 .month-compare-key{display:flex;align-items:center;gap:8px}
-.month-compare-key>i,.month-compare-plan>i{flex:none;width:14px;height:8px;border-radius:3px;background:color-mix(in srgb,var(--foreground) 24%,var(--card))}
-.month-compare-plan>i{background:var(--spend)}
+.month-compare-key>i,.month-compare-plan>span>i{flex:none;width:14px;height:8px;border-radius:3px;background:color-mix(in srgb,var(--foreground) 24%,var(--card))}
+.month-compare-plan>span>i{background:var(--spend)}
+.month-compare-plan>:is(.positive,.negative){font-weight:600}
+.month-compare-plan>:is(.positive,.negative)>i{background:currentColor}
 .month-compare-row[data-side=safe]{padding-top:20px;border-top:1px solid var(--hairline)}
-.month-compare-plan{display:flex;align-items:center;gap:8px;font-size:var(--type-caption);font-variant-numeric:tabular-nums;color:var(--muted-foreground)}
+.month-compare-plan>span{display:inline-flex;align-items:center;gap:8px}
+.month-compare-plan{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:var(--type-caption);font-variant-numeric:tabular-nums;color:var(--muted-foreground)}
 @container month-compare (max-width:560px){.month-compare-row{grid-template-columns:minmax(0,1fr)}.month-compare-name{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;width:100%}}
 .stat-tile-bar{height:6px;border-radius:3px;background:color-mix(in srgb,var(--foreground) 8%,transparent);overflow:hidden}
 .stat-tile-bar>i{display:block;height:100%;border-radius:inherit;background:var(--brand)}

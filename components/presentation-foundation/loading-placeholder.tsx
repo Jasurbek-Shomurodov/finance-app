@@ -70,7 +70,7 @@ function DashboardCardSkeleton({ card }: { card: string }) {
 function HeadlineSkeleton({ netWorthTile = false }: { netWorthTile?: boolean }) {
   return <div aria-hidden="true" className="stat-tiles" data-columns="2">
     {netWorthTile && <article className="stat-tile"><Skeleton className="h-4 w-28 max-w-full"/><Skeleton className="h-8 w-36 max-w-full"/></article>}
-    <article className="stat-tile month-compare">{['spent', 'saved'].map(side => <div className="month-compare-row" key={side}><div className="month-compare-name"><Skeleton className="h-4 w-28 max-w-full"/><Skeleton className="h-6 w-20 rounded-full"/></div><div className="month-compare-bars"><Skeleton className="h-6 w-4/5"/><Skeleton className="h-4 w-1/2"/></div></div>)}<Skeleton className="h-4 w-40 max-w-full"/><div className="month-compare-row" data-side="safe"><div className="month-compare-name"><Skeleton className="h-4 w-28 max-w-full"/></div><div className="month-compare-bars"><Skeleton className="h-6 w-4/5"/><Skeleton className="h-4 w-32 max-w-full"/></div></div></article>
+    <article className="stat-tile month-compare">{['spent', 'saved'].map(side => <div className="month-compare-row" key={side}><div className="month-compare-name"><Skeleton className="h-4 w-28 max-w-full"/><Skeleton className="h-6 w-20 rounded-full"/></div><div className="month-compare-bars"><Skeleton className="h-6 w-4/5"/><Skeleton className="h-4 w-1/2"/></div></div>)}<Skeleton className="h-4 w-40 max-w-full"/><div className="month-compare-row" data-side="safe"><div className="month-compare-name"><Skeleton className="h-4 w-28 max-w-full"/></div><div className="month-compare-bars"><Skeleton className="h-6 w-4/5"/><Skeleton className="h-4 w-48 max-w-full"/></div></div></article>
   </div>;
 }
 

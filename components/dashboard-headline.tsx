@@ -15,7 +15,7 @@ import { monthEnd } from '@/lib/calendar-days';
 import { cashForecast, type CashForecast } from '@/lib/cash-forecast';
 import { incomeStillExpected } from '@/lib/cash-flow-outlook';
 import type { ExpectedBudget } from '@/lib/expected-spending';
-import { planSplit, safeAmount, safeToSpend, type SafeToSpend } from '@/lib/dashboard-glance';
+import { planSplit, safeAmount, safeToSpend, type PlanSplit, type SafeToSpend } from '@/lib/dashboard-glance';
 import { depositToday } from '@/lib/deposit-interest';
 import type { EarningSource } from '@/lib/earning-sources';
 import { formatMoney, formatSignedMoney, formatSignedPercent } from '@/lib/format';
@@ -121,32 +121,48 @@ function MonthRow({ figure, peak, currency }: { figure: MonthFigure; peak: numbe
  </div>;
 }
 
-/** What Safe to spend is measured against: the plan, or the income expected without one, and what is still due.
- * Over the plan, a swatch ties it to its part of the bar. */
-function PlanNote({ basis, due, limit, over, currency }: { basis: SafeToSpend['basis']; due: SafeToSpend['due']; limit: number; over: boolean; currency: string }) {
+type Translate = ReturnType<typeof useLanguage>['t'];
+/** The whole of the plan's bar, as written at its end: everything used once that is over the plan, else the plan itself
+ * (with no budget, the income expected). Without a plan there is no bar, and the figure itself stands there. */
+function planTotal(safe: SafeToSpend | null | undefined, t: Translate, money: (amount: number) => string) {
+ const amount = safeAmount(safe), split = planSplit(safe);
+ if (!split) return amount === null ? '—' : money(Math.abs(amount));
+ return t(split.over ? '{amount} total' : safe!.basis === 'budget' ? '{amount} planned' : 'of {amount} expected', { amount: money(split.over ? split.total : safe!.limit!) });
+}
+
+/** The two parts of the plan's bar by name, each with a swatch of its colour, then what is still due, which the bar counts. */
+function PlanKey({ safe, split, currency }: { safe: SafeToSpend; split: PlanSplit; currency: string }) {
  const { t, locale } = useLanguage();
- const money = (amount: number) => formatMoney(amount, currency, locale);
- return <p className="month-compare-plan">{over && <i aria-hidden="true"/>}<span>{basis === 'budget' ? t('{amount} planned', { amount: money(limit) }) : t('of {amount} expected', { amount: money(limit) })}{!!due && Math.round(due) > 0 && <> · {t('{amount} still due this month', { amount: money(due) })}</>}</span></p>;
+ const money = (amount: number) => formatMoney(amount, currency, locale), due = safe.due ?? 0;
+ const first = !split.over ? t('{amount} spent', { amount: money(safe.spent ?? 0) }) : t(safe.basis === 'budget' ? '{amount} planned' : 'of {amount} expected', { amount: money(safe.limit!) });
+ return <p className="month-compare-plan">
+  <span><i aria-hidden="true"/>{first}</span>
+  <span className={split.over ? 'negative' : 'positive'}><i aria-hidden="true"/>{t(split.over ? '{amount} over' : '{amount} left', { amount: money(split.rest) })}</span>
+  {Math.round(due) > 0 && <span>{t('{amount} still due this month', { amount: money(due) })}</span>}
+ </p>;
 }
 
 /** Safe to spend, the graph's last row: what can still be spent this month without breaking the plan (`safeToSpend`), or
- * how far over it is, said by the label as well as the colour. Its bar is on the graph's scale and split where the plan
- * is (`planSplit`), so the red part is the overspending itself. The row opens Budget; the ⓘ says in one sentence what the figure counts. An amount no rate converts leaves it unknown (—). */
+ * how far over it is, said by the words as well as the colour. Its bar is on the graph's scale and split where the plan
+ * is (`planSplit`): its whole is written at its end, as on the bars above, and its two parts under it. The row opens
+ * Budget; the ⓘ says in one sentence what the figure counts. An amount no rate converts leaves it unknown (—). */
 function SafeRow({ safe, peak, currency }: { safe?: SafeToSpend | null; peak: number; currency: string }) {
  const { t, locale } = useLanguage();
  const amount = safeAmount(safe), over = amount !== null && amount < 0, split = planSplit(safe);
+ const total = planTotal(safe, t, value => formatMoney(value, currency, locale));
  const hint = safe?.basis === 'income'
   ? t('With no budget set: the income expected this month, minus what you have spent and everything still due this month.')
   : t('This month’s budget, minus what you have spent and the payments still due this month that no budget category covers.');
  return <div className="month-compare-row" data-side="safe">
-  <div className="month-compare-name"><h3><DrawerLink href="/budget" className="stat-tile-cover">{t(over ? 'Over by' : 'Safe to spend')}</DrawerLink><InfoHint>{hint}</InfoHint></h3></div>
+  <div className="month-compare-name"><h3><DrawerLink href="/budget" className="stat-tile-cover">{t(!over ? 'Safe to spend' : split ? 'Over plan' : 'Over by')}</DrawerLink><InfoHint>{hint}</InfoHint></h3></div>
   <div className="month-compare-bars">
    <span className="month-compare-bar">
     {split && <i aria-hidden="true" data-split={over ? 'over' : 'left'} style={{ '--share': split.total / peak } as CSSProperties}>{split.rest > 0 && <b style={{ width: `${split.rest / split.total * 100}%` }}/>}</i>}
-    <strong className={amount === null ? undefined : signTone(amount)}><RollingText text={amount === null ? '—' : formatMoney(Math.abs(amount), currency, locale)}/></strong>
+    <strong className={split || amount === null ? undefined : signTone(amount)}>{/* Words stay whole: rolled one character at a time, Hindi and Bengali vowel signs would come off their letters. */}
+     {split ? total : <RollingText text={total}/>}</strong>
    </span>
    {safe && amount === null && <p className="month-compare-plan">{t('Exchange rate unavailable.')}</p>}
-   {split && <PlanNote basis={safe!.basis} due={safe!.due} limit={safe!.limit!} over={over} currency={currency}/>}
+   {split && <PlanKey safe={safe!} split={split} currency={currency}/>}
   </div>
  </div>;
 }
@@ -157,10 +173,12 @@ function monthSpent(budget: Budget, spending?: SpendingPaceState) {
 }
 
 /** One scale for every bar, the plan's included, so what was spent can be held against what was planned; and the longest
- * amount as written: the bars leave it that much room, so an amount in the millions never leaves the card. */
-function graphScale(figures: MonthFigure[], safe: SafeToSpend | null | undefined, written: (amount: number) => string) {
+ * amount as written: the bars leave it that much room, so an amount in the millions never leaves the card. The plan's
+ * total (`label`) carries a word, whose letters are narrower; past five more it goes under the bar instead. */
+function graphScale(figures: MonthFigure[], safe: SafeToSpend | null | undefined, written: (amount: number) => string, label: string) {
  const amounts = figures.flatMap(({ value, comparison }) => [value ?? 0, comparison?.byThisDay ?? 0]);
- return { peak: Math.max(...amounts.map(Math.abs), planSplit(safe)?.total ?? 0), letters: Math.max(...[...amounts, safeAmount(safe) ?? 0].map(amount => written(amount).length)) };
+ const total = planSplit(safe)?.total ?? 0, figure = written(total || (safeAmount(safe) ?? 0)).length;
+ return { peak: Math.max(...amounts.map(Math.abs), total), letters: Math.max(...amounts.map(amount => written(amount).length), figure, Math.min(Math.ceil(label.length * .8), figure + 5)) };
 }
 
 /** What was spent and saved this month beside last month by the same day, as one graph. Spent is the Monthly review's
@@ -177,7 +195,8 @@ function MonthCompare({ budget, spending, safe, currency }: { budget: Budget; sp
   { side: 'spent', label: t('Spent this month'), href: transactionsHref({ direction: 'expense', period: 'this_month' }), value: spentKnown ? spent.value : null, comparison: spentKnown && spending ? spentComparison(spending) : null },
   { side: 'saved', label: t('Saved this month'), href: '/income-expenses', hint: t('Income received this month, minus what you have spent. The change compares it with last month up to the same day.'), value: savedKnown ? spending.month.saved : null, comparison: savedKnown ? savedComparison(spending) : null },
  ];
- const { peak, letters } = graphScale(figures, safe, amount => formatMoney(amount, currency, locale));
+ const money = (amount: number) => formatMoney(amount, currency, locale);
+ const { peak, letters } = graphScale(figures, safe, money, planTotal(safe, t, money));
  const missing = (!spent.loading && !spent.failed && spent.missing) || (read && spending.month.missing > 0);
  return <article className="stat-tile month-compare" style={{ '--letters': letters } as CSSProperties}>
   {figures.map(figure => <MonthRow key={figure.side} figure={figure} peak={peak} currency={currency}/>)}

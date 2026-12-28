@@ -18,7 +18,7 @@ const {DashboardHeadline,useHeadlineFigures}=loadTS('components/dashboard-headli
  '@/components/presentation-foundation/stat-tile':{StatTiles:({children,columns})=>React.createElement('div',{'data-columns':columns},children),StatTile:tile},
  '@/components/spending-pace-card':{spentComparison,savedComparison},
  '@/components/presentation-foundation/info-hint':{InfoHint:({children})=>React.createElement('i',{'data-hint':true},children)},
- '@/components/presentation-foundation/rolling-text':{RollingText:({text})=>text},
+ '@/components/presentation-foundation/rolling-text':{RollingText:({text})=>{assert.doesNotMatch(text,/\p{L}{2}/u,'only figures roll: split into characters, words in Hindi and Bengali come apart');return text;}},
 });
 // This month as the Monthly review totals it, which the spending read carries beside the pace.
 const totals=(received,spent,missing=0)=>({received,spent,saved:received-spent,missing,categories:[]});
@@ -39,7 +39,7 @@ test('the key figures link what is safe to spend, and what was spent and saved t
  assert.match(html,/^<div data-columns="2">/,'one column of figures beside the Net worth over time card');
  assert.doesNotMatch(html,/Net worth=/,'the card beside the figures leads with net worth');
  assert.match(html,/<div class="month-compare-name"><h3><a class="stat-tile-cover" href="\/budget">Safe to spend<\/a><i data-hint="true">This month’s budget, minus what you have spent and the payments still due this month that no budget category covers\.<\/i><\/h3><\/div>/);
- assert.match(safe(html),/<i aria-hidden="true" data-split="left" style="--share:1"><b style="width:38\.32[0-9]*%"><\/b><\/i><strong class="positive">\$2,376<\/strong><\/span><p class="month-compare-plan"><span>\$6,200 planned<\/span><\/p>/,'6,200 planned − 3,824 spent, and the gym bill is inside its category’s plan');
+ assert.match(safe(html),/<i aria-hidden="true" data-split="left" style="--share:1"><b style="width:38\.32[0-9]*%"><\/b><\/i><strong>\$6,200 planned<\/strong><\/span><p class="month-compare-plan"><span><i aria-hidden="true"><\/i>\$3,824 spent<\/span><span class="positive"><i aria-hidden="true"><\/i>\$2,376 left<\/span><\/p>/,'6,200 planned − 3,824 spent, and the gym bill is inside its category’s plan');
  assert.equal(html.match(/<article/g).length,1,'one card holds them all');
  assert.ok(html.indexOf('data-side="saved"')<html.indexOf('month-compare-key')&&html.indexOf('month-compare-key')<html.indexOf('data-side="safe"'),'what is left closes the card, after the graph and its key');
  assert.match(html,/<a class="stat-tile-cover" href="\/transactions\?type=expense&amp;period=this_month">Spent this month<\/a>/);
@@ -53,28 +53,32 @@ test('with the net worth card hidden, net worth joins the figures as a tile of i
  assert.match(html,/^<div data-columns="2"><a href="\/assets">Net worth=\$1,484,820<\/a>/);
 });
 
-test('safe to spend takes off what no budget category covers, says Over by, and falls back to income without a budget',()=>{
+test('safe to spend takes off what no budget category covers, says Over plan, and falls back to income without a budget',()=>{
  // The gym bill (60, due today) is outside the plan once its category has none: it comes off, and the tile says so.
- assert.match(safe(render({budget:plan({covered:new Set()})})),/Safe to spend<\/a><\/h3>.*<strong class="positive">\$2,316<\/strong><\/span><p class="month-compare-plan"><span>\$6,200 planned · \$60 still due this month<\/span>/,'6,200 − 3,824 − 60');
- assert.match(safe(render({budget:plan({plan:3000,spent:3824,loading:false})})),/href="\/budget">Over by<\/a><\/h3>.*<i aria-hidden="true" data-split="over" style="--share:1"><b style="width:21\.54[0-9]*%"><\/b><\/i><strong class="negative">\$824<\/strong><\/span><p class="month-compare-plan"><i aria-hidden="true"><\/i><span>\$3,000 planned<\/span>/,'over is said by the label, not by colour alone; 824 of the 3,824 spent is red, and the bar is as long as Spent');
+ assert.match(safe(render({budget:plan({covered:new Set()})})),/Safe to spend<\/a><\/h3>.*<strong>\$6,200 planned<\/strong><\/span><p class="month-compare-plan"><span><i aria-hidden="true"><\/i>\$3,824 spent<\/span><span class="positive"><i aria-hidden="true"><\/i>\$2,316 left<\/span><span>\$60 still due this month<\/span><\/p>/,'6,200 − 3,824 − 60');
+ assert.match(safe(render({budget:plan({plan:3000,spent:3824,loading:false})})),/href="\/budget">Over plan<\/a><\/h3>.*<i aria-hidden="true" data-split="over" style="--share:1"><b style="width:21\.54[0-9]*%"><\/b><\/i><strong>\$3,824 total<\/strong><\/span><p class="month-compare-plan"><span><i aria-hidden="true"><\/i>\$3,000 planned<\/span><span class="negative"><i aria-hidden="true"><\/i>\$824 over<\/span><\/p>/,'over is said by the label, not by colour alone; 824 of the 3,824 spent is red, and the bar is as long as Spent');
  assert.doesNotMatch(safe(render({budget:plan({plan:3824})})),/<b /,'spent to the plan exactly: no end part');
- assert.match(safe(render({budget:plan({plan:3823.6})})),/Safe to spend<\/a>.*<strong>\$0<\/strong>/,'less than one over reads as $0, so it is not Over by');
+ assert.match(safe(render({budget:plan({plan:3823.6})})),/Safe to spend<\/a>.*<span class="positive"><i aria-hidden="true"><\/i>\$0 left<\/span>/,'less than one over reads as $0, so it is not Over plan');
+ // Refunds beyond the spending leave more than the plan, which is still written as itself.
+ assert.match(safe(render({budget:plan({plan:3000,spent:-100})})),/<strong>\$3,000 planned<\/strong>.*−\$100 spent<.*\$3,100 left</);
  // A payment still due that no category covers counts as used: the bar is longer than Spent by it.
  const owing=render({budget:plan({plan:3000,covered:new Set()})});
- assert.match(safe(owing),/data-split="over" style="--share:1"><b style="width:22\.76[0-9]*%">.*\$884<\/strong>.*\$3,000 planned · \$60 still due this month/);
+ assert.match(safe(owing),/data-split="over" style="--share:1"><b style="width:22\.76[0-9]*%">.*<strong>\$3,884 total<\/strong>.*\$3,000 planned<.*\$884 over<\/span><span>\$60 still due this month<\/span>/);
  assert.equal(said(spent(owing)).bars[0][0],'0.98','3,824 of 3,884');
  // Nothing to measure against: the amount stands without a bar and does not shrink the graph.
  const bare=render({data:{...data,records:[bill('car',9000,{kind:'Loan',frequency:'Once'})]},budget:plan({budgeted:false}),spending:months(totals(0,1000),totals(0,0),totals(0,0))});
- assert.match(safe(bare),/Over by<\/a>/);assert.doesNotMatch(safe(bare),/data-split|month-compare-plan/);
+ assert.match(safe(bare),/Over by<\/a>.*<strong class="negative">\$10,000<\/strong>/);assert.doesNotMatch(safe(bare),/data-split|month-compare-plan/);
  assert.equal(said(spent(bare)).bars[0][0],'1.00');
  // No saved budget: expected income (received and still expected) − spent − everything still due.
  const expected=incomeStillExpected(monthlyIncomeCards(data.records,today.slice(0,7),[],today,undefined),amount=>amount);
  const none=render({budget:plan({budgeted:false,plan:60,covered:new Set(['Living expense'])})});
  const left=5000+expected-3824-60;
  assert.ok(none.includes('With no budget set: the income expected this month, minus what you have spent and everything still due this month.'),'the hint says which sum it is');
- assert.ok(safe(none).includes(`<strong class="positive">$${left.toLocaleString('en-US')}</strong>`),'bills alone are no budget: '+safe(none));
+ assert.ok(safe(none).includes(`</i>$${left.toLocaleString('en-US')} left</span>`),'bills alone are no budget: '+safe(none));
  assert.match(safe(none),/data-split="left" style="--share:1"/);
- assert.match(safe(none),/of \$[\d,]+ expected · \$60 still due this month<\/span>/);
+ assert.match(safe(none),/<strong>of \$[\d,]+ expected<\/strong>.*\$3,824 spent<.*<span>\$60 still due this month<\/span>/,'the income is named: it is not what is safe to spend');
+ const beyond=render({data:{...data,records:[bill('gym',60)]},budget:plan({budgeted:false}),spending:months(totals(3000,3824),totals(0,0),totals(0,0))});
+ assert.match(safe(beyond),/Over plan<\/a>.*<strong>\$3,884 total<\/strong>.*of \$3,000 expected<.*\$884 over</,'more than the month brings in');
 });
 
 test('safe to spend shows no figure while a read is loading, failed or holds an amount no rate converts',()=>{
@@ -96,7 +100,7 @@ const said=html=>({change:html.match(/<span class="(overview-delta[^"]*)">(.*?)<
 
 test('spent and saved are one graph: this month over last month by the same day, on one scale, with the change in percent',()=>{
  const html=render({});
- assert.equal(html.match(/class="stat-tile month-compare" style="--letters:6"/g).length,1);
+ assert.equal(html.match(/class="stat-tile month-compare" style="--letters:11"/g).length,1);
  // Every bar is measured against the longest, the 6,200 planned; 3,059 and 941 are last month by this day, never the whole month (4,100 and 1,900).
  assert.deepEqual(said(spent(html)),{change:'overview-delta | [lucide-trending-up]+25%',bars:[['0.62','$3,824'],['before 0.49','$3,059']]});
  assert.deepEqual(said(saved(html)),{change:'overview-delta positive | [lucide-trending-up]+25%',bars:[['0.19','$1,176'],['before 0.15','$941']]},'5,000 − 3,824 against 4,000 − 3,059');
@@ -137,7 +141,7 @@ test('a figure is unknown rather than partial, and only the comparison goes when
  assert.deepEqual(said(saved(render({spending:{...compared,previous:totals(6000,4100,1)}}))),{change:null,bars:[['0.19','$1,176']]});
  const spending=render({spending:{...compared,pace:{...compared.pace,spent:400,missing:true}}});
  assert.match(spent(spending),unknown,'never the $400 that could be converted');assert.ok(note(spending));
- assert.match(safe(spending),/<strong class="positive">\$2,376<\/strong><\/span><p class="month-compare-plan"><span>\$6,200 planned<\/span>/,'the budget is still known');
+ assert.match(safe(spending),/<strong>\$6,200 planned<\/strong>.*\$2,376 left<\/span>/,'the budget is still known');
  assert.ok(spending.indexOf('Exchange rate unavailable.')<spending.indexOf('data-side="safe"'),'the note stands with the graph, not under a figure that is right');
  const budget=extra=>render({spending:undefined,budget:plan({plan:6200,loading:false,...extra})});
  assert.match(spent(budget({missing:2})),unknown);assert.ok(note(budget({missing:2})));

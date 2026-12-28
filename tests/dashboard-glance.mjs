@@ -43,7 +43,7 @@ test('what no budget category covers comes off: loan and mortgage installments, 
  assert.equal(obligationsDue([late], month, new Set(), usd), 100);
 });
 
-test('over the plan is a negative figure, which the tile shows as Over by', () => {
+test('over the plan is a negative figure, which the Dashboard shows as over plan', () => {
  const safe = safeToSpend({ month, budget: budget({ spent: 2300 }), due: [due('car', 'Loan', 300, { type: 'installment' })], income: noIncome, convert: usd });
  assert.equal(safe.amount, -600, '2,000 − 2,300 − 300');
  assert.equal(safeToSpend({ month, budget: budget({ spent: 2000 }), due: [], income: noIncome, convert: usd }).amount, 0, 'spent to the plan exactly');
