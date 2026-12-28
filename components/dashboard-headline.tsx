@@ -94,28 +94,6 @@ export function useHeadlineFigures({ data, forecastBudget, payouts, forecastLoad
  return { forecast, unassigned, safe, overdue };
 }
 
-/** Safe to spend: what can still be spent this month without breaking the plan (`safeToSpend`), or how far over it is,
- * said by the label as well as the colour. The whole tile opens Budget; the ⓘ, which sits above that link, says in one
- * sentence what the figure counts. An amount no rate converts leaves it unknown (—) with the note, never a partial sum. */
-function SafeTile({ safe, currency, className }: { safe?: SafeToSpend | null; currency: string; className: string }) {
- const { t, locale } = useLanguage();
- const money = (amount: number) => formatMoney(amount, currency, locale);
- const amount = safe?.amount ?? null, over = amount !== null && amount < 0;
- const limit = safe && safe.limit !== null && safe.limit > 0 ? safe.limit : null;
- const hint = safe?.basis === 'income'
-  ? t('With no budget set: the income expected this month, minus what you have spent and everything still due this month.')
-  : t('This month’s budget, minus what you have spent and the payments still due this month that no budget category covers.');
- return <article className={'stat-tile stat-tile-link stat-tile-covered' + className}>
-  <h3><DrawerLink href="/budget" className="stat-tile-cover">{t(over ? 'Over by' : 'Safe to spend')}</DrawerLink><InfoHint>{hint}</InfoHint></h3>
-  <strong className={amount === null ? undefined : signTone(amount)}><RollingText text={amount === null ? '—' : money(Math.abs(amount))}/></strong>
-  {safe && amount === null && <p>{t('Exchange rate unavailable.')}</p>}
-  {amount !== null && limit !== null && <>
-   <div className={over ? 'stat-tile-bar negative' : 'stat-tile-bar'}><i style={{ width: `${Math.min(100, Math.max(0, (limit - amount) / limit * 100))}%` }}/></div>
-   <p>{safe!.basis === 'budget' ? t('{amount} planned', { amount: money(limit) }) : t('of {amount} expected', { amount: money(limit) })}{!!safe!.due && Math.round(safe!.due) > 0 && <> · {t('{amount} still due this month', { amount: money(safe!.due) })}</>}</p>
-  </>}
- </article>;
-}
-
 type MonthFigure = { side: 'spent' | 'saved'; label: string; href: string; hint?: string; /** Null while it is unknown. */ value: number | null; comparison: MonthComparison | null };
 
 /** The change against last month by the same day: its percentage, or the amount when there is no percentage to give.
@@ -143,13 +121,47 @@ function MonthRow({ figure, peak, currency }: { figure: MonthFigure; peak: numbe
  </div>;
 }
 
+/** What Safe to spend is measured against: the plan, or the income expected without one, and what is still due. */
+function PlanNote({ basis, due, limit, currency }: { basis: SafeToSpend['basis']; due: SafeToSpend['due']; limit: number; currency: string }) {
+ const { t, locale } = useLanguage();
+ const money = (amount: number) => formatMoney(amount, currency, locale);
+ return <span>{basis === 'budget' ? t('{amount} planned', { amount: money(limit) }) : t('of {amount} expected', { amount: money(limit) })}{!!due && Math.round(due) > 0 && <> · {t('{amount} still due this month', { amount: money(due) })}</>}</span>;
+}
+
+/** Safe to spend, the graph's last row: what can still be spent this month without breaking the plan (`safeToSpend`), or
+ * how far over it is, said by the label as well as the colour, over a bar of how much of the plan is used. The row opens
+ * Budget; the ⓘ says in one sentence what the figure counts. An amount no rate converts leaves it unknown (—). */
+function SafeRow({ safe, currency }: { safe?: SafeToSpend | null; currency: string }) {
+ const { t, locale } = useLanguage();
+ const amount = safe?.amount ?? null, over = amount !== null && amount < 0;
+ const limit = safe && safe.limit !== null && safe.limit > 0 ? safe.limit : null;
+ const hint = safe?.basis === 'income'
+  ? t('With no budget set: the income expected this month, minus what you have spent and everything still due this month.')
+  : t('This month’s budget, minus what you have spent and the payments still due this month that no budget category covers.');
+ return <div className="month-compare-row" data-side="safe">
+  <div className="month-compare-name"><h3><DrawerLink href="/budget" className="stat-tile-cover">{t(over ? 'Over by' : 'Safe to spend')}</DrawerLink><InfoHint>{hint}</InfoHint></h3></div>
+  <div className="month-compare-bars">
+   <div className="month-compare-plan"><strong className={amount === null ? undefined : signTone(amount)}><RollingText text={amount === null ? '—' : formatMoney(Math.abs(amount), currency, locale)}/></strong>
+    {safe && amount === null && <span>{t('Exchange rate unavailable.')}</span>}
+    {amount !== null && limit !== null && <PlanNote basis={safe!.basis} due={safe!.due} limit={limit} currency={currency}/>}</div>
+   {amount !== null && limit !== null && <div className={over ? 'stat-tile-bar negative' : 'stat-tile-bar'}><i style={{ width: `${Math.min(100, Math.max(0, (limit - amount) / limit * 100))}%` }}/></div>}
+  </div>
+ </div>;
+}
+
+/** The month's spending as the graph reads it: the pace's figure, and the Budget card's until the pace is known. */
+function monthSpent(budget: Budget, spending?: SpendingPaceState) {
+ return spending?.pace ? { loading: spending.loading, value: spending.pace.spent, failed: !!spending.error, missing: !!spending.pace.missing } : { loading: budget.loading, value: budget.spent, failed: !!budget.error, missing: !!budget.missing };
+}
+
 /** What was spent and saved this month beside last month by the same day, as one graph. Spent is the Monthly review's
  * figure (`monthlyReview.spent`, every category), the same one the Spending pace card draws; the Budget card's `spent`
  * (excluded categories dropped) only stands in until the pace is known. Saved is income received minus spending
- * (`monthlyReview.saved`). A read that failed, or an amount no rate converts, leaves a figure unknown (—), never partial. */
-function MonthCompare({ budget, spending, currency }: { budget: Budget; spending?: SpendingPaceState; currency: string }) {
+ * (`monthlyReview.saved`). What is safe to spend, or how far over the plan the month is, closes the card. A read that
+ * failed, or an amount no rate converts, leaves a figure unknown (—), never partial, with the note beside what it is about. */
+function MonthCompare({ budget, spending, safe, currency }: { budget: Budget; spending?: SpendingPaceState; safe?: SafeToSpend | null; currency: string }) {
  const { t, locale } = useLanguage();
- const spent = spending?.pace ? { loading: spending.loading, value: spending.pace.spent, failed: !!spending.error, missing: !!spending.pace.missing } : { loading: budget.loading, value: budget.spent, failed: !!budget.error, missing: !!budget.missing };
+ const spent = monthSpent(budget, spending);
  const read = !!spending && !spending.loading && !spending.error;
  const spentKnown = !spent.loading && !spent.failed && !spent.missing, savedKnown = read && !spending.month.missing;
  const figures: MonthFigure[] = [
@@ -160,10 +172,11 @@ function MonthCompare({ budget, spending, currency }: { budget: Budget; spending
  // The longest amount as written: the bars leave it this much room, so an amount in the millions never leaves the card.
  const letters = Math.max(...amounts.map(amount => formatMoney(amount, currency, locale).length));
  const missing = (!spent.loading && !spent.failed && spent.missing) || (read && spending.month.missing > 0);
- return <article className="stat-tile month-compare stat-tile-wide" style={{ '--letters': letters } as CSSProperties}>
+ return <article className="stat-tile month-compare" style={{ '--letters': letters } as CSSProperties}>
   {figures.map(figure => <MonthRow key={figure.side} figure={figure} peak={peak} currency={currency}/>)}
   {missing && <p>{t('Exchange rate unavailable.')}</p>}
   {figures.some(figure => figure.comparison) && <p className="month-compare-key" aria-hidden="true"><i/>{t('Last month by this day')}</p>}
+  <SafeRow safe={safe} currency={currency}/>
  </article>;
 }
 
@@ -179,15 +192,14 @@ function SurplusNudge({ unassigned, currency }: { unassigned?: number | null; cu
  </article>;
 }
 
-/** The dashboard's key figures, beside the Net worth over time card: what is safe to spend, then what was
- * spent and saved this month against last month as one graph, each a link to the page behind it. The budget figures are
+/** The dashboard's key figures, beside the Net worth over time card, in one card: what was spent and
+ * saved this month against last month as a graph, then what is safe to spend, each a link to the page behind it. The budget figures are
  * the Budget card's own (useMonthBudget), worked out once. */
 export function DashboardHeadline({ netWorth, netWorthTile = false, budget, spending, figures, currency }: Props) {
  const { t, locale } = useLanguage();
  return <StatTiles columns={2} label={t('Overview')}>
   {netWorthTile && <StatTile label={t('Net worth')} value={formatMoney(netWorth, currency, locale)} href="/assets"/>}
-  <SafeTile safe={figures.safe} currency={currency} className={netWorthTile ? '' : ' stat-tile-wide'}/>
-  <MonthCompare budget={budget} spending={spending} currency={currency}/>
+  <MonthCompare budget={budget} spending={spending} safe={figures.safe} currency={currency}/>
   <SurplusNudge unassigned={figures.unassigned} currency={currency}/>
  </StatTiles>;
 }

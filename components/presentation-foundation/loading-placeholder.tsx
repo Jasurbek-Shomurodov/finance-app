@@ -65,13 +65,12 @@ function DashboardCardSkeleton({ card }: { card: string }) {
   return <section className={'panel overview-panel' + (dashboardCardClass[card] ?? '')} data-card={card}>{(dashboardCardBodies[card] ?? dashboardCardBodies.upcoming)()}</section>;
 }
 
-/** The dashboard's key figures: Safe to spend (beside Net worth when that has no card of its own), then this month's
- * spent and saved, two bars each. */
+/** The dashboard's key figures: Net worth when that has no card of its own, then one card with this month's spent and
+ * saved, two bars each, over Safe to spend. */
 function HeadlineSkeleton({ netWorthTile = false }: { netWorthTile?: boolean }) {
-  const tile = (key: string, wide: boolean) => <article className={wide ? 'stat-tile stat-tile-wide' : 'stat-tile'} key={key}><Skeleton className="h-4 w-28 max-w-full"/><Skeleton className="h-8 w-36 max-w-full"/><Skeleton className="h-1.5 w-full"/><Skeleton className="h-4 w-24"/></article>;
   return <div aria-hidden="true" className="stat-tiles" data-columns="2">
-    {netWorthTile && tile('net-worth', false)}{tile('safe', !netWorthTile)}
-    <article className="stat-tile month-compare stat-tile-wide">{['spent', 'saved'].map(side => <div className="month-compare-row" key={side}><div className="month-compare-name"><Skeleton className="h-4 w-28 max-w-full"/><Skeleton className="h-6 w-20 rounded-full"/></div><div className="month-compare-bars"><Skeleton className="h-6 w-4/5"/><Skeleton className="h-4 w-1/2"/></div></div>)}<Skeleton className="h-4 w-40 max-w-full"/></article>
+    {netWorthTile && <article className="stat-tile"><Skeleton className="h-4 w-28 max-w-full"/><Skeleton className="h-8 w-36 max-w-full"/></article>}
+    <article className="stat-tile month-compare">{['spent', 'saved'].map(side => <div className="month-compare-row" key={side}><div className="month-compare-name"><Skeleton className="h-4 w-28 max-w-full"/><Skeleton className="h-6 w-20 rounded-full"/></div><div className="month-compare-bars"><Skeleton className="h-6 w-4/5"/><Skeleton className="h-4 w-1/2"/></div></div>)}<Skeleton className="h-4 w-40 max-w-full"/><div className="month-compare-row" data-side="safe"><div className="month-compare-name"><Skeleton className="h-4 w-28 max-w-full"/></div><div className="month-compare-bars"><Skeleton className="h-6 w-48 max-w-full"/><Skeleton className="h-1.5 w-full"/></div></div></article>
   </div>;
 }
 

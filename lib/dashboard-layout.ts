@@ -2,7 +2,7 @@
 const dashboardCards = {
  // What the first screen should answer, top down. Wide column: net worth, then where this month's money is going and
  // what to improve, whether its pace and budget are on track, then income and the plan. Narrow column, under the key
- // figures (safe to spend first): what needs doing now (overdue and due payments), then goals and recent activity, and
+ // figures (spent, saved and safe to spend): what needs doing now (overdue and due payments), then goals and recent activity, and
  // the allocation, which changes slowest, last.
  left: ['net_worth', 'where', 'spending', 'budget', 'income', 'commitments'],
  right: ['upcoming', 'goals', 'transactions', 'allocation'],
