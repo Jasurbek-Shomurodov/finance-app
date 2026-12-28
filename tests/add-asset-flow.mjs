@@ -31,14 +31,14 @@ function open(props = {}) {
   '@/hooks/use-dated-exchange-rate': { useDatedExchangeRate: (from, to) => ({ rate: !from ? null : from === to ? 1 : fx.rate, loading: false, retry() {} }) },
   '@/components/discard-changes': { useDiscardChanges: (dirty, onClose, busy) => { guard.dirty = dirty; return { close: () => { if (!busy) onClose(); }, confirmation: null }; } },
  });
- const calls = { quotes: [], records: [], purchases: [], closed: 0, saved: 0, business: 0, focused: [] };
+ const calls = { quotes: [], records: [], purchases: [], closed: 0, saved: 0, business: 0, focused: [], shaken: [] };
  const replies = { quote: async () => 200, record: async () => {}, purchase: async () => {} };
  const all = { currency: 'USD', currencies: ['USD'], accounts, accountsReady: true, holdingAccounts: [], today,
   quote: target => { calls.quotes.push(target.name || target.metal); return replies.quote(target); },
   savers: { saveRecord: async record => { calls.records.push(record); await replies.record(record); }, savePurchase: async (purchase, plan) => { calls.purchases.push({ purchase, plan }); await replies.purchase(purchase); } },
   onBusinessSetup: () => calls.business++, onClose: () => calls.closed++, onSaved: () => calls.saved++, ...props };
  r.mount(h(AddAssetFlow, all));
- const form = { querySelector: selector => ({ focus: () => calls.focused.push(selector.match(/data-field="(\w+)"/)[1]) }) };
+ const form = { querySelector: selector => { const field = selector.match(/data-field="(\w+)"/)[1]; return { focus: () => calls.focused.push(field), removeAttribute() {}, addEventListener() {}, setAttribute: name => { if (name === 'data-shake') calls.shaken.push(field); } }; } };
  const view = {
   r, calls, replies, fx, guard,
   html: () => r.html(),
@@ -103,6 +103,7 @@ test('a stock owned already: the price is fetched on the pick, each step says wh
  await view.submit();
  assert.deepEqual(view.errors(), ['Choose a stock or ETF.']);
  assert.deepEqual(view.calls.focused, ['name'], 'the first field at fault takes the keyboard');
+ assert.deepEqual(view.calls.shaken, ['name'], 'and shakes');
  assert.equal(view.current(), 'What');
  let arrive;
  view.replies.quote = () => new Promise(resolve => { arrive = resolve; });

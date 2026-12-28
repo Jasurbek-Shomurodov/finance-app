@@ -92,7 +92,7 @@ pins the built rows).
 
 1. **Add on every screen.** Done. The top bar's Add offers Expense, Income and Transfer everywhere; Transfer opens
    Investments with the dialog ready (`/assets#transfer`, also in ⌘K). Add income always opens on a one-time "Other
-   income" and saves with only an amount and an account; a blank name falls back to its category.
+   income" and saves with an amount, an account and a name (required on income and expenses since 29 December 2026).
 2. **Fast entry.** Done. Expense and income forms have Save and add another (⌘/Ctrl+Enter), which keeps the category or
    income source, date, account and currency. Problems are said under their field and the first one is focused; a
    Save that is switched off says why in words. A past name fills its category and, into an empty amount, its last

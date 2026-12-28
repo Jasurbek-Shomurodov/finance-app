@@ -6,6 +6,7 @@ import { InlineError } from '@/components/presentation-foundation/inline-error';
 import type { AssetDraft, AssetField, AssetProblem, AssetProblems } from '@/lib/add-asset';
 import type { Entry } from '@/lib/finance';
 import { formatMoney } from '@/lib/format';
+import { shakeField } from '@/lib/shake-field';
 import type { QuoteState } from './use-asset-quote';
 
 /** What every step of Add asset is given: the draft, how to change it, what is wrong with it (once Continue was
@@ -35,8 +36,10 @@ export function QuoteStatus({ entry, quote, onQuote }: QuoteProps & { entry: Ent
  return null;
 }
 
-/** Puts the keyboard in the first control of a field, for the first problem Continue found. */
+/** Puts the keyboard in the first control of a field and shakes it, for the first problem Continue found. */
 export function focusField(root: HTMLElement | null, field: AssetField | undefined) {
  if (!field) return;
- root?.querySelector<HTMLElement>(`[data-field="${field}"] :is(input,select,textarea,button):not([disabled])`)?.focus();
+ const control = root?.querySelector<HTMLElement>(`[data-field="${field}"] :is(input,select,textarea,button):not([disabled])`);
+ control?.focus();
+ shakeField(control);
 }

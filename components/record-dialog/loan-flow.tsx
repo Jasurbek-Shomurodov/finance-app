@@ -89,6 +89,8 @@ export function LoanFlow({ form }: { form: FormContext }) {
   event.preventDefault();
   if (busy) return;
   if (name === 'kind') { if (chosen) go(1); return; }
+  // The name field says it itself: red, shaken and focused (`RecordNameInput`).
+  if (!editing.name.trim()) { setProblem(''); event.currentTarget.querySelector<HTMLInputElement>('.record-name-field input')?.checkValidity(); return; }
   const issue = loanProblem(editing, route);
   if (issue) { setProblem(issue); return; }
   if (event.currentTarget.reportValidity()) form.save(event);

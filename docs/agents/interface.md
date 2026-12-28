@@ -135,7 +135,9 @@ it instead of styling a page on its own.
   (`presentation-foundation/field-error.tsx`) under the control, which carries `aria-invalid` and `aria-describedby`
   (`AmountCurrencyFields`, `GroupedPicker`, `CashAccountField` and `RecordNameInput` take the message as a prop). The
   income and expense forms list their problems with `entryFieldProblems` (`lib/record-save.ts`) and submit through
-  `useEntrySubmit` (`components/record-dialog/entry-submit.ts`), which focuses the first field at fault; ⌘Enter /
+  `useEntrySubmit` (`components/record-dialog/entry-submit.ts`), which focuses the first field at fault and shakes each
+  of them (`shakeField`, `lib/shake-field.ts`; still under reduced motion). An income or expense needs a name of at least
+  one word: `useNameField` reads a category standing in for one as empty. The bot and imports still save without one; ⌘Enter /
   Ctrl+Enter there is Save and add another. A Save button is switched off only while something loads or saves, and
   then `FormFooter`'s `blocked` says why in words beside it, never in a hover title alone. Server errors stay in
   `ErrorPopup`.

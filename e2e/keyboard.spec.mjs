@@ -94,7 +94,7 @@ test('KEY-007 what is typed as soon as a dialog opens from a menu is kept', asyn
   }
 });
 
-// The optional Name shows a category standing in for a name as empty. It once did so on every keystroke, so the last
+// The Name field shows a category standing in for a name as empty. It once did so on every keystroke, so the last
 // letter of "charity" under Charity emptied the field and the word could not be typed.
 test('KEY-006 the Name field keeps a typed word that spells the category, on Add and on Edit', async ({ page }) => {
   await page.goto('/transactions');
@@ -103,7 +103,7 @@ test('KEY-006 the Name field keeps a typed word that spells the category, on Add
   let dialog = page.getByRole('dialog', { name: 'Add expense' });
   await dialog.getByRole('button', { name: 'Category' }).click();
   await page.getByRole('button', { name: 'Charity', exact: true }).click();
-  let name = dialog.getByLabel('Name (optional)');
+  let name = dialog.getByLabel('Name', { exact: true });
   await expect(name).toHaveValue('');
   for (const word of ['charity', 'Charity', 'Living expense', 'Charity dinner']) {
     await name.fill('');
@@ -121,7 +121,7 @@ test('KEY-006 the Name field keeps a typed word that spells the category, on Add
   await page.getByRole('button', { name: 'Add transaction' }).click();
   await page.getByRole('menuitem', { name: 'Add income' }).click();
   dialog = page.getByRole('dialog', { name: 'Add income' });
-  name = dialog.getByLabel('Name (optional)');
+  name = dialog.getByLabel('Name', { exact: true });
   for (const word of ['Other income', 'Salary', 'salary']) {
     await name.fill('');
     await name.pressSequentially(word);
@@ -133,7 +133,7 @@ test('KEY-006 the Name field keeps a typed word that spells the category, on Add
   await page.getByRole('row', { name: /View details for E2E Lunch/ }).getByText('E2E Lunch', { exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Edit E2E Lunch', exact: true }).click();
   dialog = page.getByRole('dialog');
-  name = dialog.getByLabel('Name (optional)');
+  name = dialog.getByLabel('Name', { exact: true });
   await expect(name).toHaveValue('E2E Lunch');
   await name.fill('');
   await name.pressSequentially('living expense');
@@ -147,14 +147,20 @@ test('KEY-006 the Name field keeps a typed word that spells the category, on Add
   // Saved without a name of its own, it opens with the field empty and takes the category's word again.
   await page.getByRole('row', { name: /View details for Lunch out/ }).getByText('Lunch out', { exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Edit Lunch out', exact: true }).click();
-  name = page.getByRole('dialog').getByLabel('Name (optional)');
+  name = page.getByRole('dialog').getByLabel('Name', { exact: true });
   await name.fill('Living expense');
   await page.getByRole('dialog').getByRole('button', { name: /^Save/ }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.getByRole('row', { name: /View details for Living expense/ }).locator('strong').first().click();
   await page.getByRole('dialog').getByRole('button', { name: /^Edit Living expense/ }).click();
-  name = page.getByRole('dialog').getByLabel('Name (optional)');
+  name = page.getByRole('dialog').getByLabel('Name', { exact: true });
   await expect(name).toHaveValue('');
+  // An empty name is not saved: the field turns invalid, takes the focus and says why. Its own word is enough.
+  await page.getByRole('dialog').getByRole('button', { name: /^Save/ }).click();
+  await expect(name).toHaveAttribute('aria-invalid', 'true');
+  await expect(name).toBeFocused();
+  await expect(page.getByRole('dialog').getByText('Enter a name.')).toBeVisible();
   await name.pressSequentially('Living expense');
   await expect(name).toHaveValue('Living expense');
+  await expect(name).not.toHaveAttribute('aria-invalid', 'true');
 });

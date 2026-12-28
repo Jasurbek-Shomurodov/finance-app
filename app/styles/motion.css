@@ -52,6 +52,11 @@
 .report-transactions[data-narrowed] .report-transaction-list>li:nth-child(4){--rise:90ms}
 .report-transactions[data-narrowed] .report-transaction-list>li:nth-child(n+5){--rise:120ms}
 
+/* A press on Save that could not save shakes the fields at fault in their place (`shakeField`): four pixels, the
+   room a scrolling form leaves at its edge, that die down, beside the red border and the reason under each. */
+@keyframes field-shake{10%{transform:translateX(-4px)}26%{transform:translateX(4px)}42%{transform:translateX(-4px)}58%{transform:translateX(3px)}74%{transform:translateX(-2px)}88%{transform:translateX(1px)}}
+[data-shake]{animation:field-shake var(--motion-slow) var(--ease-out)}
+
 /* Dialogs, menus, popovers and tooltips stay on screen while they leave: they arrive with the soft landing and
    leave sooner, accelerating away. Radix keeps them mounted until the exit ends; tw-animate draws both. */
 :is([data-slot=dialog-content],[data-slot=alert-dialog-content]){--tw-enter-scale:.97;--tw-enter-translate-y:8px;--tw-exit-scale:.98;--tw-exit-translate-y:4px}
@@ -119,7 +124,7 @@ html[data-theme-switch]::view-transition-new(root){animation:theme-reveal .52s v
  .workspace [data-settled][data-swapped]{animation:fade-only .12s linear backwards!important}
  .asset-flow-step{animation:fade-only .12s linear backwards}
  .report-transactions[data-narrowed] .report-drill,.report-transactions[data-narrowed] .report-transaction-list>li{animation:fade-only .15s linear backwards}
- .report-transactions[data-narrowed]::after{animation:none}
+ .report-transactions[data-narrowed]::after,[data-shake]{animation:none}
  .stat-tile-bar>i,.progress-track>*,.budget-progress>div,.asset-card-share i,.allocation-share>span,.stat-tile-link,.numbered-step[data-state=current]>i::after{animation:none;transition:none}
  .stat-tile-link:hover{transform:none}
  html[data-theme-switch]::view-transition-new(root){animation:none}

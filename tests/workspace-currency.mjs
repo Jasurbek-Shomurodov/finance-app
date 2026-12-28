@@ -137,7 +137,7 @@ test('income source selectors match category, supply the name, and keep Name for
   assert.equal(updated.name,records.find(row=>row.id===sourceId).name);assert.equal(updated.amount,12.125);
   assert.equal(find(tree,node=>node.type?.name==='RecordNameInput'),undefined);
   const other=component('components/record-dialog.tsx','RecordDialog').tree({...props,editing:{...props.editing,kind:'Other income'}});
-  assert.equal(find(other,node=>node.type?.name==='RecordNameInput').props.label,'Name (optional)');
+  assert.equal(find(other,node=>node.type?.name==='RecordNameInput').props.label,'Name');
  }
 });
 

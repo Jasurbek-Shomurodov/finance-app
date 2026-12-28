@@ -226,6 +226,9 @@ button{cursor:pointer}
 button:focus-visible{outline:2px solid var(--ring);outline-offset:3px}
 /* Fields show focus with the accent border and a soft halo, so the cue clears 3:1 against the card. */
 :is(input,select,textarea):focus-visible{outline:none;border-color:var(--ring)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--ring) 28%,transparent)!important}
+/* A field that stops a save is red, also while it has the focus. */
+:is(input,select,textarea,button)[aria-invalid=true]{border-color:var(--negative)!important}
+:is(input,select,textarea,button)[aria-invalid=true]:focus-visible{outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--negative) 28%,transparent)!important}
 small{font-size:var(--type-caption)}
 .muted{color:var(--muted-foreground);line-height:1.6}
 .positive{color:var(--positive)}

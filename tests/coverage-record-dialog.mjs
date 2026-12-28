@@ -298,11 +298,13 @@ test('money lent records the borrower, the date lent and an optional due date af
 function loanFlow(t,props={}){
  const d=dialog(t,record('new-loan','Loan',{name:'',amount:0,date:'',opened_on:'2026-09-30'}),{recordKinds:finance.lendingRecordKinds,...props});
  const press=label=>d.r.fire(d.r.find(node=>node.type==='button'&&text(node)===label),'onClick');
+ let checked=0;
  return {...d,press,
   steps:()=>d.r.all(byType('li')).map(node=>text(node).replace(/^\d+/,'')),
   heading:()=>text(d.r.find(byType('h1'))),
   tile:kind=>d.r.fire(d.r.find(node=>node.type==='button'&&node.props['aria-pressed']!==undefined&&text(node)===kind),'onClick'),
-  save:()=>d.r.fire(d.r.find(byType('form')),'onSubmit',event({currentTarget:{reportValidity:()=>true}})),
+  save:()=>d.r.fire(d.r.find(byType('form')),'onSubmit',event({currentTarget:{reportValidity:()=>true,querySelector:selector=>{assert.equal(selector,'.record-name-field input');return {checkValidity:()=>{checked++;return false;}};}}})),
+  checked:()=>checked,
   problem:()=>d.r.all(node=>node.props?.role==='alert').map(text).join(''),
   name:value=>d.r.fire(d.r.find(byType('RecordNameInput')),'onChange',value),
   route:()=>d.r.all(byType('Segmented')).find(node=>node.props.options.some(option=>option.value==='account')),
@@ -319,7 +321,7 @@ test('a new debt is a kind, then one page: its name, how much from a start date 
  d.tile('Debt');
  assert.equal(d.heading(),'Details');
  assert.equal(d.r.find(byType('RecordNameInput')).props.placeholder,'e.g. Car loan or credit card');
- d.save();assert.equal(d.problem(),'Enter a name.');
+ d.save();assert.deepEqual([d.checked(),d.problem()],[1,''],'the name field is told, and says it itself');
  d.name('Card');assert.equal(d.problem(),'','the problem goes once the person changes something');
  d.save();assert.equal(d.problem(),'Enter an amount greater than zero.');
  const start=d.labelled('Start date','DatePicker');
@@ -684,8 +686,8 @@ test('Add expense records one payment: no Repeats, a cash account, and the Debt 
  assert.equal(d.r.all(byType('ScheduleFields')).length,0);
  assert.equal(d.r.all(byType('CashAccountField')).length,1);
  const names=d.r.all(byType('RecordNameInput'));
- assert.equal(names.length,1,'a one-time expense may be named');
- assert.equal(names[0].props.optional,true,'but it need not be');
+ assert.equal(names.length,1);
+ assert.deepEqual([names[0].props.optional,names[0].props.label],[undefined,'Name'],'every expense needs a name');
 });
 
 test('Investments’ Add asset opens a dialog of the same name, whatever kind it starts on (I18N-013)',t=>{

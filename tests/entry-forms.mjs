@@ -16,8 +16,9 @@ const planning=(data={},state={})=>({loading:false,error:'',...state,data:{recor
 const host=names=>Object.fromEntries(names.map(name=>[name,hostModule()]));
 /** A submit event on a form whose fields can be asked for and focused. */
 function submitEvent(){
- const asked=[],focused=[];
- return {asked,focused,event:event({nativeEvent:{},currentTarget:{querySelector:selector=>{asked.push(selector);return {focus:()=>focused.push(selector)};}}})};
+ const asked=[],focused=[],shaken=[];
+ const control=selector=>({focus:()=>focused.push(selector),removeAttribute(){},addEventListener(){},setAttribute:name=>{if(name==='data-shake')shaken.push(selector);}});
+ return {asked,focused,shaken,event:event({nativeEvent:{},currentTarget:{querySelector:selector=>{asked.push(selector);return control(selector);}}})};
 }
 
 // ── The rules, apart from any form ─────────────────────────────────────────────────────────────────────────────────
@@ -39,7 +40,7 @@ test('Save and add another keeps an income’s source, plan or business with its
 
 test('each thing a form still needs is named for the field it belongs under', () => {
  assert.deepEqual(save.entryFieldProblems(entry()),{amount:'Enter an amount greater than zero.',account:'Choose a cash account.'});
- assert.deepEqual(save.entryFieldProblems(entry({amount:12,account_id:'wallet'})),{},'an amount and an account are enough: the name is optional');
+ assert.deepEqual(save.entryFieldProblems(entry({amount:12,account_id:'wallet'})),{},'a name is asked for only where the form shows its field');
  assert.deepEqual(save.entryFieldProblems(entry({amount:12,account_id:'wallet'}),{source:true}),{source:'Choose an income source.'});
  assert.deepEqual(save.entryFieldProblems(entry({amount:12,frequency:'Monthly',name:' '}),{name:true}),{name:'Enter a name.'},'a schedule needs a name and no account');
  assert.deepEqual(save.entryFieldProblems(entry({amount:12,frequency:'Monthly',name:'Rent'}),{name:true}),{});
@@ -98,6 +99,20 @@ test('the first field with a problem is focused, in the form’s own order', () 
  assert.doesNotThrow(()=>focusFirstProblem({querySelector:()=>null},{name:'Enter a name.',source:'Choose an income source.'}),'a field that is not on screen is skipped');
 });
 
+test('a field at fault shakes on every press of Save, and the mark comes off when it has', () => {
+ const {shakeField}=loadTS('lib/shake-field.ts');
+ const log=[],ends=[];
+ const control={get offsetWidth(){log.push('reflow');return 1;},removeAttribute:name=>log.push('off '+name),setAttribute:name=>log.push('on '+name),addEventListener:(type,done,options)=>{assert.deepEqual([type,options],['animationend',{once:true}]);ends.push(done);}};
+ shakeField(control);shakeField(control);
+ assert.deepEqual(log,['off data-shake','reflow','on data-shake','off data-shake','reflow','on data-shake'],'the reflow restarts it');
+ ends[0]();assert.equal(log.at(-1),'off data-shake');
+ assert.doesNotThrow(()=>shakeField(null));
+ const css=fs.readFileSync('app/styles/motion.css','utf8'),[moving,reduced]=css.split('@media(prefers-reduced-motion:reduce)');
+ assert.match(moving,/\[data-shake\]\{animation:field-shake var\(--motion-slow\)/);assert.match(reduced,/\[data-shake\]\{animation:none\}/);
+ const base=fs.readFileSync('app/styles/foundation.css','utf8');
+ assert.match(base,/\[aria-invalid=true\]\{border-color:var\(--negative\)!important\}/,'red over the focus colour');assert.ok(base.indexOf('[aria-invalid=true]:focus-visible')>base.indexOf(':is(input,select,textarea):focus-visible'));
+});
+
 test('⌘Enter and Ctrl+Enter press Save and add another when the form offers it', () => {
  const {submitAnother}=loadTS('components/record-dialog/entry-submit.ts');
  const inside={},another={name:'another'};
@@ -119,12 +134,14 @@ test('a form with problems is not saved: they show from the first try and follow
  r.render(h(Form));
  assert.deepEqual(seen.shown,{},'nothing is marked wrong before a save is tried');
  const first=submitEvent();seen.submit(first.event,problems);r.update();
- assert.equal(first.event.defaultPrevented,true);assert.equal(saved.length,0);assert.equal(first.focused.length,1);
+ assert.equal(first.event.defaultPrevented,true);assert.equal(saved.length,0);assert.equal(first.focused.length,1);assert.equal(first.shaken.length,1);
  assert.deepEqual(seen.shown,problems);
  problems={};r.update();
  assert.deepEqual(seen.shown,{});
  const second=submitEvent();seen.submit(second.event,problems);
  assert.deepEqual(saved,[second.event]);assert.equal(second.event.defaultPrevented,false);
+ problems={name:'Enter a name.'};r.update();
+ assert.deepEqual(seen.shown,{},'the next record (Save and add another) starts unmarked');
  assert.equal(typeof seen.shortcut,'function');
 });
 
@@ -213,11 +230,13 @@ test('the name field marks its error, and a chosen suggestion goes to the form t
 test('typing the category as the name stays in the field: only a stand-in the form opened with reads as empty', () => {
  const r=createRenderer(),state={};
  const {RecordNameInput}=r.load('components/record-name-input.tsx',{'@/components/language-provider':language('en'),'@/components/ui/input':hostModule()});
- // The form's part: it keeps the name the field hands it, as the expense and income forms do.
- function Host({start,categoryName}){
+ const {useNameField}=r.load('components/record-dialog/use-name-field.ts');
+ // The form's part, as the expense and income forms do it.
+ function Host({start,bills=[]}){
   const [editing,setEditing]=r.react.useState(start);
+  const field=useNameField(editing,start?.id==='new'?undefined:start,{records:bills,categories:[{id:'pottery',name:'Pottery'}]},false);
   state.editing=editing;state.setEditing=setEditing;
-  return h(RecordNameInput,{optional:true,blankStandIn:true,categoryName,entry:editing,rows:[],placeholder:'',onChange:name=>setEditing({...editing,name})});
+  return h(RecordNameInput,{entry:{...editing,name:field.value},rows:[],placeholder:'',onChange:name=>{field.typed();setEditing({...editing,name});}});
  }
  const value=()=>r.find(byType('Input')).props.value;
  const type=word=>{let typed='';for(const letter of word){typed+=letter;r.fire(r.find(byType('Input')),'onChange',{target:{value:typed}});assert.equal(value(),typed,'after "'+typed+'"');}};
@@ -231,16 +250,44 @@ test('typing the category as the name stays in the field: only a stand-in the fo
  assert.equal(value(),'','a stand-in nobody typed invites a name');
  type('Charity');
  // An added category's name, in any case.
- r.mount(h(Host,{start:entry({id:'pots',kind:'Other expense',name:'Pottery',custom_category_id:'pottery'}),categoryName:'Pottery'}));
+ r.mount(h(Host,{start:entry({id:'pots',kind:'Other expense',name:'Pottery',custom_category_id:'pottery'})}));
  assert.equal(value(),'');
  type('pottery');
- // The next record in the same form (Save and add another) starts as its own: its stand-in is empty again.
- state.setEditing(entry({id:'next',kind:'Charity',name:'Charity'}));
- r.render(h(Host,{categoryName:'Pottery'}));
+ // Moved to another category: a stand-in still asks for a name, and a real name that spells the new category stays.
+ r.mount(h(Host,{start:entry({id:'pots',kind:'Other expense',name:'Pottery',custom_category_id:'pottery'})}));
+ state.setEditing({...state.editing,kind:'Charity',custom_category_id:null});r.update();
  assert.equal(value(),'');
+ r.mount(h(Host,{start:entry({id:'mugs',kind:'Other expense',name:'Pottery'})}));
+ state.setEditing({...state.editing,custom_category_id:'pottery'});r.update();
+ assert.equal(value(),'Pottery');
+ // The name of the bill it pays is a name, also when the bill is called like its category.
+ const paid=entry({id:'paid',kind:'Other expense',name:'Pottery',custom_category_id:'pottery',occurrence_record_id:'bill'});
+ r.mount(h(Host,{start:paid,bills:[{id:'bill',name:'Pottery'}]}));assert.equal(value(),'Pottery');
+ r.mount(h(Host,{start:paid,bills:[{id:'bill',name:'Clay club'}]}));assert.equal(value(),'');
  // A field that does not ask for it (a schedule's required name) shows the name as it is.
  r.mount(h(RecordNameInput,{entry:entry({id:'bill',kind:'Charity',name:'Charity',frequency:'Monthly'}),rows:[],placeholder:'',onChange(){}}));
  assert.equal(value(),'Charity');
+});
+
+test('where the browser checks the form, a refused name is marked, shaken and explained by the field itself', () => {
+ const r=createRenderer();
+ const {RecordNameInput}=r.load('components/record-name-input.tsx',{'@/components/language-provider':language('en'),'@/components/ui/input':hostModule()});
+ const props={entry:entry({kind:'Cash'}),rows:[],placeholder:'',onChange(){}};
+ r.render(h(RecordNameInput,props));
+ const input=()=>r.find(byType('Input')),log=[];
+ assert.equal(input().props.required,true);
+ const allowed=new RegExp('^(?:'+input().props.pattern+')$','v');
+ assert.deepEqual(['   ','a',' Wallet '].map(name=>allowed.test(name)),[false,true,true],'spaces alone are not a name');
+ const control=first=>{const node={focus:()=>log.push('focus'),removeAttribute(){},addEventListener(){},setAttribute:name=>log.push(name)};node.form={querySelector:()=>first?node:{}};return node;};
+ const refused=event({currentTarget:control(true)});r.fire(input(),'onInvalid',refused);
+ assert.equal(refused.defaultPrevented,true,'no browser bubble');assert.deepEqual(log,['focus','data-shake']);
+ assert.equal(input().props['aria-invalid'],true);assert.equal(text(r.find(byType('small'))),'Enter a name.');
+ r.fire(input(),'onInvalid',event({currentTarget:control(false)}));
+ assert.deepEqual(log.slice(2),['data-shake'],'an earlier field at fault keeps the focus');
+ r.render(h(RecordNameInput,{...props,entry:entry({kind:'Cash',name:'Wallet'})}));
+ assert.equal(input().props['aria-invalid'],undefined);
+ r.mount(h(RecordNameInput,{...props,optional:true}));
+ assert.deepEqual([input().props.required,input().props.pattern],[false,undefined]);
 });
 
 test('editing a transaction keeps its saved rate, also where the screen\'s records hold only accounts', () => {
@@ -290,25 +337,36 @@ function incomeForm(start,props={}){
  return {r,state,saves,form,submit,button,amount:()=>r.find(byType('AmountCurrencyFields')),account:()=>r.find(byType('CashAccountField')),name:()=>r.find(byType('RecordNameInput'))};
 }
 
-test('an income needs only an amount and an account: its name is optional and falls back to its category', () => {
+test('an income needs an amount, an account and a name', () => {
  const f=incomeForm(entry());
  assert.equal(f.form().props.noValidate,true,'the form says what is wrong itself, under each field');
- assert.deepEqual([f.name().props.optional,f.name().props.label],[true,'Name (optional)']);
+ assert.deepEqual([f.name().props.optional,f.name().props.label],[undefined,'Name']);
  assert.equal(f.button('Save income').props.disabled,false);
  assert.deepEqual([f.amount().props.error,f.account().props.problem],[undefined,undefined]);
  const tried=f.submit();
  assert.equal(tried.event.defaultPrevented,true);assert.equal(f.saves.length,0);assert.equal(tried.focused.length,1);
- assert.deepEqual([f.amount().props.error,f.account().props.problem,f.name().props.error],['Enter an amount greater than zero.','Choose a cash account.',undefined]);
+ assert.deepEqual([f.amount().props.error,f.account().props.problem,f.name().props.error],['Enter an amount greater than zero.','Choose a cash account.','Enter a name.']);
+ assert.equal(tried.shaken.length,3,'every field at fault shakes');
  f.r.fire(f.amount(),'onAmountChange',250);
  assert.equal(f.amount().props.error,undefined,'a corrected field loses its error at once');
  f.r.fire(f.account(),'onChange','wallet');
  assert.equal(f.account().props.problem,undefined);
+ f.r.fire(f.name(),'onChange','   ');
+ const blank=f.submit();
+ assert.equal(f.saves.length,0,'spaces are not a name');assert.equal(f.name().props.error,'Enter a name.');
+ assert.match(blank.focused[0],/record-name-field/);assert.deepEqual(blank.shaken,blank.focused);
+ f.r.fire(f.name(),'onChange','Refund');
+ assert.equal(f.name().props.error,undefined);
  f.submit();
- assert.deepEqual(f.saves.map(saved=>[saved.amount,saved.account_id,saved.name]),[[250,'wallet','']]);
- assert.equal(save.expenseName(f.saves[0],undefined,f.saves[0].kind),'Other income','saved under its category');
+ assert.deepEqual(f.saves.map(saved=>[saved.amount,saved.account_id,saved.name]),[[250,'wallet','Refund']]);
  // A stand-in name reads as no name yet when the income is opened again.
- const reopened=incomeForm(entry({id:'saved',name:'Tutoring',custom_category_id:'tutoring',amount:5,account_id:'wallet'}),{planning:planning({categories:[{id:'tutoring',name:'Tutoring',direction:'income'}]})});
- assert.deepEqual([reopened.name().props.blankStandIn,reopened.name().props.categoryName,reopened.name().props.entry.name],[true,'Tutoring','Tutoring'],'the field itself shows the stand-in as empty, so typing is never emptied');
+ const tutoring=entry({id:'saved',name:'Tutoring',custom_category_id:'tutoring',amount:5,account_id:'wallet'});
+ const reopened=incomeForm(tutoring,{original:tutoring,planning:planning({categories:[{id:'tutoring',name:'Tutoring',direction:'income'}]})});
+ assert.equal(reopened.name().props.entry.name,'');
+ reopened.submit();assert.equal(reopened.saves.length,0);assert.equal(reopened.name().props.error,'Enter a name.');
+ reopened.r.fire(reopened.name(),'onChange','Tutoring');
+ assert.equal(reopened.name().props.entry.name,'Tutoring','typed, the category’s own word is a name');
+ reopened.submit();assert.equal(reopened.saves.length,1);
 });
 
 test('a new one-time income offers Save and add another; a saved one, a schedule and a salary plan do not', () => {
@@ -399,17 +457,19 @@ function expenseForm(start,props={}){
 }
 const spend=(extra={})=>entry({kind:'Other expense',...extra});
 
-test('an expense with nothing entered shows what is missing under the amount and the account, and is not saved', () => {
+test('an expense with nothing entered shows what is missing under the amount, the account and the name, and is not saved', () => {
  const f=expenseForm(spend());
  assert.equal(f.form().props.noValidate,true);
  const tried=f.submit();
  assert.equal(f.saves.length,0);assert.equal(tried.event.defaultPrevented,true);
- assert.match(tried.asked[0],/amount-value-field/);assert.equal(tried.focused.length,1);
- assert.deepEqual([f.amount().props.error,f.account().props.problem,f.name().props.error],['Enter an amount greater than zero.','Choose a cash account.',undefined]);
+ assert.match(tried.asked[0],/amount-value-field/);assert.equal(tried.focused.length,1);assert.equal(tried.shaken.length,3);
+ assert.deepEqual([f.amount().props.error,f.account().props.problem,f.name().props.error],['Enter an amount greater than zero.','Choose a cash account.','Enter a name.']);
  f.r.fire(f.amount(),'onAmountChange',12);f.r.fire(f.account(),'onChange','wallet');
  assert.deepEqual([f.amount().props.error,f.account().props.problem],[undefined,undefined]);
- f.submit();
- assert.deepEqual(f.saves.map(saved=>[saved.amount,saved.account_id]),[[12,'wallet']]);
+ f.r.fire(f.name(),'onChange',' ');f.submit();
+ assert.equal(f.saves.length,0,'spaces are not a name');
+ f.r.fire(f.name(),'onChange','Lunch');f.submit();
+ assert.deepEqual(f.saves.map(saved=>[saved.amount,saved.account_id,saved.name]),[[12,'wallet','Lunch']]);
  // A bill set up as a schedule must be named and takes no account.
  const bill=expenseForm(spend({frequency:'Monthly',amount:100}));
  bill.submit();
@@ -433,6 +493,28 @@ test('a past expense name brings its category and last amount, and leaves a bill
  const kept=expenseForm(spend({name:'re',kind:'Rent expense',amount:650,occurrence_record_id:'rent'}),{planning:planning({records:[wallet,rent]})});
  kept.r.fire(kept.name(),'onPick',{name:'Rent top-up',count:1,exact:false,last:spend({kind:'Rent expense',amount:20})});
  assert.deepEqual([kept.state.editing.name,kept.state.editing.amount,kept.state.editing.occurrence_record_id],['Rent top-up',650,'rent']);
+});
+
+test('an income keeps its typed name in another category, and loses the one its source gave', () => {
+ const fixed={id:'epam',name:'EPAM',kind:'Salary',mode:'variable',currency:'USD',amount:null,frequency:null,start_date:null,end_date:null,archived:false};
+ const props={earningSources:{sources:[fixed],loading:false,error:'',retry(){}},planning:planning({categories:[{id:'gifts',name:'Gifts',direction:'income'}]})};
+ const f=incomeForm(entry({name:'Refund',amount:10,account_id:'wallet'}),props);
+ const choose=id=>f.r.fire(f.r.find(byType('IncomeSourcePicker')),'onChange',id);
+ choose('gifts');assert.deepEqual([f.state.editing.name,f.state.editing.custom_category_id],['Refund','gifts']);
+ choose('');assert.deepEqual([f.state.editing.name,f.state.editing.custom_category_id],['Refund',null]);
+ choose('epam');assert.equal(f.state.editing.name,'EPAM');
+ choose('gifts');assert.equal(f.state.editing.name,'');
+});
+
+test('a saved expense without a name takes the name of the bill it is linked to', () => {
+ const bill={id:'net',name:'Internet',kind:'Living expense',currency:'USD',amount:30,frequency:'Monthly',date:'2026-01-01',notes:''};
+ const saved=spend({id:'saved',kind:'Living expense',name:'Living expense',amount:30,account_id:'wallet'});
+ const f=expenseForm(saved,{original:saved,planning:planning({records:[wallet,bill]})});
+ assert.equal(f.name().props.entry.name,'');
+ f.submit();assert.equal(f.saves.length,0);assert.equal(f.name().props.error,'Enter a name.');
+ f.r.fire(f.r.find(byType('ScheduledPaymentField')),'onChange',bill);
+ assert.deepEqual([f.name().props.entry.name,f.name().props.error],['Internet',undefined]);
+ f.submit();assert.deepEqual(f.saves.map(row=>[row.name,row.occurrence_record_id]),[['Internet','net']]);
 });
 
 // ── The transfer dialog ─────────────────────────────────────────────────────────────────────────────────────────────

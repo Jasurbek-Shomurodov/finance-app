@@ -25,7 +25,7 @@ export type EntryField = 'amount' | 'source' | 'name' | 'account';
 export type FieldProblems = Partial<Record<EntryField, string>>;
 
 /** What an income or expense form still needs before it can be saved, by the field it belongs under. `needs.source`:
- * the income names no source yet; `needs.name`: this form's name is required (a schedule or a salary plan). */
+ * the income names no source yet; `needs.name`: the form shows a name field, which may not be left blank. */
 export function entryFieldProblems(editing: Entry, needs: { source?: boolean; name?: boolean } = {}): FieldProblems {
  const problems: FieldProblems = {};
  if (cashFlowAmountMissing(editing)) problems.amount = 'Enter an amount greater than zero.';
@@ -49,7 +49,7 @@ export function recordSaveProblem(editing: Entry) {
  return '';
 }
 
-/** The name an expense or an income is saved under when left blank: its custom category, or its kind's key, which
+/** The name an expense or an income is saved under when it comes without one (the forms ask for it): its custom category, or its kind's key, which
  * `shownName` reads in the current language. A note is a comment, shown under the name, never the name itself. */
 export function expenseName(editing: Entry, categoryName: string | undefined, kindName: string) {
  return (expenses.includes(editing.kind) || income.includes(editing.kind)) && !editing.name.trim() ? (categoryName || kindName) : editing.name;

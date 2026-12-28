@@ -11,6 +11,7 @@ import { openPaymentSchedules } from '@/lib/planning';
 import { changedFields, nameSuggestion, recentCategories, scheduleChoice } from '@/lib/form-suggestions';
 import { entryFieldProblems, type FieldProblems } from '@/lib/record-save';
 import { useEntrySubmit } from './entry-submit';
+import { useNameField } from './use-name-field';
 import { RecentCategories } from './recent-categories';
 import { BusinessBasisField } from './business-basis-field';
 import { chooseLinked, linkedValue } from '@/lib/linked-asset';
@@ -39,7 +40,7 @@ import { Textarea } from '@/components/ui/textarea';
 
 /** The expense form: an expense in a category, or a payment on a debt. */
 /** What every part of the expense form reads: the dialog's props with the expense being entered, and the form's own state. */
-type ExpenseContext=Pick<RecordDialogProps,'onLeave'|'onSuggest'|'payments'|'onPaymentDone'|'onPaymentDraftState'|'requestPaymentSwitch'|'household'|'setEditing'|'busy'|'save'|'planning'|'error'|'demo'|'currencies'|'rows'|'original'>&{schedule:boolean;editing:Entry;locale:string;paymentId:string;setPaymentId:(id:string)=>void;debts:Entry[];selectedDebt?:Entry;mode:'expense'|'debt';setMode:(mode:'expense'|'debt')=>void;update:(patch:Partial<Entry>)=>void;savedCurrency?:string;currencyChosen:boolean;setCurrencyChosen:(chosen:boolean)=>void;/** What stops the save, by field, once a save was tried. */errors:FieldProblems};
+type ExpenseContext=Pick<RecordDialogProps,'onLeave'|'onSuggest'|'payments'|'onPaymentDone'|'onPaymentDraftState'|'requestPaymentSwitch'|'household'|'setEditing'|'busy'|'save'|'planning'|'error'|'demo'|'currencies'|'rows'|'original'>&{schedule:boolean;editing:Entry;locale:string;paymentId:string;setPaymentId:(id:string)=>void;debts:Entry[];selectedDebt?:Entry;mode:'expense'|'debt';setMode:(mode:'expense'|'debt')=>void;update:(patch:Partial<Entry>)=>void;savedCurrency?:string;currencyChosen:boolean;setCurrencyChosen:(chosen:boolean)=>void;/** What stops the save, by field, once a save was tried. */errors:FieldProblems;nameField:ReturnType<typeof useNameField>};
 
 /** Another category leaves a bill of the old one: the payment no longer settles it. */
 function leavingBill(form:ExpenseContext,next:Entry):Entry{
@@ -86,7 +87,7 @@ function BillChoice({form}:{form:ExpenseContext}){
  const schedules=mode==='expense'&&editing.frequency==='Once'&&(savedCurrency===undefined||!original?.occurrence_record_id)?openPaymentSchedules(planning.data.records,planning.data.occurrences??[],editing,true):[];
  return <ScheduledPaymentField schedules={schedules} value={editing.occurrence_record_id} saved={!!original?.occurrence_record_id} disabled={busy||planning.loading} onChange={bill=>{
   const moved=bill&&budgetKey(bill)!==budgetKey(editing)?selectTransactionCategory(editing,budgetKey(bill),planning.data.categories,'expense'):editing;
-  setEditing({...moved,...scheduleChoice(moved,bill,currencies,form.currencyChosen)});
+  setEditing({...moved,...scheduleChoice({...moved,name:form.nameField.value},bill,currencies,form.currencyChosen)});
  }}/>;
 }
 /** The day and the cash account, or how a schedule repeats; then the bill it pays, a name and the folded details. */
@@ -120,14 +121,12 @@ function OptionalDetails({form}:{form:ExpenseContext}){
     <label>{t('Notes (optional)')}<Textarea value={editing.notes} maxLength={2000} rows={2} onChange={event=>update({notes:event.target.value})}/></label>
    </div></details>;
 }
-/** The expense's name and the optional details. */
+/** The expense's name, which every expense needs, and the optional details. */
 function PaymentNameDetails({form}:{form:ExpenseContext}){
  const {t}=useLanguage();
- const {editing,planning,mode,update,schedule,original}=form;
+ const {editing,planning,mode,update,schedule,original,nameField}=form;
  const kinds=offeredKinds('expense',planning.data.removedKinds??[],editing.kind);
- // A one-time expense may be named; left blank it stands in with its category, which the field shows as empty.
- const categoryName=planning.data.categories.find(category=>category.id===editing.custom_category_id)?.name;
- return <>   {!schedule&&mode==='expense'&&<RecordNameInput optional label={t('Name (optional)')} blankStandIn categoryName={categoryName} entry={editing} rows={planning.data.records} original={original} placeholder={t('e.g. Groceries or Mum’s allowance')} kinds={expenses} onPick={match=>form.setEditing(leavingBill(form,nameSuggestion(editing,match,planning.data.categories,'expense',kinds)))} onChange={name=>update({name})}/>}
+ return <>   {!schedule&&mode==='expense'&&<RecordNameInput label={t('Name')} error={form.errors.name} entry={{...editing,name:nameField.value}} rows={planning.data.records} original={original} placeholder={t('e.g. Groceries or Mum’s allowance')} kinds={expenses} onPick={match=>{nameField.typed();form.setEditing(leavingBill(form,nameSuggestion(editing,match,planning.data.categories,'expense',kinds)));}} onChange={name=>{nameField.typed();update({name});}}/>}
    {mode==='expense'&&<OptionalDetails form={form}/>}
 </>;
 }
@@ -150,11 +149,12 @@ export function ExpenseRecordForm({onLeave,onSuggest,payments,onPaymentDone,onPa
  // A currency the person picked stays when they then link a bill in another one.
  const [currencyChosen,setCurrencyChosen]=useState(false);
  const entry=useEntrySubmit(save);
+ const nameField=useNameField(editing,original,planning.data,schedule);
  if(!editing)return null;
  const update=(patch:Partial<Entry>)=>setEditing({...editing,...patch});
  const savedCurrency=original?.currency;
- const problems=entryFieldProblems(editing,{name:schedule});
- const form:ExpenseContext={errors:entry.shown(problems),schedule,onLeave,onSuggest,payments,onPaymentDone,onPaymentDraftState,requestPaymentSwitch,household,editing,setEditing,busy,save,planning,error,demo,currencies,rows,original,locale,paymentId,setPaymentId,debts,selectedDebt,mode,setMode,update,savedCurrency,currencyChosen,setCurrencyChosen};
+ const problems=entryFieldProblems({...editing,name:nameField.value},{name:true});
+ const form:ExpenseContext={errors:entry.shown(problems),nameField,schedule,onLeave,onSuggest,payments,onPaymentDone,onPaymentDraftState,requestPaymentSwitch,household,editing,setEditing,busy,save,planning,error,demo,currencies,rows,original,locale,paymentId,setPaymentId,debts,selectedDebt,mode,setMode,update,savedCurrency,currencyChosen,setCurrencyChosen};
  return <form className="record-form expense-form" noValidate onKeyDown={entry.shortcut} onSubmit={event=>{if(mode==='debt'){event.preventDefault();return;}entry.submit(event,problems);}}>
   <Tabs className="expense-mode-tabs" value={mode} onValueChange={next=>{const change=()=>{onPaymentDraftState?.(false,false);setMode(next as 'expense'|'debt');};if(requestPaymentSwitch)requestPaymentSwitch(change);else change();}}>
    {!schedule&&payments&&<TabsList aria-label={t('Expense type')}><TabsTrigger value="expense" disabled={busy}>{t('Expense')}</TabsTrigger><TabsTrigger value="debt" disabled={busy}>{t('Debt / mortgage')}</TabsTrigger></TabsList>}

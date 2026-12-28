@@ -7,6 +7,7 @@ import { openPaymentSchedules } from '@/lib/planning';
 import { changedFields, nameSuggestion, scheduleChoice } from '@/lib/form-suggestions';
 import { entryFieldProblems } from '@/lib/record-save';
 import { useEntrySubmit } from '@/components/record-dialog/entry-submit';
+import { useNameField } from '@/components/record-dialog/use-name-field';
 import { FieldError } from '@/components/presentation-foundation/field-error';
 import { FormFooter } from '@/components/presentation-foundation/form-footer';
 import { InlineError } from '@/components/presentation-foundation/inline-error';
@@ -56,16 +57,14 @@ function DueDateField({label,date,choices,disabled,onChoose}:{label:string;date:
  </NativeSelect></label>;
 }
 
-/** The income's name. A one-time income may be named; left blank it stands in with its category, as an expense does,
- * and a name used before brings its category and last amount. A salary plan or a schedule must be named. */
-const incomeNameRequired=(editing:Entry,salaryPlan:boolean)=>salaryPlan||editing.frequency!=='Once';
-function IncomeName({editing,setEditing,planning,original,salaryPlan,error}:Pick<RecordDialogProps,'setEditing'|'planning'|'original'>&{editing:Entry;salaryPlan:boolean;error?:string}){
+/** The income's name, which every income needs. On a one-time income a name used before brings its category and last
+ * amount. */
+function IncomeName({editing,setEditing,planning,original,salaryPlan,field,error}:Pick<RecordDialogProps,'setEditing'|'planning'|'original'>&{editing:Entry;salaryPlan:boolean;field:ReturnType<typeof useNameField>;error?:string}){
  const {t}=useLanguage();
- const rename=(name:string)=>setEditing({...editing,name});
- if(incomeNameRequired(editing,salaryPlan))return <RecordNameInput label={t(salaryPlan?'Salary plan name':'Name')} entry={editing} rows={planning.data.records} original={original} placeholder={t(salaryPlan?'e.g. Monthly salary':'e.g. Freelance payment')} error={error} onChange={rename}/>;
- const categoryName=planning.data.categories.find(category=>category.id===editing.custom_category_id)?.name;
+ const rename=(name:string)=>{field.typed();setEditing({...editing,name});};
+ if(salaryPlan||editing.frequency!=='Once')return <RecordNameInput label={t(salaryPlan?'Salary plan name':'Name')} entry={editing} rows={planning.data.records} original={original} placeholder={t(salaryPlan?'e.g. Monthly salary':'e.g. Freelance payment')} error={error} onChange={rename}/>;
  const kinds=offeredKinds('income',planning.data.removedKinds??[],editing.kind);
- return <RecordNameInput optional label={t('Name (optional)')} blankStandIn categoryName={categoryName} entry={editing} rows={planning.data.records} original={original} placeholder={t('e.g. Freelance payment')} onPick={match=>setEditing(nameSuggestion(editing,match,planning.data.categories,'income',kinds))} onChange={rename}/>;
+ return <RecordNameInput label={t('Name')} error={error} entry={{...editing,name:field.value}} rows={planning.data.records} original={original} placeholder={t('e.g. Freelance payment')} onPick={match=>{field.typed();setEditing(nameSuggestion(editing,match,planning.data.categories,'income',kinds));}} onChange={rename}/>;
 }
 
 /** Notes fold away unless the income already has some. */
@@ -76,6 +75,9 @@ function IncomeNotes({notes,onChange}:{notes:string;onChange:(notes:string)=>voi
   <label>{t('Notes (optional)')}<Textarea value={notes} maxLength={2000} rows={2} onChange={event=>onChange(event.target.value)}/></label>
  </div></details>;
 }
+
+/** A name the person gave stays when the income moves to another category; one its source, plan or business gave goes with it. */
+const keptName=(editing:Entry,named:boolean):Partial<Entry>=>named?{name:editing.name}:{};
 
 /** What Save is waiting for, as an English key or the load's own error; empty when it can be pressed. */
 function incomeWaiting(editing:Entry,named:boolean,planning:{loading:boolean;error:string},earningSources?:{loading:boolean;error:string}){
@@ -111,7 +113,7 @@ export function IncomeRecordForm({onSuggest,editing,setEditing,busy,save,currenc
  const chooseDue=(date:string)=>dueSchedule&&setPicked({schedule:dueSchedule,date});
  // A currency the person picked stays when they then link a schedule in another one.
  const [currencyChosen,setCurrencyChosen]=useState(false);
- const entry=useEntrySubmit(save);
+ const entry=useEntrySubmit(save),nameField=useNameField(editing,original,planning.data,schedule);
  const sourceErrorId=useId();
  if(!editing)return null;
  const update=(patch:Partial<Entry>)=>setEditing({...editing,...patch});
@@ -124,8 +126,8 @@ export function IncomeRecordForm({onSuggest,editing,setEditing,busy,save,currenc
  const named=!reusable&&(editing.kind==='Other income'||salaryPlan);
  const legacy=!!original&&!original.income_source_id&&!original.business_id&&original.kind===editing.kind&&!sourceId;
  const missing=editing.earning_source_id?!reusable:!named&&!source&&!legacy;
- // A source still to choose or a missing amount is said under its field when Save is pressed; Save itself only waits for a load.
- const problems=entryFieldProblems(editing,{source:missing,name:named&&incomeNameRequired(editing,salaryPlan)});
+ // A source still to choose, a missing amount or a missing name is said under its field when Save is pressed; Save itself only waits for a load.
+ const problems=entryFieldProblems({...editing,name:nameField.value},{source:missing,name:named});
  const errors=entry.shown(problems);
  const waiting=incomeWaiting(editing,named,planning,earningSources);
  // The due date follows the record date; the effect above moves it to the earliest open one.
@@ -150,10 +152,10 @@ export function IncomeRecordForm({onSuggest,editing,setEditing,busy,save,currenc
   ]} onChange={id=>{
    const item=earningSources.sources.find(source=>source.id===id);
    setSalaryPlan(false);
-   if(planning.data.categories.some(category=>category.id===id&&category.direction==='income'))setEditing(selectTransactionCategory({...changeIncomeKind(editing,'Other income'),earning_source_id:null,earning_due_on:null,payment_type:'regular'},id,planning.data.categories,'income'));
+   if(planning.data.categories.some(category=>category.id===id&&category.direction==='income'))setEditing(selectTransactionCategory({...changeIncomeKind(editing,'Other income'),...keptName(editing,named),earning_source_id:null,earning_due_on:null,payment_type:'regular'},id,planning.data.categories,'income'));
    else if(item)update({...selectEarningSource(editing,item),custom_category_id:null});
    else if(id==='saved'&&original)update({custom_category_id:null,kind:original.kind,name:original.name,business_id:original.business_id,income_source_id:original.income_source_id,income_due_on:original.income_due_on,earning_source_id:null,earning_due_on:null,payment_type:'regular'});
-   else setEditing({...changeIncomeKind(editing,'Other income'),custom_category_id:null,earning_source_id:null,earning_due_on:null,payment_type:'regular'});
+   else setEditing({...changeIncomeKind(editing,'Other income'),...keptName(editing,named),custom_category_id:null,earning_source_id:null,earning_due_on:null,payment_type:'regular'});
   }}/>
    <div className="field-links"><Link className="panel-link" href="/income-expenses#income-sources" aria-disabled={busy} onNavigate={leaveTo('/income-expenses#income-sources')}>{t('Manage income sources')}</Link>{categoriesLink}</div>
    {earningSources.loading&&<p className="muted" role="status">{t('Loading income sources…')}</p>}
@@ -162,9 +164,9 @@ export function IncomeRecordForm({onSuggest,editing,setEditing,busy,save,currenc
   {reusable&&<label>{t('Payment type')}<NativeSelect value={editing.payment_type??'regular'} disabled={busy} onChange={event=>update(selectEarningSource(editing,reusable,event.target.value==='bonus'))}><option value="regular">{t('Regular income')}</option><option value="bonus">{t('Bonus')}</option></NativeSelect></label>}
   {reusable&&editing.payment_type!=='bonus'&&reusable.mode==='fixed'&&<DueDateField label={t('Scheduled payment date')} date={editing.earning_due_on??''} choices={fixedSource?dueChoices:[]} disabled={busy} onChoose={chooseDue}/>}
   {salaryPlan&&<p className="muted">{t('Set up the recurring salary plan you will select when recording payments.')}</p>}
-  {!simple&&<label>{t('Category')}<NativeSelect value={editing.custom_category_id??editing.kind} disabled={busy||!!reusable||planning.loading||!!planning.error} leadingIcon={<RecordIcon record={editing}/>} onChange={event=>{setSalaryPlan(false);const selected=selectTransactionCategory(editing,event.target.value,planning.data.categories,'income');setEditing({...changeIncomeKind(editing,selected.kind),custom_category_id:selected.custom_category_id});}}>{offeredKinds('income',removed,editing.kind).map(kind=><option key={kind} value={kind}>{t(kind)}</option>)}{planning.data.categories.filter(category=>category.direction==='income').map(category=><option key={category.id} value={category.id}>{category.name}</option>)}</NativeSelect></label>}
+  {!simple&&<label>{t('Category')}<NativeSelect value={editing.custom_category_id??editing.kind} disabled={busy||!!reusable||planning.loading||!!planning.error} leadingIcon={<RecordIcon record={editing}/>} onChange={event=>{setSalaryPlan(false);const selected=selectTransactionCategory(editing,event.target.value,planning.data.categories,'income');setEditing({...changeIncomeKind(editing,selected.kind),...keptName(editing,named&&selected.kind==='Other income'),custom_category_id:selected.custom_category_id});}}>{offeredKinds('income',removed,editing.kind).map(kind=><option key={kind} value={kind}>{t(kind)}</option>)}{planning.data.categories.filter(category=>category.direction==='income').map(category=><option key={category.id} value={category.id}>{category.name}</option>)}</NativeSelect></label>}
   {!simple&&<div className="field-links">{categoriesLink}</div>}
-  {!reusable&&(named?<IncomeName editing={editing} setEditing={setEditing} planning={planning} original={original} salaryPlan={salaryPlan} error={errors.name}/>:!simple&&<div data-field="source"><label>{t(linkedSourceLabel(editing.kind))}<NativeSelect required={!legacy} aria-invalid={errors.source?true:undefined} aria-describedby={errors.source?sourceErrorId:undefined} value={sourceId??''} disabled={busy||planning.loading||!!planning.error} onChange={event=>{const selected=sources.find(row=>row.id===event.target.value);if(selected)update(selectIncomeSource(editing,selected));else update({name:'',business_id:null,income_source_id:null});}}><option value="">{legacy?original.name:t(linkedSourcePlaceholder(editing.kind))}</option>{sourceId&&!source&&original&&<option value={sourceId} disabled>{`${original.name} (${t('Paused or no longer available')})`}</option>}{sources.map(row=><option key={row.id} value={row.id}>{row.name}</option>)}</NativeSelect><FieldError id={sourceErrorId} message={errors.source}/></label>
+  {!reusable&&(named?<IncomeName editing={editing} setEditing={setEditing} planning={planning} original={original} salaryPlan={salaryPlan} field={nameField} error={errors.name}/>:!simple&&<div data-field="source"><label>{t(linkedSourceLabel(editing.kind))}<NativeSelect required={!legacy} aria-invalid={errors.source?true:undefined} aria-describedby={errors.source?sourceErrorId:undefined} value={sourceId??''} disabled={busy||planning.loading||!!planning.error} onChange={event=>{const selected=sources.find(row=>row.id===event.target.value);if(selected)update(selectIncomeSource(editing,selected));else update({name:'',business_id:null,income_source_id:null});}}><option value="">{legacy?original.name:t(linkedSourcePlaceholder(editing.kind))}</option>{sourceId&&!source&&original&&<option value={sourceId} disabled>{`${original.name} (${t('Paused or no longer available')})`}</option>}{sources.map(row=><option key={row.id} value={row.id}>{row.name}</option>)}</NativeSelect><FieldError id={sourceErrorId} message={errors.source}/></label>
    {!planning.loading&&!planning.error&&!sources.length&&!sourceId&&<p className="muted">{t(editing.kind==='Salary'?'Add a salary plan before recording its income.':editing.kind==='Rent income'?'Add a property in Assets & investments first.':'Add a business in Assets & investments first.')}</p>}
    {editing.kind==='Salary'?<Link href="/income-expenses#income-sources">{t('Add income source')}</Link>:<Link href="/assets">{t('Assets & investments')}</Link>}
   </div>)}
@@ -176,7 +178,7 @@ export function IncomeRecordForm({onSuggest,editing,setEditing,busy,save,currenc
   {schedule&&!reusable&&editing.frequency==='Monthly'&&<MonthDayField date={editing.date} disabled={busy} onChange={date=>update({date})}/>}</div>
   {editing.frequency!=='Once'&&<><label>{t('End date (optional)')}<DatePicker value={editing.end_date??''} required={false} min={editing.date} onChange={date=>update({end_date:date||null})}/></label><p className="muted">{t('{amount} {frequency} from {date}. This is a recurring plan; it does not automatically create transactions or change account balances.',{amount:formatMoney(editing.amount,editing.currency,locale),frequency:t(frequencyLabels[editing.frequency]),date:formatDate(editing.date,locale)})}</p></>}
   {schedule&&!salaryPlan&&cashAccount}
-  <ScheduledPaymentField schedules={schedules} value={editing.occurrence_record_id} saved={!!original?.occurrence_record_id} disabled={busy||planning.loading} onChange={schedule=>update(scheduleChoice(editing,schedule,currencies,currencyChosen))}/>
+  <ScheduledPaymentField schedules={schedules} value={editing.occurrence_record_id} saved={!!original?.occurrence_record_id} disabled={busy||planning.loading} onChange={schedule=>update(scheduleChoice({...editing,name:nameField.value},schedule,currencies,currencyChosen))}/>
   {planning.error&&<InlineError message={t(planning.error)}/>}
   <IncomeNotes notes={editing.notes} onChange={notes=>update({notes})}/>
   <ErrorPopup message={error}/>

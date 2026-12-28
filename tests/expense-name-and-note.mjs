@@ -52,14 +52,11 @@ test('transaction rows read name then account, with the category stand-in recogn
   assert.doesNotMatch(table, /shownName\(r, t\)/);
 });
 
-test('a one-time expense can be named, and a category stand-in reads as no name yet', () => {
+test('a category stand-in reads as no name yet', () => {
   assert.equal(names.isStandInName({ name: 'Living expense', kind: 'Living expense' }), true);
   assert.equal(names.isStandInName({ name: 'pottery', kind: 'Living expense' }, 'Pottery'), true, 'a custom category stands in too');
   assert.equal(names.isStandInName({ name: '', kind: 'Living expense' }), true);
   assert.equal(names.isStandInName({ name: 'Fuel', kind: 'Living expense' }), false);
-  const form = fs.readFileSync('components/record-dialog/expense-form.tsx', 'utf8');
-  assert.match(form, /mode==='expense'&&<RecordNameInput optional label=\{t\('Name \(optional\)'\)\} blankStandIn categoryName=\{categoryName\} entry=\{editing\}/);
-  assert.match(fs.readFileSync('components/record-name-input.tsx', 'utf8'), /required=\{!optional\}/, 'only a schedule must be named');
 });
 
 test('the name field keeps what is typed in it, even a word that spells the category', () => {
@@ -77,13 +74,4 @@ test('the name field keeps what is typed in it, even a word that spells the cate
   assert.equal(names.nameFieldValue({ name: 'Salary', kind: 'Living expense' }, true), 'Salary', 'another category\'s word too');
   assert.equal(names.nameFieldValue({ name: 'Pottery', kind: 'Other expense' }, true, 'Pottery'), 'Pottery');
   assert.equal(names.nameFieldValue({ name: '', kind: 'Charity' }, true), '');
-  // Both forms hand the field the record as it is; neither empties the name on its own.
-  for (const file of ['components/record-dialog/expense-form.tsx', 'components/income-record-form.tsx']) {
-    const source = fs.readFileSync(file, 'utf8');
-    assert.doesNotMatch(source, /name:''\}:editing/, file);
-    assert.match(source, /blankStandIn categoryName=\{categoryName\} entry=\{editing\}/, file);
-  }
-  const input = fs.readFileSync('components/record-name-input.tsx', 'utf8');
-  assert.match(input, /nameFieldValue\(record, typedIn === record\.id, categoryName\)/);
-  assert.match(input, /onChange=\{e => \{ setTypedIn\(entry\.id\);/);
 });

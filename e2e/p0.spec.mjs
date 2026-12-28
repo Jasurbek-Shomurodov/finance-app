@@ -200,7 +200,7 @@ test('TX-061 renaming a transaction paid in another currency keeps its saved rat
   await dialog.getByLabel('Currency').selectOption('EUR');
   await dialog.getByRole('button', { name: 'Cash account' }).click();
   await page.getByRole('button', { name: /E2E Checking/ }).click();
-  await dialog.getByLabel('Name (optional)').fill('E2E Gift');
+  await dialog.getByLabel('Name', { exact: true }).fill('E2E Gift');
   // 100 EUR from a dollar account at the day's rate, 0.92 EUR to the dollar.
   await expect(dialog.getByText('Account amount')).toContainText(dollars(100 / 0.92));
   await dialog.getByRole('button', { name: 'Save expense' }).click();
@@ -217,7 +217,7 @@ test('TX-061 renaming a transaction paid in another currency keeps its saved rat
   // The form shows the amount the account really lost, at the saved rate, and asks for no new one.
   await expect(dialog.getByText('Account amount')).toContainText(dollars(100 / 0.92));
   await expect(dialog.getByText(/Exchange rate:/)).toHaveCount(0);
-  await dialog.getByLabel('Name (optional)').fill('E2E Present');
+  await dialog.getByLabel('Name', { exact: true }).fill('E2E Present');
   await dialog.getByRole('button', { name: /^Save/ }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByText('The exchange rate changed. Refresh the rate and review the amounts.')).toHaveCount(0);
