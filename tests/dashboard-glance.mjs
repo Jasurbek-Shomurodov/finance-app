@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadTS } from './helpers/load-ts.mjs';
 
-const { safeToSpend, obligationsDue, whereItGoes, improvements } = loadTS('lib/dashboard-glance.ts');
+const { safeToSpend, planSplit, safeAmount, obligationsDue, whereItGoes, improvements } = loadTS('lib/dashboard-glance.ts');
 const { convertAmount } = loadTS('lib/market.ts');
 const { upcomingPayments } = loadTS('lib/planning.ts');
 
@@ -47,6 +47,17 @@ test('over the plan is a negative figure, which the tile shows as Over by', () =
  const safe = safeToSpend({ month, budget: budget({ spent: 2300 }), due: [due('car', 'Loan', 300, { type: 'installment' })], income: noIncome, convert: usd });
  assert.equal(safe.amount, -600, '2,000 − 2,300 − 300');
  assert.equal(safeToSpend({ month, budget: budget({ spent: 2000 }), due: [], income: noIncome, convert: usd }).amount, 0, 'spent to the plan exactly');
+});
+
+test('its bar splits at the plan: used then left within it, the plan then the rest over it', () => {
+ const safe = (limit, amount) => ({ basis: 'budget', limit, amount, spent: 0, due: 0 });
+ assert.deepEqual(planSplit(safe(3001, -2769)), { total: 5770, rest: 2769, over: true }, 'the whole bar is what was spent, the end of it what went over');
+ assert.deepEqual(planSplit(safe(6200, 1856)), { total: 6200, rest: 1856, over: false });
+ assert.deepEqual(planSplit(safe(2000, 0)), { total: 2000, rest: 0, over: false }, 'spent to the plan exactly');
+ for (const amount of [0.1 + 0.2 - 0.3, 0.3 - 0.1 - 0.2, -0.4, 0.4]) assert.deepEqual(planSplit(safe(2000, amount)), { total: 2000, rest: 0, over: false }, 'an amount that reads as 0 is neither left nor over');
+ assert.deepEqual([safeAmount(safe(2000, -0.4)), safeAmount(safe(2000, -0.6)), safeAmount(null)], [0, -0.6, null]);
+ assert.deepEqual(planSplit(safe(2000, 2100)), { total: 2100, rest: 2100, over: false }, 'refunds beyond the spending never overflow the bar');
+ for (const none of [null, undefined, safe(null, null), safe(2000, null), safe(0, -500)]) assert.equal(planSplit(none), null, 'no bar without a plan or a figure');
 });
 
 test('with no budget set it is the expected income minus what was spent and everything still due', () => {

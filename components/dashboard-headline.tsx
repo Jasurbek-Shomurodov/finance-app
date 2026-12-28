@@ -15,7 +15,7 @@ import { monthEnd } from '@/lib/calendar-days';
 import { cashForecast, type CashForecast } from '@/lib/cash-forecast';
 import { incomeStillExpected } from '@/lib/cash-flow-outlook';
 import type { ExpectedBudget } from '@/lib/expected-spending';
-import { safeToSpend, type SafeToSpend } from '@/lib/dashboard-glance';
+import { planSplit, safeAmount, safeToSpend, type SafeToSpend } from '@/lib/dashboard-glance';
 import { depositToday } from '@/lib/deposit-interest';
 import type { EarningSource } from '@/lib/earning-sources';
 import { formatMoney, formatSignedMoney, formatSignedPercent } from '@/lib/format';
@@ -121,30 +121,32 @@ function MonthRow({ figure, peak, currency }: { figure: MonthFigure; peak: numbe
  </div>;
 }
 
-/** What Safe to spend is measured against: the plan, or the income expected without one, and what is still due. */
-function PlanNote({ basis, due, limit, currency }: { basis: SafeToSpend['basis']; due: SafeToSpend['due']; limit: number; currency: string }) {
+/** What Safe to spend is measured against: the plan, or the income expected without one, and what is still due.
+ * Over the plan, a swatch ties it to its part of the bar. */
+function PlanNote({ basis, due, limit, over, currency }: { basis: SafeToSpend['basis']; due: SafeToSpend['due']; limit: number; over: boolean; currency: string }) {
  const { t, locale } = useLanguage();
  const money = (amount: number) => formatMoney(amount, currency, locale);
- return <span>{basis === 'budget' ? t('{amount} planned', { amount: money(limit) }) : t('of {amount} expected', { amount: money(limit) })}{!!due && Math.round(due) > 0 && <> · {t('{amount} still due this month', { amount: money(due) })}</>}</span>;
+ return <p className="month-compare-plan">{over && <i aria-hidden="true"/>}<span>{basis === 'budget' ? t('{amount} planned', { amount: money(limit) }) : t('of {amount} expected', { amount: money(limit) })}{!!due && Math.round(due) > 0 && <> · {t('{amount} still due this month', { amount: money(due) })}</>}</span></p>;
 }
 
 /** Safe to spend, the graph's last row: what can still be spent this month without breaking the plan (`safeToSpend`), or
- * how far over it is, said by the label as well as the colour, over a bar of how much of the plan is used. The row opens
- * Budget; the ⓘ says in one sentence what the figure counts. An amount no rate converts leaves it unknown (—). */
-function SafeRow({ safe, currency }: { safe?: SafeToSpend | null; currency: string }) {
+ * how far over it is, said by the label as well as the colour. Its bar is on the graph's scale and split where the plan
+ * is (`planSplit`), so the red part is the overspending itself. The row opens Budget; the ⓘ says in one sentence what the figure counts. An amount no rate converts leaves it unknown (—). */
+function SafeRow({ safe, peak, currency }: { safe?: SafeToSpend | null; peak: number; currency: string }) {
  const { t, locale } = useLanguage();
- const amount = safe?.amount ?? null, over = amount !== null && amount < 0;
- const limit = safe && safe.limit !== null && safe.limit > 0 ? safe.limit : null;
+ const amount = safeAmount(safe), over = amount !== null && amount < 0, split = planSplit(safe);
  const hint = safe?.basis === 'income'
   ? t('With no budget set: the income expected this month, minus what you have spent and everything still due this month.')
   : t('This month’s budget, minus what you have spent and the payments still due this month that no budget category covers.');
  return <div className="month-compare-row" data-side="safe">
   <div className="month-compare-name"><h3><DrawerLink href="/budget" className="stat-tile-cover">{t(over ? 'Over by' : 'Safe to spend')}</DrawerLink><InfoHint>{hint}</InfoHint></h3></div>
   <div className="month-compare-bars">
-   <div className="month-compare-plan"><strong className={amount === null ? undefined : signTone(amount)}><RollingText text={amount === null ? '—' : formatMoney(Math.abs(amount), currency, locale)}/></strong>
-    {safe && amount === null && <span>{t('Exchange rate unavailable.')}</span>}
-    {amount !== null && limit !== null && <PlanNote basis={safe!.basis} due={safe!.due} limit={limit} currency={currency}/>}</div>
-   {amount !== null && limit !== null && <div className={over ? 'stat-tile-bar negative' : 'stat-tile-bar'}><i style={{ width: `${Math.min(100, Math.max(0, (limit - amount) / limit * 100))}%` }}/></div>}
+   <span className="month-compare-bar">
+    {split && <i aria-hidden="true" data-split={over ? 'over' : 'left'} style={{ '--share': split.total / peak } as CSSProperties}>{split.rest > 0 && <b style={{ width: `${split.rest / split.total * 100}%` }}/>}</i>}
+    <strong className={amount === null ? undefined : signTone(amount)}><RollingText text={amount === null ? '—' : formatMoney(Math.abs(amount), currency, locale)}/></strong>
+   </span>
+   {safe && amount === null && <p className="month-compare-plan">{t('Exchange rate unavailable.')}</p>}
+   {split && <PlanNote basis={safe!.basis} due={safe!.due} limit={safe!.limit!} over={over} currency={currency}/>}
   </div>
  </div>;
 }
@@ -152,6 +154,13 @@ function SafeRow({ safe, currency }: { safe?: SafeToSpend | null; currency: stri
 /** The month's spending as the graph reads it: the pace's figure, and the Budget card's until the pace is known. */
 function monthSpent(budget: Budget, spending?: SpendingPaceState) {
  return spending?.pace ? { loading: spending.loading, value: spending.pace.spent, failed: !!spending.error, missing: !!spending.pace.missing } : { loading: budget.loading, value: budget.spent, failed: !!budget.error, missing: !!budget.missing };
+}
+
+/** One scale for every bar, the plan's included, so what was spent can be held against what was planned; and the longest
+ * amount as written: the bars leave it that much room, so an amount in the millions never leaves the card. */
+function graphScale(figures: MonthFigure[], safe: SafeToSpend | null | undefined, written: (amount: number) => string) {
+ const amounts = figures.flatMap(({ value, comparison }) => [value ?? 0, comparison?.byThisDay ?? 0]);
+ return { peak: Math.max(...amounts.map(Math.abs), planSplit(safe)?.total ?? 0), letters: Math.max(...[...amounts, safeAmount(safe) ?? 0].map(amount => written(amount).length)) };
 }
 
 /** What was spent and saved this month beside last month by the same day, as one graph. Spent is the Monthly review's
@@ -168,15 +177,13 @@ function MonthCompare({ budget, spending, safe, currency }: { budget: Budget; sp
   { side: 'spent', label: t('Spent this month'), href: transactionsHref({ direction: 'expense', period: 'this_month' }), value: spentKnown ? spent.value : null, comparison: spentKnown && spending ? spentComparison(spending) : null },
   { side: 'saved', label: t('Saved this month'), href: '/income-expenses', hint: t('Income received this month, minus what you have spent. The change compares it with last month up to the same day.'), value: savedKnown ? spending.month.saved : null, comparison: savedKnown ? savedComparison(spending) : null },
  ];
- const amounts = figures.flatMap(({ value, comparison }) => [value ?? 0, comparison?.byThisDay ?? 0]), peak = Math.max(...amounts.map(Math.abs));
- // The longest amount as written: the bars leave it this much room, so an amount in the millions never leaves the card.
- const letters = Math.max(...amounts.map(amount => formatMoney(amount, currency, locale).length));
+ const { peak, letters } = graphScale(figures, safe, amount => formatMoney(amount, currency, locale));
  const missing = (!spent.loading && !spent.failed && spent.missing) || (read && spending.month.missing > 0);
  return <article className="stat-tile month-compare" style={{ '--letters': letters } as CSSProperties}>
   {figures.map(figure => <MonthRow key={figure.side} figure={figure} peak={peak} currency={currency}/>)}
   {missing && <p>{t('Exchange rate unavailable.')}</p>}
   {figures.some(figure => figure.comparison) && <p className="month-compare-key" aria-hidden="true"><i/>{t('Last month by this day')}</p>}
-  <SafeRow safe={safe} currency={currency}/>
+  <SafeRow safe={safe} peak={peak} currency={currency}/>
  </article>;
 }
 

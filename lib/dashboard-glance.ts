@@ -65,6 +65,22 @@ export function safeToSpend({ month, budget, due, income, convert }: SafeInput):
  return { basis: 'income', limit, spent: income.spent, due: owed, amount: limit === null || income.spent === null || owed === null ? null : limit - income.spent - owed };
 }
 
+/** Safe to spend as it is shown: an amount that reads as 0 is 0, neither left nor over. Null while it is unknown. */
+export function safeAmount(safe: SafeToSpend | null | undefined): number | null {
+ const amount = safe?.amount ?? null;
+ return amount !== null && Math.round(Math.abs(amount)) === 0 ? 0 : amount;
+}
+
+export type PlanSplit = { /** The whole bar: the plan, or all that was used of it when that is more. */ total: number; /** The coloured end: what is left, or how far over. */ rest: number; over: boolean };
+/** Safe to spend as a bar in two parts. Within the plan: what is used, then what is left. Over it: the plan, then what
+ * went beyond it. Either way the second part is the figure itself, to scale. Null without a plan or a known amount. */
+export function planSplit(safe: SafeToSpend | null | undefined): PlanSplit | null {
+ const amount = safeAmount(safe), limit = safe?.limit ?? null;
+ if (amount === null || limit === null || limit <= 0) return null;
+ const over = amount < 0, rest = Math.abs(amount);
+ return { total: over ? limit + rest : Math.max(limit, rest), rest, over };
+}
+
 type Amount = { id: string; amount: number };
 export type SpendingRow = Share & {
  /** What the category had taken by the same day last month, and how this month differs from it. */

@@ -101,7 +101,7 @@ pins the built rows).
    Reports is any period and any business.
 4. **Net worth without investments.** Done. With two days of history the net worth line is drawn alone and the
    invitation to add an investment sits under it.
-5. **Dashboard at a glance.** Done. Safe to spend replaces Budget left, as the last row of the month's card; its graph sets Spent this month and
+5. **Dashboard at a glance.** Done. Safe to spend replaces Budget left, as the last row of the month's card, its bar split at the plan (`planSplit`); the graph sets Spent this month and
    Saved this month (income minus spending) over last month by the same day, each with its change in percent
    (`MonthCompare`, `lib/month-comparison.ts`); the lowest balance is the Forecast's; what is due is the Upcoming payments card's alone; Where it is going ranks the month's categories
    with their share and change against last month by this day, each row opening Transactions for that category; What to
