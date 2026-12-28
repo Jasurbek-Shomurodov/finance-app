@@ -60,6 +60,7 @@ Composite foreign keys carry `user_id` (`(id, user_id)`), so a row can never poi
 | Households | `household_members`, `household_invites` |
 | Person's settings | `user_preferences` (language, currencies, display name), `workspace_preferences` (list orders, dashboard layout), `investment_comparison_preferences`, `user_app_activity` |
 | Telegram | `telegram_subscriptions`, `telegram_login_tokens`, `telegram_connect_requests`, `telegram_drafts`, `telegram_deliveries`, `telegram_milestones` |
+| Connected apps | `mcp_connections` (migration 183: one row per app a person allowed to read), `mcp_tokens` (its tokens, hashes only) |
 | Operations | `cron_runs`, `rate_limits` |
 
 ## How data is reached
@@ -70,7 +71,7 @@ Composite foreign keys carry `user_id` (`(id, user_id)`), so a row can never poi
   themselves: `save_finance_record`, `record_transfer_with_fx`, `record_repayment_with_fx`, `record_asset_movement`,
   `planning_action`, `import_statement`, `restore_finance_backup`, `delete_schedule` and about fifty more. They keep a
   transaction and its links consistent in one commit.
-- **Server-only tables** (rates, quotes, cron runs, rate limits, Telegram tokens, backups) have RLS on and no policy,
+- **Server-only tables** (rates, quotes, cron runs, rate limits, Telegram tokens, connected apps, backups) have RLS on and no policy,
   so only the service role reaches them.
 - `finance_capabilities()` reports `schema_version`; the app shows a database notice and asks for the missing migration while the database is behind (`lib/database-capabilities.ts`).
 

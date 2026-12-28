@@ -195,7 +195,7 @@ export function PreferencesSkeleton({ label }: { label?: string }) {
 export function SettingsSkeleton({ label }: { label: string }) {
   return <Loading label={label}>
     <div className="settings-layout"><div className="settings-columns">
-      <nav className="settings-nav">{[3, 7].map((items, group) => <div className="settings-nav-group" key={group}><h2><Skeleton className="h-3 w-16"/></h2><ul>{times(items).map(item => <li key={item}><Skeleton className="h-10 w-full rounded-lg"/></li>)}</ul></div>)}</nav>
+      <nav className="settings-nav">{[4, 7].map((items, group) => <div className="settings-nav-group" key={group}><h2><Skeleton className="h-3 w-16"/></h2><ul>{times(items).map(item => <li key={item}><Skeleton className="h-10 w-full rounded-lg"/></li>)}</ul></div>)}</nav>
       <div className="settings-sections"><section className="settings-area"><div className="settings-page"><Skeleton className="mb-4 h-6 w-48"/><PreferencesSkeleton/></div></section></div>
     </div></div>
   </Loading>;

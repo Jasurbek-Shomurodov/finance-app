@@ -130,7 +130,7 @@ test('right-to-left pages: the served root carries the request direction and sty
 });
 
 test('public card titles are one h1 at one size, and phone tab strips wrap (HEAD-012, TYPE-008, RESP-021)',()=>{
- for(const file of ['app/connect/telegram/page.tsx','app/auth/telegram/page.tsx'])assert.match(fs.readFileSync(file,'utf8'),/<h1>\{t\(/,file);
+ for(const file of ['app/connect/telegram/page.tsx','app/connect/app/page.tsx','app/auth/telegram/page.tsx'])assert.match(fs.readFileSync(file,'utf8'),/<h1>\{t\(/,file);
  assert.match(fs.readFileSync('components/sign-in-screen.module.css','utf8'),/\.cardHeading h1\{font-size:var\(--type-display\)/);
  assert.match(fs.readFileSync('components/auth-showcase.tsx','utf8'),/<p className=\{styles\.showcaseTitle\}>/);
  const css=stylesheet();

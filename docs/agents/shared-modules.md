@@ -58,3 +58,6 @@
   then the figures, lists and charts; add a block there rather than a new card.
   The digest's yesterday and per-day spending come from `lib/digest-day.ts`. The bot answers private
   chats only, and only the Telegram user linked to the subscription.
+- Reading for someone without their session (connected apps): `readAsOwner` in `lib/owner-reader.ts`. `supa()` and
+  `session()` follow it, so an existing GET route answers for that owner. A table a tool needs is added to
+  `readableTables`; it stays GET only, and every embed is limited to the owner.

@@ -55,7 +55,7 @@ test.describe('signed in', () => {
     }
   });
   // Each Settings section opens by its address.
-  for (const section of ['telegram', 'security', 'household', 'categories', 'tags', 'rules', 'businesses', 'benchmarks', 'data-tools']) for (const scheme of schemes) test(`A11Y settings ${section} in ${scheme}`, async ({ page }) => {
+  for (const section of ['telegram', 'apps', 'security', 'household', 'categories', 'tags', 'rules', 'businesses', 'benchmarks', 'data-tools']) for (const scheme of schemes) test(`A11Y settings ${section} in ${scheme}`, async ({ page }) => {
     await open(page, { path: '/settings#' + section }, scheme);
     expect(await violations(page)).toEqual([]);
   });

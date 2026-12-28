@@ -154,3 +154,15 @@ test('Settings learns that an account has only Google to sign in with, and the p
  }finally{if(previous===undefined)delete process.env.SUPABASE_SERVICE_ROLE_KEY;else process.env.SUPABASE_SERVICE_ROLE_KEY=previous;}
 });
 
+
+test('a new password ends the connected apps of that person only, and a failure there never undoes the change',async context=>{
+ const env={key:process.env.SUPABASE_SERVICE_ROLE_KEY,url:process.env.SUPABASE_URL},ended=[];let status=204;const quiet=context.mock.method(console,'error',()=>{});
+ Object.assign(process.env,{SUPABASE_SERVICE_ROLE_KEY:'test-admin-key',SUPABASE_URL:'https://database.example'});
+ context.mock.method(globalThis,'fetch',async(url,init)=>{if(String(url).includes('mcp_connections'))ended.push([String(url),init.method]);return new Response(status===204?null:'{}',{status});});
+ try{
+  const provider=()=>Response.json({...verified,id});
+  for(const [options,body] of [[{provider},{action:'change_password',current_password:'current',password:'new secure password'}],[{provider,jarValues:{hf_recovery:'token'}},{action:'reset',password:'new secure password'}]]){
+   for(status of [204,500]){ended.length=0;const app=api(options),result=await app.POST(request(body));assert.equal(result.status,200,body.action);assert.deepEqual(ended,[['https://database.example/rest/v1/mcp_connections?user_id=eq.'+id,'DELETE']],body.action);}
+  }
+ }finally{quiet.mock.restore();for(const [name,value] of [['SUPABASE_SERVICE_ROLE_KEY',env.key],['SUPABASE_URL',env.url]])if(value===undefined)delete process.env[name];else process.env[name]=value;}
+});

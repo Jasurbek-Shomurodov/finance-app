@@ -154,6 +154,8 @@
 .settings-layout .telegram-panel .telegram-option{display:flex;flex-direction:row;align-items:center;gap:10px;margin:0 0 10px;font-size:var(--type-small);cursor:pointer}
 .workspace .content .telegram-panel .telegram-option input{width:18px;height:18px;min-height:0;margin:0;accent-color:var(--brand)}
 .telegram-panel .entry-actions{margin-top:4px}
+.connected-apps .household-link+*{margin-top:12px}
+.connected-apps .household-people>li>small{padding-inline-start:0}
 .telegram-nudge{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 20px;padding:16px 20px}
 .telegram-nudge-text{display:flex;align-items:flex-start;gap:12px;min-width:0;flex:1 1 320px;color:var(--primary)}
 .telegram-nudge-text strong{display:block;color:var(--foreground);font-size:var(--type-compact);font-weight:600}

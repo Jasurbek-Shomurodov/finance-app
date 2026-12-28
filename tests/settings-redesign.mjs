@@ -65,7 +65,7 @@ test('Settings is an index card beside rows of label and control, with the open 
  const css=stylesheet().replace(/\/\*[\s\S]*?\*\//g,'');
  const layout=fs.readFileSync('components/settings-layout.tsx','utf8');
  assert.match(layout,/<section\.icon size=\{17\} aria-hidden="true"\/>\{t\(section\.label\)\}<\/button>/,'every section has its icon');
- assert.equal(layout.match(/label:'[^']+',icon:\w+\}/g).length,10);
+ assert.equal(layout.match(/label:'[^']+',icon:\w+\}/g).length,11);
  assert.match(css,/\.settings-nav button\[aria-current=page\]\{background:color-mix\(in srgb,var\(--primary\) 12%,transparent\);color:var\(--primary\);font-weight:600\}/);
  // One row a setting; it stacks only when the page itself is narrow.
  assert.match(css,/\.setting-row\{display:grid;grid-template-columns:minmax\(9rem,14rem\) minmax\(0,1fr\);/);

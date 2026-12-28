@@ -1,5 +1,8 @@
 import { personalRequest, workspaceCookie } from '@/lib/household';
 import {cookies} from 'next/headers';
+import {z} from 'zod';
+import {disconnectAll} from '@/lib/mcp/connections';
+import {reportError} from '@/lib/monitoring';
 import {accountAccessSchema,recoveryCookie,recoveryOptions,accountOrigin,signupError} from '@/lib/account-access';
 import {authSession} from '@/lib/api-validation';
 import {readJson,reply as answer,tooManyAttempts} from '@/lib/api-route';
@@ -10,6 +13,12 @@ import {sendTelegramMessage} from '@/lib/telegram';
 import {deletionNotice} from '@/lib/telegram-bot';
 import {attachmentStore,removeOwnerAttachments} from '@/lib/record-attachments';
 const reply=(body:unknown,status=200)=>answer(body,status,{noReferrer:true});
+/** A new password ends the apps connected to the account too. The password is already changed, so a failure is reported, not shown. */
+async function endApps(user:unknown){
+ const owner=z.object({id:z.string().uuid()}).safeParse(user),db=serviceDatabase();
+ if(!owner.success||!db)return;
+ await disconnectAll(db,owner.data.id).catch(error=>reportError('mcp',error,{route:'/api/account-access',status:503}));
+}
 export async function GET(){
  // An account created with a phone number has no email, so Settings offers to add one instead of asking for a password it never had.
  const auth=await session().catch(()=>null);
@@ -56,7 +65,7 @@ export async function POST(req:Request){
  const token=jar.get(recoveryCookie)?.value;if(!token)return reply({error:'Request a new recovery link.'},401);
  const response=await supa('/auth/v1/user',{method:'PUT',body:JSON.stringify({password:data.password})},token);
  if(!response.ok)return reply({error:'Could not change the password. Request a new link or try another password.'},400);
- jar.set(recoveryCookie,'',{...recoveryOptions,maxAge:0});await supa('/auth/v1/logout?scope=global',{method:'POST'},token);
+ jar.set(recoveryCookie,'',{...recoveryOptions,maxAge:0});await endApps(await response.json().catch(()=>null));await supa('/auth/v1/logout?scope=global',{method:'POST'},token);
  jar.delete('hf_access');jar.delete('hf_refresh');return reply({message:'Password changed. Sign in with your new password.'});
  }
  const auth=await session();if(!auth)return reply({error:'Please sign in again.'},401);
@@ -77,7 +86,7 @@ export async function POST(req:Request){
  const fresh=authSession.safeParse(await check.json());if(!fresh.success||fresh.data.user.id!==auth.user.id)return reply({error:'Request rejected.'},403);
  if(data.action==='change_password'){
  const response=await supa('/auth/v1/user',{method:'PUT',body:JSON.stringify({password:data.password})},fresh.data.access_token);if(!response.ok)return reply({error:'Could not change the password.'},400);
- await supa('/auth/v1/logout?scope=global',{method:'POST'},fresh.data.access_token);jar.delete('hf_access');jar.delete('hf_refresh');return reply({message:'Password changed. Sign in with your new password.'});
+ await endApps(auth.user);await supa('/auth/v1/logout?scope=global',{method:'POST'},fresh.data.access_token);jar.delete('hf_access');jar.delete('hf_refresh');return reply({message:'Password changed. Sign in with your new password.'});
  }
  }
  const key=process.env.SUPABASE_SERVICE_ROLE_KEY;if(!key)return reply({error:'Account deletion is awaiting server setup.'},503);

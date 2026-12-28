@@ -82,7 +82,7 @@ Routes and drawer order come from `components/workspace/navigation.ts`; what eac
 | `/recently-deleted` | Recently deleted |
 | `/settings` | Settings |
 
-Signed-out pages: the landing page and `/sign-in`, `/privacy`, `/terms`, `/connect/telegram` (link a Telegram account), `/auth/*` (email confirm, OAuth callback, account access, Telegram sign-in).
+Signed-out pages: the landing page and `/sign-in`, `/privacy`, `/terms`, `/connect/telegram` (link a Telegram account), `/connect/app` (allow a connected app), `/auth/*` (email confirm, OAuth callback, account access, Telegram sign-in).
 
 ## Scheduled jobs
 
@@ -95,6 +95,20 @@ Signed-out pages: the landing page and `/sign-in`, `/privacy`, `/terms`, `/conne
 | `/api/cron/telegram-monthly` | 05:00 on the 1st | Monthly report |
 
 Each run is logged in `cron_runs` and guarded by `CRON_SECRET` (`lib/cron-auth.ts`, `lib/cron-runs.ts`).
+
+## Connected apps (MCP)
+
+`/mcp` lets Claude, ChatGPT or another MCP client read one person's finances. It is read only: the tools in
+`lib/mcp/tools.ts` answer from `lib/mcp/reports.ts`, which calls the functions the screens use, and every read runs
+inside `readAsOwner` (`lib/owner-reader.ts`), which allows only GET on listed tables and adds the owner to the row and
+to every embedded row. A tool cannot save, call a SQL function or read another person's rows. Only the person's own
+workspace is read, never a household they joined.
+
+Sign-in is OAuth 2.1 with PKCE, served here: `/.well-known/oauth-*` (rewrites in `next.config.ts`),
+`/api/mcp/register`, `authorize`, `token` and `revoke`. `/connect/app` shows which app asks, where its answers go and
+for which account; `mcp_connections` (migration 183) and `mcp_tokens` keep hashes of the codes and tokens; a new password ends them all. A code may go only to
+Claude, ChatGPT or the person's own computer (`allowedRedirect` in `lib/mcp/oauth.ts`; add another client's address
+there). Settings › Connected apps lists the connections and ends them.
 
 ## Telegram bot
 

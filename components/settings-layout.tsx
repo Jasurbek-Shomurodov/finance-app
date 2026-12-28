@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState, type ReactNode } from 'react';
-import { Briefcase, ChartPie, Lock, Send, SlidersHorizontal, Tag, TrendingUp, Upload, Users, Zap, type LucideIcon } from 'lucide-react';
+import { Briefcase, ChartPie, Lock, Plug, Send, SlidersHorizontal, Tag, TrendingUp, Upload, Users, Zap, type LucideIcon } from 'lucide-react';
 import { useLanguage } from '@/components/language-provider';
 import { PageHeader } from '@/components/presentation-foundation/page-header';
 
@@ -10,6 +10,7 @@ const groups: ReadonlyArray<{label:string;sections:ReadonlyArray<{id:string;labe
  {label:'Personal',sections:[
   {id:'preferences',label:'Profile & preferences',icon:SlidersHorizontal},
   {id:'telegram',label:'Telegram',icon:Send},
+  {id:'apps',label:'Connected apps',icon:Plug},
   {id:'security',label:'Account access',icon:Lock},
  ]},
  {label:'Workspace',sections:[
@@ -22,7 +23,7 @@ const groups: ReadonlyArray<{label:string;sections:ReadonlyArray<{id:string;labe
   {id:'data-tools',label:'Import & backup',icon:Upload},
  ]},
 ];
-type Section = 'preferences'|'telegram'|'security'|'household'|'categories'|'tags'|'rules'|'businesses'|'benchmarks'|'data-tools';
+type Section = 'preferences'|'telegram'|'apps'|'security'|'household'|'categories'|'tags'|'rules'|'businesses'|'benchmarks'|'data-tools';
 const sections = groups.flatMap(group => group.sections.map(section => section.id)) as Section[];
 export const sectionOf = (hash: string): Section => (sections as string[]).includes(hash) ? hash as Section : 'preferences';
 

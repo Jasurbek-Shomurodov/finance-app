@@ -2,6 +2,7 @@ import { withPlanningDayRates } from '@/lib/day-rate-tables';
 import { depositToday } from '@/lib/deposit-interest';
 import { personalRequest } from '@/lib/household';
 import { reportError } from '@/lib/monitoring';
+import { readerCurrency } from '@/lib/owner-reader';
 import { supa } from '@/lib/supabase';
 
 /** The signed-in person's preferred currencies: the ones the top bar can show totals in. A read that fails leaves the
@@ -19,5 +20,6 @@ export async function preferredCurrencies(auth: { token: string; user: { id: str
  * loaded in time are fetched after the response, so the next read has them. A route that knows it will date its rows
  * starts `preferredCurrencies` beside its own reads and passes it here, so the currencies never wait for the rows. */
 export async function withViewerDayRates<D extends Parameters<typeof withPlanningDayRates>[0]>(data: D, auth: { token: string; user: { id: string } }, currencies: Promise<string[]> = preferredCurrencies(auth)): Promise<D> {
- return withPlanningDayRates(data, await currencies, { today: depositToday() });
+ const asked = readerCurrency();
+ return withPlanningDayRates(data, asked ? [...await currencies, asked] : await currencies, { today: depositToday() });
 }

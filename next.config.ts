@@ -10,6 +10,8 @@ const nextConfig: NextConfig = {
  outputFileTracingIncludes:{'/api/cron/telegram-*':['./public/fonts/NotoSans-Regular.ttf']},
  // The Accounts page became the Accounts section of Investments (14 December 2026); old links and bookmarks land there.
  async redirects(){return [{source:'/accounts',destination:'/assets',permanent:false}];},
+ // Where connected apps look up how to sign in (lib/mcp/oauth.ts). The path of the address may follow the name.
+ async rewrites(){return ['','/mcp'].flatMap(path=>[{source:'/.well-known/oauth-protected-resource'+path,destination:'/api/mcp/resource-metadata'},{source:'/.well-known/oauth-authorization-server'+path,destination:'/api/mcp/server-metadata'}]);},
  async headers(){return [{source:'/:path*',headers:[
  {key:'X-Content-Type-Options',value:'nosniff'},
  // Only this site may frame its pages: the public pages show the app's sample workspace in a frame (lib/app-preview.ts).

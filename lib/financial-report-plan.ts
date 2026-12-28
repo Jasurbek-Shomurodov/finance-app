@@ -25,7 +25,7 @@ const total = (values: readonly (number | null)[]) => values.some(value => value
 export type ReportBudgetRow = { key: string; direction: BudgetRow['direction']; flexible: boolean; planned: number | null; scheduled: number | null; actual: number | null; remaining: number | null };
 
 /** The month's Budget rows in the reporting currency, as the Budget screen builds them, and the Flexible bucket in flex mode. */
-export function reportBudget(r: Report) {
+export function reportBudget(r: Pick<Report, 'tables' | 'month' | 'today' | 'reporting' | 'market' | 'records'> & { ledger: Pick<Report['ledger'], 'records' | 'activity' | 'links' | 'splits'>; byId: ReadonlyMap<unknown, { amount?: unknown }> }) {
  const { tables, month, today, reporting: currency } = r, rates = marketRates(r.market);
  const settings = (tables.budget_categories ?? []) as unknown as BudgetCategorySetting[];
  const mode: BudgetMode = tables.budget_settings?.[0]?.mode === 'flex' ? 'flex' : 'category';

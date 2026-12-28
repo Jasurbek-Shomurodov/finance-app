@@ -10,6 +10,7 @@ import { rulesLink } from '@/lib/add-links';
 import { depositToday } from '@/lib/deposit-interest';
 import { marketRates } from '@/lib/market';
 import { AccountAccessPanel } from '@/components/account-access-panel';
+import { ConnectedAppsPanel } from '@/components/connected-apps-panel';
 import { DataTools } from '@/components/data-tools';
 import { sampleBackup } from '@/lib/report-figures';
 import { DatabaseHealth } from '@/components/database-health';
@@ -36,6 +37,7 @@ export function SettingsScreen() {
    actions={<Button variant="outline" onClick={logout}><LogOut size={16} aria-hidden="true"/>{demo ? t('Exit demo') : t('Sign out')}</Button>}
    preferences={<><SettingsPanel key={String(user) + settingsLoading} ratesDate={market?.ratesDate} rates={rates} initial={preferencesData} demo={demo} onSaved={applyPreferences} loading={!demo && settingsLoading} loadError={settingsError} onRetry={retrySettings} onRestartSetup={demo?undefined:restartOnboarding}/><PlanningError/></>}
    telegram={<TelegramPanel demo={demo}/>}
+   apps={<ConnectedAppsPanel demo={demo}/>}
    household={<HouseholdPanel household={household} demo={demo}/>}
    benchmarks={<InvestmentComparisonSettings demo={demo} currencies={preferencesData.currencies}/>}
    security={<AccountAccessPanel onSignedOut={clearLocalSession}/>}

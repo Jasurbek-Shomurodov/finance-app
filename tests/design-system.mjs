@@ -186,7 +186,7 @@ test('Goals, Reports and Cash flow switch their views from tabs beside the title
  }
  // Settings opens one section at a time from a grouped sub-navigation; old anchors (#account) fall back to the first.
  const {sectionOf}=loadTS('components/settings-layout.tsx',{'@/components/language-provider':{useLanguage:()=>({t:text=>text})},'@/components/presentation-foundation/page-header':{PageHeader:()=>null}});
- for(const [hash,section] of [['','preferences'],['account','preferences'],['preferences','preferences'],['telegram','telegram'],['security','security'],['benchmarks','benchmarks'],['household','household'],['rules','rules'],['tags','tags'],['categories','categories'],['businesses','businesses'],['data-tools','data-tools'],['unknown','preferences']])assert.equal(sectionOf(hash),section,hash);
+ for(const [hash,section] of [['','preferences'],['account','preferences'],['preferences','preferences'],['telegram','telegram'],['apps','apps'],['security','security'],['benchmarks','benchmarks'],['household','household'],['rules','rules'],['tags','tags'],['categories','categories'],['businesses','businesses'],['data-tools','data-tools'],['unknown','preferences']])assert.equal(sectionOf(hash),section,hash);
  const settingsLayout=fs.readFileSync('components/settings-layout.tsx','utf8');
  assert.match(settingsLayout,/<nav className="settings-nav" aria-label=\{t\('Settings'\)\}>/);
  assert.match(settingsLayout,/aria-current=\{active===section\.id\?'page':undefined\}/);

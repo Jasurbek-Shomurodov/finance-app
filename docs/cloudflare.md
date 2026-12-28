@@ -49,6 +49,8 @@ the Cloudflare site's. So:
    `/api/telegram/webhook` or `/api/auth/send-sms-hook`. Those three are called by Vercel,
    Telegram and Supabase, each checks its own secret, and they keep using the `vercel.app`
    address so Cloudflare's bot filter never stops them.
+   Connected apps (`/mcp`, `/api/mcp/`, `/.well-known/oauth-`) are called by Claude's and other apps' servers through
+   the domain: add a WAF rule that skips Bot Fight Mode and the rate limit for those paths, or connecting fails.
 8. **Cloudflare security settings.**
    - Security → Bots: **Bot Fight Mode** on.
    - Security → WAF: the free managed rules on; one rate limiting rule, for example path starts

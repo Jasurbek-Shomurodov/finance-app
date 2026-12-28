@@ -7,8 +7,9 @@ import { crossSite,readJson,reply,requestRejected,tooManyAttempts } from '@/lib/
 import { limits,rateLimited } from '@/lib/rate-limit';
 import { config,saveSession,session,supa,sameOrigin } from '@/lib/supabase';
 import { connectCookie,connectPage,isConnectToken } from '@/lib/telegram-connect';
-/** Where to go after signing in: a Telegram chat waiting to be connected returns to its confirmation page, whichever sign-in method was used. */
-async function afterSignIn(){return isConnectToken((await cookies()).get(connectCookie)?.value)?{next:connectPage}:{};}
+import { appRequestCookie,connectAppPage,unpackAppRequest } from '@/lib/mcp/oauth';
+/** Where to go after signing in: a Telegram chat or an app waiting to be connected returns to its confirmation page, whichever sign-in method was used. */
+async function afterSignIn(){const jar=await cookies();return isConnectToken(jar.get(connectCookie)?.value)?{next:connectPage}:unpackAppRequest(jar.get(appRequestCookie)?.value,new Date())?{next:connectAppPage}:{};}
 // Every workspace read waits for this answer, so the app-start mark is written after it, not before.
 // A failed session check says so (503): only a missing connection reads as not configured, and nobody is signed out by a timeout.
 export async function GET(){try{config();}catch{return reply({configured:false,user:null});}try{const s=await session();if(s)afterResponse(()=>supa('/rest/v1/rpc/mark_app_started',{method:'POST',body:'{}'},s.token).catch(()=>null));return reply({configured:true,user:s?.user?{email:s.user.email||s.user.phone||''}:null,...(s?await afterSignIn():{})});}catch{return reply({error:'Sign-in is unavailable. Check the Supabase connection.'},503);}}

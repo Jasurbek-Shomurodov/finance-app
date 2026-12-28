@@ -9,7 +9,7 @@ import { dialogs, workspace } from './screen-list.mjs';
 
 const loading = '[class*="skeleton"], [data-slot="skeleton"], [aria-busy="true"]';
 const widths = { desktop: { width: 1280, height: 900 }, tablet: { width: 820, height: 1180 }, phone: { width: 390, height: 844 } };
-const sections = ['telegram', 'security', 'household', 'categories', 'tags', 'rules', 'businesses', 'benchmarks', 'data-tools'];
+const sections = ['telegram', 'apps', 'security', 'household', 'categories', 'tags', 'rules', 'businesses', 'benchmarks', 'data-tools'];
 
 async function settled(page) {
   await expect(page.locator(loading)).toHaveCount(0);

@@ -57,5 +57,9 @@ export const limits = {
  attachments: [{ max: 60, seconds: hour }, { max: 300, seconds: day }],
  benchmarks: [{ max: 30, seconds: minute }, { max: 300, seconds: day }],
  clientErrors: [{ max: 10, seconds: minute }, { max: 100, seconds: day }],
+ // Connected apps (/mcp): the sign-in steps by address, and what one person's apps may read.
+ mcpSignIn: [{ max: 60, seconds: minute }, { max: 600, seconds: hour }],
+ mcpToken: [{ max: 300, seconds: minute }],
+ mcp: [{ max: 60, seconds: minute }, { max: 2000, seconds: day }],
  health: [{ max: 30, seconds: minute }],
 } satisfies Record<string, readonly Limit[]>;

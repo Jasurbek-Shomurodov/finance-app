@@ -4,7 +4,7 @@
 // When the operator becomes a company, change `legalOperator` and `legalUpdated`.
 export const legalOperator='Jasurbek Shomurodov';
 export const legalContact='dangerhoggish@gmail.com';
-export const legalUpdated='2026-11-27';
+export const legalUpdated='2026-12-28';
 export type LegalSection={heading:string;paragraphs:string[];items?:string[]};
 export type LegalDocument={kind:'terms'|'privacy';sections:LegalSection[]};
 export const legalPaths={terms:'/terms',privacy:'/privacy'} as const;
@@ -59,6 +59,7 @@ export const privacyPolicy:LegalDocument={kind:'privacy',sections:[
   'send the Telegram messages you have turned on, such as the morning digest, weekly summary and milestone messages;',
   'answer the questions you ask the assistant;',
   'sign you in, keep your account secure and prevent abuse;',
+  'let the apps you connect in Settings read your records, only while they stay connected;',
   'answer you when you contact us.',
  ]},
  {heading:'What we do not do',paragraphs:[
@@ -70,6 +71,7 @@ export const privacyPolicy:LegalDocument={kind:'privacy',sections:[
   'Telegram: delivering bot messages, if you connect the bot.',
   'Google: sign-in, if you choose Sign in with Google.',
   'Anthropic: answering your questions, if you use the assistant. Each question is sent with a summary of your records; Anthropic does not use it to train its models.',
+  'Apps you connect yourself, such as Claude or ChatGPT: they can read your records when you ask them something, and what they receive is handled under their own privacy policy. They cannot change your records.',
   'Cloudflare R2: encrypted backups of the database.',
   'Market and exchange-rate services (Twelve Data, gold-api.com, Coinbase, Kraken, Bitfinex, ExchangeRate-API): we send them only ticker symbols and currency codes, never your personal data.',
  ]},
@@ -78,7 +80,7 @@ export const privacyPolicy:LegalDocument={kind:'privacy',sections:[
  ]},
  {heading:'Your choices and rights',paragraphs:[
   'If you invite people to your household in Settings, they can see your records, and change them if you allow it, until you remove them or they leave. Each person keeps their own account, preferences and backups.',
-  'You can see and correct your data in the app, download a full backup in Settings, turn off Telegram messages or sign out of the bot at any time, and delete your account in Settings, including an account created in Telegram.',
+  'You can see and correct your data in the app, download a full backup in Settings, turn off Telegram messages, sign out of the bot or disconnect an app at any time, and delete your account in Settings, including an account created in Telegram.',
   `Depending on where you live, you may also have the right to ask what data we hold, to object to or restrict its use, or to complain to a data protection authority. Write to ${legalContact} and we will reply as soon as we can.`,
  ]},
  {heading:'Security',paragraphs:[
