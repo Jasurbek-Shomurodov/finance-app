@@ -60,6 +60,6 @@ export const limits = {
  // Connected apps (/mcp): the sign-in steps by address, and what one person's apps may read.
  mcpSignIn: [{ max: 60, seconds: minute }, { max: 600, seconds: hour }],
  mcpToken: [{ max: 300, seconds: minute }],
- mcp: [{ max: 60, seconds: minute }, { max: 2000, seconds: day }],
+ mcp: [{ max: 40, seconds: minute }, { max: 1000, seconds: day }],
  health: [{ max: 30, seconds: minute }],
 } satisfies Record<string, readonly Limit[]>;

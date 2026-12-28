@@ -213,6 +213,28 @@ test('a category is found in its own direction, and a built-in one with nothing 
  } finally { await fake.query('DELETE FROM finance_records WHERE id=ANY($1)', [[id(81), id(82)]]); await fake.query('DELETE FROM transaction_categories WHERE id=ANY($1)', [[id(62), id(63)]]); }
 });
 
+test('one request is one message, nothing stays open, and the limit counts every call', async () => {
+ const { tokens: { access_token: token } } = await connected(), send = (body, headers = {}) => route('mcp').POST(new Request(origin + '/mcp', { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', authorization: 'Bearer ' + token, ...headers }, body }));
+ const one = { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'get_overview', arguments: {} } };
+ for (const body of [JSON.stringify([one, one]), ' \n[]']) { requests = []; const response = await send(body); assert.equal(response.status, 400); assert.equal((await response.json()).error.code, -32600); assert.ok(!requests.some(({ url }) => url.includes('finance_records')), 'a batch reads nothing'); }
+ assert.equal((await send(JSON.stringify({ ...one, pad: 'x'.repeat(70000) }))).status, 413);
+ const listen = await send(JSON.stringify({ jsonrpc: '2.0', id: 's', method: 'subscriptions/listen', params: { notifications: { toolsListChanged: true }, _meta: { 'io.modelcontextprotocol/protocolVersion': '2026-07-28', 'io.modelcontextprotocol/clientInfo': { name: 'x', version: '1' }, 'io.modelcontextprotocol/clientCapabilities': {} } } }), { 'mcp-protocol-version': '2026-07-28', 'mcp-method': 'subscriptions/listen' });
+ let timer; const ended = await Promise.race([listen.text().then(() => true), new Promise(resolve => { timer = setTimeout(() => resolve(false), 3000); })]); clearTimeout(timer); assert.ok(ended, 'the stream ends at once');
+ await fake.query('DELETE FROM rate_limits'); const { limits } = load('lib/rate-limit.ts'), statuses = [];
+ for (let n = 0; n <= limits.mcp[0].max; n++) statuses.push((await call(token, 'tools/list')).status);
+ assert.deepEqual([statuses.at(-2), statuses.at(-1)], [200, 429]); await fake.query('DELETE FROM rate_limits');
+});
+
+test('prices are looked up only where holdings are valued, and an impossible month is said back', async () => {
+ const { tokens: { access_token: token } } = await connected(), outside = () => requests.filter(({ url }) => !url.startsWith(fake.url));
+ await fake.query("INSERT INTO finance_records(id,user_id,name,kind,currency,amount,quantity,date) VALUES($1,$2,'BTC','Crypto','USD',0,1,$3)", [id(83), me, day]);
+ try {
+  for (const name of ['search_transactions', 'get_cash_flow', 'get_budget', 'get_recurring']) { requests = []; assert.ok(!(await tool(token, name)).error, name); assert.deepEqual(outside(), [], name); }
+  requests = []; await tool(token, 'list_accounts'); assert.ok(outside().length > 0, 'a holding with no kept price is looked up');
+ } finally { await fake.query('DELETE FROM investment_history WHERE record_id=$1', [id(83)]); await fake.query('DELETE FROM finance_records WHERE id=$1', [id(83)]); await fake.query('DELETE FROM market_quotes'); }
+ for (const [name, args] of [['get_budget', { month: '0000-01' }], ['get_cash_flow', { from: '0001-01' }], ['search_transactions', { from: '0001-01-01', to: '0001-02-01' }]]) { requests = []; const { body } = await call(token, 'tools/call', { name, arguments: args }); assert.ok(body.error || /invalid/i.test(body.result.content[0].text), name); assert.ok(!requests.some(({ url }) => url.includes('finance_records')), name); }
+});
+
 test('the reader refuses writes, functions, other tables and any way around the owner', async () => {
  const { ownerPath, readAsOwner, embeddedTables } = load('lib/owner-reader.ts'), path = (value, method) => () => ownerPath(value, method, me);
  for (const method of ['POST', 'PATCH', 'DELETE', 'PUT', 'HEAD']) assert.throws(path('/rest/v1/finance_records', method));

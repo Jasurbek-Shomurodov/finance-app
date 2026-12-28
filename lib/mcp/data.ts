@@ -21,14 +21,15 @@ const reader = () => { const id = readerOwner(); if (!id) throw Error('No owner 
 export const ownRows = <T>(table: string, extra?: Record<string, string>) => { reader(); return readOwnerRows<T>(table, '', extra); };
 
 export type Workspace = { today: string; currency: string; data: PlanningData; records: Entry[]; market: MarketData; rates: Record<string, number> | undefined };
-/** The owner's records with the transactions of `from` to `month`, and today's prices and rates. */
-export async function readWorkspace(month: string, from: string, asked?: string): Promise<Workspace> {
+/** The owner's records with the transactions of `from` to `month`, and today's rates. Only a tool that values holdings
+ * asks for their `prices`: an old one is fetched from the feeds before the answer. */
+export async function readWorkspace(month: string, from: string, asked?: string, { prices = false } = {}): Promise<Workspace> {
  const wanted = asked?.toUpperCase();
  if (wanted && !isCurrency(wanted)) throw new ToolInputError('Unknown currency. Use a three-letter code such as USD.');
  const [planning, preferred] = await Promise.all([readPlanning(new Request(`https://local/api/planning?scope=budget&debts=1&month=${month}&from=${from}`)), preferredCurrencies(reader())]);
  if (!planning.ok) throw Error(`Planning read failed (HTTP ${planning.status}).`);
  const data = await planning.json() as PlanningData, records = data.records.map(normalizeEntry);
- const market = await readMarket(records);
+ const market = await readMarket(prices ? records : []);
  return { today: depositToday(), currency: wanted ?? preferred[0] ?? 'USD', data: { ...data, records }, records, market, rates: marketRates(market) };
 }
 const readMarket = (records: readonly Entry[]) => cachedMarket({ fx: true, rates: true, ...marketSymbols(records), stockAccess: true, metalAccess: true }, { later: afterResponse });

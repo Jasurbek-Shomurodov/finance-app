@@ -33,7 +33,7 @@ function wealth(records: readonly Entry[], currency: string, market: Workspace['
 const flowTotals = ({ income: received, expenses: spent, missing }: { income: number; expenses: number; missing: number }) => ({ income: missing ? null : whole(received), spending: missing ? null : whole(spent), savings: missing ? null : whole(received - spent), transactions_without_a_rate: missing });
 
 export async function overview({ currency }: { currency?: string }) {
- const month = thisMonth(), [space, splits] = await Promise.all([readWorkspace(month, month, currency), readSplits()]);
+ const month = thisMonth(), [space, splits] = await Promise.all([readWorkspace(month, month, currency, { prices: true }), readSplits()]);
  // Closed accounts and holdings are not current money.
  const records = openOnly(space.records), unitTotal = (unit: string) => { const { worth, complete } = netWorthIn(records, unit, space.market); return complete ? worth.netWorth : null; };
  const flow = cashFlowReport(space.data, splits, [month], space.currency, space.today, space.rates);
@@ -51,7 +51,7 @@ export async function overview({ currency }: { currency?: string }) {
 /** A figure entered by hand, left out when there is none. */
 const entered = (amount: number | null | undefined) => Number(amount) ? Number(amount) : undefined;
 export async function accounts({ currency }: { currency?: string }) {
- const month = thisMonth(), space = await readWorkspace(month, month, currency), records = openOnly(space.records);
+ const month = thisMonth(), space = await readWorkspace(month, month, currency, { prices: true }), records = openOnly(space.records);
  const groups = new Map((space.data.holdingAccounts ?? []).map(account => [account.id, account.name]));
  const worth = (record: Entry) => { const live = marketEntry(record, space.currency, space.market); return live ? whole(value(live)) : null; };
  const row = (record: Entry) => ({ name: record.name, kind: record.kind, value: worth(record), entered_currency: record.currency });

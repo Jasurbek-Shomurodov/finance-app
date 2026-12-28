@@ -110,6 +110,10 @@ for which account; `mcp_connections` (migration 183) and `mcp_tokens` keep hashe
 Claude, ChatGPT or the person's own computer (`allowedRedirect` in `lib/mcp/oauth.ts`; add another client's address
 there). Settings › Connected apps lists the connections and ends them.
 
+Cost is bounded: one message per request (batches are refused), 40 requests a minute and 1,000 a day for each person
+(`limits.mcp`), at most 24 months and 200 rows an answer, no stream kept open, and holding prices looked up only by the
+two tools that value holdings (`readWorkspace`, `prices`).
+
 ## Telegram bot
 
 `/api/telegram/webhook` receives updates (checked with the webhook secret). `lib/telegram-bot/` handles a message

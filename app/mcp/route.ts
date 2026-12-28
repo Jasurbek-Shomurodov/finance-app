@@ -1,4 +1,5 @@
 import { createMcpHandler } from '@modelcontextprotocol/server';
+import { readCapped } from '@/lib/api-route';
 import { afterResponse } from '@/lib/after-response';
 import { connectionOf, markUsed } from '@/lib/mcp/connections';
 import { mcpSetup, oauthError, oauthUnavailable } from '@/lib/mcp/http';
@@ -23,7 +24,12 @@ async function answer(req: Request) {
  const { user_id: owner } = connection, used = connection;
  if (await rateLimited(req, 'mcp', limits.mcp, owner, { perIp: false })) return Response.json({ error: 'Too many requests. Please try again later.' }, { status: 429, headers: { 'Cache-Control': 'no-store', 'Retry-After': '60' } });
  afterResponse(() => markUsed(db, used, now).catch(() => null));
- const response = await createMcpHandler(() => mcpServer(owner), { legacy: 'stateless', maxRequestBodySize: 65536 }).fetch(req);
+ const message = req.method === 'POST' ? await readCapped(req, 65536).catch(() => null) : null;
+ if (req.method === 'POST' && message === null) return oauthError('invalid_request', 413);
+ // The limit counts requests, so one request is one message: a list of them (dropped from MCP in 2025) is refused.
+ if (message?.trimStart().startsWith('[')) return Response.json({ jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Send one message per request; batches are not supported.' } }, { status: 400, headers: { 'Cache-Control': 'no-store' } });
+ // Nothing here ever changes while an app listens, so no stream is kept open.
+ const response = await createMcpHandler(() => mcpServer(owner), { legacy: 'stateless', maxSubscriptions: 0 }).fetch(message === null ? req : new Request(req.url, { method: 'POST', headers: req.headers, body: message, signal: req.signal }));
  response.headers.set('Cache-Control', 'no-store');
  return response;
 }

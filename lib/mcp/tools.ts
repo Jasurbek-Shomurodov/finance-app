@@ -7,13 +7,13 @@ import { ToolInputError } from './data';
 import { accounts, budget, cashFlow, overview, recurring, transactions } from './reports';
 
 const currency = z.string().trim().length(3).optional().describe('Three-letter code to show totals in. Left out, the person’s own main currency is used.');
-const month = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
+const month = z.string().regex(/^(19|20)\d{2}-(0[1-9]|1[0-2])$/), day = isoDate.refine(value => /^(19|20)/.test(value));
 
 /** Every tool there is. Each only reads; there is nowhere here to add one that writes (lib/owner-reader.ts refuses it). */
 export const mcpTools = [
  { name: 'get_overview', title: 'Overview', description: 'Net worth with its parts, this month’s income and spending so far, and savings goals. Start here for general questions.', input: z.object({ currency }), run: overview },
  { name: 'list_accounts', title: 'Accounts, holdings and debts', description: 'Every open account, investment, property and other asset with its value, and every mortgage, loan and debt with its balance, rate and monthly payment.', input: z.object({ currency }), run: accounts },
- { name: 'search_transactions', title: 'Transactions', description: 'Recorded income and spending, newest first, with totals of everything that matches. Defaults to the last three months; one request covers up to 24 months. Page through with offset.', input: z.object({ from: isoDate.optional().describe('First day, YYYY-MM-DD'), to: isoDate.optional().describe('Last day, YYYY-MM-DD'), search: z.string().max(200).optional().describe('Words in the name, notes or category'), category: z.string().max(100).optional().describe('A category’s exact name'), direction: z.enum(['income', 'expense']).optional(), currency, limit: z.number().int().min(1).max(200).optional().describe('Rows to return, 50 by default'), offset: z.number().int().min(0).max(100000).optional() }), run: transactions },
+ { name: 'search_transactions', title: 'Transactions', description: 'Recorded income and spending, newest first, with totals of everything that matches. Defaults to the last three months; one request covers up to 24 months. Page through with offset.', input: z.object({ from: day.optional().describe('First day, YYYY-MM-DD'), to: day.optional().describe('Last day, YYYY-MM-DD'), search: z.string().max(200).optional().describe('Words in the name, notes or category'), category: z.string().max(100).optional().describe('A category’s exact name'), direction: z.enum(['income', 'expense']).optional(), currency, limit: z.number().int().min(1).max(200).optional().describe('Rows to return, 50 by default'), offset: z.number().int().min(0).max(100000).optional() }), run: transactions },
  { name: 'get_cash_flow', title: 'Cash flow', description: 'Income, spending and savings by month, with the largest categories and payees. Defaults to the last six months; up to 24. Mortgage payments count their interest only, and transfers are not spending.', input: z.object({ from: month.optional().describe('First month, YYYY-MM'), to: month.optional().describe('Last month, YYYY-MM'), currency }), run: cashFlow },
  { name: 'get_budget', title: 'Budget', description: 'Each category’s plan for a month, what recurring bills bring into it, what was actually spent or received, and what remains (negative means overspent).', input: z.object({ month: month.optional().describe('YYYY-MM, this month by default'), currency }), run: budget },
  { name: 'get_recurring', title: 'Recurring income and bills', description: 'Scheduled income, bills and loan payments of a month with whether each is paid, upcoming, overdue or skipped. For this month also what is overdue from before, and debt and deposit due dates.', input: z.object({ month: month.optional().describe('YYYY-MM, this month by default'), currency }), run: recurring },
@@ -37,7 +37,7 @@ export async function runTool(owner: string, work: () => Promise<unknown>, curre
 
 /** A server that answers for one person, made for each request. */
 export function mcpServer(owner: string) {
- const server = new McpServer({ name: 'hoggish-finance', title: 'Hoggish', version: '1.0.0' }, { instructions: mcpInstructions });
+ const server = new McpServer({ name: 'hoggish-finance', title: 'Hoggish', version: '1.0.0' }, { instructions: mcpInstructions, capabilities: { tools: { listChanged: false } } });
  for (const tool of mcpTools) {
   const run = tool.run as (input: Record<string, unknown>) => Promise<unknown>;
   server.registerTool(tool.name, { title: tool.title, description: tool.description, inputSchema: tool.input.strict() as z.ZodObject, annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } }, input => runTool(owner, () => run(input as Record<string, unknown>), input.currency ? String(input.currency).toUpperCase() : undefined));
