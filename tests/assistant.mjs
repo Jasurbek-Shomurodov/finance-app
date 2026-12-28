@@ -135,6 +135,21 @@ test('the assistant route needs a key and a session, reads only the owner rows a
   // What the investments earned comes from the history Profit & loss reads, at the request's rates without a market feed.
   assert.match(calls.at(-1).messages[0].content[0].text, /## Investment profit and loss since tracking began \(USD\)\n- Total: \+\$300 \(\+30%\) on \$1,000 invested; value today \$1,300/);
   assert.match(calls.at(-1).messages[0].content[0].text, /- Gold coins \(Valuables\): \+\$300 \(\+30%\), value \$1,300/);
+  // A purchase in another currency counts at its own day's rate, which the history brings: 12,000,000 UZS cost $1,200 at
+  // 10,000 a dollar and is worth $960 at today's 12,500. At today's rate alone it read as $0 lost.
+  const dollars = { ...history };
+  Object.assign(history, { records: [record('dep', 'Deposit', 'Valuables', 12000000, '2026-01-01', { currency: 'UZS' })], events: [{ id: 'd1', record_id: 'dep', event_type: 'contribution', amount: 12000000, occurred_on: '2026-02-01', created_at: '2026-02-01T10:00:00Z', balance: 12000000, notes: '' }], fx: [{ date: '2026-01-30', rates: { USD: 1, UZS: 10000 } }] });
+  const foreign = { ...body, rates: { USD: 1, UZS: 12500 } };
+  assert.equal((await route.POST(request(foreign))).status, 200);
+  assert.match(calls.at(-1).messages[0].content[0].text, /- Total: \D?\$240 \(\D?20%\) on \$1,200 invested; value today \$960; .*currency effect \D?\$240\n/);
+  assert.match(calls.at(-1).messages[0].content[0].text, /- Deposit \(Valuables\): \D?\$240 \(\D?20%\), value \$960/);
+  // No kept rates, or none for that day: today's rate stands in, as on the screen, and the answer still comes.
+  for (const fx of [[], undefined, [{ date: '2026-06-01', rates: { USD: 1, UZS: 11000 } }]]) {
+   history.fx = fx;
+   assert.equal((await route.POST(request(foreign))).status, 200);
+   assert.match(calls.at(-1).messages[0].content[0].text, /on \$960 invested; value today \$960/);
+  }
+  delete history.fx; Object.assign(history, dollars);
   historyFails = true;
   assert.equal((await route.POST(request(body))).status, 200, 'an unreadable history leaves the section out, and still answers');
   assert.doesNotMatch(calls.at(-1).messages[0].content[0].text, /Investment profit and loss/);

@@ -210,7 +210,7 @@ test('the charts draw each bar of the period and the fall from the peak, and loa
 
 test('dated rates are read once for the period and convert through the dollar; a failed read leaves today\'s rates', async () => {
  const hooks = r.load('hooks/use-rate-history.ts', base);
- const convert = hooks.datedRate([{ date: '2026-01-01', rates: { UZS: 10000, EUR: .8 } }]);
+ const convert = r.load('lib/benchmark-data.ts').datedRate([{ date: '2026-01-01', rates: { UZS: 10000, EUR: .8 } }]);
  assert.equal(convert('USD', 'UZS', '2026-02-01'), 10000);assert.equal(convert('UZS', 'EUR', '2026-02-01'), .8 / 10000);
  assert.equal(convert('UZS', 'TRY', '2026-02-01'), null);assert.equal(convert('UZS', 'USD', '2025-01-01'), null);
  let result;

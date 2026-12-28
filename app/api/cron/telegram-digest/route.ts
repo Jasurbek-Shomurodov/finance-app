@@ -18,7 +18,7 @@ import { digestDays } from '@/lib/digest-day';
 import type { Entry } from '@/lib/finance';
 import type { ServiceDatabase } from '@/lib/service-role';
 import { withDayRates } from '@/lib/day-rate-tables';
-import { keptMarket, markReached, monthInvestmentPnl, ownerHistory, ownerInterest, ownerPriceAlerts, ownerQuotes, priceAlertMessage, reachedAlerts, savePriceAlerts } from '@/lib/digest-investments';
+import { keptMarket, markReached, monthInvestmentPnl, ownerDayRates, ownerHistory, ownerInterest, ownerPriceAlerts, ownerQuotes, priceAlertMessage, reachedAlerts, savePriceAlerts } from '@/lib/digest-investments';
 import { deliverTelegramMessage, type TelegramConfig } from '@/lib/telegram';
 import type { Language } from '@/lib/i18n';
 export const maxDuration=60;
@@ -41,7 +41,8 @@ async function investmentsOf(db:ServiceDatabase,owner:string,config:TelegramConf
   const market=keptMarket(quotes,input.rates);
   const reached=reachedAlerts(alerts,input.records,market);
   if(reached.length&&await deliverTelegramMessage({chat_id:input.chat_id,text:priceAlertMessage(reached,input.language,input.today)},config)==='sent')await savePriceAlerts(db,owner,markReached(alerts,reached,input.today));
-  const monthPnl=monthInvestmentPnl({records:input.records,events,movements,market,currency:input.currency,today:input.today});
+  const rate=await ownerDayRates(db,input.records,events,input.currency,input.today);
+  const monthPnl=monthInvestmentPnl({records:input.records,events,movements,market,currency:input.currency,today:input.today,rate});
   return monthPnl===null?undefined:{monthPnl};
  }catch(error){await reportError('cron:telegram-digest',error,{route:'/api/cron/telegram-digest',status:200});return undefined;}
 }

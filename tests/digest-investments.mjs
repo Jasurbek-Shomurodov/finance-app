@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {loadTS} from './helpers/load-ts.mjs';
-const {ownerInterest,keptMarket,monthInvestmentPnl,reachedAlerts,priceAlertMessage,markReached,ownerHistory,ownerQuotes,ownerPriceAlerts,savePriceAlerts}=loadTS('lib/digest-investments.ts');
+const {ownerInterest,keptMarket,monthInvestmentPnl,ownerDayRates,reachedAlerts,priceAlertMessage,markReached,ownerHistory,ownerQuotes,ownerPriceAlerts,savePriceAlerts}=loadTS('lib/digest-investments.ts');
 const {digestMessage,digestCard}=loadTS('lib/digest-message.ts');
 const {cashForecast}=loadTS('lib/cash-forecast.ts');
 
@@ -23,6 +23,24 @@ test('the month\'s investment result leaves out money added and counts income, a
  assert.equal(monthInvestmentPnl({records:[record('cd','Deposit',1050)],events:[event('open','cd','contribution',1000,'2026-09-01',1000),event('paid','cd','income',50,'2026-11-05'),event('seen','cd','valuation',0,'2026-11-06',1050)],movements:[{kind:'interest',target_id:'cd',occurred_on:'2026-11-05',target_value:50}],market,currency:'USD',today}),50);
  // A kept quote values the holding: 2 BTC at 50,000 against a 60,000 cost.
  assert.equal(monthInvestmentPnl({records:[btc],events:[event('seen','btc','baseline',0,'2026-03-01',120000)],market,currency:'USD',today}),-20000);
+});
+
+test('a holding in another currency counts what the exchange rate did this month, and only this month',async()=>{
+ const market=keptMarket({},{USD:1,UZS:12500}),records=[record('dep','Deposit',12000000,{currency:'UZS'}),record('usd','Deposit',100),record('cash','Cash',5000,{currency:'EUR'})];
+ const open=event('open','dep','contribution',12000000,'2026-09-01',12000000),seen=event('seen','dep','valuation',0,'2026-10-31',12000000),cash=event('cash','cash','baseline',0,'2020-01-01',5000);
+ const asked=[],days=[{day:'2026-10-30',UZS:12000},{day:'2026-11-09',UZS:12000}],db={read:async path=>{asked.push(path);return days;}};
+ const rate=await ownerDayRates(db,records,[open,cash],'USD',today),month=(list,events,rates=rate)=>Math.round(monthInvestmentPnl({records:list,events,market,currency:'USD',today,rate:rates}))+0;
+ assert.equal(asked.length,1);assert.match(asked[0],/exchange_rate_days\?select=day,UZS:rates->UZS&day=gte\.2026-10-25&day=lte\.2026-11-14/,'this month, and only the holdings\' currencies');
+ // 12,000,000 UZS was $1,000 on 1 November and is $960 today, whether or not its value was looked at just before; what
+ // the rate did between September (10,000) and October is not this month's.
+ const whole=(from,to,date)=>date<'2026-10-30'?(from==='UZS'?1/10000:10000):rate(from,to,date);
+ for(const events of [[open],[open,seen]])for(const rates of [rate,whole])assert.equal(month(records,events,rates),-40);
+ // Another 12,000,000 UZS put in on the 10th at 12,000 loses $40 of its own.
+ assert.equal(month([{...records[0],amount:24000000}],[open,event('add','dep','contribution',12000000,'2026-11-10',24000000)]),-80);
+ assert.equal(Math.abs(month(records,[open],null)),0,'without kept rates today\'s stands in');
+ asked.length=0;
+ assert.equal(await ownerDayRates(db,records.slice(0,1),[open],'UZS',today),undefined);assert.equal(await ownerDayRates(db,records.slice(1),[cash],'USD',today),undefined);assert.deepEqual(asked,[],'nothing to convert, nothing read');
+ assert.equal(await ownerDayRates({read:async()=>{throw Error('down');}},records,[open],'USD',today),undefined,'a failed read keeps the digest');
 });
 
 test('a reached price alert is announced once, as the holding\'s own price',()=>{

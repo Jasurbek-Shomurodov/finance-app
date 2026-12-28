@@ -29,3 +29,12 @@ export function historicalRate(fx: FxPoint[], currency: string, date: string) {
  const rate = point?.rates[currency];
  return rate && Number.isFinite(rate) && rate > 0 ? rate : null;
 }
+/** Units of `to` for one unit of `from` on a past day; null when that day's rate is unknown. */
+export type DatedRate = (from: string, to: string, date: string) => number | null;
+/** `from` in `to` on a day through the kept official rates, which are per US dollar; null when either side has none. */
+export function datedRate(fx: readonly FxPoint[]): DatedRate {
+ return (from, to, date) => {
+  const source = historicalRate(fx as FxPoint[], from, date), target = historicalRate(fx as FxPoint[], to, date);
+  return source && target ? target / source : null;
+ };
+}

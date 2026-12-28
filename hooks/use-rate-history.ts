@@ -1,17 +1,8 @@
 "use client";
 import { useEffect, useMemo, useState } from 'react';
-import { historicalRate, type BenchmarkData, type FxPoint } from '@/lib/benchmark-data';
+import { datedRate, type BenchmarkData, type FxPoint } from '@/lib/benchmark-data';
 import { benchmarkHistoryStart } from '@/lib/investment-benchmarks';
-import type { DatedRate } from '@/lib/investment-pnl';
 import { refreshRead } from '@/lib/refresh-read';
-
-/** `from` in `to` on a day through the kept official rates, which are per US dollar; null when either side has none. */
-export function datedRate(fx: readonly FxPoint[]): DatedRate {
- return (from, to, date) => {
-  const source = historicalRate(fx as FxPoint[], from, date), target = historicalRate(fx as FxPoint[], to, date);
-  return source && target ? target / source : null;
- };
-}
 
 /** The official rates of past days from `start` to `today`, for converting each payment at its own day's rate. The
  * comparison feed already serves them, so they are read from it with the one benchmark that needs no market prices.

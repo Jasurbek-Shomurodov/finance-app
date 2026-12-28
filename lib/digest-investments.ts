@@ -1,31 +1,32 @@
 // What the morning Telegram digest says about investments: this month's profit and loss, and the price alerts that were
 // reached. Pure but for the three reads at the end, which use the server-only key for one owner.
+import {datedRate,type DatedRate} from './benchmark-data';
 import {formatDate,formatMoney} from './format';
 import type {Entry} from './finance';
 import type {Language} from './i18n';
+import {historyCurrencies,keptHistoryRates} from './history-fx';
+import {benchmarkInvestment} from './investment-benchmarks';
 import {newlyReached,type PriceAlert} from './investment-insights';
 import type {HistoryEvent} from './investment-history';
 import {investmentPnl} from './investment-pnl';
-import {investmentReturns} from './investment-returns';
-import {convertAmount,instrumentFor,instrumentKey,marketEntry,marketRates,type MarketData,type Quote} from './market';
+import {instrumentFor,instrumentKey,marketEntry,type MarketData,type Quote} from './market';
 import {ownerRows} from './owner-rows';
+import {pnlPeriodStart} from './pnl-periods';
 import type {ServiceDatabase} from './service-role';
 import {escapeHtml} from './telegram';
 import {messageKit} from './telegram-kit';
 
 type InterestMovement={kind:'interest';target_id:string;occurred_on:string;target_value:number};
-type Holdings={records:Entry[];events:HistoryEvent[];movements?:InterestMovement[];market:MarketData;currency:string;today:string};
+type Holdings={records:Entry[];events:HistoryEvent[];movements?:InterestMovement[];market:MarketData;currency:string;today:string;/** Each past day's rate (`ownerDayRates`); today's stands in for a day without one. */rate?:DatedRate};
 /** The kept prices and rates as the market feed's shape, so holdings are valued as the app values them. */
 export const keptMarket=(quotes:Record<string,Quote>,rates:Record<string,number>):MarketData=>({rates,quotes,errors:{},fx:null,stocksConfigured:false});
 
-/** What the investments earned from the 1st of `today`'s month to `today`, in `currency`: the change in value without
- * the money put in or taken out, plus income, minus costs. Null without holdings, or when one of them has no rate. */
-export function monthInvestmentPnl({records,events,movements,market,currency,today}:Holdings):number|null{
- const pnl=investmentPnl({records,events,movements,cashflows:records,market,currency,today});
- if(pnl.missing||!pnl.holdings.length)return null;
- const rates=marketRates(market);
- const {days}=investmentReturns(pnl,today,from=>convertAmount(1,from,currency,rates));
- return days.filter(day=>day.date.slice(0,7)===today.slice(0,7)).reduce((sum,day)=>sum+day.pnl,0);
+/** What the investments earned from the 1st of `today`'s month to `today`, in `currency`, as "This month" on Profit & loss:
+ * each holding opens at its worth on the 1st, at that day's rate, so an earlier rate change is not this month's. Past
+ * closes are not read: a quoted holding opens at its last recorded worth. Null without holdings, or when one has no rate. */
+export function monthInvestmentPnl({records,events,movements,market,currency,today,rate}:Holdings):number|null{
+ const pnl=investmentPnl({records,events,movements,cashflows:records,market,currency,today,rate,start:pnlPeriodStart('month',today)});
+ return pnl.missing||!pnl.holdings.length?null:pnl.totals.total;
 }
 
 /** A reached alert with the holding it is for and its price now, in the holding's own currency. */
@@ -53,6 +54,13 @@ const historyColumns='id,record_id,event_type,occurred_on,amount,balance,ownersh
 export const ownerHistory=(db:ServiceDatabase,owner:string)=>ownerRows<HistoryEvent>(db,'investment_history',owner,historyColumns);
 /** Interest added to a balance, so the digest counts it once, as the app does. */
 export const ownerInterest=(db:ServiceDatabase,owner:string)=>ownerRows<InterestMovement>(db,'asset_movements',owner,'kind,target_id,occurred_on,target_value&kind=eq.interest');
+/** The kept rates of this month's days, when a holding with a history is in another currency than the digest's. */
+export async function ownerDayRates(db:ServiceDatabase,records:readonly Entry[],events:readonly HistoryEvent[],currency:string,today:string):Promise<DatedRate|undefined>{
+ const recorded=new Set(events.map(event=>event.record_id)),foreign=records.filter(record=>recorded.has(record.id)&&benchmarkInvestment(record)&&record.currency!==currency);
+ if(!foreign.length)return undefined;
+ const fx=await keptHistoryRates(pnlPeriodStart('month',today)??today,today,historyCurrencies([currency],foreign.map(record=>record.currency)),db);
+ return fx.length?datedRate(fx):undefined;
+}
 /** The kept price of each instrument the records hold (migration 156); an instrument nobody kept is simply absent. */
 export async function ownerQuotes(db:ServiceDatabase,records:readonly Entry[]):Promise<Record<string,Quote>>{
  const keys=[...new Set(records.flatMap(record=>{const instrument=instrumentFor(record);return instrument?[instrumentKey(instrument)]:[];}))];

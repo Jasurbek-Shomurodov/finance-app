@@ -5,7 +5,7 @@
 // its own day. The first, at today's rate, is what prices earned; the difference between the two is what the exchange
 // rate did, shown as its own line. Sales use the average-cost method: a sale removes the share of the cost that the
 // proceeds were of the value just before it.
-import type { PricePoint } from './benchmark-data';
+import { datedRate, type DatedRate, type FxPoint, type PricePoint } from './benchmark-data';
 import { shiftDay } from './calendar-days';
 import { expenses, income, ownAmount, unitPricedKinds, value, type Entry } from './finance';
 import { benchmarkInvestment, openingFunding, type BenchmarkMovement } from './investment-benchmarks';
@@ -16,8 +16,7 @@ import { amountIn } from './money';
 import { priceMarks, priceMove } from './pnl-price-marks';
 import { ratesOf } from './transaction-rates';
 
-/** Units of `to` for one unit of `from` on a past day; null when that day's rate is unknown. */
-export type DatedRate = (from: string, to: string, date: string) => number | null;
+export type { DatedRate };
 export type PnlInput = {
  records: Entry[]; events: HistoryEvent[]; cashflows?: Entry[]; market: MarketData | null; currency: string; today: string; rate?: DatedRate;
  /** Interest added to a balance is read from these: it is income that stayed invested, not a rise in price. */
@@ -267,8 +266,8 @@ export function investmentPnl(input: PnlInput): InvestmentPnl {
 }
 
 /** The holding history the Overview chart reads (/api/portfolio-history), as profit and loss. */
-export type PnlHistory = Pick<PnlInput, 'records' | 'events' | 'cashflows' | 'movements'> & { /** Past closes of the quoted holdings, by series. */ prices?: HoldingPrices };
-export const historyPnl = ({ records, events, cashflows, movements, prices }: PnlHistory, options: Omit<PnlInput, keyof PnlHistory>) => investmentPnl({ records, events, cashflows, movements, ...(prices && { prices: pricesByRecord(records, prices) }), ...options });
+export type PnlHistory = Pick<PnlInput, 'records' | 'events' | 'cashflows' | 'movements'> & { /** Past closes of the quoted holdings, by series. */ prices?: HoldingPrices; /** The kept rates of past days: each payment converts at its own day's, unless the caller hands a `rate`. */ fx?: readonly FxPoint[] };
+export const historyPnl = ({ records, events, cashflows, movements, prices, fx }: PnlHistory, options: Omit<PnlInput, keyof PnlHistory>) => investmentPnl({ records, events, cashflows, movements, ...(prices && { prices: pricesByRecord(records, prices) }), ...options, rate: options.rate ?? (fx?.length ? datedRate(fx) : undefined) });
 
 /** The holdings among `ids` as one line; null when none of them is in the figures (nothing recorded, or no rate). */
 export function pnlOf(pnl: Pick<InvestmentPnl, 'holdings'> | null, ids: Iterable<string>): PnlTotals | null {

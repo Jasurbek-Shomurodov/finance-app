@@ -8,10 +8,9 @@ import { createRenderer } from './helpers/component-tree.mjs';
 const today = '2026-11-26';
 const r = createRenderer(), asked = [];
 let history = null;
-const rates = r.load('hooks/use-rate-history.ts', { '@/lib/refresh-read': { refreshRead: async () => { throw Error('not used'); } } });
 const { useInvestmentPnl } = r.load('hooks/use-investment-pnl.ts', {
  '@/hooks/use-portfolio-history': { usePortfolioHistory: () => ({ history, error: false, retry: () => {} }) },
- '@/hooks/use-rate-history': { datedRate: rates.datedRate, useRateHistory: (start, end, demo) => { asked.push([start, end, demo]); return undefined; } },
+ '@/hooks/use-rate-history': { useRateHistory: (start, end, demo) => { asked.push([start, end, demo]); return undefined; } },
  '@/lib/deposit-interest': { depositToday: () => today },
 });
 const event = { id: 'e', record_id: 'btc', event_type: 'baseline', amount: 0, occurred_on: '2025-02-01', created_at: '2025-02-01T10:00:00Z', balance: 100, ownership_percentage: 100, principal: 0, interest: 0, notes: '' };

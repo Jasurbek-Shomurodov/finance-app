@@ -1,7 +1,8 @@
 "use client";
 import { useMemo } from 'react';
 import { usePortfolioHistory } from '@/hooks/use-portfolio-history';
-import { datedRate, useRateHistory } from '@/hooks/use-rate-history';
+import { useRateHistory } from '@/hooks/use-rate-history';
+import { datedRate } from '@/lib/benchmark-data';
 import { demoHistory } from '@/lib/demo-finance';
 import { depositToday } from '@/lib/deposit-interest';
 import type { Entry } from '@/lib/finance';

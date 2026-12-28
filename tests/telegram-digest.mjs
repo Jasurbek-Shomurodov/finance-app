@@ -106,7 +106,7 @@ test('the digest cron is scheduled in the morning and documented',()=>{
  assert.match(fs.readFileSync('VERCEL.md','utf8'),/telegram-digest/);
 });
 
-function cronRoute({subscriptions,records={},splits={},links={},movements={},budgets={},goals={},occurrences={},languages={},names={},currencies={},snapshots={},reminders={},sendResult=true,failFor='',deliveries=deliveryTable()}){
+function cronRoute({subscriptions,records={},splits={},links={},movements={},budgets={},goals={},occurrences={},languages={},names={},currencies={},snapshots={},reminders={},events={},dayRates=[],sendResult=true,failFor='',deliveries=deliveryTable()}){
  const sent=[],reads=[];
  const db={
   async read(path){
@@ -120,7 +120,9 @@ function cronRoute({subscriptions,records={},splits={},links={},movements={},bud
    if(path.startsWith('/rest/v1/portfolio_snapshots'))return [...(snapshots[owner]??[])].reverse();
    if(path.startsWith('/rest/v1/transaction_categories'))return [];
    if(path.startsWith('/rest/v1/workspace_preferences'))return owner in reminders?[{data:reminders[owner]}]:[];
-   if(path.startsWith('/rest/v1/account_activity')||path.startsWith('/rest/v1/mortgage_payments')||path.startsWith('/rest/v1/investment_history'))return [];
+   if(path.startsWith('/rest/v1/account_activity')||path.startsWith('/rest/v1/mortgage_payments'))return [];
+   if(path.startsWith('/rest/v1/investment_history'))return events[owner]??[];
+   if(path.startsWith('/rest/v1/exchange_rate_days'))return dayRates;
    if(path.startsWith('/rest/v1/transaction_splits'))return splits[owner]??[];
    if(path.startsWith('/rest/v1/investment_account_links'))return links[owner]??[];
    if(path.startsWith('/rest/v1/asset_movements'))return movements[owner]??[];
@@ -454,4 +456,19 @@ test('the digest cron reads the budget and goals, and a failed read leaves those
  await failing.GET();
  assert.equal(failing.sent.length,1);
  assert.equal(failing.sent[0].picture.card.meter,undefined);assert.deepEqual(failing.sent[0].picture.card.panels,[]);
+});
+
+test('the digest\'s investment result converts a foreign holding at this month\'s kept rates, read once',async()=>{
+ process.env.CRON_SECRET='test-secret';
+ const deposit={id:'dep',name:'Deposit',kind:'Deposit',amount:12000000,currency:'UZS',date:'2026-06-01',frequency:'Once',quantity:1,cost:0,rate:0,notes:''};
+ const opened={id:'e',record_id:'dep',event_type:'contribution',amount:12000000,occurred_on:'2026-06-01',created_at:'2026-06-01T10:00:00Z',balance:12000000,ownership_percentage:100,principal:0,interest:0,notes:''};
+ const options={subscriptions:[{user_id:'anna',chat_id:1}],records:{anna:[deposit]},events:{anna:[opened]},currencies:{anna:['USD']},snapshots:{anna:[{snapshot_date:'2026-09-30',totals:{},rates:{USD:1,UZS:12500}}]}};
+ const cron=cronRoute({...options,dayRates:[{day:'2026-08-31',UZS:12000}]});
+ await cron.GET();
+ // $1,000 on 1 September at 12,000 a dollar, $960 today at 12,500.
+ assert.match(cron.sent[0].text,/Investments: −\$40 this month/);
+ assert.equal(cron.reads.filter(path=>path.startsWith('/rest/v1/exchange_rate_days')).length,1);
+ const without=cronRoute(options);
+ await without.GET();
+ assert.equal(without.sent.length,1);assert.doesNotMatch(without.sent[0].text,/Investments:/,'no kept rates: today\'s stands in, and nothing moved');
 });
