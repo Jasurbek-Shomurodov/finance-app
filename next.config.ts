@@ -4,8 +4,9 @@ const supabaseOrigin=(()=>{try{return process.env.SUPABASE_URL?new URL(process.e
 const connectSources=["'self'",...(supabaseOrigin?[supabaseOrigin]:[])].join(' ');
 const nextConfig: NextConfig = {
  // A production webpack build starts fresh: a cache kept from an earlier local build made the next one crash in webpack's
- // WasmHash (Node 24), and CI and Vercel build from a clean checkout anyway.
- webpack(config,{dev}){if(!dev)config.cache=false;return config;},
+ // WasmHash (Node 24), and CI and Vercel build from a clean checkout anyway. Left out of development, where it does
+ // nothing and the dev server warns that it cannot use it.
+ ...(process.env.NODE_ENV==='production'?{webpack(config,{dev}){if(!dev)config.cache=false;return config;}} satisfies NextConfig:{}),
  // The scheduled Telegram reports are drawn on the server in the bundled font (lib/report-card-render.ts).
  outputFileTracingIncludes:{'/api/cron/telegram-*':['./public/fonts/NotoSans-Regular.ttf']},
  // The Accounts page became the Accounts section of Investments (14 December 2026); old links and bookmarks land there.
