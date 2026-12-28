@@ -54,7 +54,7 @@ include it; a change to `app/globals.css` or `app/styles/`, `components/presenta
 | landing | `/` | `components/landing-page.tsx`, `components/landing-page.module.css` |
 | legal | `/terms`, `/privacy` | `components/legal-page.tsx` |
 | account-access | `/auth/access`, `/auth/confirm` | `components/account-access-panel.tsx` |
-| connect | `/connect/telegram`, `/auth/telegram` | `app/connect/telegram/page.tsx`, `app/auth/telegram/page.tsx` |
+| connect | `/connect/telegram`, `/connect/app`, `/auth/telegram` | `app/connect/telegram/page.tsx`, `app/connect/app/page.tsx`, `app/auth/telegram/page.tsx` |
 
 `/benchmarks` only redirects to `/`. Onboarding shows at `/` after the first sign-in
 (preview with the temporary URL flag, see memory `welcome-setup`); landing at `/`

@@ -52,7 +52,7 @@ when a route is missing here or its area has no cases.
 
 | Area | Routes |
 |---|---|
-| AUTH | `/` (signed out), `/sign-in`, `/terms`, `/privacy`, `/auth/access`, `/auth/confirm`, `/auth/telegram`, `/connect/telegram`, `/benchmarks` |
+| AUTH | `/` (signed out), `/sign-in`, `/terms`, `/privacy`, `/auth/access`, `/auth/confirm`, `/auth/telegram`, `/connect/telegram`, `/connect/app`, `/benchmarks` |
 | ONB | `/` (first sign-in) |
 | DASH | `/` |
 | ACC | `/assets` (Accounts section, Recent activity tab), `/accounts` (redirects) |

@@ -95,6 +95,7 @@ currencies (USD primary). Compute every expected figure yourself first.
 | AUTH-040 | P2 | Legal links from every signed-out page | Check footer links on `/`, `/sign-in`, sign-up and recovery pages | Terms of use and Privacy policy reachable from each; legal pages render without a session and in the browser language |
 | AUTH-041 | P1 | Sample workspace load failure | Block `/api/demo` (DevTools request blocking), click "Explore sample workspace" on `/` and on `/sign-in` | "Connection unavailable. Please try again." shown as an alert; button re-enabled; unblocking and clicking again opens the Demo dashboard |
 | AUTH-042 | P2 | Account setup missing | Local dev with Supabase env unset (configured false) | Sign-in shows "Account connection is awaiting setup. You can explore the sample workspace below."; Google and Sign in disabled; demo still works |
+| AUTH-043 | P1 | Connect an app: signed out, expired, cancelled | From an MCP client start connecting while signed out; then sign in; then repeat and press Cancel; then open `/connect/app` directly | Signed out → sign-in card, and after signing in the browser returns to the confirm page; Cancel → back in the app with nothing connected; opened directly → "This request has expired or was already used."; Settings › Connected apps lists only what was allowed |
 
 ## ONB — welcome setup (new account, user signs up)
 
