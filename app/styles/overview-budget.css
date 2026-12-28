@@ -80,8 +80,9 @@
 .overview-hero-figure{display:block;margin-top:6px;font-size:var(--type-hero);font-weight:600;letter-spacing:-.035em;line-height:1.1;font-variant-numeric:tabular-nums}
 /* A tile's live second line: a short figure, or a status pill beside it, wrapping as a whole. */
 .stat-tile>p.stat-tile-line{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
-/* The trend arrow runs with the sentence it begins, so the two wrap as one line of text. */
-.stat-tile-trend>svg{display:inline;margin-inline-end:4px;vertical-align:-2px}
+/* The change against last month. Two tiles to a row on a phone leave no room for the pill, so there it is plain text. */
+.stat-tile-line>.overview-delta>svg{flex:none}
+@container content (max-width:520px){.stat-tile-line>.overview-delta{gap:4px;padding:0;border-radius:0;background:none}}
 .stat-tile-bar{height:6px;border-radius:3px;background:color-mix(in srgb,var(--foreground) 8%,transparent);overflow:hidden}
 .stat-tile-bar>i{display:block;height:100%;border-radius:inherit;background:var(--brand)}
 .stat-tile-bar.negative>i{background:var(--negative)}

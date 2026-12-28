@@ -1,7 +1,5 @@
 import { assets, income, totalValue, type Entry } from './finance';
-import { upcomingPayments, type DueItem, type PlanningData } from './planning';
-import { shiftDay } from './calendar-days';
-import { amountIn, type PairRate, type RateTable } from './money';
+import type { DueItem } from './planning';
 import { otherShareKey, topShares } from './cash-flow-report';
 
 /** Entries must already be expressed in the display currency. Shares stay precise; round only when displaying. */
@@ -47,26 +45,11 @@ export const collectedDue = (item: Pick<DueItem, 'record' | 'type'>) => item.typ
 /** Money on its way to the person: income and `collectedDue`. It is never a payment due. */
 export const incomingDue = (item: Pick<DueItem, 'record' | 'type'>) => income.includes(item.record.kind) || collectedDue(item);
 
-/** How the Overview's Upcoming pill and the dashboard's Due tile count what is coming, so they agree: `payments` are the
+/** How the Overview's Upcoming pill and What to improve count what is coming, so they agree: `payments` are the
  * items to pay (`incomingDue` is not a payment due), `overdue` how many of them are late and `dueSoon` the rest, so
  * no overdue item ever reads as "due soon". */
 export function dueCounts(items: readonly DueItem[]) {
  const payments = items.filter(item => !incomingDue(item));
  const overdue = payments.filter(item => item.overdue).length;
  return { payments, overdue, dueSoon: payments.length - overdue };
-}
-
-/** What falls due to be paid by `days` from today, overdue included: how many are due soon and how many overdue
- * (`dueCounts`), and their total in `currency`. The total is null when one has no rate to convert it, never a figure
- * under the wrong currency. */
-export function dueSoon(data: Pick<PlanningData, 'records' | 'occurrences' | 'debtPayments'>, today: string, days: number, currency: string, rates?: RateTable | PairRate | null) {
- const { payments, overdue, dueSoon: count } = dueCounts(upcomingPayments(data.records, data.occurrences, today, shiftDay(today, days), data.debtPayments));
- let total: number | null = 0;
- for (const item of payments) {
-  const amount = amountIn({ amount: item.amount, currency: item.record.currency }, currency, rates);
-  total = total === null || amount === null ? null : total + amount;
- }
- // The first item is the next one due: upcomingPayments lists them by date.
- const next = payments[0] ? { name: payments[0].record.name, date: payments[0].date } : null;
- return { count, overdue, total, next };
 }

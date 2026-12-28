@@ -9,11 +9,12 @@ import { ChartSkeleton } from '@/components/presentation-foundation/loading-plac
 import { PanelTitle } from '@/components/presentation-foundation/panel-title';
 import { RollingText } from '@/components/presentation-foundation/rolling-text';
 import { useOwnerResource } from '@/hooks/use-owner-resource';
-import { monthDays, shiftMonth } from '@/lib/calendar-days';
+import { monthDays, monthEnd, shiftMonth } from '@/lib/calendar-days';
 import { depositToday } from '@/lib/deposit-interest';
 import { normalizeEntry } from '@/lib/finance';
 import { formatDate, formatMoney, formatMonthYear, formatNumber } from '@/lib/format';
 import { marketRates, type MarketData } from '@/lib/market';
+import { compareMonths } from '@/lib/month-comparison';
 import { emptyPlanning, type PlanningData } from '@/lib/planning';
 import { spendingPace, type PaceStatus, type SpendingPace } from '@/lib/spending-pace';
 import { monthlyReview, type TransactionSplit } from '@/lib/transaction-tools';
@@ -22,8 +23,8 @@ type Props = { owner?: string | null; demo?: boolean; revision?: number; data: P
  /** This month's plan for spending: the even-pace line runs toward it. None, or one no rate converts, leaves the line out. */ plan?: number | null };
 
 /** This month's spending, read once for the dashboard: its running total against last month's and the plan (the
- * Spending pace card), the month's totals (the headline's Spent and Safe to spend tiles) and both months by category,
- * last month cut off on this day (the Where it is going card). It reads the same month-scoped records as the Monthly
+ * Spending pace card), the month's totals (the headline's Spent, Saved and Safe to spend tiles) and both months by
+ * category, last month cut off on this day (the Where it is going card) and whole (`previous`). It reads the same month-scoped records as the Monthly
  * review, so all of them show the same spending. */
 export function useSpendingPace({ owner = null, demo = false, revision = 0, data: provided, splits, currency, market, plan = null }: Props) {
  const today = depositToday(), month = today.slice(0, 7), previousMonth = shiftMonth(month, -1);
@@ -35,13 +36,18 @@ export function useSpendingPace({ owner = null, demo = false, revision = 0, data
  const review = (target: string, cutoff: string) => monthlyReview(data.records, splits, [], target, currency, cutoff, data.activity, rates, data.investmentLinks);
  // A shorter previous month is whole by its last day.
  const sameDay = `${previousMonth}-${String(Math.min(Number(today.slice(8, 10)), monthDays(previousMonth))).padStart(2, '0')}`;
- return { pace, month: review(month, today), before: review(previousMonth, sameDay), data, rates, loading: live && remote.loading, error: live ? remote.error : '', retry: remote.retry };
+ return { pace, month: review(month, today), before: review(previousMonth, sameDay), previous: review(previousMonth, monthEnd(previousMonth)), data, rates, loading: live && remote.loading, error: live ? remote.error : '', retry: remote.retry };
 }
 export type SpendingPaceState = ReturnType<typeof useSpendingPace>;
 
-/** How this month's spending compares with last month's by this day, or null when there is nothing to compare. */
-export function paceDifference({ pace, loading }: Pick<SpendingPaceState, 'pace' | 'loading'>) {
- return loading || pace.missing || pace.empty || pace.previousToDate + pace.spent <= 0 ? null : pace.spent - pace.previousToDate;
+/** This month's spending against last month's, or null while either is unknown or last month had none. */
+export function spentComparison({ pace, loading, error }: Pick<SpendingPaceState, 'pace' | 'loading' | 'error'>) {
+ const whole = pace?.points.at(-1)?.previous ?? 0;
+ return loading || error || !pace || pace.missing || whole <= 0 ? null : compareMonths({ current: pace.spent, byThisDay: pace.previousToDate, whole });
+}
+/** What was saved this month against last month, or null while either is unknown or last month recorded nothing. */
+export function savedComparison({ month, before, previous, loading, error }: Pick<SpendingPaceState, 'month' | 'before' | 'previous' | 'loading' | 'error'>) {
+ return loading || error || month.missing || previous.missing || previous.received + previous.spent <= 0 ? null : compareMonths({ current: month.saved, byThisDay: before.saved, whole: previous.saved });
 }
 
 const statusLabels: Record<PaceStatus, string> = { on_pace: 'On pace', above_pace: 'Above pace', over_plan: 'Over plan' };

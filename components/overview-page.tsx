@@ -45,7 +45,7 @@ export function useOverviewCards({ entries, currency, excludedCurrencies, foreca
  const rowLabel = (kind: string) => kind === otherShareKey ? t('Other') : t(kind);
  const upcomingItems = planning ? upcomingPayments(planning.records, planning.occurrences, undefined, undefined, planning.debtPayments) : [];
  const due = nextPayments(upcomingItems);
- // The pill counts every payment, not just the rows shown, the way the dashboard's Due tile does (dueCounts): income on
+ // The pill counts every payment, not just the rows shown, as What to improve does (dueCounts): income on
  // its way is not due (`incomingDue`), and an overdue item is never "due soon".
  const counts = dueCounts(upcomingItems);
  const figure = (value: string) => <span className="panel-figure">{value}</span>;

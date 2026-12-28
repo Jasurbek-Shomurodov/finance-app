@@ -18,12 +18,14 @@ test('the dashboard board opens one column with its lead, ahead of the cards and
  assert.doesNotMatch(renderToStaticMarkup(React.createElement(DashboardBoard, { layout: defaultDashboardLayout, cards, onChange() {} })), /dashboard-lead/);
 });
 
-test('spending against last month is a difference only when there is something to compare', () => {
- const { paceDifference } = loadTS('components/spending-pace-card.tsx', { ...language, '@/components/charts-lazy': { SpendingPaceChart: () => null }, '@/hooks/use-owner-resource': { useOwnerResource: () => ({}) } });
- const pace = (spent, previousToDate, extra = {}) => ({ pace: { spent, previousToDate, missing: false, empty: false, ...extra }, loading: false });
- assert.equal(paceDifference(pace(3871, 5508)), -1637);
- assert.equal(paceDifference(pace(200, 171)), 29);
- assert.equal(paceDifference(pace(0, 0)), null, 'nothing spent either month');
- assert.equal(paceDifference(pace(10, 5, { missing: true })), null, 'a rate is missing');
- assert.equal(paceDifference({ ...pace(10, 5), loading: true }), null, 'still loading');
+
+test('the month read compares with last month up to the same day, clamped to a shorter month, and holds all of last month', () => {
+ const read = (today, records) => loadTS('components/spending-pace-card.tsx', { ...language, '@/components/charts-lazy': { SpendingPaceChart: () => null }, '@/hooks/use-owner-resource': { useOwnerResource: () => ({ data: { records: [] }, loading: false, error: '' }) }, '@/lib/deposit-interest': { depositToday: () => today } })
+  .useSpendingPace({ demo: true, data: { records, occurrences: [], debtPayments: [], categories: [], goals: [], activity: [], investmentLinks: [] }, splits: [], currency: 'USD', market: null });
+ const row = (id, kind, amount, date) => ({ id, name: id, kind, amount, currency: 'USD', frequency: 'Once', date, notes: '', quantity: 1, cost: 0, rate: 0 });
+ const mid = read('2027-05-10', [row('a', 'Salary', 900, '2027-05-02'), row('b', 'Living expense', 250.5, '2027-05-10'), row('c', 'Salary', 700, '2027-04-10'), row('d', 'Living expense', 100, '2027-04-03'), row('e', 'Salary', 2000, '2027-04-25'), row('f', 'Living expense', 300, '2027-04-30'), row('g', 'Salary', 5000, '2027-03-31')]);
+ assert.deepEqual([mid.month.saved, mid.before.saved, mid.previous.saved], [649.5, 600, 2300], 'pay after the 10th counts only in the whole of last month');
+ assert.deepEqual([mid.pace.previousToDate, mid.pace.points.at(-1).previous], [100, 400], 'Spent uses the same cut');
+ const end = read('2027-03-31', [row('a', 'Salary', 900, '2027-03-31'), row('b', 'Salary', 700, '2027-02-28')]);
+ assert.deepEqual([end.month.saved, end.before.saved, end.previous.saved], [900, 700, 700], '31 March compares with all of February');
 });

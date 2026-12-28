@@ -9,7 +9,7 @@ import { StatTile, StatTiles } from '@/components/presentation-foundation/stat-t
 import { Button } from '@/components/ui/button';
 import { signTone } from '@/components/presentation-foundation/tone';
 import type { useMonthBudget } from '@/components/dashboard-cards';
-import { paceDifference, type SpendingPaceState } from '@/components/spending-pace-card';
+import { savedComparison, spentComparison, type SpendingPaceState } from '@/components/spending-pace-card';
 import type { ExpectedPayout } from '@/lib/investment-insights';
 import { monthEnd } from '@/lib/calendar-days';
 import { cashForecast, type CashForecast } from '@/lib/cash-forecast';
@@ -18,11 +18,12 @@ import type { ExpectedBudget } from '@/lib/expected-spending';
 import { safeToSpend, type SafeToSpend } from '@/lib/dashboard-glance';
 import { depositToday } from '@/lib/deposit-interest';
 import type { EarningSource } from '@/lib/earning-sources';
-import { formatDate, formatMoney, formatNumber } from '@/lib/format';
+import { formatDate, formatMoney, formatSignedMoney, formatSignedPercent } from '@/lib/format';
 import { convertAmount, marketRates, type MarketData } from '@/lib/market';
+import type { MonthComparison } from '@/lib/month-comparison';
 import { monthlyIncomeCards } from '@/lib/monthly-income-cards';
 import { planFundingLink, unassignedSurplus } from '@/lib/goal-funding';
-import { dueCounts, dueSoon } from '@/lib/overview';
+import { dueCounts } from '@/lib/overview';
 import { transactionsHref } from '@/lib/transaction-list';
 import { upcomingPayments, type DueItem, type PlanningData } from '@/lib/planning';
 
@@ -48,7 +49,7 @@ type Input = {
  currency: string;
  market: MarketData | null;
 };
-type Figures = { due: ReturnType<typeof dueSoon> | null; forecast: CashForecast | null; /** The monthly surplus no goal has been given yet (`unassignedSurplus`). */ unassigned?: number | null;
+type Figures = { forecast: CashForecast | null; /** The monthly surplus no goal has been given yet (`unassignedSurplus`). */ unassigned?: number | null;
  /** What may still be spent this month (`safeToSpend`); null until its reads are in, or when one failed. */ safe?: SafeToSpend | null;
  /** Payments to make whose date has passed, earliest first: What to improve names the first. */ overdue?: DueItem[] };
 export type HeadlineFigures = Figures;
@@ -57,9 +58,9 @@ type Props = {
  /** Show net worth as a tile too: only when the Net worth over time card, which leads with it, is hidden. */
  netWorthTile?: boolean;
  budget: Budget;
- /** This month's spending against last month's, shared with the Spending pace card; undefined leaves the line out. */
+ /** This month's income and spending against last month's, shared with the Spending pace card; undefined while the records load. */
  spending?: SpendingPaceState;
- /** What may be spent, what is due and the cash ahead (`useHeadlineFigures`). */
+ /** What may be spent, what is overdue and the cash ahead (`useHeadlineFigures`). */
  figures: Figures;
  currency: string;
 };
@@ -79,19 +80,18 @@ function monthSafe({ data, owed, budget, spending, sources = [], today, currency
  });
 }
 
-/** What may still be spent, what falls due within a week and the projected cash, worked out once: the screen places the
+/** What may still be spent, what is overdue and the projected cash, worked out once: the screen places the
  * headline in two spots and shows one, by the room it has. The projection waits for the saved Budget, since it spends
  * what is left of it. */
 export function useHeadlineFigures({ data, forecastBudget, payouts, forecastLoading = false, forecastError = false, surplus, surplusReady = false, budget, spending, sources, currency, market }: Input): Figures {
  const rates = marketRates(market), today = depositToday();
- const due = useMemo(() => data ? dueSoon(data, today, 7, currency, rates) : null, [data, today, currency, rates]);
  const forecast = useMemo(() => !data || forecastLoading || forecastError ? null : cashForecast({ records: data.records, occurrences: data.occurrences, debtPayments: data.debtPayments, budget: forecastBudget, payouts, today, days: 90, currency, rates }), [data, forecastBudget, payouts, forecastLoading, forecastError, today, currency, rates]);
  const unassigned = useMemo(() => data ? unassignedSurplus(data.goals, surplusReady && surplus !== undefined ? surplus : null, currency, today, rates) : null, [data, surplus, surplusReady, currency, today, rates]);
  // Every open due date through the end of the month, overdue ones included: what Safe to spend may still owe.
  const owed = data ? upcomingPayments(data.records, data.occurrences, today, monthEnd(today.slice(0, 7)), data.debtPayments) : null;
  const safe = data && owed && budget && spending ? monthSafe({ data, owed, budget, spending, sources, today, currency, rates }) : null;
  const overdue = owed ? dueCounts(owed).payments.filter(item => item.overdue) : [];
- return { due, forecast, unassigned, safe, overdue };
+ return { forecast, unassigned, safe, overdue };
 }
 
 /** Safe to spend: what can still be spent this month without breaking the plan (`safeToSpend`), or how far over it is,
@@ -116,35 +116,48 @@ function SafeTile({ safe, currency }: { safe?: SafeToSpend | null; currency: str
  </article>;
 }
 
-/** This month's spending, and how far ahead of or behind last month it is by this day. The figure is the Monthly
- * review's (`monthlyReview.spent`, every category), the same one its trend compares and the Spending pace card draws;
- * the Budget card's `spent` (excluded categories dropped) only stands in until the pace is known. A read that failed,
- * or an amount no rate converts, leaves the figure unknown (—), never a partial total. */
-function SpentTile({ budget, spending, currency }: { budget: Budget; spending?: SpendingPaceState; currency: string }) {
+/** How a month's figure compares with last month's (`compareMonths`): the change by this day as an amount and a
+ * percentage, then what last month had by this day and in all. `better` is the direction that is good news; the other
+ * keeps the ink colour, since red is for overspent and owed amounts. */
+function MonthChange({ comparison, better, currency }: { comparison: MonthComparison; better: 'up' | 'down'; currency: string }) {
  const { t, locale } = useLanguage();
  const money = (amount: number) => formatMoney(amount, currency, locale);
- const difference = spending ? paceDifference(spending) : null;
+ const { change, percent, byThisDay, whole } = comparison;
+ const still = Math.round(change) === 0, up = change > 0, Trend = up ? TrendingUp : TrendingDown;
+ return <>
+  <p className="stat-tile-line"><span className={!still && up === (better === 'up') ? 'overview-delta positive' : 'overview-delta'}>{!still && <Trend size={14} aria-hidden="true"/>}{formatSignedMoney(change, currency, locale)}{percent !== null && <> · {formatSignedPercent(percent, locale)}</>}</span></p>
+  <p>{Math.round(byThisDay) === Math.round(whole) ? <>{t('Last month')}: {money(whole)}</> : t('Last month: {amount} by this day, {total} in total', { amount: money(byThisDay), total: money(whole) })}</p>
+ </>;
+}
+
+/** This month's spending against last month's. The figure is the Monthly review's (`monthlyReview.spent`, every
+ * category), the same one the Spending pace card draws; the Budget card's `spent` (excluded categories dropped) only
+ * stands in until the pace is known. A read that failed, or an amount no rate converts, leaves the figure unknown (—),
+ * never a partial total. */
+function SpentTile({ budget, spending, currency }: { budget: Budget; spending?: SpendingPaceState; currency: string }) {
+ const { t, locale } = useLanguage();
  const spent = spending?.pace ? { loading: spending.loading, value: spending.pace.spent, failed: !!spending.error, missing: !!spending.pace.missing } : { loading: budget.loading, value: budget.spent, failed: !!budget.error, missing: !!budget.missing };
- return <StatTile label={t('Spent this month')} value={spent.loading || spent.failed || spent.missing ? '—' : money(spent.value)} href={transactionsHref({ direction: 'expense', period: 'this_month' })}>
+ const known = !spent.loading && !spent.failed && !spent.missing;
+ const comparison = known && spending ? spentComparison(spending) : null;
+ return <StatTile label={t('Spent this month')} value={known ? formatMoney(spent.value, currency, locale) : '—'} href={transactionsHref({ direction: 'expense', period: 'this_month' })}>
   {!spent.loading && !spent.failed && spent.missing && <p>{t('Exchange rate unavailable.')}</p>}
-  {difference !== null && <p className="stat-tile-trend">
-   {difference !== 0 && (difference < 0 ? <TrendingDown size={14} aria-hidden="true" className="positive"/> : <TrendingUp size={14} aria-hidden="true"/>)}
-   <span>{difference > 0 ? t('{amount} more than last month by this day', { amount: money(difference) }) : difference < 0 ? t('{amount} less than last month by this day', { amount: money(-difference) }) : t('Same as last month by this day')}</span>
-  </p>}
+  {comparison && <MonthChange comparison={comparison} better="down" currency={currency}/>}
  </StatTile>;
 }
 
-/** Bills due within a week: their total, how many, and which one comes next. */
-function DueTile({ due, currency }: { due: Figures['due']; currency: string }) {
+/** What was saved this month: income received minus spending (`monthlyReview.saved`), against last month's. It opens
+ * Cash flow, where both sides are listed. Below zero, more was spent than came in. */
+function SavedTile({ spending, currency }: { spending?: SpendingPaceState; currency: string }) {
  const { t, locale } = useLanguage();
- const today = depositToday();
- const overdue = due?.overdue ?? 0;
- return <StatTile label={t('Due in 7 days')} value={due?.total == null ? '—' : formatMoney(due.total, currency, locale)} href="/upcoming">
-  {due?.next && <p className="stat-tile-line">
-   {overdue > 0 ? <span className="status-badge is-overdue">{t('{count} overdue', { count: formatNumber(overdue, locale, 0) })}</span> : <span className="status-badge is-caution">{t('{count} due soon', { count: formatNumber(due.count, locale, 0) })}</span>}
-   <span>{t('Next: {name}', { name: due.next.name })} · {due.next.date < today ? <span className="negative">{t('Overdue')}</span> : due.next.date === today ? t('Today') : formatDate(due.next.date, locale)}</span>
-  </p>}
- </StatTile>;
+ const read = !!spending && !spending.loading && !spending.error, missing = read && spending.month.missing > 0;
+ const saved = read && !missing ? spending.month.saved : null;
+ const comparison = saved !== null && spending ? savedComparison(spending) : null;
+ return <article className="stat-tile stat-tile-link stat-tile-covered">
+  <h3><DrawerLink href="/income-expenses" className="stat-tile-cover">{t('Saved this month')}</DrawerLink><InfoHint>{t('Income received this month, minus what you have spent. The change compares it with last month up to the same day.')}</InfoHint></h3>
+  <strong className={saved === null ? undefined : signTone(saved, true)}><RollingText text={saved === null ? '—' : formatMoney(saved, currency, locale)}/></strong>
+  {missing && <p>{t('Exchange rate unavailable.')}</p>}
+  {comparison && <MonthChange comparison={comparison} better="up" currency={currency}/>}
+ </article>;
 }
 
 /** The lowest total cash balance in the next 90 days and the day it falls, or the day cash goes below zero. It shows no
@@ -171,8 +184,8 @@ function SurplusNudge({ unassigned, currency }: { unassigned?: number | null; cu
  </article>;
 }
 
-/** The dashboard's key figures, beside the Net worth over time card: what is safe to spend, this month's spending, what
- * falls due within a week and the lowest cash ahead, each a link to the page behind it. The budget figures are the
+/** The dashboard's key figures, beside the Net worth over time card: what is safe to spend, what was spent and
+ * saved this month against last month, and the lowest cash ahead, each a link to the page behind it. The budget figures are the
  * Budget card's own (useMonthBudget), worked out once. */
 export function DashboardHeadline({ netWorth, netWorthTile = false, budget, spending, figures, currency }: Props) {
  const { t, locale } = useLanguage();
@@ -180,7 +193,7 @@ export function DashboardHeadline({ netWorth, netWorthTile = false, budget, spen
   {netWorthTile && <StatTile label={t('Net worth')} value={formatMoney(netWorth, currency, locale)} href="/assets"/>}
   <SafeTile safe={figures.safe} currency={currency}/>
   <SpentTile budget={budget} spending={spending} currency={currency}/>
-  <DueTile due={figures.due} currency={currency}/>
+  <SavedTile spending={spending} currency={currency}/>
   <LowestBalanceTile forecast={figures.forecast}/>
   <SurplusNudge unassigned={figures.unassigned} currency={currency}/>
  </StatTiles>;

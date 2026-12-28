@@ -119,7 +119,7 @@ test('upcoming payments put overdue ones first, show formatted dates and colour 
  const backlog=Array.from({length:7},(_,i)=>entry('Debt '+i,'Debt',10,{date:shiftDay(today,-(i+1))}));
  assert.match(plain(cards({planning:{records:backlog,occurrences:[],categories:[],goals:[],activity:[],debtPayments:[]}}).upcoming),/Upcoming payments 7 overdue/);
  const ahead=cards({planning:{records:[records[0],records[2]],occurrences:[],categories:[],goals:[],activity:[],debtPayments:[]}});
- // Review S2: the pill counted the salary coming in as "due soon" while the Due tile counts payments only (dueCounts).
+ // Review S2: the pill counted the salary coming in as "due soon" while only payments are due (dueCounts).
  assert.match(plain(ahead.upcoming),/Upcoming payments 1 due soon/,'the car loan; income on its way is not due');
  assert.match(ahead.upcoming,/Salary/,'the salary still shows in the list');
  const incomeOnly=cards({planning:{records:[records[2]],occurrences:[],categories:[],goals:[],activity:[],debtPayments:[]}});
