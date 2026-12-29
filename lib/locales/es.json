@@ -3259,5 +3259,6 @@
   "The app can no longer read your finances. You can connect it again at any time.": "La app ya no podrá leer tus finanzas. Puedes volver a conectarla cuando quieras.",
   "Sign in to connect apps to your own workspace.": "Inicia sesión para conectar apps a tu propio espacio de trabajo.",
   "Could not connect the app. Please try again.": "No se pudo conectar la app. Inténtalo de nuevo.",
-  "You have too many connected apps. Disconnect one in Settings first.": "Tienes demasiadas apps conectadas. Desconecta una en Ajustes primero."
+  "You have too many connected apps. Disconnect one in Settings first.": "Tienes demasiadas apps conectadas. Desconecta una en Ajustes primero.",
+  "Exchange rates and other balance changes": "Tipos de cambio y otros cambios de saldo"
 }

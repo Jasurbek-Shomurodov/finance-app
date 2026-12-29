@@ -3259,5 +3259,6 @@
   "The app can no longer read your finances. You can connect it again at any time.": "অ্যাপটি আর আপনার আর্থিক তথ্য পড়তে পারবে না। আপনি যেকোনো সময় আবার সংযুক্ত করতে পারেন।",
   "Sign in to connect apps to your own workspace.": "নিজের ওয়ার্কস্পেসে অ্যাপ সংযুক্ত করতে সাইন ইন করুন।",
   "Could not connect the app. Please try again.": "অ্যাপটি সংযুক্ত করা যায়নি। আবার চেষ্টা করুন।",
-  "You have too many connected apps. Disconnect one in Settings first.": "আপনার সংযুক্ত অ্যাপ অনেক বেশি। আগে সেটিংসে একটি বিচ্ছিন্ন করুন।"
+  "You have too many connected apps. Disconnect one in Settings first.": "আপনার সংযুক্ত অ্যাপ অনেক বেশি। আগে সেটিংসে একটি বিচ্ছিন্ন করুন।",
+  "Exchange rates and other balance changes": "বিনিময় হার ও ব্যালেন্সের অন্যান্য পরিবর্তন"
 }

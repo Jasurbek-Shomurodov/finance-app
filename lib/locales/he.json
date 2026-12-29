@@ -3259,5 +3259,6 @@
   "The app can no longer read your finances. You can connect it again at any time.": "האפליקציה לא תוכל עוד לקרוא את הנתונים הפיננסיים שלך. אפשר לחבר אותה שוב בכל עת.",
   "Sign in to connect apps to your own workspace.": "יש להיכנס כדי לחבר אפליקציות לסביבת העבודה שלך.",
   "Could not connect the app. Please try again.": "לא ניתן היה לחבר את האפליקציה. יש לנסות שוב.",
-  "You have too many connected apps. Disconnect one in Settings first.": "יש לך יותר מדי אפליקציות מחוברות. יש לנתק קודם אחת בהגדרות."
+  "You have too many connected apps. Disconnect one in Settings first.": "יש לך יותר מדי אפליקציות מחוברות. יש לנתק קודם אחת בהגדרות.",
+  "Exchange rates and other balance changes": "שערי חליפין ושינויים אחרים ביתרה"
 }

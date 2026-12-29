@@ -3259,5 +3259,6 @@
   "The app can no longer read your finances. You can connect it again at any time.": "ऐप अब आपका वित्तीय डेटा नहीं पढ़ सकेगा। आप इसे कभी भी फिर से कनेक्ट कर सकते हैं।",
   "Sign in to connect apps to your own workspace.": "अपने वर्कस्पेस से ऐप कनेक्ट करने के लिए साइन इन करें।",
   "Could not connect the app. Please try again.": "ऐप कनेक्ट नहीं हो सका। कृपया फिर से कोशिश करें।",
-  "You have too many connected apps. Disconnect one in Settings first.": "आपके बहुत अधिक ऐप कनेक्ट हैं। पहले सेटिंग्स में किसी एक को डिस्कनेक्ट करें।"
+  "You have too many connected apps. Disconnect one in Settings first.": "आपके बहुत अधिक ऐप कनेक्ट हैं। पहले सेटिंग्स में किसी एक को डिस्कनेक्ट करें।",
+  "Exchange rates and other balance changes": "विनिमय दरें और शेष राशि के अन्य बदलाव"
 }

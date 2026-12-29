@@ -3259,5 +3259,6 @@
   "The app can no longer read your finances. You can connect it again at any time.": "De app kan je financiën niet meer lezen. Je kunt de app altijd opnieuw verbinden.",
   "Sign in to connect apps to your own workspace.": "Log in om apps met je eigen werkruimte te verbinden.",
   "Could not connect the app. Please try again.": "De app kon niet worden verbonden. Probeer het opnieuw.",
-  "You have too many connected apps. Disconnect one in Settings first.": "Je hebt te veel verbonden apps. Koppel er eerst een los in Instellingen."
+  "You have too many connected apps. Disconnect one in Settings first.": "Je hebt te veel verbonden apps. Koppel er eerst een los in Instellingen.",
+  "Exchange rates and other balance changes": "Wisselkoersen en andere saldowijzigingen"
 }

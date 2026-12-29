@@ -3259,5 +3259,6 @@
   "The app can no longer read your finances. You can connect it again at any time.": "این برنامه دیگر نمی‌تواند اطلاعات مالی شما را بخواند. هر زمان بخواهید می‌توانید دوباره آن را متصل کنید.",
   "Sign in to connect apps to your own workspace.": "برای اتصال برنامه‌ها به فضای کاری خودتان وارد شوید.",
   "Could not connect the app. Please try again.": "اتصال برنامه ممکن نشد. لطفاً دوباره تلاش کنید.",
-  "You have too many connected apps. Disconnect one in Settings first.": "برنامه‌های متصل شما بیش از حد زیاد است. ابتدا یکی را در تنظیمات قطع کنید."
+  "You have too many connected apps. Disconnect one in Settings first.": "برنامه‌های متصل شما بیش از حد زیاد است. ابتدا یکی را در تنظیمات قطع کنید.",
+  "Exchange rates and other balance changes": "نرخ ارز و سایر تغییرات موجودی"
 }

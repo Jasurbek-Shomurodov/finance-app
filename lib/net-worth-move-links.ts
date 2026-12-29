@@ -16,6 +16,9 @@ export function moveLink(kind: string, date: string): MoveLink | null {
  return assets.includes(kind) ? investments : null;
 }
 
+/** One transaction of a day, found by its name; one without a name opens the day it was on. */
+export const transactionLink = (date: string, name?: string): MoveLink => dayTransactions(date, name || undefined);
+
 /** A line of the day's investment activity: a principal repayment or spending that funded it is a transaction of that
  * day, found by its name; a purchase or a recorded value is a holding on Investments. */
 export function activityLink(item: { name: string; date: string; principal?: number; source?: string }): MoveLink {

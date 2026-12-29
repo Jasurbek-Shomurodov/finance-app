@@ -3259,5 +3259,6 @@
   "The app can no longer read your finances. You can connect it again at any time.": "Programu haitaweza tena kusoma fedha zako. Unaweza kuiunganisha tena wakati wowote.",
   "Sign in to connect apps to your own workspace.": "Ingia ili kuunganisha programu na nafasi yako mwenyewe ya kazi.",
   "Could not connect the app. Please try again.": "Imeshindwa kuunganisha programu. Tafadhali jaribu tena.",
-  "You have too many connected apps. Disconnect one in Settings first.": "Una programu nyingi mno zilizounganishwa. Tenganisha moja kwanza kwenye Mipangilio."
+  "You have too many connected apps. Disconnect one in Settings first.": "Una programu nyingi mno zilizounganishwa. Tenganisha moja kwanza kwenye Mipangilio.",
+  "Exchange rates and other balance changes": "Viwango vya ubadilishaji na mabadiliko mengine ya salio"
 }

@@ -25,6 +25,7 @@ import { mergePortfolioPoints } from '@/lib/portfolio-snapshots';
 import { chartDay, currentParts, joinedToday, periodChange, portfolioHistory, portfolioWindow, trackingWindowStart } from '@/lib/portfolio-history';
 import { pricesByRecord } from '@/lib/holding-prices';
 import { netWorthBalances } from '@/lib/cash-ledger';
+import { cashLines } from '@/lib/cash-lines';
 import { historyFx } from '@/lib/history-rates';
 import { useComparisonProfile } from '@/hooks/use-comparison-profile';
 import { type MarketData, marketRates } from '@/lib/market';
@@ -57,6 +58,8 @@ export function PortfolioOverview({ entries, excludedCurrencies = [], demoRecord
  const balances = useMemo(() => netWorthBalances(history ?? noHistory, today), [history, today]);
  // Each past day converts at its own day's rates and today at the live ones; the comparison reads the same series.
  const fx = useMemo(() => historyFx(history?.fx, rates, today), [history, rates, today]);
+ // Where cash went: the records behind each day's change in it. The sample's transactions are among its records.
+ const moved = useMemo(() => history ? cashLines(demo ? { ...history, cashflows: history.records } : history, { currency, rates, fx, today, categories }, balances.rebuilt) : [], [history, demo, currency, rates, fx, today, categories, balances]);
  const closes = useMemo(() => pricesByRecord(history?.records ?? noHistory.records, history?.prices), [history]);
  const recorded = useMemo(() => portfolioHistory(history?.records ?? noHistory.records, balances.events, { currency, rates, today, includePartial: true, moves: balances.moves, prices: closes, fx }), [history, balances, currency, rates, today, fx, closes]);
  // Today's point carries its own breakdown by kind, so the chart can say what moved net worth since the last recorded day.
@@ -91,7 +94,7 @@ export function PortfolioOverview({ entries, excludedCurrencies = [], demoRecord
     </div>
    </header>
    {loading ? <NetWorthBodySkeleton label={t('Loading history…')}/> : error ? <InlineError message={t('Could not load portfolio history.')} onRetry={onHistoryRetry}/> : <>
-    <InvestmentComparison fx={fx} allPoints={tracked} periodPick={periodPick} onViewMove={markMoved} chartHeight={chartHeight} history={history??noHistory} today={today} currency={currency} market={market} demo={demo} windowStart={windowStart} points={visible} profile={comparison.profile} profileError={comparison.error} trackingStart={comparison.trackingStart} onTrackingStartChange={comparison.saveTrackingStart} onGrowth={setGrowth} summary={(fx,scope,opening)=><InvestmentPeriodSummary scope={scope} opener={opener} input={{records:history?.records??noHistory.records,events:history?.events??noHistory.events,cashflows:history?.cashflows,movements:history?.movements,market,currency,today,fx,categories,holdings,businesses,opening,prices:closes}} start={windowStart}/>}/>
+    <InvestmentComparison cashLines={moved} fx={fx} allPoints={tracked} periodPick={periodPick} onViewMove={markMoved} chartHeight={chartHeight} history={history??noHistory} today={today} currency={currency} market={market} demo={demo} windowStart={windowStart} points={visible} profile={comparison.profile} profileError={comparison.error} trackingStart={comparison.trackingStart} onTrackingStartChange={comparison.saveTrackingStart} onGrowth={setGrowth} summary={(fx,scope,opening)=><InvestmentPeriodSummary scope={scope} opener={opener} input={{records:history?.records??noHistory.records,events:history?.events??noHistory.events,cashflows:history?.cashflows,movements:history?.movements,market,currency,today,fx,categories,holdings,businesses,opening,prices:closes}} start={windowStart}/>}/>
     {recorded.missing > 0 && <p className="muted overview-hero-note">{t('Some holdings have no recorded history yet.')}</p>}
     {excludedCurrencies.length > 0 && <p className="muted overview-hero-note">{t('Some currencies could not be converted and are excluded from totals.')}</p>}
    </>}

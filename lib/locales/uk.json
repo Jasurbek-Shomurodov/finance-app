@@ -3259,5 +3259,6 @@
   "The app can no longer read your finances. You can connect it again at any time.": "Застосунок більше не зможе читати ваші фінанси. Ви можете знову підключити його будь-коли.",
   "Sign in to connect apps to your own workspace.": "Увійдіть, щоб підключати застосунки до власного робочого простору.",
   "Could not connect the app. Please try again.": "Не вдалося підключити застосунок. Спробуйте ще раз.",
-  "You have too many connected apps. Disconnect one in Settings first.": "У вас забагато підключених застосунків. Спочатку відключіть один у налаштуваннях."
+  "You have too many connected apps. Disconnect one in Settings first.": "У вас забагато підключених застосунків. Спочатку відключіть один у налаштуваннях.",
+  "Exchange rates and other balance changes": "Курси валют та інші зміни балансу"
 }

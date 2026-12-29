@@ -3259,5 +3259,6 @@
   "The app can no longer read your finances. You can connect it again at any time.": "Uygulama artık finanslarınızı okuyamaz. İstediğiniz zaman yeniden bağlayabilirsiniz.",
   "Sign in to connect apps to your own workspace.": "Uygulamaları kendi çalışma alanınıza bağlamak için giriş yapın.",
   "Could not connect the app. Please try again.": "Uygulama bağlanamadı. Lütfen tekrar deneyin.",
-  "You have too many connected apps. Disconnect one in Settings first.": "Çok fazla bağlı uygulamanız var. Önce Ayarlar’dan birinin bağlantısını kesin."
+  "You have too many connected apps. Disconnect one in Settings first.": "Çok fazla bağlı uygulamanız var. Önce Ayarlar’dan birinin bağlantısını kesin.",
+  "Exchange rates and other balance changes": "Döviz kurları ve diğer bakiye değişiklikleri"
 }

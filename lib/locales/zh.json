@@ -3259,5 +3259,6 @@
   "The app can no longer read your finances. You can connect it again at any time.": "该应用将无法再读取您的财务信息。您可以随时重新连接。",
   "Sign in to connect apps to your own workspace.": "登录后即可将应用连接到您自己的工作区。",
   "Could not connect the app. Please try again.": "无法连接应用。请重试。",
-  "You have too many connected apps. Disconnect one in Settings first.": "您连接的应用过多。请先在设置中断开一个。"
+  "You have too many connected apps. Disconnect one in Settings first.": "您连接的应用过多。请先在设置中断开一个。",
+  "Exchange rates and other balance changes": "汇率及其他余额变动"
 }

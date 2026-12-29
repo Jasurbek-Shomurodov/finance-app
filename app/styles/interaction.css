@@ -74,4 +74,10 @@ button.detail-row-link{width:calc(100% + 16px);border:0;background:none;font:inh
 .period-group[data-open] .period-group-chevron{transform:rotate(180deg)}
 .period-group-rows{margin-inline-start:4px;padding-inline-start:12px;border-inline-start:1px solid var(--border)}
 .period-group-rows>.portfolio-tooltip-row{margin-top:8px}
+/* Where a day's cash went: the records behind its Cash figure, hung under it, each with the comment written on it. */
+.cash-lines{list-style:none;margin:4px 0 0;margin-inline-start:4px;padding:0;padding-inline-start:14px;border-inline-start:1px solid var(--border)}
+.cash-lines .portfolio-tooltip-row{margin-top:8px}
+.cash-lines-more{margin-top:8px;color:var(--muted-foreground);font-size:var(--type-micro)}
+.cash-line-note{overflow-wrap:anywhere;white-space:pre-line}
+.portfolio-chart .cash-line-note{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 @media(prefers-reduced-motion:reduce){.period-group-chevron{transition:none}}

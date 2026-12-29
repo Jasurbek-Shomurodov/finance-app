@@ -3259,5 +3259,6 @@
   "The app can no longer read your finances. You can connect it again at any time.": "アプリはあなたの財務情報を読み取れなくなります。いつでも再び連携できます。",
   "Sign in to connect apps to your own workspace.": "自分のワークスペースにアプリを連携するには、サインインしてください。",
   "Could not connect the app. Please try again.": "アプリを連携できませんでした。もう一度お試しください。",
-  "You have too many connected apps. Disconnect one in Settings first.": "連携中のアプリが多すぎます。先に設定でいずれかの連携を解除してください。"
+  "You have too many connected apps. Disconnect one in Settings first.": "連携中のアプリが多すぎます。先に設定でいずれかの連携を解除してください。",
+  "Exchange rates and other balance changes": "為替レートとその他の残高の変動"
 }

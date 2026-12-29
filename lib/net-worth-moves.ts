@@ -10,7 +10,7 @@ import { accountAmount } from './record-balance';
 export type BalanceMove = { record_id: string; date: string; entered: string; amount: number };
 /** An account operation as the history read returns it: a mortgage payment or a repayment, with the paying account's
  * balance before and after. */
-export type AccountOperation = { id: string; action: string; account_id: string; /** A transfer's other account, which received `received`. */target_id?: string | null; received?: number | string | null; occurred_on: string; created_at?: string | null; before_balance: number | string; after_balance: number | string };
+export type AccountOperation = { id: string; action: string; account_id: string; /** A transfer's other account, which received `received`. */target_id?: string | null; received?: number | string | null; occurred_on: string; created_at?: string | null; before_balance: number | string; after_balance: number | string; /** What the person wrote on it. */notes?: string | null };
 export type MovesInput = { records: readonly Entry[]; events: readonly HistoryEvent[]; cashflows?: readonly Entry[]; operations?: readonly AccountOperation[] };
 
 /** The calendar day a row was saved on, on the calendar the database dates balance snapshots by. */

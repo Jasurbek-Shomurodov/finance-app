@@ -3259,5 +3259,6 @@
   "The app can no longer read your finances. You can connect it again at any time.": "Ilova endi moliyangizni o‘qiy olmaydi. Uni istalgan vaqtda qayta ulashingiz mumkin.",
   "Sign in to connect apps to your own workspace.": "Ilovalarni o‘z ish maydoningizga ulash uchun tizimga kiring.",
   "Could not connect the app. Please try again.": "Ilovani ulab bo‘lmadi. Qayta urinib ko‘ring.",
-  "You have too many connected apps. Disconnect one in Settings first.": "Ulangan ilovalar juda ko‘p. Avval Sozlamalarda bittasini uzing."
+  "You have too many connected apps. Disconnect one in Settings first.": "Ulangan ilovalar juda ko‘p. Avval Sozlamalarda bittasini uzing.",
+  "Exchange rates and other balance changes": "Valyuta kurslari va qoldiqdagi boshqa o‘zgarishlar"
 }

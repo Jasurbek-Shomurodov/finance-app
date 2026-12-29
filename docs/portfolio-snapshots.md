@@ -32,6 +32,11 @@ The chart is rebuilt on every read from the records themselves; it never draws a
 - **Late entries count on their own day.** For every record that is not rebuilt, a transaction, a payment from an
   account or a mortgage payment typed after its date moves the balance on the day it happened, not the day it was typed
   (`balanceMoves` in `lib/net-worth-moves.ts`).
+- **A day says where its cash went.** Under a day's Cash figure the details list the records that moved it, each as it was
+  entered, with its category and comment (`cashLines` in `lib/cash-lines.ts`, read from the same dated changes the
+  ledger walks back through). A transfer between two cash accounts is no line, only what it cost on the way is. What no
+  record explains (the exchange rate, a balance typed over, an account first counted that day) is one line of its own,
+  so the lines always come to the Cash figure. Spending listed there is not listed again as investment activity.
 - **Quoted holdings follow their price.** A stock or coin is carried between its snapshots by its kept closes
   (`lib/holding-prices.ts`, `priceScale` in `lib/portfolio-history.ts`). Metals and equity compensation still use their
   stored values.

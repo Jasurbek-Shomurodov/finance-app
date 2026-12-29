@@ -3259,5 +3259,6 @@
   "The app can no longer read your finances. You can connect it again at any time.": "Aplicația nu va mai putea citi finanțele tale. O poți conecta din nou oricând.",
   "Sign in to connect apps to your own workspace.": "Autentifică-te pentru a conecta aplicații la propriul tău spațiu de lucru.",
   "Could not connect the app. Please try again.": "Aplicația nu a putut fi conectată. Încearcă din nou.",
-  "You have too many connected apps. Disconnect one in Settings first.": "Ai prea multe aplicații conectate. Deconectează mai întâi una din Setări."
+  "You have too many connected apps. Disconnect one in Settings first.": "Ai prea multe aplicații conectate. Deconectează mai întâi una din Setări.",
+  "Exchange rates and other balance changes": "Cursuri de schimb și alte modificări ale soldului"
 }

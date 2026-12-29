@@ -1,6 +1,7 @@
 /* Budget use, the Accounts directory, Settings cards, exchange rates and Cash flow. */
 
-.chart-point-details .portfolio-tooltip{width:100%;max-width:none;box-shadow:none}
+/* A day's details keep their full height and the dialog scrolls: its grid would shrink a box that hides its overflow. */
+.chart-point-details .portfolio-tooltip{width:100%;max-width:none;min-height:max-content;box-shadow:none}
 .chart-point-details .portfolio-tooltip-body{max-height:none;overflow:visible}
 
 .benchmark-tooltip header>.portfolio-tooltip-row{grid-column:1 / -1;width:100%;flex-wrap:wrap}

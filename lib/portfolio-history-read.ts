@@ -80,7 +80,7 @@ export async function readPortfolioHistory({ read, preferred, closes, rates, dat
  const history = await Promise.all(batches.map(ids => read<HistoryEvent>(`/rest/v1/investment_history?record_id=in.(${ids})&select=${historyEventColumns}&order=occurred_on.asc,created_at.asc,id.asc`)));
  const recorded = history.length > 1 ? history.flat().sort(byHistoryOrder) : history.flat();
  const events = [...lastCashValuations(records, recorded), ...accountRepaymentEvents(activity, records)];
- const operations: AccountOperation[] = activity.map(({ id, action, account_id, target_id, received, occurred_on, created_at, before_balance, after_balance }) => ({ id, action, account_id, target_id, received, occurred_on, created_at, before_balance, after_balance }));
+ const operations: AccountOperation[] = activity.map(({ id, action, account_id, target_id, received, occurred_on, created_at, before_balance, after_balance, notes }) => ({ id, action, account_id, target_id, received, occurred_on, created_at, before_balance, after_balance, ...(notes ? { notes } : {}) }));
  const from = firstBalanceDay(events, today);
  const wanted = historyCurrencies(currencies, records.map(record => record.currency), cashflows.flatMap(row => [row.currency, row.account_currency]));
  // Past closes for quoted holdings, so their value follows the market between edits (lib/holding-prices.ts), and each

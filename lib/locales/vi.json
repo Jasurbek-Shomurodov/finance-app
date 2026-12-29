@@ -3259,5 +3259,6 @@
   "The app can no longer read your finances. You can connect it again at any time.": "Ứng dụng sẽ không còn đọc được tài chính của bạn. Bạn có thể kết nối lại bất cứ lúc nào.",
   "Sign in to connect apps to your own workspace.": "Đăng nhập để kết nối ứng dụng với không gian làm việc của riêng bạn.",
   "Could not connect the app. Please try again.": "Không thể kết nối ứng dụng. Vui lòng thử lại.",
-  "You have too many connected apps. Disconnect one in Settings first.": "Bạn có quá nhiều ứng dụng đã kết nối. Hãy ngắt kết nối một ứng dụng trong Cài đặt trước."
+  "You have too many connected apps. Disconnect one in Settings first.": "Bạn có quá nhiều ứng dụng đã kết nối. Hãy ngắt kết nối một ứng dụng trong Cài đặt trước.",
+  "Exchange rates and other balance changes": "Tỷ giá và các thay đổi số dư khác"
 }
