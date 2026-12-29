@@ -18,12 +18,12 @@ import { activityLink, moveLink, type MoveLink } from '@/lib/net-worth-move-link
 type Receipt=ReturnType<typeof receivedIncome>[number];
 type Point={date:string;contributed?:number;/** What purchases took from investment income up to the day. */fromIncome?:number;[key:string]:string|number|null|undefined};
 type Props={fundingDetails?:FundingDetail[];marketHistory?:BenchmarkData|null;openingNetWorth?:{date:string;amount:number};active?:boolean;payload?:readonly {payload?:Point}[];receipts:Receipt[];currency:string;series:{key:string;label:string;color:string;quotes?:{key:string;symbol:string}[]}[];/** In the pinned details (not the hover card) each line opens the page that explains it. */linked?:boolean;/** The records that moved cash on each drawn day (`cashLinesByDay`), listed under the day's Cash figure. */cash?:ReadonlyMap<string,CashLine[]>};
-/** A details line; with a link the whole line opens its page and says which page under the name. */
+/** A details line; with a link the whole line opens its page, marked by a chevron at its end and named in its label. */
 function DetailRow({link,children,label}:{link:MoveLink|null;children:ReactNode;label:string}){
  const {t}=useLanguage();
  if(!link)return <div className="portfolio-tooltip-row">{children}</div>;
  const page=t(link.label,{name:link.page?t(link.page):''});
- return <DrawerLink href={link.href} className="portfolio-tooltip-row detail-row-link" aria-label={`${label} · ${page}`}>{children}<small className="detail-row-page">{page}<ChevronRight aria-hidden/></small></DrawerLink>;
+ return <DrawerLink href={link.href} className="portfolio-tooltip-row detail-row-link" aria-label={`${label} · ${page}`}>{children}<ChevronRight className="detail-row-chevron" aria-hidden/></DrawerLink>;
 }
 /** What moved net worth that day, by kind of record, with the records behind Cash under it. */
 function Moves({moves,date,currency,cashLines,linked}:{moves:{kind:string;amount:number}[];date:string;currency:string;cashLines:readonly CashLine[]|null;linked:boolean}){

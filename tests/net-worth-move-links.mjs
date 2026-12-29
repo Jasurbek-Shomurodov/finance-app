@@ -21,6 +21,8 @@ test('the pinned details link every line and name the page; the hover card links
  const props={active:true,currency:'USD',series:[],receipts:[],fundingDetails:[{id:'p1',date:'2026-11-11',name:'Mortgage',amount:400,currency:'USD',reused:0,principal:400}],payload:[{payload:{date:'2026-11-11','move:Cash':-2150,'move:Debt':950}}]};
  const linked=renderToStaticMarkup(BenchmarkTooltip({...props,linked:true}));
  for(const text of ['href="/transactions?from=2026-11-11&amp;to=2026-11-11"','href="/loans-debts"','href="/transactions?q=Mortgage&amp;from=2026-11-11&amp;to=2026-11-11"','Open in Transactions','Open Loans &amp; debts','aria-label="Cash · Open in Transactions"'])assert.ok(linked.includes(text),text);
+ assert.equal(linked.split('detail-row-chevron').length-1,3,'each line ends in a chevron');
+ assert.ok(!linked.includes('>Open in Transactions'),'the page is named in the label, not on a line of its own');
  const hover=renderToStaticMarkup(BenchmarkTooltip(props));
  assert.ok(!hover.includes('href='));assert.ok(hover.includes('−$2,150'));
 });
