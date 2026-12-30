@@ -23,7 +23,7 @@ async function database(sql=setup){
 
 test('migration 182 is in setup.sql, moves the schema version, is safe to re-run and changes no saved amount',async()=>{
  assert.ok(setup.includes(migration));
- assert.match(fs.readFileSync('lib/database-capabilities.ts','utf8'),/requiredSchemaVersion = 184/);
+ assert.match(fs.readFileSync('lib/database-capabilities.ts','utf8'),/requiredSchemaVersion = 185/);
  const {db,asset,amounts,estimate}=await database(setup.slice(0,setup.indexOf(migration)));
  try{
   // A pair that differs before the migration still differs after it.

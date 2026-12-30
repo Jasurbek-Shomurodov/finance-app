@@ -1,3 +1,4 @@
+import { decimalSum } from './decimal-amounts';
 import { unitPricedKinds, type Entry } from './finance';
 import { formatNumber } from './format';
 import { instrumentFor } from './market';
@@ -5,8 +6,11 @@ import { metalWeight } from './precious-metals';
 import { newestFirstBy } from './record-dates';
 
 export type MovementKind = 'transfer' | 'buy' | 'sell' | 'interest';
+export type TransferSide = 'sent' | 'received';
 export type AssetMovement = {
  exchange_rate?:number;
+ /** Which amount of a transfer between currencies was typed; the other one is worked out. The amount sent when absent. */
+ entered?:TransferSide;
  id: string; kind: MovementKind; source_id: string; target_id: string;
  sent: number; received: number; source_value: number; target_value: number;
  fee: number; date: string; notes: string;
@@ -43,3 +47,14 @@ export function lastTransferTarget(movements: readonly { id?: string; kind: Move
  return movements.filter(movement => movement.kind === 'transfer' && movement.source_id === sourceId && targets.has(movement.target_id))
   .sort(newestFirstBy(movement => ({ date: movement.occurred_on ?? movement.date, created_at: movement.created_at, id: movement.id ?? '' })))[0]?.target_id;
 }
+/** Both sides of a transfer at `rate` (destination units for one source unit): the typed one exactly as typed, the other
+ * worked out. The fee is part of the amount sent. A sum that is the whole balance but for a floating-point tail is the
+ * whole balance, as in record_transfer_with_fx. */
+export function transferAmounts({ entered, sent, received, fee, rate, available }: { entered: TransferSide; sent: number; received: number; fee: number; rate: number | null | undefined; available: number }): { sent: number; received: number } {
+ if (entered === 'sent') return { sent, received: rate ? Math.max(0, decimalSum([sent, -fee])) * rate : 0 };
+ if (!rate || received <= 0) return { sent: 0, received };
+ const debit = received / rate + fee;
+ return { sent: Math.abs(debit - available) <= available * 1e-12 ? available : debit, received };
+}
+/** The most that can arrive from `available` after the fee, in the destination's currency. */
+export const maxReceived = (available: number, fee: number, rate: number | null | undefined) => rate ? Math.max(0, decimalSum([available, -fee])) * rate : undefined;

@@ -97,6 +97,13 @@ test('POST checks a new cross-currency transfer against the dated rate of its da
  assert.deepEqual(rpcCalls(state).map(call=>[call.path,call.body]),[['/rest/v1/rpc/record_transfer_with_fx',{p_data:body,p_rate:12500,p_rate_date:'2026-09-29',p_source_currency:'USD',p_target_currency:'UZS'}]]);
  assert.equal(state.events.length,1);
 
+ // The side that was typed reaches the database, which keeps it exactly; any other word is refused.
+ ({api,state}=harness());usdToUzs(state);
+ const typed=movement({received:1250001,target_value:1250001,exchange_rate:12500,entered:'received'});
+ assert.equal((await api.POST(post(typed))).status,200);
+ assert.deepEqual(rpcCalls(state)[0].body.p_data,typed);
+ assert.equal((await api.POST(post({...typed,entered:'both'}))).status,400);
+
  ({api,state}=harness());usdToUzs(state);
  state.rate={rate:12600,effective_date:'2026-09-30'};
  assert.deepEqual(await json(await api.POST(post(body))),{status:409,body:{error:'The exchange rate changed. Refresh the rate and review the amounts.'}});

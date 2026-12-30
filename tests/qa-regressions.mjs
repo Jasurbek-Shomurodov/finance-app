@@ -158,7 +158,7 @@ test('QA 2026-10-02: dialogs explain limits, prefill scheduled amounts and offer
  assert.match(read('lib/payment-plan.ts'),/return \{ kind: 'schedule', target: item\.record, date: item\.date, amount: item\.amount, due: item\.amount, incoming, dues \};/);
  // Over-limit quantities and oversized fees say why; the stablecoin note is for crypto only.
  const movement=read('components/planning/asset-movement-dialog.tsx');
- assert.match(movement,/max=\{available\} maxMessage=\{t\('Only \{amount\} available'/);
+ assert.match(movement,/onlyAvailable=source&&t\('Only \{amount\} available'/);assert.match(movement,/max=\{available\} maxMessage=\{onlyAvailable\}/);
  assert.match(movement,/feeTooHigh&&<small role="alert"/);
  assert.match(movement,/\(source\.kind==='Crypto'\|\|target\.kind==='Crypto'\)&&<p className="muted">\{t\('USDT and USDC/);
  // Cash account pickers show balances through the shared label.

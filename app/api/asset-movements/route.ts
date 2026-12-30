@@ -20,6 +20,8 @@ const schema = z.object({
  exchange_rate:z.number().finite().positive().max(1e15).optional(),id:uuid, kind:z.enum(['transfer','buy','sell','interest']), source_id:uuid, target_id:uuid,
  sent:amount, received:amount.positive(), source_value:amount, target_value:amount.positive(), fee:amount,
  date:isoDate, notes:z.string().max(2000),
+ /** The side of a transfer between currencies that was typed and is kept exactly (migration 185); the amount sent when absent. */
+ entered:z.enum(['sent','received']).optional(),
 }).refine(data=>data.kind==='interest'?data.source_id===data.target_id&&data.sent===0:data.source_id!==data.target_id&&data.sent>0);
 export async function POST(req:Request) {
  if(!sameOrigin(req))return crossSite();

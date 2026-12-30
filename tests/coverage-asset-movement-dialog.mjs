@@ -93,15 +93,16 @@ test('a cross-currency transfer converts with the dated rate, retries the quote 
  fx.rates = { USDEUR: 0.9 }; fx.retries = 0;
  let failure = { message: 'Rate expired', confirmedFailure: true };
  const attempts = [];
- const { view, calls, enter, submit, save } = open({ kind: 'transfer', source_id: 'cash', target_id: 'eur' }, { save: async movement => { attempts.push(movement); if (failure) throw Object.assign(Error(failure.message), { confirmedFailure: failure.confirmedFailure }); } });
+ const { view, calls, field, enter, submit, save } = open({ kind: 'transfer', source_id: 'cash', target_id: 'eur' }, { save: async movement => { attempts.push(movement); if (failure) throw Object.assign(Error(failure.message), { confirmedFailure: failure.confirmedFailure }); } });
  enter('Total amount debited', 100);
  let html = view.html();
  assert.match(html, /class="fx">rate 0.9</);
- assert.ok(html.includes(`Net amount received: ${usd(90, 'EUR')}`));
+ assert.equal(field('Net amount received EUR').props.value, 90);
  assert.ok(html.includes(`Euro cash: ${usd(590, 'EUR')}`));
  await submit();
  assert.equal(attempts[0].exchange_rate, 0.9);
  assert.equal(attempts[0].received, 90);
+ assert.equal(attempts[0].entered, undefined);
  assert.equal(fx.retries, 1);
  assert.match(view.html(), /role="alert">Rate expired</);
  assert.equal(view.find(byType('fieldset')).props.disabled, false);
@@ -122,6 +123,58 @@ test('a cross-currency transfer converts with the dated rate, retries the quote 
  assert.equal(attempts[2].exchange_rate, 0.9);
  assert.equal(attempts[2].received, 90);
  assert.equal(calls.closed, 1);
+});
+
+test('a cross-currency transfer can be typed in the currency that arrives, kept exactly, with the fee on top', async () => {
+ fx.rates = { USDUZS: 12263.69 };
+ const som = { id: 'uzs', name: 'Savings account', kind: 'Deposit', currency: 'UZS', amount: 0 };
+ const { view, calls, field, enter, submit, save } = open({ kind: 'transfer', source_id: 'cash', target_id: 'uzs' }, { records: [...records, som] });
+ enter('Net amount received UZS', 5000000);
+ // The amount worked out shows whole; the typed one stays as typed.
+ assert.equal(field('Total amount debited USD').props.value, 408);
+ assert.equal(field('Net amount received UZS').props.value, 5000000);
+ enter('Fee included in these amounts', 2);
+ assert.equal(field('Net amount received UZS').props.value, 5000000, 'a fee never changes the typed amount');
+ assert.equal(field('Total amount debited USD').props.value, 410);
+ assert.ok(view.html().includes(`Savings account: ${usd(5000000, 'UZS')}`));
+ // A new day's rate moves only the amount worked out.
+ fx.rates.USDUZS = 10000; view.update();
+ assert.equal(field('Net amount received UZS').props.value, 5000000);
+ assert.equal(field('Total amount debited USD').props.value, 502);
+ fx.rates.USDUZS = 12263.69; view.update();
+ assert.equal(save().props.disabled, false);
+ await submit();
+ const [movement] = calls.saved;
+ assert.equal(movement.received, 5000000);
+ assert.equal(movement.target_value, 5000000);
+ assert.equal(movement.entered, 'received');
+ assert.equal(movement.exchange_rate, 12263.69);
+ assert.ok(Math.abs(movement.sent - (5000000 / 12263.69 + 2)) < 1e-9);
+ assert.equal(movement.source_value, movement.sent);
+ // Another destination starts again: the typed amount was in the old one's currency.
+ const again = open({ kind: 'transfer', source_id: 'cash', target_id: 'uzs' }, { records: [...records, som] });
+ again.enter('Net amount received UZS', 1000000);
+ again.choose(1, 'dep');
+ assert.equal(again.field('Total amount debited').props.value, 0);
+});
+
+test('the amount that arrives cannot take more than the source holds, and can empty it', async () => {
+ fx.rates = { USDUZS: 12263.69 };
+ const som = { id: 'uzs', name: 'Savings account', kind: 'Deposit', currency: 'UZS', amount: 0 }, purse = { ...wallet, amount: 407.7 };
+ const { calls, field, enter, submit, save, view } = open({ kind: 'transfer', source_id: 'cash', target_id: 'uzs' }, { records: [purse, som] });
+ const { max, maxMessage } = field('Net amount received UZS').props;
+ assert.equal(maxMessage, `Only ${usd(407.7)} available`);
+ assert.equal(field('Net amount received UZS').props.displayFractionDigits, undefined);
+ enter('Net amount received UZS', max);
+ assert.equal(field('Net amount received UZS').props.displayFractionDigits, 2, 'a filled-in maximum shows no calculation tail');
+ assert.equal(field('Net amount received UZS').props.value, max);
+ assert.equal(save().props.disabled, false);
+ enter('Fee included in these amounts', 1);
+ assert.equal(save().props.disabled, true, 'the fee on top is more than the account holds');
+ assert.equal(view.find(byType(ui.FormFooter)).props.blocked, `Only ${usd(407.7)} available`);
+ enter('Fee included in these amounts', 0);
+ await submit();
+ assert.equal(calls.saved[0].sent, 407.7);
 });
 
 test('a cross-currency transfer without a quote has nothing to receive and cannot be saved', () => {
