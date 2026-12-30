@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { fiatCurrency, isoDate as date } from './api-validation';
 import { scheduleDates, type Entry, type Schedule } from './finance';
-import { shiftDay, shiftMonth } from './calendar-days';
+import { daysBetween, shiftDay, shiftMonth } from './calendar-days';
 import { salaryDueDate } from './income-sources';
 export const earningSourceSchema=z.object({
  id:z.string().uuid(),name:z.string().trim().min(1).max(120),kind:z.enum(['Salary','Rent income','Business income','Other income']),
@@ -34,10 +34,10 @@ export function sourceSchedule(source:EarningSource):Entry|null{
 export function selectEarningSource(entry:Entry,source:EarningSource,bonus=false):Partial<Entry>{
  return {earning_source_id:source.id,payment_type:bonus?'bonus':'regular',name:source.name,kind:bonus?'Other income':source.kind,frequency:'Once',recurrence_days:null,end_date:null,business_id:!bonus&&source.kind==='Business income'?source.linked_record_id:null,income_source_id:null,income_due_on:null,earning_due_on:source.mode==='fixed'&&!bonus?salaryDueDate({date:source.start_date!,recurrence_days:source.recurrence_days,frequency:source.frequency!},entry.date):null};
 }
-/** The due date a new receipt from a fixed source settles, as the database names a scheduled payment's (migration 119):
- * the earliest date still open in the month it was received (never after it), else the earliest open one in the month
- * before, else the date of the period it was received in. `settled` holds the source's paid or skipped due dates, so a
- * late payment settles the week it was late for instead of leaving that week open beside a paid one. */
+/** The due date a new receipt from a fixed source starts on (the user's rule of 30 December 2026): the earliest date still
+ * open in the month it was received, due already or not (a schedule counted in days: only one already due, so a week paid a
+ * day late across a month's end keeps its own date); with none there, the open date closest to the day it was
+ * received; with none open, the date of the period it was received in. `settled` holds the paid or skipped due dates. */
 export function openEarningDue(source:EarningSource,receivedOn:string,settled:ReadonlySet<string>):string|null{
  const plan=earningPlan(source);
  return plan&&openScheduleDue(plan,receivedOn,settled);
@@ -46,9 +46,17 @@ export function openEarningDue(source:EarningSource,receivedOn:string,settled:Re
 export const earningPlan=(source:EarningSource):Schedule|null=>source.mode!=='fixed'||!source.start_date||!source.frequency?null:{date:source.start_date,frequency:source.frequency,recurrence_days:source.recurrence_days??null,end_date:source.end_date};
 /** `openEarningDue` for any schedule (an income source or a salary plan). */
 export function openScheduleDue(plan:Schedule,receivedOn:string,settled:ReadonlySet<string>):string{
- const month=receivedOn.slice(0,7)+'-01';
- const open=(from:string,through:string)=>scheduleDates(plan,from,through).find(day=>!settled.has(day));
- return open(month,receivedOn)??open(shiftMonth(month.slice(0,7),-1)+'-01',shiftDay(month,-1))??salaryDueDate(plan,receivedOn);
+ const open=scheduleDueChoices(plan,receivedOn,settled);
+ const away=(day:string)=>Math.abs(daysBetween(receivedOn,day));
+ const ahead=plan.frequency==='Monthly'||plan.frequency==='Yearly';
+ return open.find(day=>day.slice(0,7)===receivedOn.slice(0,7)&&(ahead||day<=receivedOn))??open.reduce<string|undefined>((best,day)=>best&&away(best)<=away(day)?best:day,undefined)??salaryDueDate(plan,receivedOn);
+}
+/** The recorded dates offered beside the open ones, from the period a receipt arrived in up to the next open date: a salary
+ * paid in parts, early or not, adds its next part to one (migration 145). `settled` holds the paid and skipped due dates,
+ * `paid` only the paid ones. */
+export function recordedDueChoices(plan:Schedule,receivedOn:string,settled:ReadonlySet<string>,paid:ReadonlySet<string>):string[]{
+ const next=scheduleDueChoices(plan,receivedOn,settled).find(day=>day>receivedOn)??shiftMonth(receivedOn.slice(0,7),13)+'-01';
+ return scheduleDates(plan,salaryDueDate(plan,receivedOn),next).filter(day=>paid.has(day));
 }
 /** The due dates a receipt on `receivedOn` may be recorded against, oldest first: the open ones from two months before
  * its month through the day it arrived (a late payment), then the next open one after it (a salary paid early, the

@@ -69,21 +69,38 @@ test('a receipt may be recorded against an earlier open date or the next one, fo
  assert.deepEqual(scheduleDueChoices(yearly, '2026-02-20', new Set(['2025-03-15'])), ['2026-03-15']);
 });
 
-test('a late receipt settles the earliest open due date, not the paid one it was received on (CF-043)', () => {
- const { openEarningDue } = loadTS('lib/earning-sources.ts');
+test('a receipt starts on its month\'s open due date, else the closest open one (CF-043, CF-050)', () => {
+ const { openEarningDue, recordedDueChoices, earningPlan } = loadTS('lib/earning-sources.ts');
  const weekly = { id: id(4), name: 'QA Salary Weekly', kind: 'Salary', currency: 'USD', mode: 'fixed', archived: false, amount: 500, frequency: 'Weekly', recurrence_days: null, start_date: '2026-10-02', end_date: null, linked_record_id: null };
- // 2 Oct open, 9 Oct paid: a receipt on 9 Oct pays 2 Oct (it used to name 9 Oct and be refused as already recorded).
+ const monthly = { ...weekly, frequency: 'Monthly', start_date: '2026-08-05' };
+ // December recorded: a receipt on 30 December starts on 5 January; with December open, on 5 December.
+ const recorded = new Set(['2026-08-05', '2026-09-05', '2026-10-05', '2026-11-05', '2026-12-05']);
+ assert.equal(openEarningDue(monthly, '2026-12-30', recorded), '2027-01-05');
+ assert.equal(openEarningDue(monthly, '2026-12-30', new Set([...recorded].slice(0, 4))), '2026-12-05');
+ // This month's date is suggested before it is due, also while last month's is open.
+ assert.equal(openEarningDue(monthly, '2026-12-02', new Set([...recorded].slice(0, 3))), '2026-12-05');
+ // This month recorded and last month's open: the closer of the two neighbours.
+ const gap = new Set(['2026-10-05', '2026-12-05']);
+ assert.equal(openEarningDue(monthly, '2026-12-30', gap), '2027-01-05');
+ assert.equal(openEarningDue(monthly, '2026-12-06', gap), '2027-01-05');
+ // A yearly payment that came a little late pays the date just missed, not next year's.
+ const yearly = { ...weekly, frequency: 'Yearly', start_date: '2025-03-15' };
+ assert.equal(openEarningDue(yearly, '2026-04-03', new Set(['2025-03-15'])), '2026-03-15');
+ // Weekly: the month's earliest open week first, so no week is left open beside a paid one.
  assert.equal(openEarningDue(weekly, '2026-10-09', new Set(['2026-10-09'])), '2026-10-02');
- // Nothing paid yet: the earlier week first, so no week is left open beside a paid one.
  assert.equal(openEarningDue(weekly, '2026-10-09', new Set()), '2026-10-02');
- // Both paid: the period it was received in, which the receipt then adds to as a later payment.
- assert.equal(openEarningDue(weekly, '2026-10-09', new Set(['2026-10-02', '2026-10-09'])), '2026-10-09');
- // Never a date after the receipt.
- assert.equal(openEarningDue(weekly, '2026-10-05', new Set(['2026-10-02'])), '2026-10-02');
- // Nothing open this month yet: last month's open date.
- const monthly = { ...weekly, frequency: 'Monthly', start_date: '2026-08-25' };
- assert.equal(openEarningDue(monthly, '2026-10-03', new Set(['2026-08-25'])), '2026-09-25');
- assert.equal(openEarningDue(monthly, '2026-10-03', new Set(['2026-08-25', '2026-09-25'])), '2026-10-25', 'all paid: this month\'s date, as before');
+ assert.equal(openEarningDue(weekly, '2026-10-09', new Set(['2026-10-02', '2026-10-09'])), '2026-10-16');
+ // A day late across a month's end: still the week it was late for, not next week's.
+ assert.equal(openEarningDue({ ...weekly, start_date: '2026-11-16' }, '2026-12-01', new Set(['2026-11-16', '2026-11-23'])), '2026-11-30');
+ // A plan that ended with every date recorded: the period it was received in.
+ assert.equal(openEarningDue({ ...monthly, end_date: '2026-12-31' }, '2026-12-30', recorded), '2026-12-05');
+ // A further part of a recorded payment may still name its date; an open or skipped one is not offered as recorded.
+ const further = (settled, paid = settled) => recordedDueChoices(earningPlan(monthly), '2026-12-31', settled, paid);
+ assert.deepEqual(further(recorded), ['2026-12-05']);
+ // January's first part came on 30 December: its second part may name January too.
+ assert.deepEqual(further(new Set([...recorded, '2027-01-05'])), ['2026-12-05', '2027-01-05']);
+ assert.deepEqual(further(recorded, new Set()), []);
+ assert.deepEqual(further(new Set()), []);
  // Variable income has no due date.
  assert.equal(openEarningDue({ ...weekly, mode: 'variable' }, '2026-10-09', new Set()), null);
 });

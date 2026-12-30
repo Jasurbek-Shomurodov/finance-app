@@ -369,6 +369,29 @@ test('an income needs an amount, an account and a name', () => {
  reopened.submit();assert.equal(reopened.saves.length,1);
 });
 
+test('a salary received after this month is recorded starts on next month, and may still add to this month (CF-050)', () => {
+ const source={id:'epam',schedule_id:'epam',name:'EPAM',kind:'Salary',currency:'USD',mode:'fixed',archived:false,amount:1000,frequency:'Monthly',recurrence_days:null,start_date:'2026-10-05',end_date:null,linked_record_id:null};
+ const occurrence=(due_on,record_id='epam')=>({record_id,due_on,status:'paid'});
+ const receipt=entry({name:'EPAM',kind:'Salary',earning_source_id:'epam',payment_type:'regular',earning_due_on:'2026-12-05',date:'2026-12-30',amount:80,account_id:'wallet'});
+ const open=occurrences=>incomeForm(receipt,{earningSources:{sources:[source],loading:false,error:'',retry(){}},planning:planning({occurrences})});
+ const dueField=f=>f.r.all(byType('NativeSelect')).find(node=>node.props.leadingIcon&&f.r.all(byType('option')).length&&/^\d{4}-/.test(String(node.props.value)));
+ const f=open(['2026-10-05','2026-11-05','2026-12-05'].map(day=>occurrence(day)));
+ assert.equal(f.state.editing.earning_due_on,'2027-01-05');
+ assert.deepEqual(f.r.all(byType('option')).filter(node=>/^\d{4}-/.test(node.props.value)).map(node=>[node.props.value,text(node)]),[['2026-12-05','5 December 2026 · Paid'],['2027-01-05','5 January 2027']]);
+ // A second part of December's salary: the person's choice is what is saved.
+ f.r.fire(dueField(f),'onChange',{target:{value:'2026-12-05'}});
+ f.submit();
+ assert.deepEqual(f.saves.map(saved=>saved.earning_due_on),['2026-12-05']);
+ // December not recorded (another schedule's payment does not count): December.
+ const late=open([occurrence('2026-10-05'),occurrence('2026-11-05'),occurrence('2026-12-05','other')]);
+ assert.equal(late.state.editing.earning_due_on,'2026-12-05');
+ // A salary recorded against a salary plan follows the same rule.
+ const plan=entry({id:'plan',name:'Day job',kind:'Salary',frequency:'Monthly',date:'2026-12-05',amount:1000});
+ const planned=incomeForm(entry({name:'Day job',kind:'Salary',income_source_id:'plan',income_due_on:'2026-12-05',date:'2026-12-30',amount:80,account_id:'wallet'}),{planning:planning({records:[plan],occurrences:[occurrence('2026-12-05','plan')]})});
+ assert.equal(planned.state.editing.income_due_on,'2027-01-05');
+ assert.deepEqual(planned.r.all(byType('option')).filter(node=>/^\d{4}-/.test(node.props.value)).map(text),['5 December 2026 · Paid','5 January 2027']);
+});
+
 test('a new one-time income offers Save and add another; a saved one, a schedule and a salary plan do not', () => {
  const f=incomeForm(entry());
  const another=f.button('Save and add another');
