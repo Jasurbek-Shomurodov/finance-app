@@ -3,7 +3,9 @@ import { useEffect, useEffectEvent, useRef, useState, type Dispatch, type SetSta
 import { normalizeEntry, type Entry } from '@/lib/finance';
 import { recordsRequestKey } from '@/lib/record-filters';
 import { refreshRead } from '@/lib/refresh-read';
+import { keepReply, keptReply, repliesVersion } from '@/lib/kept-replies';
 
+type Page = { records: Entry[]; total: number; page: number };
 type Read = { user: string | null; demo: boolean; section: string; sectionKey: string; currencyFilter: string; serverPage: number; reload: number; serverPaginationKey: string; requestKey: string };
 
 /** A signed-in account's records, a page at a time for the open section, and once per reload the summary of every
@@ -19,9 +21,13 @@ export function useRecordReads({ user, demo, section, sectionKey, currencyFilter
     const summaryCache = useRef({ loaded: false, revision: -1 });
     const lastLoadedKey = useEffectEvent(() => loadedKey);
     const receiveServerPage = useEffectEvent(onPage);
+    const showPage = useEffectEvent((page: Page) => { setRows(page.records.map(normalizeEntry)); setRecordTotal(page.total); setLoadedKey(recordsRequestKey(user, sectionKey, currencyFilter, page.page)); receiveServerPage(page.page); });
     useEffect(() => {
         if (!user || demo || section === 'Settings') return;
-        const controller = new AbortController();
+        const controller = new AbortController(), version = repliesVersion();
+        // A section opened again shows the page it last had while the read below runs again.
+        const kept = lastLoadedKey() === requestKey ? undefined : keptReply<Page>('records:' + requestKey);
+        if (kept) queueMicrotask(() => { if (!controller.signal.aborted) showPage(kept); });
         const markLoading = setTimeout(() => { if (!controller.signal.aborted) setRecordsLoading(true); }, 0);
         const params = new URLSearchParams({ page: String(serverPage), section: sectionKey, summary: summaryCache.current.loaded && summaryCache.current.revision === reload ? '0' : '1' });
         if (currencyFilter) params.set('currency', currencyFilter);
@@ -30,9 +36,10 @@ export function useRecordReads({ user, demo, section, sectionKey, currencyFilter
             if (!response.ok) throw Error(data.error);
             if (controller.signal.aborted) return;
             setError(previous => previous === recordReadError.current ? '' : previous);
-            setRows(data.records.map(normalizeEntry)); setRecordTotal(data.total);
+            const page = { records: data.records, total: data.total, page: data.page };
+            keepReply('records:' + recordsRequestKey(user, sectionKey, currencyFilter, data.page), JSON.stringify(page), version);
             if (data.summary) { setSummary(data.summary.map(normalizeEntry)); setBusinesses(data.businesses || []); setSummaryLoaded(true); summaryCache.current = {loaded:true,revision:reload}; }
-            setLoadedKey(recordsRequestKey(user,sectionKey,currencyFilter,data.page)); receiveServerPage(data.page);
+            showPage(page);
         }).catch(error => { if (!controller.signal.aborted) { recordReadError.current=error.message; setError(error.message); if (lastLoadedKey() !== requestKey) { setRows([]); setRecordTotal(0); setLoadedKey(requestKey); } } })
           .finally(() => { clearTimeout(markLoading); if (!controller.signal.aborted) setRecordsLoading(false); });
         return () => { clearTimeout(markLoading); controller.abort(); };

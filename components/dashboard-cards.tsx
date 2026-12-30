@@ -49,7 +49,7 @@ export function RecentTransactionsCard({ owner = null, demo = false, revision = 
  const names = recent.map(record => categoryName(record, categories, t)), named = namesCategory(names.map(kind => ({ kind })));
  return <section className="panel overview-panel dashboard-transactions">
   <PanelTitle title={t('Transactions')}><DrawerLink href="/transactions">{t('View all')}</DrawerLink></PanelTitle>
-  {owner && !demo && remote.loading ? <LoadingPlaceholder label={t('Loading records…')} rows={4}/> : owner && !demo && remote.error ? <InlineError message={t(remote.error)} onRetry={remote.retry}/> : recent.length ? <ul className="overview-list overview-due">{recent.map((record, index) => {
+  {owner && !demo && remote.awaiting ? <LoadingPlaceholder label={t('Loading records…')} rows={4}/> : owner && !demo && remote.error ? <InlineError message={t(remote.error)} onRetry={remote.retry}/> : recent.length ? <ul className="overview-list overview-due">{recent.map((record, index) => {
    const incoming = income.includes(record.kind);
    const row = <><CategoryIcon kind={customCategory(record, categories) ?? record.kind}/><span>{shownName(record, t)}<small>{named[index] && <>{names[index]} · </>}{formatDate(record.date, locale)}</small></span><strong className={incoming ? 'positive' : undefined}>{incoming ? '+' : ''}{entered(Math.abs(signedAmount(record)), record.currency)}</strong></>;
    // A row that opens its details is a real button inside the list item, so the list stays a list for screen readers.
@@ -130,7 +130,7 @@ export function useMonthBudget({ owner = null, demo = false, revision = 0, budge
  const covered = new Set(rows.filter(row => (row.budget ?? 0) > 0 || (budget.state.mode === 'flex' && row.type === 'flexible')).map(row => row.key));
  // A budget is set once an amount was saved for spending this month; bills alone plan themselves and are no budget.
  const budgeted = [...rows.map(row => row.key), flexBucketKey].some(key => (budgetAmountFor(budget.state.amounts, key, month)?.amount ?? 0) > 0);
- const loading = !!((live && remote.loading) || budget.loading);
+ const loading = !!((live && remote.awaiting) || budget.loading);
  const error = budget.error || (live ? remote.error : '');
  return { month, rows, plan, spent, watched, over, covered, budgeted, loading, error, missing: history.get(month)?.missing ?? 0, retry: () => { budget.retry(); remote.retry(); } };
 }

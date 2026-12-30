@@ -67,3 +67,12 @@ test('a failed key download returns null so the caller can fall back to Supabase
  const verify=tokenVerifier(issuer,{now:()=>nowMs,fetchKeys:async()=>{throw Error('offline');}});
  assert.equal(await verify(await sign(key,claims())),null);
 });
+
+test('reads that arrive together share one key download, and a failed one is asked again',async()=>{
+ const key=await keyPair('k1'),{state,verify}=setup([key]),token=await sign(key,claims());
+ const users=await Promise.all(Array.from({length:19},()=>verify(token)));
+ assert.ok(users.every(user=>user?.email==='a@example.com'));assert.equal(state.fetches,1);
+ let down=true,asked=0;
+ const retry=tokenVerifier(issuer,{now:()=>nowMs,fetchKeys:async()=>{asked++;if(down)throw Error('offline');return [key.jwk];}});
+ assert.deepEqual(await Promise.all([retry(token),retry(token)]),[null,null]);down=false;assert.ok(await retry(token));assert.equal(asked,2);
+});

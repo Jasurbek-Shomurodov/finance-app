@@ -14,7 +14,7 @@ const cards=loadTS('components/dashboard-cards.tsx',{
  '@/components/language-provider':{useLanguage:()=>({locale:'en-US',t})},
  '@/lib/deposit-interest':{...realDeposit,depositToday:()=>today,depositMonth:()=>month},
  '@/lib/expense-plans':{expensePlanMonth:()=>month},
- '@/hooks/use-owner-resource':{useOwnerResource:(url,owner,enabled,revision,empty)=>{resources.push({url,owner,enabled,revision});return {data:remote.data??empty,loading:remote.loading,error:remote.error??'',retry(){}};}},
+ '@/hooks/use-owner-resource':{useOwnerResource:(url,owner,enabled,revision,empty)=>{resources.push({url,owner,enabled,revision});return {data:remote.data??empty,loading:remote.loading,awaiting:remote.awaiting??false,error:remote.error??'',retry(){}};}},
  '@/components/budget/budget-rows':{BudgetProgress:({row})=>React.createElement('meter',{'data-progress':row.progress.toFixed?String(Math.round(row.progress*100)):'','data-remaining':String(row.remaining)})},
  '@/lib/investment-goals':{investmentGoalCompletion:goal=>completion.get(goal.id)??null},
  'next/link':{__esModule:true,default:({children,href,...props})=>React.createElement('a',{href,...props},children)},
@@ -49,9 +49,11 @@ test('Transactions shows the newest income and spending with formatted dates and
 
 test('a signed-in owner reads the month from the server, with a loading state, and the sample workspace does not',()=>{
  resources.length=0;
- remote={data:planning([{...entry('Rent','Rent expense','800','2026-10-02'),quantity:'1',cost:'0',rate:'0'}]),loading:true};
+ remote={data:planning([{...entry('Rent','Rent expense','800','2026-10-02'),quantity:'1',cost:'0',rate:'0'}]),loading:true,awaiting:true};
  assert.match(plain(render(cards.RecentTransactionsCard,{owner:'me',revision:3,data:planning()})),/Loading records…/);
  assert.deepEqual(resources.at(-1),{url:'/api/planning?scope=review&month=2026-10',owner:'me',enabled:true,revision:3});
+ // Opened again: the last reply stays on screen while the read runs behind it.
+ remote.awaiting=false;assert.match(plain(render(cards.RecentTransactionsCard,{owner:'me',data:planning()})),/\$800/);
  remote.loading=false;
  const html=render(cards.RecentTransactionsCard,{owner:'me',data:planning()});
  assert.match(html,/<strong>\$800<\/strong>/,'server amounts are normalised to numbers');
@@ -135,7 +137,7 @@ test('Budget waits for loading, falls back to the market rate and invites a plan
  budget={state:{mode:'category',applyForward:false,categories:[],amounts:[]},loading:true};
  assert.match(plain(render(cards.BudgetCard,{budget,data:planning(),currency:'USD',market:null,splits:[]})),/Loading records…/);
  budget={...budget,loading:false};
- remote={data:planning(),loading:true};
+ remote={data:planning(),loading:true,awaiting:true};
  assert.match(plain(render(cards.BudgetCard,{budget,owner:'me',data:planning(),currency:'USD',market:null,splits:[]})),/Loading records…/);
  remote={data:planning([{...entry('Food','Living expense','30','2026-10-02'),quantity:'1',cost:'0',rate:'0'}]),loading:false};
  budget={state:{mode:'category',applyForward:false,categories:[],amounts:[amount('Living expense',100)]},loading:false};

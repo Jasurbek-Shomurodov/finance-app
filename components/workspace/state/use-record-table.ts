@@ -44,7 +44,7 @@ export function useRecordTable({ user, demo, section, locale, currency, market, 
     // The history lists each transaction as entered, so it needs no rate and never loses a currency.
     const historyParams=new URLSearchParams({...filters,page:String(page)});
     const historyPage=useOwnerResource('/api/transaction-history?'+historyParams,user,remoteHistory,reload,emptyHistoryPage);
-    const view = recordTableView({ demo, section, sectionKey, locale, currency, market, rows, current, planningRecords: planning.data.records, planningLoading: planning.loading, filters, currencyFilter, page, historyOnly, remoteHistory, useFilteredRecords, historyPage: historyPage.data, historyLoading: historyPage.loading, recordTotal: reads.recordTotal, loadedKey: reads.loadedKey, requestKey });
+    const view = recordTableView({ demo, section, sectionKey, locale, currency, market, rows, current, planningRecords: planning.data.records, planningLoading: planning.loading, filters, currencyFilter, page, historyOnly, remoteHistory, useFilteredRecords, historyPage: historyPage.data, historyLoading: historyPage.awaiting, recordTotal: reads.recordTotal, loadedKey: reads.loadedKey, requestKey });
     const showFirstPage = () => setPageState({ key: paginationKey, page: 1 });
     const showPage = (next: number) => setPageState({ key: paginationKey, page: next });
     /** Signing out starts the table again from nothing. */

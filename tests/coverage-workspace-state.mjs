@@ -44,7 +44,7 @@ globalThis.fetch = async (url, options = {}) => {
 };
 const flush = () => new Promise(resolve => setTimeout(resolve, 0));
 
-const shown = { saved: 0, errors: [] }, router = { pushed: [], replaced: [], push(path) { this.pushed.push(path); }, replace(path) { this.replaced.push(path); } };
+const shown = { saved: 0, errors: [] }, router = { pushed: [], replaced: [], refresh() {}, push(path) { this.pushed.push(path); }, replace(path) { this.replaced.push(path); } };
 let pathname = '/', marketReply = null, languageCalls = [];
 const household = { state: null, loading: false, attribute: async () => 3, setAccountOwner: async () => 4 };
 const r = createRenderer();

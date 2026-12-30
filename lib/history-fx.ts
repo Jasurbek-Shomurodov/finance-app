@@ -39,20 +39,49 @@ export function thinRates(rows: readonly FxPoint[], today: string): FxPoint[] {
  return points;
 }
 
-/** The kept rates of `currencies` from a few days before `from` through `to`, oldest first. The span is read in windows
- * of one page each, together. Nothing kept, no server key or a failed read answers with no points: the history then
+/** The first day of the week after `day`'s. */
+const nextWeek = (day: string) => new Date((Math.floor(Date.parse(day + 'T00:00:00Z') / weekMs) + 1) * weekMs).toISOString().slice(0, 10);
+type QuotedDay = { day: string } & Record<string, unknown>;
+/** The first kept day of each week from `start` through `end`, oldest first, the weeks counted as `thinRates` counts them. */
+async function weekly(start: string, end: string, named: (days: string[]) => Promise<QuotedDay[]>, between: (start: string, end: string) => Promise<QuotedDay[]>): Promise<QuotedDay[]> {
+ if (start > end) return [];
+ const firsts: string[] = [];
+ for (let day = start; day <= end; day = nextWeek(day)) firsts.push(day);
+ const parts: string[][] = [];
+ for (let index = 0; index < firsts.length; index += 150) parts.push(firsts.slice(index, index + 150));
+ const rows = (await Promise.all(parts.map(named))).flat(), kept = new Set(rows.map(row => row.day));
+ const missing = firsts.filter(day => !kept.has(day));
+ if (!missing.length) return rows;
+ // Missing weeks next to each other are one span: a history older than the tables misses years of them.
+ const spans: Array<{ from: string; to: string }> = [];
+ firsts.forEach((day, index) => {
+  if (kept.has(day)) return;
+  const last = index + 1 < firsts.length ? shiftDay(firsts[index + 1], -1) : end, open = spans.at(-1);
+  if (open && shiftDay(open.to, 1) === day) open.to = last; else spans.push({ from: day, to: last });
+ });
+ const filled = (await Promise.all(spans.map(span => between(span.from, span.to)))).flat();
+ return [...rows, ...filled].sort((a, b) => a.day.localeCompare(b.day));
+}
+
+/** The kept rates of `currencies` from a few days before `from` through `to`, oldest first. The latest
+ * `dailyDays` are read whole and older weeks by one day each, together. Nothing kept, no server key or a failed read answers with no points: the history then
  * converts at today's rates, as it did before day rates were kept. */
 export async function keptHistoryRates(from: string, to: string, currencies: readonly string[], db: ServiceDatabase | null = serviceDatabase()): Promise<FxPoint[]> {
  const wanted = currencies.filter(currency => code.test(currency) && currency !== 'USD');
  if (!db || !wanted.length || !validDay(from) || !validDay(to) || from > to) return [];
  const select = ['day', ...wanted.map(currency => `${currency}:rates->${currency}`)].join(',');
- const windows: Array<[string, string]> = [];
- for (let start = shiftDay(from, -leadDays); start <= to; start = shiftDay(start, pageSize)) {
-  const end = shiftDay(start, pageSize - 1);
-  windows.push([start, end < to ? end : to]);
- }
+ const read = (filter: string) => db.read<QuotedDay[]>(`/rest/v1/exchange_rate_days?select=${select}&${filter}&order=day.asc&limit=${pageSize}`);
+ const between = (start: string, end: string) => {
+  const pages: Array<Promise<QuotedDay[]>> = [];
+  for (let day = start; day <= end; day = shiftDay(day, pageSize)) { const last = shiftDay(day, pageSize - 1); pages.push(read(`day=gte.${day}&day=lte.${last < end ? last : end}`)); }
+  return Promise.all(pages).then(list => list.flat());
+ };
+ const start = shiftDay(from, -leadDays), recent = shiftDay(to, -dailyDays);
  try {
-  const pages = await Promise.all(windows.map(([start, end]) => db.read<Array<{ day: string } & Record<string, unknown>>>(`/rest/v1/exchange_rate_days?select=${select}&day=gte.${start}&day=lte.${end}&order=day.asc&limit=${pageSize}`)));
+  // Older than `dailyDays` only one day a week is kept (`thinRates`), so only that day is asked for; a week whose first
+  // day is not kept is read whole, for the first of its days that is.
+  const [older, latest] = await Promise.all([weekly(start, shiftDay(recent, -1), days => read(`day=in.(${days.join(',')})`), between), between(start > recent ? start : recent, to)]);
+  const pages = [older, latest];
   const rows = pages.flat().map(({ day, ...quoted }) => {
    const rates: Record<string, number> = { USD: 1 };
    for (const currency of wanted) {

@@ -71,17 +71,18 @@ test('days are read from the database alone: a day not kept is simply missing, a
  assert.equal((await dayTables(['2026-09-01'], { db: { read: async () => { throw Error('missing'); } }, today: '2026-10-20' })).size, 0);
 });
 
-test('a payment day\'s rate comes from the kept tables; a pair or day they lack goes to the live feed', async () => {
+test('a payment day\'s rate comes from the kept tables; a pair they lack goes to the fallback, a day they lack reads the rates in force', async () => {
  const reads = [], live = [];
- const db = { read: async path => { reads.push(path); return [{ day: '2026-10-05', rates: { USD: 1, UZS: 11772.95, EUR: 0.9 } }]; }, write: async () => new Response(null, { status: 201 }) };
+ const db = { read: async path => { reads.push(path); return path.includes('2026-08-06') ? [] : [{ day: '2026-10-05', rates: { USD: 1, UZS: 11772.95, EUR: 0.9 } }]; }, write: async () => new Response(null, { status: 201 }) };
  const rate = keptDayRate({ db, today: '2026-10-20' }, async (from, to, date) => { live.push([from, to, date]); return 7; });
  assert.equal(await rate('UZS', 'USD', '2026-10-05'), 1 / 11772.95);
  assert.equal(await rate('USD', 'EUR', '2026-10-05'), 0.9);
  assert.equal(reads.length, 1, 'a day is read once for every pair');
  assert.equal(await rate('UZS', 'GBP', '2026-10-05'), 7);
- assert.equal(await rate('UZS', 'USD', '2026-10-06'), 7);
- assert.deepEqual(live, [['UZS', 'GBP', '2026-10-05'], ['UZS', 'USD', '2026-10-06']]);
- await assert.rejects(keptDayRate({ db, today: '2026-10-20' })('UZS', 'USD', '2026-10-06'));
+ assert.equal(await rate('UZS', 'USD', '2026-10-06'), 1 / 11772.95, 'the latest kept day of the week before is in force');
+ assert.equal(await rate('UZS', 'USD', '2026-08-06'), 7);
+ assert.deepEqual(live, [['UZS', 'GBP', '2026-10-05'], ['UZS', 'USD', '2026-08-06']]);
+ await assert.rejects(keptDayRate({ db, today: '2026-10-20' })('UZS', 'USD', '2026-08-06'));
 });
 
 test('a read attaches each transaction\'s and each transfer\'s day, cut to the currencies it can be shown in', async () => {
@@ -284,4 +285,31 @@ test('migration 150 saves each transaction with its day\'s rates, whatever saves
   assert.ok((await d.query('SELECT finance_capabilities() AS c')).rows[0].c.schema_version >= 150);
   await assert.rejects(d.query(`UPDATE finance_records SET day_rates='{"UZS":1}', frequency='Monthly' WHERE id=$1`, [sqlId(13)]).then(() => d.query(`ALTER TABLE finance_records DISABLE TRIGGER keep_transaction_day_rates`)).then(() => d.query(`UPDATE finance_records SET day_rates='{"UZS":1}' WHERE id=$1`, [sqlId(13)])), /finance_records_day_rates/, 'a table is in units per dollar');
  } finally { await d.close(); }
+});
+
+test('a page of payments on many days asks for all of them in one request, through every shared layer', async () => {
+ const { sharedDayRate } = loadTS('lib/day-rates.ts'), reads = [];
+ const days = Array.from({ length: 12 }, (_, index) => `2026-09-${String(index + 1).padStart(2, '0')}`);
+ // The 3rd is not kept, as the provider sometimes skips a day: it reads the 2nd's rates.
+ const kept = days.filter(day => day !== '2026-09-03').map(day => ({ day, rates: { USD: 1, UZS: 12000 + Number(day.slice(8)) } }));
+ const db = { read: async path => {
+  reads.push(path);
+  const named = path.match(/day=in\.\((.*)\)/)?.[1].split(',');
+  if (named) return kept.filter(row => named.includes(row.day));
+  const [, from, to] = path.match(/day=gte\.([\d-]+)&day=lte\.([\d-]+)/);
+  return kept.filter(row => row.day >= from && row.day <= to).map(({ day }) => ({ day }));
+ } };
+ const rate = sharedDayRate(sharedDayRate(keptDayRate({ db, today: '2026-10-20' }, async () => assert.fail('nothing is missing'))));
+ const answers = await Promise.all([...days, ...days].map(day => rate('USD', 'UZS', day)));
+ assert.deepEqual(answers.slice(0, 4), [12001, 12002, 12002, 12004]);
+ assert.equal(reads.filter(path => path.includes('select=day,rates')).length, 2, 'the days together, then the one stand-in');
+ assert.equal(reads.length, 3);
+ await rate('USD', 'UZS', '2026-09-05'); assert.equal(reads.length, 3, 'a day already read is not asked again');
+});
+
+test('a rates request that fails once never answers a kept day with the day before it', async () => {
+ const kept = [{ day: '2026-10-04', rates: { USD: 1, UZS: 12000 } }, { day: '2026-10-05', rates: { USD: 1, UZS: 13000 } }];
+ let asked = 0;
+ const db = { read: async path => { if (!asked++) throw Error('timeout'); const named = path.match(/day=in\.\((.*)\)/)?.[1].split(','); return named ? kept.filter(row => named.includes(row.day)) : kept.map(({ day }) => ({ day })); } };
+ assert.equal(await keptDayRate({ db, today: '2026-10-20' })('USD', 'UZS', '2026-10-05'), 13000);
 });

@@ -7,6 +7,9 @@ const nextConfig: NextConfig = {
  // WasmHash (Node 24), and CI and Vercel build from a clean checkout anyway. Left out of development, where it does
  // nothing and the dev server warns that it cannot use it.
  ...(process.env.NODE_ENV==='production'?{webpack(config,{dev}){if(!dev)config.cache=false;return config;}} satisfies NextConfig:{}),
+ // A page opened again within five minutes needs nothing from the server: every figure comes from the API
+ // reads, and signing in or out drops the pages kept (use-session-routing.ts).
+ experimental:{staleTimes:{dynamic:300}},
  // The scheduled Telegram reports are drawn on the server in the bundled font (lib/report-card-render.ts).
  outputFileTracingIncludes:{'/api/cron/telegram-*':['./public/fonts/NotoSans-Regular.ttf']},
  // The Accounts page became the Accounts section of Investments (14 December 2026); old links and bookmarks land there.

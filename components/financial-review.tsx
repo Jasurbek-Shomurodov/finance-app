@@ -71,8 +71,8 @@ export function MonthlyReview({data:providedData,owner,demo=false,revision=0,too
  const rates=marketRates(market),splits=tools.data.splits;
  const result=useMemo(()=>monthlyReview(data.records,splits,snapshots,month,currency,today,data.activity,rates,data.investmentLinks),[data,splits,snapshots,month,currency,today,rates]);
  const money=(amount:number)=>formatMoney(amount,currency,locale);
- if(compact&&live&&remote.loading)return <CashflowSummarySkeleton/>;
- if(live&&(remote.loading||remote.error))return <section className="panel tools-panel monthly-review"><h2>{t('Monthly review')} · {formatMonthYear(month,locale)}</h2>{remote.error?<InlineError message={t(remote.error)} onRetry={remote.retry}/>:<LoadingPlaceholder label={t('Loading records…')} rows={3}/>}</section>;
+ if(compact&&live&&remote.awaiting)return <CashflowSummarySkeleton/>;
+ if(live&&(remote.awaiting||remote.error))return <section className="panel tools-panel monthly-review"><h2>{t('Monthly review')} · {formatMonthYear(month,locale)}</h2>{remote.error?<InlineError message={t(remote.error)} onRetry={remote.retry}/>:<LoadingPlaceholder label={t('Loading records…')} rows={3}/>}</section>;
  // A month with an amount no rate converts shows no total: — with the note, never a partial figure (MONEY-008).
  if(compact)return <CompactReview result={result} estimates={estimates} running={running} unknown={!!tools.error||!!result.missing} loading={tools.loading} money={money}/>;
  const previous=monthlyReview(data.records,splits,snapshots,shiftMonth(month,-1),currency,today,data.activity,rates,data.investmentLinks);

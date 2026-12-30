@@ -1,10 +1,10 @@
 "use client";
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { preloadCharts } from '@/components/charts-lazy';
 import { isPreviewFrame, previewPath, previewReady, whenLoaded } from '@/lib/app-preview';
 import { signInPath } from '@/lib/sign-in-path';
 
-type Router = { push: (path: string) => void; replace: (path: string) => void };
+type Router = { push: (path: string) => void; replace: (path: string) => void; refresh: () => void };
 
 /** Where a visitor may be: signed out, only the product tour and the sign-in page; signed in, anywhere but sign-in.
  * Inside a public page's app preview the app opens its sample workspace by itself and shows the screen the page asks
@@ -26,6 +26,10 @@ export function useSessionRouting({ ready, user, demo, pathname, router, pending
         // Signed out, only the product tour and the sign-in page are open; signed in, the sign-in page has nothing to show.
         if (ready && (user || demo ? pathname === signInPath : pathname !== '/' && pathname !== signInPath)) router.replace('/');
     }, [ready, user, demo, pathname, router]);
+    // Visited pages are reused for a few minutes (`staleTimes` in next.config.ts), and the layout around them names who is
+    // signed in: signing in or out drops them, so no page opens as the person before.
+    const person = useRef<string | null | undefined>(undefined);
+    useEffect(() => { if (!ready) return; const before = person.current; person.current = user; if (before !== undefined && before !== user) router.refresh(); }, [ready, user, router]);
     // Someone following an invite link signs in (or up) first.
     useEffect(() => { if (ready && !user && !demo && pendingInvite && pathname === '/') router.replace(signInPath); }, [ready, user, demo, pendingInvite, pathname, router]);
     return preview;

@@ -10,7 +10,10 @@ const decode=(part:string)=>Uint8Array.from(atob(part.replace(/-/g,'+').replace(
 const json=(part:string)=>JSON.parse(new TextDecoder().decode(decode(part)));
 export function tokenVerifier(issuer:string,deps:Deps){
  let cache:{at:number;keys:Map<string,CryptoKey>}|null=null;
- async function load(){
+ let loading:Promise<Map<string,CryptoKey>>|null=null;
+ // A page's reads arrive together: they wait for one download of the keys rather than starting one each.
+ const load=()=>loading??=download().finally(()=>{loading=null;});
+ async function download(){
   const keys=new Map<string,CryptoKey>();
   for(const jwk of await deps.fetchKeys())if(jwk.kid&&jwk.kty==='EC'&&jwk.crv==='P-256')keys.set(jwk.kid,await crypto.subtle.importKey('jwk',{kty:jwk.kty,crv:jwk.crv,x:jwk.x,y:jwk.y},{name:'ECDSA',namedCurve:'P-256'},false,['verify']));
   cache={at:deps.now(),keys};return keys;

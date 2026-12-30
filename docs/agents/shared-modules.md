@@ -46,6 +46,11 @@
 - Client requests: `requestJson` from `lib/api-client.ts`; owner resources load
   through `useOwnerResource`. A screen's reads that need only the owner start beside the workspace's
   through `lib/section-reads.ts` (`warmRead`), under the same URL and revision the card asks with.
+- What a screen shows when it is opened again: `lib/kept-replies.ts`, through `useOwnerResource` (31 December 2026). The
+  last reply shows at once (`initialLoading` false) while the read runs again (`loading`), so a skeleton waits for
+  `initialLoading`, and a figure that adds several reads for `awaiting` (also true after a save until the new answer). Every save through `requestJson` forgets all of them; a write sent any other way calls
+  `forgetReplies()` itself.
+- A rate per payment day: `keptDayRate`, which asks for all the days of one read in one request. Never look a day up in a loop.
 - Reads in one route that do not need each other's answer start together. Rows dated for the viewer
   (`withViewerDayRates`, `lib/viewer-day-rates.ts`) get the currencies from `preferredCurrencies(auth)`
   started beside the rows' own read. A rate-limit check stays in front of the read it guards.

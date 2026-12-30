@@ -5,6 +5,7 @@
 // the Telegram bot share the same validation, paths and save steps.
 import { z } from 'zod';
 import { uuid } from './api-validation';
+import { forgetReplies } from './kept-replies';
 
 const attachmentBucket = 'attachments';
 const maxAttachmentBytes = 10 * 1024 * 1024;
@@ -245,6 +246,7 @@ export async function uploadAttachment(file: Blob & { name: string }, recordId: 
  if (!checked.ok) throw Error(attachmentProblemMessages[checked.problem]);
  const post = async (action: string, data: unknown) => {
   const response = await fetcher('/api/record-attachments', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, data }) });
+  forgetReplies();
   const result = await response.json().catch(() => ({})) as { error?: string };
   if (!response.ok) throw Error(result.error ?? attachmentErrors.unavailable);
   return result;

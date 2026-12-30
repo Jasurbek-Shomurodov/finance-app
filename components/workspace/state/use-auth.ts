@@ -2,6 +2,7 @@
 import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import { requestJson } from '@/lib/api-client';
 import { refreshRead } from '@/lib/refresh-read';
+import { forgetReplies } from '@/lib/kept-replies';
 import { useVisitor } from '@/components/visitor-context';
 
 const authErrors: Record<string, string> = { google_setup: 'Google sign-in is awaiting setup. You can still sign in with email.', google_unavailable: 'Google sign-in is temporarily unavailable. Please try again.', google_cancelled: 'Google sign-in was not completed. Please try again.', google_expired: 'Your sign-in attempt expired. Please start again.', google_failed: 'Google sign-in failed. Please try again or use email.' };
@@ -27,7 +28,9 @@ export function useAuth({ setError, setBusy }: { setError: Dispatch<SetStateActi
             setConfigured(d.configured);
             if (d.next) { window.location.replace(d.next); return; }
             // The check's answer wins: a session ended elsewhere signs this page out too.
-            setUser(d.user ? d.user.email : null);
+            const email = d.user ? d.user.email : null;
+            if (known && email !== known) forgetReplies();
+            setUser(email);
         }).catch(e => setError(e.message)).finally(() => setReady(true));
         // Once per load: the setters it receives are state setters, which never change.
     }, []); // eslint-disable-line react-hooks/exhaustive-deps

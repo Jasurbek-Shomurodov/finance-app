@@ -36,7 +36,7 @@ export function useSpendingPace({ owner = null, demo = false, revision = 0, data
  const review = (target: string, cutoff: string) => monthlyReview(data.records, splits, [], target, currency, cutoff, data.activity, rates, data.investmentLinks);
  // A shorter previous month is whole by its last day.
  const sameDay = `${previousMonth}-${String(Math.min(Number(today.slice(8, 10)), monthDays(previousMonth))).padStart(2, '0')}`;
- return { pace, month: review(month, today), before: review(previousMonth, sameDay), previous: review(previousMonth, monthEnd(previousMonth)), data, rates, loading: live && remote.loading, error: live ? remote.error : '', retry: remote.retry };
+ return { pace, month: review(month, today), before: review(previousMonth, sameDay), previous: review(previousMonth, monthEnd(previousMonth)), data, rates, loading: live && remote.awaiting, error: live ? remote.error : '', retry: remote.retry };
 }
 export type SpendingPaceState = ReturnType<typeof useSpendingPace>;
 

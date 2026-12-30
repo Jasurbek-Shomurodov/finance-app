@@ -3,8 +3,9 @@ import { showSaved } from '@/lib/feedback';
 import { useEffect,useRef,useState } from 'react';
 import { refreshRead } from '@/lib/refresh-read';
 import { requestJson } from '@/lib/api-client';
+import { dropReplies,forgetReplies,keepReply,keptReply,repliesVersion } from '@/lib/kept-replies';
 
-type SharedRead={url:string;controller:AbortController;readers:number;answered?:boolean;reply:Promise<{ok:boolean;text:string}>};
+type SharedRead={url:string;/** `repliesVersion` when it started: after a save, a new reader asks again. */version:number;controller:AbortController;readers:number;answered?:boolean;reply:Promise<{ok:boolean;text:string}>};
 const sharedReads=new Map<string,SharedRead>();
 /** How long an early read (`warmRead`) stays shared once answered, for the card that shows it to find. */
 const keepAnsweredMs=20_000;
@@ -16,8 +17,8 @@ export const ownerReadKey=(owner:string,url:string,revision:number,retry=0)=>`${
  * reader has let go of it, and forgotten when it answers; an early read (`keep`) keeps a good answer for `keepAnsweredMs`. */
 export function sharedRead(key:string,url:string,signal:AbortSignal,keep=false):Promise<{ok:boolean;text:string}>{
  let read=sharedReads.get(key);
- if(!read){
-  const controller=new AbortController(),started:SharedRead={url,controller,readers:0,reply:refreshRead(url,{signal:controller.signal}).then(async response=>({ok:response.ok,text:await response.text()}))};
+ if(!read||read.version!==repliesVersion()){
+  const controller=new AbortController(),started:SharedRead={url,version:repliesVersion(),controller,readers:0,reply:refreshRead(url,{signal:controller.signal}).then(async response=>({ok:response.ok,text:await response.text()}))};
   sharedReads.set(key,started);read=started;
   const forget=()=>{if(sharedReads.get(key)===started)sharedReads.delete(key);};
   started.reply.then(reply=>{if(!keep||!reply.ok)return forget();started.answered=true;setTimeout(forget,keepAnsweredMs);},forget);
@@ -29,7 +30,7 @@ export function sharedRead(key:string,url:string,signal:AbortSignal,keep=false):
  return joined.reply;
 }
 /** Signing out forgets every read kept or under way: a later account on this page never finds the last one's reply. */
-export function forgetSharedReads(){for(const read of sharedReads.values())read.controller.abort();sharedReads.clear();}
+export function forgetSharedReads(){for(const read of sharedReads.values())read.controller.abort();sharedReads.clear();forgetReplies();}
 /** Starts a read before the card that shows it mounts (the dashboard's reads, as soon as the owner is known), so the card
  * finds the reply under way or answered. The read is never cancelled by a reader leaving. */
 export function warmRead(owner:string,url:string,revision:number){void sharedRead(ownerReadKey(owner,url,revision),url,new AbortController().signal,true).catch(()=>undefined);}
@@ -50,22 +51,30 @@ function useResource<T>({url,owner,enabled,revision,empty,fallback='Could not lo
  useEffect(()=>{current.current=enabled&&owner?scope:'';return()=>{current.current='';};},[scope,enabled,owner]);
  const [retryCount,setRetry]=useState(0);
  const key=ownerReadKey(owner??'',url,revision,retryCount);
- const [state,setState]=useState<{scope:string;key:string;data:T;error:string}>({scope:'',key:'',data:empty,error:''});
+ const [state,setState]=useState<{scope:string;key:string;data:T;error:string;/** The read a kept reply stands in for while it runs. */keptFor?:string}>({scope:'',key:'',data:empty,error:''});
  useEffect(()=>{
-  if(!owner||!enabled)return;
-  const controller=new AbortController();request.current=controller;
+  if(!owner)return dropReplies();
+  if(!enabled)return;
+  const controller=new AbortController(),version=repliesVersion();request.current=controller;
   sharedRead(key,url,controller.signal).then(reply=>{
    const result=parseReply<T>(reply,fallback);
-   if(!controller.signal.aborted)setState({scope,key,data:result,error:''});
+   if(controller.signal.aborted)return;
+   keepReply(scope,reply.text,version);setState({scope,key,data:result,error:''});
   }).catch(error=>{if(!controller.signal.aborted)setState(previous=>({scope,key,data:previous.scope===scope?previous.data:empty,error:error.message}));});
   return()=>controller.abort();
  },[url,owner,enabled,key,scope,empty,fallback]);
  if((!owner||!enabled)&&state.scope)setState({scope:'',key:'',data:empty,error:''});
+ // Opened again: the last reply shows at once (`initialLoading` is false) while the read above runs again (`loading`).
+ else if(owner&&enabled&&state.scope!==scope){const kept=keptReply<T>(scope);if(kept!==undefined)setState({scope,key:'',data:kept,error:'',keptFor:key});}
+ const asking=enabled&&!!owner,unanswered=asking&&state.key!==key;
  return {
   data:enabled&&state.scope===scope?state.data:empty,
   error:enabled&&state.key===key?state.error:'',
-  loading:enabled&&!!owner&&state.key!==key,
-  initialLoading:enabled&&!!owner&&state.scope!==scope,
+  loading:unanswered,
+  initialLoading:asking&&state.scope!==scope,
+  // Like `loading`, except while a screen opened again shows its kept reply: after a save it is true until the new answer,
+  // so a figure that adds several reads never mixes one from before the save with one from after it.
+  awaiting:unanswered&&state.keptFor!==key,
   retry:()=>setRetry(count=>count+1),
   update:(change:(data:T)=>T)=>{if(current.current===scope)setState(previous=>({scope,key,data:change(previous.scope===scope?previous.data:empty),error:''}));},
   invalidate:()=>{if(current.current===scope){request.current?.abort();setRetry(count=>count+1);}},

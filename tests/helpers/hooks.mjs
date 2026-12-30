@@ -11,11 +11,12 @@ export function harness(file,name,dependencies){
   useEffect(effect,deps){const index=cursor++;if(changed(slots[index]?.deps,deps)){const old=slots[index];slots[index]={deps};pending.push(()=>{old?.cleanup?.();slots[index].cleanup=effect();});}},
  };
  // The shared JSON client, sending through the test's fetch.
- const client=ts.transpileModule(fs.readFileSync('lib/api-client.ts','utf8').replace(/export /g,''),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
- const requestJson=new Function('fetch',client+';return requestJson;')((...args)=>(dependencies.fetch??globalThis.fetch)(...args));
+ const kept=dependencies.kept??new Function(ts.transpileModule(fs.readFileSync('lib/kept-replies.ts','utf8').replace(/export /g,''),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText+';return {repliesVersion,keepReply,keptReply,dropReplies,forgetReplies};')();
+ const client=ts.transpileModule(fs.readFileSync('lib/api-client.ts','utf8').replace(/^import .*;\n/gm,'').replace(/export /g,''),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
+ const requestJson=new Function('fetch','forgetReplies',client+';return requestJson;')((...args)=>(dependencies.fetch??globalThis.fetch)(...args),kept.forgetReplies);
  // The shared loaders, each with its own hook state, for a hook that reads through them.
- const loaders=file==='hooks/use-owner-resource.ts'?{}:{useOwnerResource:harness('hooks/use-owner-resource.ts','useOwnerResource',dependencies),useSessionResource:harness('hooks/use-owner-resource.ts','useSessionResource',dependencies)};
- const bindings={...hooks,showSaved:()=>{},refreshRead:dependencies.fetch,requestJson,...loaders,...dependencies};
+ const loaders=file==='hooks/use-owner-resource.ts'?{}:{useOwnerResource:harness('hooks/use-owner-resource.ts','useOwnerResource',{...dependencies,kept}),useSessionResource:harness('hooks/use-owner-resource.ts','useSessionResource',{...dependencies,kept})};
+ const bindings={...hooks,showSaved:()=>{},refreshRead:dependencies.fetch,requestJson,...kept,...loaders,...dependencies};
  const source=fs.readFileSync(file,'utf8').replace(/^import .*;\n/gm,'').replace(/export /g,'');
  const js=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
  const hook=new Function(...Object.keys(bindings),js+`;return ${name};`)(...Object.values(bindings));

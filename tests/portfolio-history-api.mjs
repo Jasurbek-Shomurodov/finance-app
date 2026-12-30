@@ -216,13 +216,23 @@ test('kept rates are read by currency from the day tables, in windows read toget
  const {keptHistoryRates,thinRates,historyCurrencies}=loadTS('lib/history-fx.ts');
  assert.deepEqual(historyCurrencies(['USD','UZS',null,'eur','EUR'],['UZS','x; drop']),['EUR','UZS'],'codes only, once each');
  const paths=[];
- const db={read:async path=>{paths.push(path);const from=path.match(/day=gte\.([\d-]+)/)[1];return from==='2026-09-01'?[{day:'2026-09-01',UZS:12700,EUR:'0.9'},{day:'2026-09-02',UZS:12700,EUR:0.9},{day:'2026-09-03',UZS:12710,EUR:null},{day:'2026-09-04',UZS:0,EUR:0.91}]:[];}};
+ const db={read:async path=>{paths.push(path);const from=path.match(/day=gte\.([\d-]+)/)?.[1];return from==='2026-09-01'?[{day:'2026-09-01',UZS:12700,EUR:'0.9'},{day:'2026-09-02',UZS:12700,EUR:0.9},{day:'2026-09-03',UZS:12710,EUR:null},{day:'2026-09-04',UZS:0,EUR:0.91}]:[];}};
  const points=await keptHistoryRates('2026-09-08','2026-09-30',['UZS','EUR','USD','bad code'],db);
  assert.equal(paths.length,1);
  assert.ok(paths[0].includes('select=day,UZS:rates->UZS,EUR:rates->EUR&day=gte.2026-09-01&day=lte.2026-09-30&order=day.asc'),'a week of lead, so the first day has a rate in force');
  assert.deepEqual(points,[{date:'2026-09-01',rates:{USD:1,UZS:12700,EUR:0.9}},{date:'2026-09-03',rates:{USD:1,UZS:12710}},{date:'2026-09-04',rates:{USD:1,EUR:0.91}}],'a repeated day is dropped, and a rate that is not positive is no rate');
  paths.length=0;await keptHistoryRates('2023-01-08','2026-09-30',['UZS'],db);
- assert.equal(paths.length,3,'1,369 days are three windows of at most 500');
+ // Nothing is kept: one read names a day of each older week, one the latest 400 days, and the empty weeks are read whole.
+ assert.equal(paths.filter(path=>path.includes('day=in.(')).length,1);
+ // What is asked for by name is exactly what thinning every day would have kept, a skipped day included.
+ const every=Array.from({length:1400},(_,index)=>({day:new Date(Date.UTC(2022,11,1)+index*86400000).toISOString().slice(0,10),UZS:11000+index})).filter(row=>row.day<='2026-09-30'&&row.day!=='2024-02-01'&&row.day!=='2023-05-04');
+ let sent=0;
+ const table={read:async path=>{const named=path.match(/day=in\.\(([^)]*)\)/)?.[1].split(','),range=path.match(/day=gte\.([\d-]+)&day=lte\.([\d-]+)/);const rows=every.filter(row=>named?named.includes(row.day):row.day>=range[1]&&row.day<=range[2]);assert.ok(rows.length<=500);sent+=rows.length;return rows;}};
+ for(const start of ['2023-01-08','2023-05-11','2025-08-20','2026-09-08']){
+  const from=new Date(Date.parse(start)-7*86400000).toISOString().slice(0,10);
+  sent=0;assert.deepEqual(await keptHistoryRates(start,'2026-09-30',['UZS'],table),thinRates(every.filter(row=>row.day>=from).map(row=>({date:row.day,rates:{USD:1,UZS:row.UZS}})),'2026-09-30'),start);
+  assert.ok(sent<=560,`${sent} rows`);
+ }
  assert.deepEqual(await keptHistoryRates('2026-09-08','2026-09-30',['USD'],db),[],'nothing to read for dollars alone');
  assert.deepEqual(await keptHistoryRates('2026-09-08','2026-09-30',['UZS'],null),[],'no server key');
  assert.deepEqual(await keptHistoryRates('2026-09-08','2026-09-30',['UZS'],{read:async()=>{throw Error('down');}}),[],'a failed read leaves the history standing');

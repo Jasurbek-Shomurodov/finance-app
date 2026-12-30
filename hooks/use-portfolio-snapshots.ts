@@ -23,7 +23,7 @@ export function usePortfolioSnapshots(account:string|null,market:MarketData|null
  const today=depositToday(),priced=!!market;
  useEffect(()=>{
   if(!account||!ready||!priced)return;const controller=new AbortController();
-  requestJson<{snapshot:PortfolioSnapshot}>('/api/portfolio-snapshots',{body:{},signal:controller.signal}).then(data=>{
+  requestJson<{snapshot:PortfolioSnapshot}>('/api/portfolio-snapshots',{body:{},signal:controller.signal,savesNothing:true}).then(data=>{
    if(!controller.signal.aborted)setRecorded(previous=>({account,snapshots:mergeByDate(previous.account===account?previous.snapshots:[],[data.snapshot]),error:''}));
   }).catch(reason=>{if(!controller.signal.aborted)setRecorded(previous=>({...(previous.account===account?previous:{snapshots:[]}),account,error:reason.message}));});
   return()=>controller.abort();

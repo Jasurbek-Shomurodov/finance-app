@@ -60,8 +60,8 @@ export async function GET(req?:Request){
  const early=earlyDebtReads(debts,plan.tables.has('activity')&&!filters.activity.and,auth.token);
  // Awaited below; marked handled now so a failure while the other reads run is not an unhandled rejection.
  extraPayments.catch(()=>null);
- // One rate per currency pair and payment day for the whole read, a few requests at a time: the kept day tables first
- // (the archive is often out of reach from the server), the live feeds only for a day or pair they lack.
+ // One rate per currency pair and payment day for the whole read: the kept day tables, every day in one request, and
+ // `loadOfficialRate` only for a pair they lack.
  const dayRate=sharedDayRate(keptDayRate({today:depositToday()},async(from,to,date)=>(await loadOfficialRate(from,to,date)).rate));
  const results=await reads;
  const data={records:[],categories:[],goals:[],occurrences:[],activity:[],movements:[],investmentLinks:[],...Object.fromEntries(results)} as Record<string,unknown>;
@@ -69,17 +69,18 @@ export async function GET(req?:Request){
  if(scope==='budget')data.records=withLoanLinks(data.records as Parameters<typeof withLoanLinks>[0],data.activity as RepaymentRow[]);
  // Each transaction carries its own day's rates, read while the rest of the answer is put together.
  const dated=withViewerDayRates(data as Parameters<typeof withViewerDayRates>[0],auth,currencies);dated.catch(()=>null);
+ // Payments in another currency than their schedule count in its currency at the rate of the payment's day. Counted
+ // beside the loan payments below, which need nothing from it.
+ const currencyOf=new Map((data.records as Entry[]).map(record=>[record.id,record.currency]));
+ const counting=extraPayments.then(payments=>inScheduleCurrency(data.occurrences as Occurrence[],payments,currencyOf,dayRate));counting.catch(()=>null);
  // Loan repayments and mortgage payments settle a loan's monthly payment on Recurring and Upcoming payments.
  if(debts){const loans=(data.records as Entry[]).filter(record=>record.kind==='Loan'||record.kind==='Debt').map(record=>record.id);
   const [repayments,mortgagePayments,tracked]=await Promise.all([early.repayments??debtRows(true,filters.activity,data.activity as RepaymentRow[],auth.token),early.mortgages!,loans.length?readOwnerRows<TrackerRepayment>('investment_history',auth.token,{select:trackerRepaymentColumns,event_type:'eq.withdrawal',record_id:`in.(${loans.join(',')})`}):[]]);
   // Each payment says how much it paid, in its loan's currency, so a partial payment never shows the installment paid in full.
-  const loanCurrency=new Map((data.records as Entry[]).map(record=>[record.id,record.currency]));
-  data.debtPayments=await debtPaymentsInLoanCurrency(debtPaymentsFrom(withTrackerRepayments(repayments,tracked),mortgagePayments,loanCurrency),loanCurrency,dayRate);}
- // Payments in another currency than their schedule count in its currency at the rate of the payment's day.
- const currencyOf=new Map((data.records as Entry[]).map(record=>[record.id,record.currency]));
+  data.debtPayments=await debtPaymentsInLoanCurrency(debtPaymentsFrom(withTrackerRepayments(repayments,tracked),mortgagePayments,currencyOf),currencyOf,dayRate);}
  // Every scope but the history reads reads every holding (only income and expense history is period-limited), so
  // the deposits are already here and are not read again.
- const [counted,deposits]=await Promise.all([extraPayments.then(payments=>inScheduleCurrency(data.occurrences as Occurrence[],payments,currencyOf,dayRate)),plan.historyOnly?[]:depositForecasts(auth.token,data.records as Entry[])]);
+ const [counted,deposits]=await Promise.all([counting,plan.historyOnly?[]:depositForecasts(auth.token,data.records as Entry[])]);
  data.occurrences=withExtraPayments(counted.occurrences,counted.payments,currencyOf);
  const estimates=new Map(deposits.map(record=>[record.id,record]));
  // Only the dated lists come back; everything else was finished after the copy was taken.

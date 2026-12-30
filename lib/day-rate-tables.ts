@@ -5,7 +5,7 @@ import { shiftDay } from './calendar-days';
 import { readAllPages } from './owner-rows';
 import { serviceDatabase, type ServiceDatabase } from './service-role';
 import { happened, type DayTable } from './transaction-rates';
-import type { DayRate } from './day-rates';
+import { sharedDayRate, type DayRate } from './day-rates';
 
 const validDay = (day: string) => /^\d{4}-\d{2}-\d{2}$/.test(day) && new Date(day + 'T00:00:00Z').toISOString().slice(0, 10) === day;
 const positive = (value: unknown) => Number.isFinite(Number(value)) && Number(value) > 0;
@@ -60,24 +60,48 @@ export async function inForceDayTables(days: Iterable<string>, deps: DayTableDep
   const from = shiftDay(day, -inForceDays), last = spans.at(-1);
   if (last && from <= last.to) last.to = day; else spans.push({ from, to: day });
  }
+ // The day itself may be among them: then its read failed above, and it is asked for once more rather than answered by the
+ // day before.
  const kept = (await Promise.all(spans.map(span => keptDaysBetween(span.from, span.to, db)))).flat();
- const standIn = new Map(missing.map(day => [day, kept.findLast(other => other < day && other >= shiftDay(day, -inForceDays))]));
+ const standIn = new Map(missing.map(day => [day, kept.findLast(other => other <= day && other >= shiftDay(day, -inForceDays))]));
  const earlier = await dayTables([...standIn.values()].filter((day): day is string => !!day), deps);
  for (const [day, other] of standIn) { const table = other && earlier.get(other); if (table) tables.set(day, table); }
  return tables;
 }
 
-/** A day's official rate (units of `to` for one `from`) from the kept day tables, the same ones each transaction converts
- * at. A pair or day the tables cannot answer goes to `fallback`. */
-export function keptDayRate(deps: DayTableDeps, fallback?: DayRate): DayRate {
+/** The day tables asked for in one turn, read together: a planning read asks for a day per payment, and one request each
+ * made most of a page's database requests. A day not kept is answered by the rates in force on it; each day is read once. */
+function batchedDayTables(deps: DayTableDeps) {
  const days = new Map<string, Promise<DayTable | undefined>>();
- return async (from, to, date) => {
-  if (!days.has(date)) days.set(date, dayTables([date], deps).then(tables => tables.get(date), () => undefined));
-  const table = await days.get(date), a = table?.[from], b = table?.[to];
+ let open: { days: string[]; tables: Promise<Map<string, DayTable>> } | null = null;
+ return (day: string) => {
+  let table = days.get(day);
+  if (!table) {
+   if (!open) {
+    const batch: string[] = [];
+    // The batch closes once the callers of this turn have all asked.
+    open = { days: batch, tables: new Promise<void>(resolve => setTimeout(resolve, 0)).then(() => { open = null; return inForceDayTables(batch, deps); }) };
+   }
+   open.days.push(day);
+   table = open.tables.then(tables => tables.get(day), () => undefined);
+   days.set(day, table);
+  }
+  return table;
+ };
+}
+
+/** A day's official rate (units of `to` for one `from`) from the kept day tables, the same ones each transaction converts
+ * at. Days asked for together are one request. A pair the tables cannot answer goes to `fallback`, a few at a time. */
+export function keptDayRate(deps: DayTableDeps, fallback?: DayRate): DayRate {
+ const tableOf = batchedDayTables(deps), asked = fallback && sharedDayRate(fallback);
+ const rate: DayRate = async (from, to, date) => {
+  const table = await tableOf(date), a = table?.[from], b = table?.[to];
   if (positive(a) && positive(b)) return Number(b) / Number(a);
-  if (fallback) return fallback(from, to, date);
+  if (asked) return asked(from, to, date);
   throw Error('Historical exchange rates are unavailable.');
  };
+ rate.batched = true;
+ return rate;
 }
 
 type Dated = { kind: string; currency: string; date?: string | null; frequency?: string; account_currency?: string | null; day_rates?: DayTable | null };

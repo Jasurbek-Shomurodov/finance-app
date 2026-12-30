@@ -56,7 +56,7 @@ test('remote monthly review normalizes undated lending and never presents failed
  const RemoteReview=loadTS('components/financial-review.tsx',{
   '@/components/language-provider':language,
   '@/lib/deposit-interest':{depositToday:()=> '2026-09-18'},
-  '@/hooks/use-owner-resource':{useOwnerResource:(...args)=>{calls.push(args);return {data:{...props.data,records:[{id:'lent',kind:'Money lent',date:null,amount:12,frequency:'Once'},record('salary',75,{kind:'Salary'})]},error:failure,loading,retry(){}};}},
+  '@/hooks/use-owner-resource':{useOwnerResource:(...args)=>{calls.push(args);return {data:{...props.data,records:[{id:'lent',kind:'Money lent',date:null,amount:12,frequency:'Once'},record('salary',75,{kind:'Salary'})]},error:failure,loading,awaiting:loading,retry(){}};}},
  }).MonthlyReview;
  const remote=()=>renderToStaticMarkup(React.createElement(RemoteReview,{...props,owner:'one',revision:4}));
  assert.match(remote(),/\$75/);assert.equal(calls[0][0],'/api/planning?scope=review&month=2026-09');assert.equal(calls[0][1],'one');assert.equal(calls[0][3],4);

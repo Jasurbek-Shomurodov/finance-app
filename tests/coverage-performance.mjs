@@ -286,7 +286,8 @@ test('the period switch recounts everything from the period\'s first day; sales 
  const bars = r.find(byType(charts.PerformanceCharts)).props;
  assert.equal(bars.bucket, 'day');assert.deepEqual([bars.results[0].key, bars.results.at(-1).key, bars.results.length], [first, today, Number(today.slice(8))]);
  assert.equal(r.find(byType('PnlTrendChart')).props.points[0].date >= first, true);
- assert.equal(tile('Money-weighted return').value, '—');
+ // On the 31st the month is 30 days old, so it has one.
+ if (Number(today.slice(8)) > 30) assert.match(tile('Money-weighted return').value, /% a year$/); else assert.equal(tile('Money-weighted return').value, '—');
  // The month's result is its bars added up, and the running total ends on it.
  const total = bars.results.reduce((sum, bar) => sum + bar.pnl, 0);
  assert.ok(Math.abs(total - r.find(byType('PnlTrendChart')).props.points.at(-1).total) < 1e-6);

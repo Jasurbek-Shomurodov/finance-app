@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import React from 'react';
 import {loadTS} from './helpers/load-ts.mjs';
-const {DrawerLink}=loadTS('components/presentation-foundation/drawer-link.tsx',{'next/link':{default:'a',__esModule:true}});
+let reached=false;
+const {DrawerLink}=loadTS('components/presentation-foundation/drawer-link.tsx',{'next/link':{default:'a',__esModule:true},react:{...React,useState:()=>[reached,value=>{reached=value;}]}});
 test('Shift-click opens the drawer destination in a new tab without navigating the current tab',()=>{
  const calls=[];
  const previous=globalThis.window;
@@ -17,4 +19,13 @@ test('Shift-click opens the drawer destination in a new tab without navigating t
   }
   assert.equal(calls.length,1);
  }finally{globalThis.window=previous;}
+});
+
+test('a link fetches its page once the pointer or the keyboard reaches it, and keeps the caller\'s own handlers',()=>{
+ reached=false;const seen=[];
+ const draw=()=>DrawerLink({href:'/budget',children:'Budget',onPointerEnter:()=>seen.push('pointer'),onFocus:()=>seen.push('focus')});
+ assert.equal(draw().props.prefetch,undefined,'nothing is fetched for a link merely in view');
+ draw().props.onPointerEnter({});assert.equal(draw().props.prefetch,true);
+ reached=false;draw().props.onFocus({});assert.equal(draw().props.prefetch,true);
+ assert.deepEqual(seen,['pointer','focus']);
 });
