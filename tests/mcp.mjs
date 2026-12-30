@@ -274,8 +274,8 @@ test('a page on another site is refused, and the newest protocol is spoken too',
 });
 
 test('migration 183 is in setup.sql, is safe to re-run, and only the server reaches the table', async () => {
- const migration = fs.readFileSync('migrations/183_mcp_connections.sql', 'utf8'); assert.ok(fs.readFileSync('database/setup.sql', 'utf8').includes(migration)); assert.match(fs.readFileSync('lib/database-capabilities.ts', 'utf8'), /requiredSchemaVersion = 185/);
- assert.equal((await fake.query('SELECT finance_capabilities() AS c')).rows[0].c.schema_version, 185);
+ const migration = fs.readFileSync('migrations/183_mcp_connections.sql', 'utf8'); assert.ok(fs.readFileSync('database/setup.sql', 'utf8').includes(migration)); assert.match(fs.readFileSync('lib/database-capabilities.ts', 'utf8'), /requiredSchemaVersion = 186/);
+ assert.equal((await fake.query('SELECT finance_capabilities() AS c')).rows[0].c.schema_version, 186);
  const grants = (await fake.query("SELECT DISTINCT grantee FROM information_schema.role_table_grants WHERE table_name IN ('mcp_connections','mcp_tokens')")).rows.map(row => row.grantee); assert.ok(!grants.includes('anon') && !grants.includes('authenticated') && grants.includes('service_role'));
  await connected('other@example.test', 'y'); await fake.query('DELETE FROM auth.users WHERE id=$1', [other]).catch(() => null);
 });

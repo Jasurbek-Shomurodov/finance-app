@@ -7,6 +7,8 @@ import { MonthDayField } from '@/components/presentation-foundation/month-day-fi
 import { RecordNameInput } from '@/components/record-name-input';
 import { ErrorPopup } from '@/components/presentation-foundation/error-popup';
 import { ScheduledPaymentField } from '@/components/presentation-foundation/scheduled-payment-field';
+import { SavedDueDateField } from '@/components/presentation-foundation/scheduled-date-field';
+import { savedSchedule } from '@/lib/earning-sources';
 import { openPaymentSchedules } from '@/lib/planning';
 import { changedFields, nameSuggestion, recentCategories, scheduleChoice } from '@/lib/form-suggestions';
 import { entryFieldProblems, type FieldProblems } from '@/lib/record-save';
@@ -81,7 +83,7 @@ function CategoryAmount({form}:{form:ExpenseContext}){
     <div className="field-links"><Link className="panel-link" href="/settings#categories" onNavigate={event=>{if(busy){event.preventDefault();return;}if(onLeave)onLeave(event,'/settings#categories');else setEditing(null);}}>{t('Manage categories in Settings')}</Link></div></div>}</>;
 }
 /** A one-time expense may pay a bill that is still due, of any category, named by its id; choosing one moves the expense
- * into the bill's category and fills a blank name and amount. Also a saved one that named none yet; a saved payment keeps its schedule. */
+ * into the bill's category and fills a blank name and amount. Also a saved one that named none yet; a saved payment keeps its schedule and may move to another of its dates (SavedDueDateField). */
 function BillChoice({form}:{form:ExpenseContext}){
  const {editing,setEditing,busy,planning,mode,currencies,original,savedCurrency}=form;
  const schedules=mode==='expense'&&editing.frequency==='Once'&&(savedCurrency===undefined||!original?.occurrence_record_id)?openPaymentSchedules(planning.data.records,planning.data.occurrences??[],editing,true):[];
@@ -96,7 +98,9 @@ function DateDetails({form}:{form:ExpenseContext}){
  const {household,editing,setEditing,busy,planning,locale,update,schedule,original}=form;
  // A saved schedule keeps its start date; an every-month one may move to another day of its month.
  const started=schedule&&!!original&&original.frequency!=='Once';
- return <>   <div className="form-grid"><label>{t(editing.frequency==='Once'?'Record date':'Start date')}<DatePicker value={editing.date} disabled={started} max={editing.frequency==='Once'?today():undefined} onChange={date=>update({date})}/></label>{schedule?<><ScheduleFields frequency={editing.frequency} days={editing.recurrence_days} disabled={busy} onChange={(frequency,recurrence_days)=>update({frequency,recurrence_days})}/>{editing.frequency==='Monthly'&&<MonthDayField date={editing.date} disabled={busy} onChange={date=>update({date})}/>}</>:<CashAccountField entry={editing} records={planning.data.records} saved={original} loading={planning.loading} error={planning.error} busy={busy} problem={form.errors.account} onSuggest={form.onSuggest&&!original?account_id=>form.onSuggest?.(changedFields(editing,withAccountAndOwner(editing,account_id,planning.data.records,household))):undefined} onChange={account_id=>setEditing(withAccountAndOwner(editing,account_id,planning.data.records,household))}/>}</div>
+ const bill=savedSchedule(editing,original,planning.data.records);
+ return <>   {bill&&<SavedDueDateField schedule={bill} editing={editing} occurrences={planning.data.occurrences??[]} disabled={busy||planning.loading} onChange={update}/>}
+   <div className="form-grid"><label>{t(editing.frequency==='Once'?'Record date':'Start date')}<DatePicker value={editing.date} disabled={started} max={editing.frequency==='Once'?today():undefined} onChange={date=>update({date})}/></label>{schedule?<><ScheduleFields frequency={editing.frequency} days={editing.recurrence_days} disabled={busy} onChange={(frequency,recurrence_days)=>update({frequency,recurrence_days})}/>{editing.frequency==='Monthly'&&<MonthDayField date={editing.date} disabled={busy} onChange={date=>update({date})}/>}</>:<CashAccountField entry={editing} records={planning.data.records} saved={original} loading={planning.loading} error={planning.error} busy={busy} problem={form.errors.account} onSuggest={form.onSuggest&&!original?account_id=>form.onSuggest?.(changedFields(editing,withAccountAndOwner(editing,account_id,planning.data.records,household))):undefined} onChange={account_id=>setEditing(withAccountAndOwner(editing,account_id,planning.data.records,household))}/>}</div>
    {planning.error&&<p className="error" role="alert">{t(planning.error)}</p>}
    <PaymentNameDetails form={form}/>
    {editing.frequency!=='Once'&&<p className="muted">{t('{amount} {frequency} from {date}. This is a recurring plan; it does not automatically create transactions or change account balances.',{amount:formatMoney(editing.amount,editing.currency,locale),frequency:t(frequencyLabels[editing.frequency]),date:sharedFormatDate(editing.date,locale)})}</p>}</>;

@@ -16,7 +16,7 @@ import { BusinessBasisField } from '@/components/record-dialog/business-basis-fi
 import { selectTransactionCategory } from '@/lib/transaction-categories';
 import { IncomeSourcePicker } from '@/components/income-source-picker';
 import Link from 'next/link';
-import { CalendarDays } from 'lucide-react';
+import { DueDateField, SavedDueDateField } from '@/components/presentation-foundation/scheduled-date-field';
 import { useEffect, useId, useState } from 'react';
 import { useLanguage } from '@/components/language-provider';
 import { Button } from '@/components/ui/button';
@@ -26,45 +26,15 @@ import { RecordNameInput } from '@/components/record-name-input';
 import { AmountCurrencyFields } from '@/components/presentation-foundation/amount-currency-fields';
 import { DatePicker } from '@/components/presentation-foundation/date-picker';
 import { CashAccountField } from '@/components/cash-account-field';
-import { earningPlan, earningSourcePaymentStatus, openScheduleDue, recordedDueChoices, scheduleDueChoices, selectEarningSource } from '@/lib/earning-sources';
+import { dueDates, earningPlan, earningSourcePaymentStatus, keepSavedDue, savedSchedule, selectEarningSource } from '@/lib/earning-sources';
 import { depositToday } from '@/lib/deposit-interest';
-import type { Entry, Schedule } from '@/lib/finance';
+import type { Entry } from '@/lib/finance';
 import { offeredKinds } from '@/lib/removed-categories';
 import { incomeSources, selectIncomeSource, changeIncomeKind, salaryDueDate } from '@/lib/income-sources';
 import { formatMoney, formatDate, formatNumber } from '@/lib/format';
 import type { RecordDialogProps } from '@/components/record-dialog';
 import { withAccount } from '@/lib/business';
 import { Textarea } from '@/components/ui/textarea';
-
-function ScheduledPaymentSummary({date,label}:{date:string;label:string}){
- const {t,locale}=useLanguage();
- return <div className="scheduled-payment-summary">
-  <span className="scheduled-payment-icon" aria-hidden="true"><CalendarDays size={21}/></span>
-  <div className="scheduled-payment-details"><div className="scheduled-payment-heading"><span>{label}</span><span className="scheduled-payment-auto">{t('Automatic')}</span></div>
-   <strong>{formatDate(date,locale)}</strong>
-   <p>{t('From your income plan. Enter the date received below.')}</p>
-  </div>
- </div>;
-}
-
-/** The scheduled date a new receipt pays. It starts on the open one `openScheduleDue` picks; when another open date
- * (a late or an early payment) or a `recorded` one (a further part of it) is on offer, the person chooses. */
-function DueDateField({label,date,choices,recorded,disabled,onChoose}:{label:string;date:string;choices:string[];recorded:string[];disabled:boolean;onChoose:(date:string)=>void}){
- const {t,locale}=useLanguage();
- if(choices.length<2)return <ScheduledPaymentSummary label={label} date={date}/>;
- return <label>{label}<NativeSelect value={date} disabled={disabled} leadingIcon={<CalendarDays size={16}/>} onChange={event=>onChoose(event.target.value)}>
-  {choices.map(day=><option key={day} value={day}>{recorded.includes(day)?`${formatDate(day,locale)} · ${t('Paid')}`:formatDate(day,locale)}</option>)}
- </NativeSelect></label>;
-}
-
-/** The scheduled dates a new receipt of `plan` may pay, the recorded ones near it among them, and the one it starts on. */
-function dueDates(plan:Schedule|null,schedule:string|undefined,receivedOn:string|undefined,occurrences:readonly {record_id:string;due_on:string;status:string}[]){
- if(!plan||!receivedOn)return {choices:[] as string[],recorded:[] as string[],suggested:null};
- const own=occurrences.filter(occurrence=>occurrence.record_id===schedule);
- const settled=new Set(own.map(occurrence=>occurrence.due_on));
- const recorded=recordedDueChoices(plan,receivedOn,settled,new Set(own.filter(occurrence=>occurrence.status==='paid').map(occurrence=>occurrence.due_on)));
- return {choices:[...scheduleDueChoices(plan,receivedOn,settled),...recorded].sort(),recorded,suggested:openScheduleDue(plan,receivedOn,settled)};
-}
 
 /** The income's name, which every income needs. On a one-time income a name used before brings its category and last
  * amount. */
@@ -108,7 +78,7 @@ export function IncomeRecordForm({onSuggest,editing,setEditing,busy,save,currenc
  const [schedule]=useState(()=>!!editing&&editing.frequency!=='Once');
  // A new receipt from a fixed source or a salary plan starts on this month's open due date, or the closest open one
  // when this month is recorded (openScheduleDue); the person may pick another open date, or a recorded one
- // for a further part of it. A saved receipt keeps the date it settled.
+ // for a further part of it. A saved receipt keeps the date it settled until the person moves it (SavedDueDateField).
  const fixedSource=!original&&editing?.frequency==='Once'&&editing.payment_type!=='bonus'?earningSources?.sources.find(item=>item.id===editing.earning_source_id):undefined;
  const salarySource=!original&&!fixedSource&&editing?.kind==='Salary'&&editing.frequency==='Once'&&editing.income_source_id?incomeSources('Salary',planning.data.records,editing.id).find(row=>row.id===editing.income_source_id):undefined;
  const duePlan=fixedSource?earningPlan(fixedSource):salarySource??null;
@@ -128,6 +98,7 @@ export function IncomeRecordForm({onSuggest,editing,setEditing,busy,save,currenc
  const sources=incomeSources(editing.kind,planning.data.records,editing.id);
  const sourceId=editing.kind==='Business income'?editing.business_id:editing.income_source_id;
  const source=sources.find(row=>row.id===sourceId);
+ const savedPlan=savedSchedule(editing,original,planning.data.records);
  const reusable=earningSources?.sources.find(item=>item.id===editing.earning_source_id);
  const simple=!!earningSources&&editing.frequency==='Once';
  const retained=!!original&&!original.earning_source_id&&original.kind!=='Other income'&&!editing.earning_source_id&&editing.kind===original.kind;
@@ -161,25 +132,26 @@ export function IncomeRecordForm({onSuggest,editing,setEditing,busy,save,currenc
    const item=earningSources.sources.find(source=>source.id===id);
    setSalaryPlan(false);
    if(planning.data.categories.some(category=>category.id===id&&category.direction==='income'))setEditing(selectTransactionCategory({...changeIncomeKind(editing,'Other income'),...keptName(editing,named),earning_source_id:null,earning_due_on:null,payment_type:'regular'},id,planning.data.categories,'income'));
-   else if(item)update({...selectEarningSource(editing,item),custom_category_id:null});
-   else if(id==='saved'&&original)update({custom_category_id:null,kind:original.kind,name:original.name,business_id:original.business_id,income_source_id:original.income_source_id,income_due_on:original.income_due_on,earning_source_id:null,earning_due_on:null,payment_type:'regular'});
+   else if(item)update({...keepSavedDue(selectEarningSource(editing,item),original),custom_category_id:null});
+   else if(id==='saved'&&original)update({custom_category_id:null,kind:original.kind,name:original.name,business_id:original.business_id,income_source_id:original.income_source_id,income_due_on:original.income_due_on,occurrence_due_on:original.occurrence_due_on,earning_source_id:null,earning_due_on:null,payment_type:'regular'});
    else setEditing({...changeIncomeKind(editing,'Other income'),...keptName(editing,named),custom_category_id:null,earning_source_id:null,earning_due_on:null,payment_type:'regular'});
   }}/>
    <div className="field-links"><Link className="panel-link" href="/income-expenses#income-sources" aria-disabled={busy} onNavigate={leaveTo('/income-expenses#income-sources')}>{t('Manage income sources')}</Link>{categoriesLink}</div>
    {earningSources.loading&&<p className="muted" role="status">{t('Loading income sources…')}</p>}
    {earningSources.error&&<InlineError as="div" message={t(earningSources.error)} onRetry={earningSources.retry}/>}
   </div>}
-  {reusable&&<label>{t('Payment type')}<NativeSelect value={editing.payment_type??'regular'} disabled={busy} onChange={event=>update(selectEarningSource(editing,reusable,event.target.value==='bonus'))}><option value="regular">{t('Regular income')}</option><option value="bonus">{t('Bonus')}</option></NativeSelect></label>}
-  {reusable&&editing.payment_type!=='bonus'&&reusable.mode==='fixed'&&<DueDateField label={t('Scheduled payment date')} date={editing.earning_due_on??''} choices={fixedSource?dueChoices:[]} recorded={recordedDue} disabled={busy} onChoose={chooseDue}/>}
+  {reusable&&<label>{t('Payment type')}<NativeSelect value={editing.payment_type??'regular'} disabled={busy} onChange={event=>update(keepSavedDue(selectEarningSource(editing,reusable,event.target.value==='bonus'),original))}><option value="regular">{t('Regular income')}</option><option value="bonus">{t('Bonus')}</option></NativeSelect></label>}
+  {savedPlan&&<SavedDueDateField schedule={savedPlan} editing={editing} occurrences={planning.data.occurrences??[]} disabled={busy||planning.loading} onChange={update}/>}
+  {!savedPlan&&reusable&&editing.payment_type!=='bonus'&&reusable.mode==='fixed'&&<DueDateField label={t('Scheduled payment date')} date={editing.earning_due_on??''} choices={fixedSource?dueChoices:[]} recorded={recordedDue} disabled={busy} onChoose={chooseDue}/>}
   {salaryPlan&&<p className="muted">{t('Set up the recurring salary plan you will select when recording payments.')}</p>}
   {!simple&&<label>{t('Category')}<NativeSelect value={editing.custom_category_id??editing.kind} disabled={busy||!!reusable||planning.loading||!!planning.error} leadingIcon={<RecordIcon record={editing}/>} onChange={event=>{setSalaryPlan(false);const selected=selectTransactionCategory(editing,event.target.value,planning.data.categories,'income');setEditing({...changeIncomeKind(editing,selected.kind),...keptName(editing,named&&selected.kind==='Other income'),custom_category_id:selected.custom_category_id});}}>{offeredKinds('income',removed,editing.kind).map(kind=><option key={kind} value={kind}>{t(kind)}</option>)}{planning.data.categories.filter(category=>category.direction==='income').map(category=><option key={category.id} value={category.id}>{category.name}</option>)}</NativeSelect></label>}
   {!simple&&<div className="field-links">{categoriesLink}</div>}
-  {!reusable&&(named?<IncomeName editing={editing} setEditing={setEditing} planning={planning} original={original} salaryPlan={salaryPlan} field={nameField} error={errors.name}/>:!simple&&<div data-field="source"><label>{t(linkedSourceLabel(editing.kind))}<NativeSelect required={!legacy} aria-invalid={errors.source?true:undefined} aria-describedby={errors.source?sourceErrorId:undefined} value={sourceId??''} disabled={busy||planning.loading||!!planning.error} onChange={event=>{const selected=sources.find(row=>row.id===event.target.value);if(selected)update(selectIncomeSource(editing,selected));else update({name:'',business_id:null,income_source_id:null});}}><option value="">{legacy?original.name:t(linkedSourcePlaceholder(editing.kind))}</option>{sourceId&&!source&&original&&<option value={sourceId} disabled>{`${original.name} (${t('Paused or no longer available')})`}</option>}{sources.map(row=><option key={row.id} value={row.id}>{row.name}</option>)}</NativeSelect><FieldError id={sourceErrorId} message={errors.source}/></label>
+  {!reusable&&(named?<IncomeName editing={editing} setEditing={setEditing} planning={planning} original={original} salaryPlan={salaryPlan} field={nameField} error={errors.name}/>:!simple&&<div data-field="source"><label>{t(linkedSourceLabel(editing.kind))}<NativeSelect required={!legacy} aria-invalid={errors.source?true:undefined} aria-describedby={errors.source?sourceErrorId:undefined} value={sourceId??''} disabled={busy||planning.loading||!!planning.error} onChange={event=>{const selected=sources.find(row=>row.id===event.target.value);if(selected)update(keepSavedDue(selectIncomeSource(editing,selected),original));else update({name:'',business_id:null,income_source_id:null});}}><option value="">{legacy?original.name:t(linkedSourcePlaceholder(editing.kind))}</option>{sourceId&&!source&&original&&<option value={sourceId} disabled>{`${original.name} (${t('Paused or no longer available')})`}</option>}{sources.map(row=><option key={row.id} value={row.id}>{row.name}</option>)}</NativeSelect><FieldError id={sourceErrorId} message={errors.source}/></label>
    {!planning.loading&&!planning.error&&!sources.length&&!sourceId&&<p className="muted">{t(editing.kind==='Salary'?'Add a salary plan before recording its income.':editing.kind==='Rent income'?'Add a property in Assets & investments first.':'Add a business in Assets & investments first.')}</p>}
    {editing.kind==='Salary'?<Link href="/income-expenses#income-sources">{t('Add income source')}</Link>:<Link href="/assets">{t('Assets & investments')}</Link>}
   </div>)}
   <BusinessBasisField editing={editing} records={planning.data.records} saved={original} disabled={busy} onChange={amount_basis=>update({amount_basis})}/>
-  {editing.kind==='Salary'&&source&&<DueDateField label={t('Salary due date')} date={editing.income_due_on??''} choices={salarySource?dueChoices:[]} recorded={recordedDue} disabled={busy} onChoose={chooseDue}/>}
+  {!savedPlan&&editing.kind==='Salary'&&source&&<DueDateField label={t('Salary due date')} date={editing.income_due_on??''} choices={salarySource?dueChoices:[]} recorded={recordedDue} disabled={busy} onChoose={chooseDue}/>}
   <div className="form-grid"><label>{t(editing.frequency==='Once'?'Record date':'Start date')}<DatePicker value={editing.date} disabled={!!original&&original.frequency!=='Once'&&editing.frequency!=='Once'} min={editing.kind==='Salary'&&source?source.date:undefined} max={latestDate} onChange={changeDate}/></label>
   {!schedule&&!salaryPlan&&cashAccount}
   {schedule&&!reusable&&<ScheduleFields frequency={editing.frequency} days={editing.recurrence_days} disabled={busy} onChange={(frequency,recurrence_days)=>update({frequency,recurrence_days,account_id:null,end_date:frequency==='Once'?null:editing.end_date})}/>}

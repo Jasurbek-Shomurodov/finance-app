@@ -65,6 +65,7 @@ export { DateRangePicker, type DateRange } from './date-range-picker';
 export { AmountCurrencyFields } from './amount-currency-fields';
 export { ScheduleFields } from './schedule-fields';
 export { ScheduledPaymentField } from './scheduled-payment-field';
+export { DueDateField, SavedDueDateField } from './scheduled-date-field';
 export { ExchangeRatePreview } from './exchange-rate-preview';
 export { FormFooter } from './form-footer';
 export { FieldError } from './field-error';

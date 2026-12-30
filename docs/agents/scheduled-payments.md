@@ -20,6 +20,12 @@ name, amount or date that happens to match (migration 119).
   open payment of the payment's own month, else last month's, else it adds to this
   month's recorded one. The first payment settles the due date
   (`payment_occurrences.transaction_id`); a schedule id never changes afterwards.
+- The due date of a saved payment may move to another date of its own schedule (migration 186, the user's ask of
+  30 December 2026: a January salary paid on 30 December). Edit shows Scheduled payment date (`SavedDueDateField`) with
+  the dates `savedDueDates` offers, and saves `movedDue`, which keeps `occurrence_due_on`, `earning_due_on` and
+  `income_due_on` equal. The database refuses a date off the schedule or a skipped one, and moves the settled
+  occurrence: the date left opens again, or is settled by the earliest other payment naming it.
+  `tests/move-scheduled-payment-sql.mjs` covers this.
   A payment of a custom spending category takes that category's one active bill
   (migration 137), when it is saved and when an edit or a bulk recategorisation
   moves it into the category; a category's bill may not move into a category that
@@ -45,8 +51,8 @@ name, amount or date that happens to match (migration 119).
   get `occurrence_record_id` and `occurrence_due_on` from `name_scheduled_payment`
   as they are saved, and only the occurrence rows say what is settled
   (`settledOccurrences`). A saved payment that named no schedule may name one when
-  it is edited (the forms offer the field then); a named schedule and its due date
-  never change afterwards. In the sample workspace `demoScheduleLink` does the same
+  it is edited (the forms offer the field then); a named schedule never
+  changes afterwards, and its due date moves only as migration 186 says. In the sample workspace `demoScheduleLink` does the same
   on save. `tests/income-payments-one-link-sql.mjs` covers this.
 - A schedule keeps its start date once saved: the forms show it locked. An "Every
   month" schedule picks its day with `MonthDayField` (the start month's days; a

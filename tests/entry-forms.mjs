@@ -392,6 +392,19 @@ test('a salary received after this month is recorded starts on next month, and m
  assert.deepEqual(planned.r.all(byType('option')).filter(node=>/^\d{4}-/.test(node.props.value)).map(text),['5 December 2026 · Paid','5 January 2027']);
 });
 
+test('a saved salary that came early is moved to next month in Edit record (CF-052)', () => {
+ const source={id:'epam',schedule_id:'epam',name:'EPAM',kind:'Salary',currency:'USD',mode:'fixed',archived:false,amount:1000,frequency:'Monthly',recurrence_days:null,start_date:'2026-11-05',end_date:null,linked_record_id:null};
+ const plan=entry({id:'epam',name:'EPAM',kind:'Salary',frequency:'Monthly',date:'2026-11-05',amount:1000});
+ const saved=entry({id:'saved',revision:3,name:'EPAM',kind:'Salary',earning_source_id:'epam',payment_type:'regular',earning_due_on:'2026-12-05',occurrence_record_id:'epam',occurrence_due_on:'2026-12-05',date:'2026-12-30',amount:80,account_id:'wallet'});
+ const occurrences=[{record_id:'epam',due_on:'2026-11-05',status:'paid',transaction_id:'other'},{record_id:'epam',due_on:'2026-12-05',status:'paid',transaction_id:'saved'}];
+ const f=incomeForm(saved,{original:saved,earningSources:{sources:[source],loading:false,error:'',retry(){}},planning:planning({records:[plan],occurrences})});
+ assert.equal(f.state.editing.earning_due_on,'2026-12-05','nothing moves by itself');
+ assert.deepEqual(f.r.all(byType('option')).filter(node=>/^\d{4}-/.test(node.props.value)).map(node=>[node.props.value,text(node)]),[['2026-12-05','5 December 2026'],['2027-01-05','5 January 2027']]);
+ f.r.fire(f.r.all(byType('NativeSelect')).find(node=>node.props.value==='2026-12-05'),'onChange',{target:{value:'2027-01-05'}});
+ f.submit();
+ assert.deepEqual(f.saves.map(item=>[item.earning_due_on,item.occurrence_due_on,item.date,item.amount]),[['2027-01-05','2027-01-05','2026-12-30',80]]);
+});
+
 test('a new one-time income offers Save and add another; a saved one, a schedule and a salary plan do not', () => {
  const f=incomeForm(entry());
  const another=f.button('Save and add another');
@@ -478,6 +491,15 @@ function expenseForm(start,props={}){
  const form=()=>r.find(byType('form'));
  return {r,state,saves,form,submit:()=>{const s=submitEvent();r.fire(form(),'onSubmit',s.event);return s;},amount:()=>r.find(byType('AmountCurrencyFields')),account:()=>r.find(byType('CashAccountField')),name:()=>r.find(byType('RecordNameInput'))};
 }
+
+test('a saved bill paid early is moved to next month in Edit record (CF-052)', () => {
+ const bill=entry({id:'gym',name:'Gym',kind:'Other expense',frequency:'Monthly',date:'2026-12-05',amount:40});
+ const saved=entry({id:'saved',revision:2,name:'Gym',kind:'Other expense',occurrence_record_id:'gym',occurrence_due_on:'2026-12-05',date:'2026-12-30',amount:40,account_id:'wallet'});
+ const f=expenseForm(saved,{original:saved,planning:planning({records:[bill],occurrences:[{record_id:'gym',due_on:'2026-12-05',status:'paid',transaction_id:'saved'}]})});
+ f.r.fire(f.r.all(byType('NativeSelect')).find(node=>node.props.value==='2026-12-05'),'onChange',{target:{value:'2027-01-05'}});
+ f.submit();
+ assert.deepEqual(f.saves.map(item=>[item.occurrence_due_on,item.earning_due_on??null,item.date,item.amount]),[['2027-01-05',null,'2026-12-30',40]]);
+});
 const spend=(extra={})=>entry({kind:'Other expense',...extra});
 
 test('an expense with nothing entered shows what is missing under the amount, the account and the name, and is not saved', () => {

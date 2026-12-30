@@ -17,6 +17,7 @@ export const earningSourceSchema=z.object({
  if(['Business income','Rent income'].includes(source.kind)&&!source.linked_record_id)ctx.addIssue({code:'custom',message:'Choose a matching income source.'});
  if(!['Business income','Rent income'].includes(source.kind)&&source.linked_record_id)ctx.addIssue({code:'custom',message:'Choose a matching income source.'});
 });
+type DueOccurrence={record_id:string;due_on:string;status:string};
 export type EarningSource=z.infer<typeof earningSourceSchema>&{schedule_id?:string|null};
 /** Whether an edit keeps a source's recorded payments valid (migration 171): the type, currency, pattern, cadence and
  * link stay, and the start date stays except that a monthly source may move to another day of its start month. */
@@ -66,6 +67,38 @@ export function scheduleDueChoices(plan:Schedule,receivedOn:string,settled:Reado
  const open=(from:string,through:string)=>scheduleDates(plan,from,through).filter(day=>!settled.has(day));
  const next=open(shiftDay(receivedOn,1),shiftMonth(month,13)+'-01')[0];
  return [...open(shiftMonth(month,-2)+'-01',receivedOn),...(next?[next]:[])];
+}
+/** The scheduled dates a new receipt of `plan` may pay, the recorded ones near it among them, and the one it starts on. */
+export function dueDates(plan:Schedule|null,schedule:string|undefined,receivedOn:string|undefined,occurrences:readonly DueOccurrence[]){
+ if(!plan||!receivedOn)return {choices:[] as string[],recorded:[] as string[],suggested:null};
+ const own=occurrences.filter(occurrence=>occurrence.record_id===schedule);
+ const settled=new Set(own.map(occurrence=>occurrence.due_on));
+ const recorded=recordedDueChoices(plan,receivedOn,settled,new Set(own.filter(occurrence=>occurrence.status==='paid').map(occurrence=>occurrence.due_on)));
+ return {choices:[...scheduleDueChoices(plan,receivedOn,settled),...recorded].sort(),recorded,suggested:openScheduleDue(plan,receivedOn,settled)};
+}
+/** The schedule a saved payment belongs to while the form still names the source it was saved with: its due date may
+ * then move (migration 186). Null for a new or unlinked payment, or when the schedule is not among `records`. */
+export function savedSchedule(editing:Entry,original:Entry|undefined,records:readonly Entry[]):Entry|null{
+ if(!original?.occurrence_record_id||!editing.occurrence_due_on||editing.frequency!=='Once')return null;
+ const same=(['earning_source_id','income_source_id'] as const).every(key=>(editing[key]??null)===(original[key]??null))&&(editing.payment_type??'regular')===(original.payment_type??'regular');
+ return same?records.find(record=>record.id===original.occurrence_record_id&&record.frequency!=='Once')??null:null;
+}
+/** The dates of its `schedule` a saved payment may count for: the ones a new receipt of its day could pay, its own
+ * settled date counting as open, and always the date it has now. */
+export function savedDueDates(schedule:Entry,payment:Entry,occurrences:readonly (DueOccurrence&{transaction_id?:string|null})[]):{choices:string[];recorded:string[]}{
+ const current=payment.occurrence_due_on!,others=occurrences.filter(item=>item.record_id===schedule.id&&item.transaction_id!==payment.id);
+ const {choices,recorded}=dueDates(schedule,schedule.id,payment.date,others);
+ if(choices.includes(current))return {choices,recorded};
+ return {choices:[...choices,current].sort(),recorded:others.some(item=>item.due_on===current&&item.status==='paid')?[...recorded,current]:recorded};
+}
+/** A saved payment moved to `due`: every column that names its due date says the same one, as the database keeps them. */
+export const movedDue=(payment:Entry,due:string):Partial<Entry>=>({occurrence_due_on:due,...(payment.earning_due_on?{earning_due_on:due}:{}),...(payment.income_due_on?{income_due_on:due}:{})});
+/** Choosing a saved payment's own source again brings back the date it was saved with, not the one its day falls in. */
+export function keepSavedDue(patch:Partial<Entry>,original?:Entry):Partial<Entry>{
+ if(!original?.occurrence_due_on)return patch;
+ if(patch.earning_due_on&&patch.earning_source_id===original.earning_source_id)return {...patch,...movedDue(original,original.occurrence_due_on)};
+ if(patch.income_due_on&&patch.income_source_id===original.income_source_id)return {...patch,...movedDue(original,original.occurrence_due_on)};
+ return patch;
 }
 export function resolveEarningSource(entry:Entry,sources:EarningSource[],original?:Entry):Partial<Entry>{
  const source=sources.find(item=>item.id===entry.earning_source_id);

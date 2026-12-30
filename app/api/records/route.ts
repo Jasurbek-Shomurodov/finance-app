@@ -61,11 +61,12 @@ if('error' in lent)return Response.json({error:lent.error},{status:lent.status})
 const pendingEdit='linked' in lent&&lent.linked?await linkedLoanEditPending(parsed.data,s.token):false;
 if(pendingEdit===null)return Response.json({error:'Could not load accounts or exchange history.'},{status:503});
 delete payload.lent_exchange_rate;
-const {revision,lent_from:chosenAccount,...sent}=payload;
+const {revision,lent_from:chosenAccount,occurrence_due_on:due,...sent}=payload;
 const lent_from=pendingEdit?null:chosenAccount;
 // A saved payment keeps the schedule it was first saved with (migration 119 refuses a change), so an update leaves an
-// empty link out and the stored one stays as it is; one that named no schedule may name one now (migration 140).
-const record=revision==null?sent:Object.fromEntries(Object.entries(sent).filter(([key,value])=>key!=='occurrence_record_id'||value!=null)) as typeof sent;
+// empty link out and the stored one stays as it is; one that named no schedule may name one now (migration 140). Its due
+// date may move within the schedule (migration 186); the database picks a new payment's.
+const record=revision==null?sent:Object.fromEntries(Object.entries({...sent,...(sent.occurrence_record_id&&due?{occurrence_due_on:due}:{})}).filter(([key,value])=>key!=='occurrence_record_id'||value!=null)) as typeof sent;
 // Money lent paid from a cash account, or a loan or debt received into one, is saved together with the cash it moved.
 init={method:'POST',body:JSON.stringify({p_expected_revision:revision??null,...(lent_from?{p_account:lent_from,...lent.fx}:{}),p_record:{...record,business_id:payload.business_id || null,date:parsed.data.date || null,lent_date:parsed.data.kind==='Money lent'?parsed.data.lent_date:null,borrower_group:parsed.data.kind==='Money lent'&&parsed.data.borrower_group?parsed.data.borrower_group:null}})};path=lent_from?'/rest/v1/rpc/save_loan_with_account':'/rest/v1/rpc/save_finance_record';event={type:'record',created:revision==null,kind:parsed.data.kind,name:parsed.data.name,amount:parsed.data.amount,currency:parsed.data.currency,date:parsed.data.date||null,frequency:parsed.data.frequency,category_id:parsed.data.custom_category_id??null};}
 // Every holding, so live prices and exchange rates can determine order before pagination; read beside the summary.

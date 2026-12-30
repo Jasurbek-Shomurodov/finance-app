@@ -37,6 +37,41 @@ test('a new payment names its schedule, and editing a saved one never sends a li
  }
 });
 
+test('an edit sends the due date a saved payment was moved to; a new payment leaves it to the database', async () => {
+ const { save, saves } = recordsRoute();
+ assert.equal((await save({ ...paid, revision: 1, occurrence_due_on: '2026-11-01' })).status, 200);
+ assert.equal(saves.at(-1).p_record.occurrence_due_on, '2026-11-01');
+ for (const body of [{ ...paid, occurrence_due_on: '2026-11-01' }, { ...paid, revision: 1, occurrence_due_on: null }, { ...paid, revision: 1, occurrence_record_id: null, occurrence_due_on: '2026-11-01' }]) {
+  assert.equal((await save(body)).status, 200);
+  assert.ok(!('occurrence_due_on' in saves.at(-1).p_record));
+ }
+ assert.equal((await save({ ...paid, revision: 1, occurrence_due_on: '1 November' })).status, 400);
+});
+
+test('a saved payment may count for the open dates near it, its own date always among them (CF-052)', () => {
+ const { savedDueDates, savedSchedule, keepSavedDue } = loadTS('lib/earning-sources.ts');
+ const plan = { id: bill, name: 'Salary', kind: 'Salary', currency: 'USD', amount: 100, date: '2026-08-05', frequency: 'Monthly', end_date: null };
+ const saved = { ...paid, kind: 'Salary', date: '2026-12-30', earning_source_id: bill, earning_due_on: '2026-12-05', occurrence_due_on: '2026-12-05', payment_type: 'regular' };
+ const settled = (due_on, transaction_id, status = 'paid') => ({ record_id: bill, due_on, status, transaction_id });
+ const earlier = ['2026-10-05', '2026-11-05'].map(day => settled(day, id(8)));
+ assert.deepEqual(savedDueDates(plan, saved, [...earlier, settled('2026-12-05', payment)]), { choices: ['2026-12-05', '2027-01-05'], recorded: [] });
+ // Moved to January, December is on offer again.
+ assert.deepEqual(savedDueDates(plan, { ...saved, occurrence_due_on: '2027-01-05' }, [...earlier, settled('2027-01-05', payment)]).choices, ['2026-12-05', '2027-01-05']);
+ // Another payment settled December: marked as paid. A skipped January is passed over.
+ assert.deepEqual(savedDueDates(plan, saved, [...earlier, settled('2026-12-05', id(9)), settled('2027-01-05', null, 'dismissed')]), { choices: ['2026-12-05', '2027-02-05'], recorded: ['2026-12-05'] });
+ // A date far from the day it was paid still shows.
+ assert.equal(savedDueDates(plan, { ...saved, occurrence_due_on: '2026-08-05' }, earlier).choices[0], '2026-08-05');
+ // Only while the form names the source it was saved with.
+ assert.equal(savedSchedule(saved, saved, [plan]), plan);
+ assert.equal(savedSchedule({ ...saved, earning_source_id: id(7) }, saved, [plan]), null);
+ assert.equal(savedSchedule({ ...saved, payment_type: 'bonus' }, saved, [plan]), null);
+ assert.equal(savedSchedule(saved, undefined, [plan]), null);
+ // Its own source chosen again brings the saved date back; another source keeps its own.
+ const january = { ...saved, earning_due_on: '2027-01-05', occurrence_due_on: '2027-01-05' };
+ assert.deepEqual(keepSavedDue({ earning_source_id: bill, earning_due_on: '2026-12-05' }, january), { earning_source_id: bill, earning_due_on: '2027-01-05', occurrence_due_on: '2027-01-05' });
+ assert.deepEqual(keepSavedDue({ earning_source_id: id(7), earning_due_on: '2026-12-05' }, january), { earning_source_id: id(7), earning_due_on: '2026-12-05' });
+});
+
 test('a saved payment keeps its schedule in the form: no field, no reset, no phantom unsaved change (TX-053, TX-055)', () => {
  let effect = null;
  const changes = [];
