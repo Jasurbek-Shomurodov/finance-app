@@ -2,6 +2,7 @@
 import {FormFooter} from '@/components/presentation-foundation/form-footer';
 import { useDatedExchangeRate } from '@/hooks/use-dated-exchange-rate';
 import { ErrorPopup } from '@/components/presentation-foundation/error-popup';
+import { AmountCurrencyFields } from '@/components/presentation-foundation/amount-currency-fields';
 import { ExchangeRatePreview } from '@/components/presentation-foundation/exchange-rate-preview';
 import { useDiscardChanges } from '@/components/discard-changes';
 import { useState } from 'react';
@@ -23,7 +24,7 @@ export type MovementDraft = { kind:MovementKind; source_id?:string; target_id?:s
 export function AssetMovementDialog({initial,records,accounts=[],save,onClose}:{initial:MovementDraft;records:Entry[];accounts?:HoldingAccount[];save:(movement:AssetMovement)=>Promise<void>;onClose:()=>void}){
  const {t,locale}=useLanguage();
  const [draft,setDraft]=useState(()=>({exchange_rate:undefined as number|undefined,id:crypto.randomUUID(),kind:initial.kind,source_id:initial.source_id??'',target_id:initial.target_id??'',sent:0,received:0,source_value:0,target_value:0,fee:0,date:depositToday(),notes:''}));
- // Between two currencies either amount can be typed; the other follows from the day's rate.
+ // Between two currencies the amount is typed in either one: the source's is what leaves, the destination's what arrives. The other follows from the day's rate.
  const [entered,setEntered]=useState<TransferSide>('sent');
  const [busy,setBusy]=useState(false),[submitted,setSubmitted]=useState(false),[error,setError]=useState('');
  const source=records.find(record=>record.id===draft.source_id);
@@ -49,19 +50,20 @@ export function AssetMovementDialog({initial,records,accounts=[],save,onClose}:{
  const title={transfer:'Transfer money',buy:'Buy holding',sell:'Sell / convert holding',interest:'Record capitalized interest'}[draft.kind];
  const accountName=(record:Entry)=>{const parent=accounts.find(account=>account.id===record.holding_account_id);return `${parent?parent.name+' · ':''}${isHolding(record)?`${record.name} · ${record.currency}`:formatAccountOption(record,locale)}`;};
  const units=(record:Entry,amount:number)=>isHolding(record)?holdingQuantity(t,record,amount,locale):formatMoney(amount,record.currency,locale);
- // Typing more than the balance covers fills in the most that can arrive: saved exactly, shown without its calculation tail.
+ // The most that can arrive, in whole units that the balance surely covers.
  const most=maxReceived(available,draft.fee,rate);
  const onlyAvailable=source&&t('Only {amount} available',{amount:units(source,available)});
- const blockedReason=!blocked?undefined:source?t(blocked,{amount:units(source,available)}):t(blocked);
+ const blockedReason=!blocked?undefined:source?t(blocked,{amount:entered==='received'&&target&&most!==undefined?units(target,Math.floor(most)):units(source,available)}):t(blocked);
  const change=(name:keyof typeof draft,value:string|number)=>setDraft({...draft,[name]:value});
  // The fee and the notes fold away; they open by themselves when there is a fee or a note, or the fee is the problem.
  const [detailsOpen]=useState(()=>draft.fee>0||!!draft.notes);
  // Swapping sends the money the other way; amounts start again, since they were in the old source's currency.
  const canSwap=!!source&&!!target&&movementSources('transfer',records).some(record=>record.id===target.id);
  const swap=()=>{setEntered('sent');setDraft({...draft,source_id:draft.target_id,target_id:draft.source_id,sent:0,received:0,source_value:0,target_value:0,fee:0});};
- const typeSide=(side:TransferSide,amount:number)=>{setEntered(side);change(side,amount);};
- // The amount worked out shows whole; the saved one stays exact.
- const shown=(side:TransferSide,amount:number)=>crossTransfer&&entered!==side?Math.round(amount):amount;
+ const typed=draft[entered];
+ // Another currency keeps the number typed, as in Add income and Add expense. So between currencies a number above the
+ // balance is not cut back while it is typed (it may be meant in the other currency): Save says what is available.
+ const chooseCurrency=(currency:string)=>{const side:TransferSide=currency===source?.currency?'sent':'received';setEntered(side);change(side,typed);};
  const [initialDraft]=useState(()=>JSON.stringify(draft));
  const guard=useDiscardChanges(JSON.stringify(draft)!==initialDraft,onClose,busy);
  return <><Dialog open onOpenChange={open=>{if(!open&&!busy)guard.close();}}><DialogContent className="record-dialog" showCloseButton={!busy} onOpenAutoFocus={focusAmount}>
@@ -76,15 +78,17 @@ export function AssetMovementDialog({initial,records,accounts=[],save,onClose}:{
     <div className={draft.kind==='transfer'?'transfer-accounts':'contents'}><label>{t(interest?'Deposit':'From')}<NativeSelect required value={draft.source_id} onChange={event=>{setEntered('sent');setDraft({...draft,source_id:event.target.value,target_id:draft.target_id===event.target.value?'':draft.target_id,sent:0,received:0,source_value:0,target_value:0});}}><option value="">{t('Select account')}</option>{movementSources(draft.kind,records).map(record=><option key={record.id} value={record.id}>{accountName(record)}</option>)}</NativeSelect></label>
     {draft.kind==='transfer'&&<Button type="button" variant="outline" size="icon" className="transfer-swap" aria-label={t('Swap accounts')} title={t('Swap accounts')} disabled={!canSwap} onClick={swap}><ArrowLeftRight aria-hidden="true"/></Button>}
     {!interest&&<label>{t('To')}<NativeSelect required value={draft.target_id} onChange={event=>{setEntered('sent');setDraft({...draft,target_id:event.target.value,sent:entered==='sent'?draft.sent:0,received:0,source_value:0,target_value:0});}}><option value="">{t('Select account')}</option>{movementTargets(draft.kind,source,records).map(record=><option key={record.id} value={record.id}>{accountName(record)}</option>)}</NativeSelect></label>}</div>
-    {source&&!interest&&<><p className="muted">{t(isHolding(source)?'Available':'Balance')}: {units(source,available)}</p><label>{t(isHolding(source)?'Quantity sent':'Total amount debited')} {isHolding(source)?source.name:source.currency}<FormattedNumberInput value={shown('sent',sent)} max={available} maxMessage={onlyAvailable} onValueChange={amount=>typeSide('sent',amount)}/></label></>}
+    {source&&!interest&&<p className="muted">{t(isHolding(source)?'Available':'Balance')}: {units(source,available)}{draft.kind==='transfer'&&sent!==available&&<Button type="button" variant="link" size="sm" onClick={()=>{setEntered('sent');change('sent',available);}}>{t('Use all')}</Button>}</p>}
+    {source&&trade&&<label>{t(isHolding(source)?'Quantity sent':'Total amount debited')} {isHolding(source)?source.name:source.currency}<FormattedNumberInput value={draft.sent} max={available} maxMessage={onlyAvailable} onValueChange={amount=>change('sent',amount)}/></label>}
     {target&&draft.kind!=='transfer'&&<label>{t(interest?'Interest credited':isHolding(target)?'Quantity received':'Net amount received')} {isHolding(target)?target.name:target.currency}<FormattedNumberInput value={draft.received} onValueChange={amount=>change('received',amount)}/></label>}
     {trade&&source&&target&&<>
      {isHolding(source)&&(!sameCurrency||isHolding(target))&&<label>{t(draft.kind==='buy'?'Total purchase cost (including fees)':'Net sale proceeds (after fees)')} {source.currency}<FormattedNumberInput value={draft.source_value} onValueChange={amount=>change('source_value',amount)}/></label>}
      {isHolding(target)&&!sameCurrency&&<label>{t('Total purchase cost (including fees)')} {target.currency}<FormattedNumberInput value={draft.target_value} onValueChange={amount=>change('target_value',amount)}/></label>}
      {(source.kind==='Crypto'||target.kind==='Crypto')&&<p className="muted">{t('USDT and USDC are crypto holdings. Enter the actual quantity and fiat value; no exchange rate is assumed.')}</p>}
     </>}
-    {crossTransfer&&<><label>{t('Net amount received')} {target.currency}<FormattedNumberInput value={shown('received',received)} max={most} displayFractionDigits={received===most?2:undefined} maxMessage={onlyAvailable} onValueChange={amount=>typeSide('received',amount)}/></label><ExchangeRatePreview fx={fx}/></>}
-    {draft.kind==='transfer'&&sameCurrency&&<p>{t('Net amount received')}: {formatMoney(received,target.currency,locale)}</p>}
+    {source&&draft.kind==='transfer'&&<AmountCurrencyFields prominent amount={typed} currency={entered==='received'&&target?target.currency:source.currency} currencies={crossTransfer?[source.currency,target.currency]:[source.currency]} currencyLocked={!crossTransfer} max={crossTransfer?undefined:available} maxMessage={onlyAvailable} onAmountChange={amount=>change(entered,amount)} onCurrencyChange={chooseCurrency}/>}
+    {source&&target&&draft.kind==='transfer'&&(sameCurrency||!!rate)&&<p>{entered==='received'?`${t('Total amount debited')}: ${formatMoney(sent,source.currency,locale)}`:`${t('Net amount received')}: ${formatMoney(received,target.currency,locale)}`}</p>}
+    {crossTransfer&&<ExchangeRatePreview fx={fx}/>}
     <label>{t('Date')}<DatePicker value={draft.date} max={depositToday()} onChange={date=>change('date',date)}/></label>
     <details className="record-optional-details" open={detailsOpen}><summary>{t('Optional details')}</summary><div className="record-optional-fields">
      {!interest&&<label>{t('Fee included in these amounts')} {draft.kind==='buy'?target?.currency:source?.currency}<FormattedNumberInput value={draft.fee} required={false} onValueChange={amount=>change('fee',amount)}/><small className="muted">{t('This records the fee as an expense without deducting it again.')}</small>{feeTooHigh&&<small role="alert" className="negative">{t('The transfer fee must be less than the amount sent.')}</small>}</label>}

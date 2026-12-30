@@ -35,10 +35,13 @@ function open(initial, props = {}) {
  const choose = (index, value) => { selects()[index].props.onChange({ target: { value } }); view.update(); };
  const field = label => view.find(element => element.type === 'label' && text(element).startsWith(label)).props.children.find(child => child?.type === ui.FormattedNumberInput);
  const enter = (label, value) => { field(label).props.onValueChange(value); view.update(); };
+ // The currency beside the amount: the only select without an account to choose.
+ const currency = () => selects().find(select => !optionTexts(select).includes('Select account'));
+ const pick = code => { currency().props.onChange({ target: { value: code } }); view.update(); };
  const submit = async () => { await view.find(byType('form')).props.onSubmit({ preventDefault() {} }); view.update(); };
  // The submit button; a transfer's swap button is type="button".
  const save = () => view.find(element => element.type === ui.Button && element.props.type !== 'button');
- return { view, calls, selects, choose, field, enter, submit, save };
+ return { view, calls, selects, choose, field, enter, currency, pick, submit, save };
 }
 const optionTexts = select => [...walk(select)].filter(element => element.type === 'option').map(text);
 
@@ -51,11 +54,11 @@ test('a same-currency transfer deducts the fee from what arrives and saves both 
  assert.deepEqual(optionTexts(selects()[1]), ['Select account', `Euro cash · ${usd(500, 'EUR')}`, `Savings deposit · ${usd(2000)}`]);
  // A cash source shows its balance: goal allocations do not lock money, so "Available" (balance less goals) would not match the limit.
  assert.ok(html.includes(`Balance: ${usd(1000)}`));
- assert.match(html, /Total amount debited USD/);
+ assert.match(html, /Amount · USD/);
  assert.match(html, /Fee included in these amounts USD/);
  assert.equal(save().props.disabled, true);
  choose(1, 'dep');
- enter('Total amount debited', 300);
+ enter('Amount', 300);
  enter('Fee included in these amounts', 10);
  html = view.html();
  assert.ok(html.includes(`Net amount received: ${usd(290)}`));
@@ -75,7 +78,7 @@ test('a same-currency transfer deducts the fee from what arrives and saves both 
 
 test('a transfer fee at or above the amount sent is explained and blocks saving', async () => {
  const { view, calls, choose, enter, submit, save } = open({ kind: 'transfer', source_id: 'cash', target_id: 'dep' });
- enter('Total amount debited', 50);
+ enter('Amount', 50);
  enter('Fee included in these amounts', 50);
  assert.match(view.html(), /<small role="alert" class="negative">The transfer fee must be less than the amount sent.<\/small>/);
  assert.equal(save().props.disabled, true);
@@ -93,11 +96,15 @@ test('a cross-currency transfer converts with the dated rate, retries the quote 
  fx.rates = { USDEUR: 0.9 }; fx.retries = 0;
  let failure = { message: 'Rate expired', confirmedFailure: true };
  const attempts = [];
- const { view, calls, field, enter, submit, save } = open({ kind: 'transfer', source_id: 'cash', target_id: 'eur' }, { save: async movement => { attempts.push(movement); if (failure) throw Object.assign(Error(failure.message), { confirmedFailure: failure.confirmedFailure }); } });
- enter('Total amount debited', 100);
+ const { view, calls, enter, currency, submit, save } = open({ kind: 'transfer', source_id: 'cash', target_id: 'eur' }, { save: async movement => { attempts.push(movement); if (failure) throw Object.assign(Error(failure.message), { confirmedFailure: failure.confirmedFailure }); } });
+ enter('Amount', 100);
  let html = view.html();
  assert.match(html, /class="fx">rate 0.9</);
- assert.equal(field('Net amount received EUR').props.value, 90);
+ // One amount with its currency beside it, as in Add income and Add expense; the other side reads as text.
+ assert.deepEqual(optionTexts(currency()), ['USD', 'EUR']);
+ assert.equal(currency().props.value, 'USD');
+ assert.equal(view.all(byType(ui.FormattedNumberInput)).length, 2, 'the amount and the fee');
+ assert.ok(html.includes(`Net amount received: ${usd(90, 'EUR')}`));
  assert.ok(html.includes(`Euro cash: ${usd(590, 'EUR')}`));
  await submit();
  assert.equal(attempts[0].exchange_rate, 0.9);
@@ -128,19 +135,28 @@ test('a cross-currency transfer converts with the dated rate, retries the quote 
 test('a cross-currency transfer can be typed in the currency that arrives, kept exactly, with the fee on top', async () => {
  fx.rates = { USDUZS: 12263.69 };
  const som = { id: 'uzs', name: 'Savings account', kind: 'Deposit', currency: 'UZS', amount: 0 };
- const { view, calls, field, enter, submit, save } = open({ kind: 'transfer', source_id: 'cash', target_id: 'uzs' }, { records: [...records, som] });
- enter('Net amount received UZS', 5000000);
- // The amount worked out shows whole; the typed one stays as typed.
- assert.equal(field('Total amount debited USD').props.value, 408);
- assert.equal(field('Net amount received UZS').props.value, 5000000);
+ const { view, calls, field, enter, currency, pick, submit, save } = open({ kind: 'transfer', source_id: 'cash', target_id: 'uzs' }, { records: [...records, som] });
+ // Choosing the currency keeps the number typed, now in that currency.
+ enter('Amount', 500);
+ pick('UZS');
+ assert.equal(currency().props.value, 'UZS');
+ assert.equal(field('Amount').props.value, 500);
+ assert.ok(view.html().includes(`Savings account: ${usd(500, 'UZS')}`));
+ pick('USD');
+ assert.equal(field('Amount').props.value, 500);
+ assert.ok(view.html().includes(`Wallet: ${usd(500)}`));
+ pick('UZS');
+ enter('Amount', 5000000);
+ assert.ok(view.html().includes(`Total amount debited: ${usd(408)}`));
+ assert.equal(field('Amount').props.value, 5000000);
  enter('Fee included in these amounts', 2);
- assert.equal(field('Net amount received UZS').props.value, 5000000, 'a fee never changes the typed amount');
- assert.equal(field('Total amount debited USD').props.value, 410);
+ assert.equal(field('Amount').props.value, 5000000, 'a fee never changes the typed amount');
+ assert.ok(view.html().includes(`Total amount debited: ${usd(410)}`));
  assert.ok(view.html().includes(`Savings account: ${usd(5000000, 'UZS')}`));
  // A new day's rate moves only the amount worked out.
  fx.rates.USDUZS = 10000; view.update();
- assert.equal(field('Net amount received UZS').props.value, 5000000);
- assert.equal(field('Total amount debited USD').props.value, 502);
+ assert.equal(field('Amount').props.value, 5000000);
+ assert.ok(view.html().includes(`Total amount debited: ${usd(502)}`));
  fx.rates.USDUZS = 12263.69; view.update();
  assert.equal(save().props.disabled, false);
  await submit();
@@ -153,34 +169,51 @@ test('a cross-currency transfer can be typed in the currency that arrives, kept 
  assert.equal(movement.source_value, movement.sent);
  // Another destination starts again: the typed amount was in the old one's currency.
  const again = open({ kind: 'transfer', source_id: 'cash', target_id: 'uzs' }, { records: [...records, som] });
- again.enter('Net amount received UZS', 1000000);
+ again.pick('UZS');
+ again.enter('Amount', 1000000);
  again.choose(1, 'dep');
- assert.equal(again.field('Total amount debited').props.value, 0);
+ assert.match(again.view.html(), /Amount · USD/);
+ assert.equal(again.field('Amount').props.value, 0);
 });
 
-test('the amount that arrives cannot take more than the source holds, and can empty it', async () => {
+test('an amount above the balance is kept while its currency is still to be chosen, and never saved past the balance', async () => {
  fx.rates = { USDUZS: 12263.69 };
  const som = { id: 'uzs', name: 'Savings account', kind: 'Deposit', currency: 'UZS', amount: 0 }, purse = { ...wallet, amount: 407.7 };
- const { calls, field, enter, submit, save, view } = open({ kind: 'transfer', source_id: 'cash', target_id: 'uzs' }, { records: [purse, som] });
- const { max, maxMessage } = field('Net amount received UZS').props;
- assert.equal(maxMessage, `Only ${usd(407.7)} available`);
- assert.equal(field('Net amount received UZS').props.displayFractionDigits, undefined);
- enter('Net amount received UZS', max);
- assert.equal(field('Net amount received UZS').props.displayFractionDigits, 2, 'a filled-in maximum shows no calculation tail');
- assert.equal(field('Net amount received UZS').props.value, max);
+ const { view, calls, field, enter, pick, currency, submit, save } = open({ kind: 'transfer', source_id: 'cash', target_id: 'uzs' }, { records: [purse, som] });
+ const blocked = () => view.find(byType(ui.FormFooter)).props.blocked;
+ // The amount comes before its currency: 4,000,000 is typed while the field still says USD.
+ assert.equal(field('Amount').props.max, 1e15, 'the field does not cut the number back to the USD balance');
+ enter('Amount', 4000000);
+ assert.equal(blocked(), `Only ${usd(407.7)} available`);
+ await submit();
+ assert.equal(calls.saved.length, 0);
+ pick('UZS');
+ assert.equal(field('Amount').props.value, 4000000);
+ assert.equal(save().props.disabled, false);
+ // More than the balance covers is refused in the currency typed, with the fee counted.
+ enter('Amount', 5000000);
+ assert.equal(save().props.disabled, true);
+ assert.equal(blocked(), `Only ${usd(Math.floor(407.7 * 12263.69), 'UZS')} available`);
+ enter('Amount', 4999000);
  assert.equal(save().props.disabled, false);
  enter('Fee included in these amounts', 1);
  assert.equal(save().props.disabled, true, 'the fee on top is more than the account holds');
- assert.equal(view.find(byType(ui.FormFooter)).props.blocked, `Only ${usd(407.7)} available`);
+ assert.equal(blocked(), `Only ${usd(Math.floor(406.7 * 12263.69), 'UZS')} available`);
+ // Use all sends the exact balance, in the account's own currency.
+ view.find(element => element.type === ui.Button && text(element) === 'Use all').props.onClick(); view.update();
+ assert.equal(currency().props.value, 'USD');
+ assert.equal(field('Amount').props.value, 407.7);
+ assert.equal(view.all(element => element.type === ui.Button && text(element) === 'Use all').length, 0);
  enter('Fee included in these amounts', 0);
  await submit();
  assert.equal(calls.saved[0].sent, 407.7);
+ assert.equal(calls.saved[0].entered, undefined);
 });
 
 test('a cross-currency transfer without a quote has nothing to receive and cannot be saved', () => {
  fx.rates = {};
  const { view, enter, save } = open({ kind: 'transfer', source_id: 'cash', target_id: 'eur' });
- enter('Total amount debited', 100);
+ enter('Amount', 100);
  assert.match(view.html(), /class="fx">rate null</);
  assert.doesNotMatch(view.html(), /Net amount received:/);
  assert.equal(save().props.disabled, true);
@@ -293,7 +326,7 @@ test('future dates block saving, notes are kept, and saving locks the form and i
  let finish;
  const saved = [];
  const { view, calls, enter, submit, save } = open({ kind: 'transfer', source_id: 'cash', target_id: 'dep' }, { save: movement => { saved.push(movement); return new Promise(resolve => { finish = resolve; }); } });
- enter('Total amount debited', 10);
+ enter('Amount', 10);
  view.find(byType(ui.DatePicker)).props.onChange('2999-01-01');
  view.update();
  assert.equal(save().props.disabled, true);
@@ -335,11 +368,11 @@ test('a transfer starts from the account it was opened on and swaps its two acco
  const swap = () => view.find(element => element.type === ui.Button && element.props.className === 'transfer-swap');
  assert.equal(selects()[0].props.value, 'cash');
  assert.equal(swap().props.disabled, true, 'nothing to swap until both accounts are chosen');
- choose(1, 'dep'); enter('Total amount debited', 200);
+ choose(1, 'dep'); enter('Amount', 200);
  assert.equal(swap().props.disabled, false);
  swap().props.onClick(); view.update();
  assert.deepEqual(selects().slice(0, 2).map(select => select.props.value), ['dep', 'cash']);
- assert.equal(view.find(element => element.type === 'label' && text(element).startsWith('Total amount debited')).props.children.find(child => child?.type === ui.FormattedNumberInput).props.value, 0);
+ assert.equal(view.find(element => element.type === 'label' && text(element).startsWith('Amount')).props.children.find(child => child?.type === ui.FormattedNumberInput).props.value, 0);
  // The fee and notes fold away under Optional details.
  assert.equal(view.find(element => element.type === 'details').props.open, false);
 });
