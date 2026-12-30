@@ -13,9 +13,23 @@ import { formatMoney, formatSignedMoney } from '@/lib/format';
 /** What the running month still expects on top of what is recorded, in the display currency. */
 export type Expected = { income: number; spending: number };
 
+type TickProps = { x?: number; y?: number; width?: number; visibleTicksCount?: number; payload?: { value?: unknown } };
+/** A month's name under its bars, pressed as the bars are: the whole slot under the plot is the button (so a press never
+ * selects the text), named in full for a screen reader, and Enter or Space presses it. The month shown reads in ink.
+ * Its focus and its key stay its own: the chart's keyboard layer would open the first month's tooltip on them. */
+function MonthTick({ x = 0, y = 0, width = 0, visibleTicksCount = 1, payload, month, label, onMonth }: TickProps & { month: string; label: (long: boolean) => (value: unknown) => string; onMonth?: (month: string) => void }) {
+ const period = String(payload?.value ?? ''), picked = period === month, slot = width / Math.max(visibleTicksCount, 1);
+ const text = <text className="cash-flow-month-name" x={x} y={y} dy="0.71em" textAnchor="middle" data-picked={picked ? '' : undefined}>{label(false)(period)}</text>;
+ if (!onMonth) return text;
+ const press = () => { if (!picked) onMonth(period); };
+ return <g className="cash-flow-month" role="button" tabIndex={0} aria-label={label(true)(period)} aria-pressed={picked} onClick={press} onFocus={event => event.stopPropagation()} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); press(); } }}>
+  <rect x={x - slot / 2} y={y - 7} width={slot} height={25} rx={8}/>{text}
+ </g>;
+}
+
 /** Income and spending of the recent months as bars, with each month's net as a line and the average net as a guide.
  * The month the page shows stands on a band with the others stepped back, and a press on any month shows that month
- * (`onMonth`). The running month's bars carry what is still expected as a planned outline on top of what is recorded.
+ * (`onMonth`), and so does a press on its name under the bars. The running month's bars carry what is still expected as a planned outline on top of what is recorded.
  * The average counts the months since the first one with anything recorded. Every other period (a quarter, a year, any
  * business) is on Reports, one link away. */
 export function TrendPanel({ trend, month, currency, expected, onMonth }: { trend: TrendBar[]; month: string; currency: string; expected?: Expected | null; onMonth?: (month: string) => void }) {
@@ -37,7 +51,7 @@ export function TrendPanel({ trend, month, currency, expected, onMonth }: { tren
   <div className="cash-flow-chart" data-pick={onMonth ? '' : undefined}><ResponsiveContainer width="100%" height="100%" minHeight={chartHeight.compact}>
    <ComposedChart data={data} barGap={2} accessibilityLayer margin={chartMargin}>
     <CartesianGrid {...chartGrid}/>
-    <XAxis dataKey="period" tickFormatter={barLabel(false)} {...chartAxis}/>
+    <XAxis dataKey="period" tickFormatter={barLabel(false)} {...chartAxis} interval={0} tick={<MonthTick month={month} label={barLabel} onMonth={onMonth}/>}/>
     <YAxis tickFormatter={moneyTick(currency, locale)} {...chartValueAxis}/>
     <ReferenceArea x1={month} x2={month} {...pickedBand}/>
     <Tooltip {...chartTooltip} filterNull={false} labelFormatter={barLabel(true)} formatter={tip as never}/>

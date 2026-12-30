@@ -201,6 +201,23 @@ test('Cash flow shows the month only, with no tiles of its own (a quarter or a y
  assert.deepEqual(slots().map(slot => [slot.props.x1, slot.props.x2]), chart().map(bar => [bar.period, bar.period]), 'each month\'s whole slot is pressed, so a tap needs no hover first');
  slots()[2].props.onClick();slots().at(-1).props.onClick();
  assert.deepEqual(picked, [chart()[2].period], 'another month of the bars; not the month already shown');
+ // 31 December 2026: the month names under the bars are pressed as the bars are (a press on "Jul" only selected its text).
+ const tick = () => r.find(node => node.type === 'XAxis').props.tick;
+ const MonthTick = tick().type, name = (period, extra = {}) => MonthTick({ ...tick().props, x: 100, y: 200, width: 600, visibleTicksCount: 6, payload: { value: period }, ...extra });
+ const other = name(chart()[0].period), current = name(month);
+ assert.deepEqual([other.props.role, other.props.tabIndex, other.props['aria-pressed'], other.props['aria-label']], ['button', 0, false, formatMonthYear(chart()[0].period, 'en-US')], 'a button named by its month and year');
+ assert.deepEqual([current.props['aria-pressed'], current.props['aria-label']], [true, formatMonthYear(month, 'en-US') + ' to date']);
+ const [slot, label] = other.props.children;
+ assert.deepEqual([slot.props.x, slot.props.width], [50, 100], 'the whole slot under the plot is pressed, not the three letters');
+ assert.equal(label.props.children.length, 3, 'the short month name, from the date formatter');
+ other.props.onClick();current.props.onClick();
+ let prevented = 0, stopped = 0; const key = value => other.props.onKeyDown({ key: value, preventDefault: () => { prevented++; }, stopPropagation: () => { stopped++; } });
+ key('Enter');key(' ');key('a');
+ other.props.onFocus({ stopPropagation: () => { stopped++; } });
+ assert.equal(stopped, 3, 'its focus and its Enter or Space stay out of the chart\'s keyboard layer, which would open the first month\'s tooltip');
+ assert.deepEqual([picked, prevented], [[chart()[2].period, chart()[0].period, chart()[0].period, chart()[0].period], 2], 'a press or Enter or Space on another month; an empty month answers too, the month shown does nothing');
+ assert.equal(name(month, { onMonth: undefined }).type, 'text', 'a chart nothing listens to keeps plain labels');
+ assert.equal(r.find(node => node.type === 'XAxis').props.interval, 0, 'every month keeps its name');
  const band = r.find(node => node.type === 'ReferenceArea' && !node.props.onClick).props;
  assert.deepEqual([band.x1, band.x2], [month, month]);
  for (const key of ['income', 'expenses']) assert.deepEqual(r.find(node => node.type === 'Bar' && node.props.dataKey === key).props.children.map(cell => cell.props.fillOpacity), [.4, .4, .4, .4, .4, undefined], key + ': only the month shown at full strength');

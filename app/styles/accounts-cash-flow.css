@@ -201,6 +201,15 @@
 .cash-flow-trend>.cash-flow-chart{height:300px}
 /* A month of the bars is pressed to show it. */
 .cash-flow-chart[data-pick] .recharts-wrapper{cursor:pointer}
+/* A month's name under the bars is pressed too: its slot is the button, the text is never selected, the month shown is in ink. */
+.cash-flow-chart[data-pick]{user-select:none;-webkit-user-select:none}
+.cash-flow-month{cursor:pointer;outline:none}
+.cash-flow-month>rect{fill:transparent;stroke:none}
+@media(hover:hover){.cash-flow-month:hover>rect{fill:var(--accent)}.cash-flow-chart .cash-flow-month:hover>text.cash-flow-month-name{fill:var(--foreground)}}
+.cash-flow-month:focus-visible>rect{stroke:var(--ring);stroke-width:2px}
+.cash-flow-chart text.cash-flow-month-name{font-size:var(--type-small);fill:var(--muted-foreground)}
+@media(max-width:640px){.cash-flow-chart text.cash-flow-month-name{font-size:var(--type-micro)}}
+.cash-flow-chart text.cash-flow-month-name[data-picked]{fill:var(--foreground);font-weight:600}
 /* The net line's hover dot sits above the month's slot: a press on it goes through to the slot. */
 .cash-flow-chart[data-pick] .recharts-active-dot{pointer-events:none}
 .cash-flow-key{display:flex;flex-wrap:wrap;gap:6px 14px;margin-bottom:8px;font-size:var(--type-caption);color:var(--muted-foreground)}
