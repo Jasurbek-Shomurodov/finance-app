@@ -1,4 +1,5 @@
 "use client";
+import { AccountGoalField } from '@/components/account-goal-field';
 import { InfoHint } from '@/components/presentation-foundation/info-hint';
 import {FormFooter} from '@/components/presentation-foundation/form-footer';
 import { CurrencySelect } from '@/components/presentation-foundation/currency-select';
@@ -23,6 +24,7 @@ export function HoldingAccountDialog({ account, existing, currencies, save, onCl
     <label>{t('Account type')}<Input readOnly value={t(holdingAccountLabel(draft.kind))} /></label>
     <label>{t('Account name')}<Input required maxLength={120} value={draft.name} placeholder={t('e.g. My brokerage or exchange')} onChange={event => setDraft({ ...draft, name: event.target.value })} /></label>
     <CurrencySelect value={draft.currency} currencies={currencies} savedCurrency={existing?account.currency:undefined} disabled={busy} onChange={currency=>setDraft({...draft,currency})}/>
+    <AccountGoalField account={draft} onChange={goal_amount=>setDraft({...draft,goal_amount})}/>
    </fieldset>
    <ErrorPopup message={error}/>
    <FormFooter busy={busy} onCancel={guard.close}><Button disabled={busy || !draft.name.trim()}>{t(busy ? 'Saving…' : 'Save account')}</Button></FormFooter>

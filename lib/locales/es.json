@@ -3260,5 +3260,7 @@
   "Sign in to connect apps to your own workspace.": "Inicia sesión para conectar apps a tu propio espacio de trabajo.",
   "Could not connect the app. Please try again.": "No se pudo conectar la app. Inténtalo de nuevo.",
   "You have too many connected apps. Disconnect one in Settings first.": "Tienes demasiadas apps conectadas. Desconecta una en Ajustes primero.",
-  "Exchange rates and other balance changes": "Tipos de cambio y otros cambios de saldo"
+  "Exchange rates and other balance changes": "Tipos de cambio y otros cambios de saldo",
+  "Goal (optional)": "Meta (opcional)",
+  "The balance you want this account to reach. Its card shows how close it is.": "El saldo que quieres que alcance esta cuenta. Su tarjeta muestra cuánto le falta."
 }

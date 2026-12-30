@@ -10,6 +10,7 @@ import { RowMenu } from '@/components/presentation-foundation/row-menu';
 import { InlineError } from '@/components/presentation-foundation/inline-error';
 import { useLanguage } from '@/components/language-provider';
 import { holdingAccountLabel, holdingAccountValue, isInstrumentAccount, largestHoldings, type HoldingAccount } from '@/lib/holding-accounts';
+import { accountGoal } from '@/lib/account-goal';
 import { formatMoney, formatNumber, formatPercent } from '@/lib/format';
 import { AccountHoldingList, AccountHoldingsEmpty } from '@/components/asset-account-holdings';
 import { value, type Entry } from '@/lib/finance';
@@ -58,7 +59,7 @@ export function AssetAccounts({ref,pnl=null,accounts,records,market,loading,erro
    const shown=largestHoldings(holdingValues);
    // A tap opens how the account is doing (invested, market value, its chart and holdings); an empty one opens its details.
    return <AssetCard key={account.id} record={account} onOpen={tools?()=>holdings.length?tools.viewHoldings(account):tools.manageAccount(account):undefined} menu={<AccountCardMenu account={account}/>} label={t(holdingAccountLabel(account.kind))} worth={converted===null?'—':formatMoney(converted,currency,locale)}
-    fact={earned?pnlFact(earned,currency,locale,t):gain.count?{label:t('Gain/loss'),value:gain.amount===null?'—':formatMoney(gain.amount,currency,locale),tone:gain.amount===null?undefined:signTone(gain.amount)}:{label:t('Share of holdings'),value:share===null?'—':formatPercent(share,locale,1)}} share={share}
+    fact={earned?pnlFact(earned,currency,locale,t):gain.count?{label:t('Gain/loss'),value:gain.amount===null?'—':formatMoney(gain.amount,currency,locale),tone:gain.amount===null?undefined:signTone(gain.amount)}:{label:t('Share of holdings'),value:share===null?'—':formatPercent(share,locale,1)}} share={share} goal={accountGoal(account,total,{currency,locale,rates:marketRates(market)})}
     note={(converted===null||holdingValues.includes(null))&&<small>{t(total===null?'Exchange rates are missing. The account total is unavailable.':'Exchange rate unavailable.')}</small>}
     detailsLabel={<>{t('Holdings')}{holdings.length>0&&<Count value={holdings.length} label={t('{count} holdings',{count})}/>}</>}
     details={holdings.length?<><AccountHoldingList holdings={shown.map(index=>holdings[index])} worths={shown.map(index=>holdingValues[index]===null?'—':formatMoney(holdingValues[index]!,currency,locale))} onEdit={onEdit} onTrack={onTrack} demo={demo} account={account} onTrade={tools&&!tools.readOnly?tools.trade:undefined}/>{holdings.length>shown.length&&tools&&<Button variant="ghost" className="asset-account-more" onClick={()=>tools.viewHoldings(account)}>{t('View all')}</Button>}</>:<AccountHoldingsEmpty/>}>

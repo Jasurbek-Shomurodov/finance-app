@@ -16,7 +16,7 @@ export const demoBenchmarkKeys = [...defaultComparisonPreferences.benchmarks, 'B
 
 // The sample household: the brokerage is Alex's, the crypto wallet Sam's; holdings follow their account.
 const demoHoldingAccounts: HoldingAccount[] = [
- { id: 'demo-brokerage', name: 'Brokerage account', kind: 'Stock', currency: 'USD', member_id: demoPeople.me },
+ { id: 'demo-brokerage', name: 'Brokerage account', kind: 'Stock', currency: 'USD', goal_amount: 250000, member_id: demoPeople.me },
  { id: 'demo-crypto-wallet', name: 'Crypto wallet', kind: 'Crypto', currency: 'USD', member_id: demoPeople.partner },
 ];
 const mine = ownedBy(demoPeople.me), partners = ownedBy(demoPeople.partner);
@@ -39,7 +39,7 @@ export function demoRecords(today: string): Entry[] {
  return [
   // Cash
   record('checking', 'Everyday checking', 'Cash', 14200),
-  record('savings', 'High-yield savings', 'Cash', 58000),
+  record('savings', 'High-yield savings', 'Cash', 58000, { goal_amount: 75000 }),
   // Stocks
   stock('VOO', 180, 520, 410), stock('AAPL', 120, 228, 165), stock('MSFT', 60, 430, 310),
   stock('NVDA', 150, 120, 45), stock('AMZN', 80, 185, 140),

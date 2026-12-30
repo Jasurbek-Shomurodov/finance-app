@@ -24,6 +24,7 @@ import { formatConvertedQuote, formatDate, formatMoney, formatNumber, formatPerc
 import { coOwnersOf, isShared, ownershipParts } from '@/lib/co-owners';
 import { OwnershipBar } from '@/components/presentation-foundation/ownership-breakdown';
 import { assetRecordKinds, fullValue, interestKinds, isCounted, ownedPercent, unitPricedKinds, value, totalValue, type Entry, type estimatedCashFlow } from '@/lib/finance';
+import { accountGoal } from '@/lib/account-goal';
 import { sortAssetsByWorth } from '@/lib/asset-sort';
 import { portfolioHoldings } from '@/lib/portfolio-performance';
 import { isInvestmentRecord } from '@/lib/comparison-profile';
@@ -174,7 +175,7 @@ export function AssetDashboard({ excludedCurrencies=[], accounts, accountsLoadin
     const fact = cardFact(record, earned, shown, { currency, locale, t });
     return <AssetCard key={original.id} record={original} label={t(record.kind)} worth={shown(worth)} fact={fact}
      onOpen={isAccount ? tools ? () => tools.manage(original) : undefined : !demo && onInvest ? () => onInvest(original) : undefined} openLabel={t(isAccount ? 'View details for {name}' : 'Open Tracker for {name}', { name: original.name })}
-     share={converted && total > 0 && !cashAccounts.some(cash => cash.original.id === original.id) ? worth / total * 100 : null}
+     share={converted && total > 0 && !cashAccounts.some(cash => cash.original.id === original.id) ? worth / total * 100 : null} goal={isAccount ? accountGoal(original, value(original), { currency, locale, rates: marketRates(market) }) : undefined}
      note={converted ? <OwnedNote record={record} shown={shown}/> : <small>{t('Exchange rate unavailable.')}</small>}
      menu={<DropdownMenu><DropdownMenuTrigger asChild><Button size="icon" variant="ghost" aria-label={t('Actions for {name}', { name: original.name })}><Ellipsis size={18}/></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem onSelect={() => onEdit(original)}>{t('Edit {name}', { name: original.name })}</DropdownMenuItem>{!demo && <DropdownMenuItem onSelect={() => onTrack(original)}>{t('Open Tracker for {name}', { name: original.name })}</DropdownMenuItem>}{onClose && <DropdownMenuItem onSelect={() => onClose(original)}>{t('Close {name}', { name: original.name })}</DropdownMenuItem>}{!original.history_event_id && <DropdownMenuItem variant="destructive" onSelect={() => onDelete(original)}><Trash2 aria-hidden="true"/>{t('Delete {name}', { name: original.name })}</DropdownMenuItem>}</DropdownMenuContent></DropdownMenu>}
      detailsLabel={t(isAccount?'Account details':'Asset details')}

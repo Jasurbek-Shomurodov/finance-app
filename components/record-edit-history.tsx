@@ -19,7 +19,7 @@ export function RecordEditHistory({record}:{record:Entry}){
  function display(entry:Entry|null,key:Field){
   const value=entry?.[key];if(value===null||value===undefined||value==='')return '—';
   if((recordDateFields as readonly string[]).includes(key))return formatDate(String(value),locale);
-  if(typeof value==='number')return ['amount','cost','estimated_monthly_income','estimated_monthly_payment'].includes(key)?formatMoney(value,entry!.currency,locale,unitPricedKinds.includes(entry!.kind)&&['amount','cost'].includes(key)):formatNumber(value,locale);
+  if(typeof value==='number')return ['amount','cost','estimated_monthly_income','estimated_monthly_payment','goal_amount'].includes(key)?formatMoney(value,entry!.currency,locale,unitPricedKinds.includes(entry!.kind)&&['amount','cost'].includes(key)):formatNumber(value,locale);
   return ['kind','frequency'].includes(key)?t(String(value)):String(value);
  }
  return <details className="change-history" open={open} onToggle={event=>setOpen(event.currentTarget.open)}>

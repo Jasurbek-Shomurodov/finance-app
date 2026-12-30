@@ -28,6 +28,11 @@ balance), the owners and businesses dialogs and Recent activity moved to Investm
 `/assets` (`next.config.ts`). Left out on purpose: the accounts' own search, business and owner filters, the mix bar and
 dragging accounts into an order (a saved order still orders the account pickers).
 
+**An account's goal** (30 December 2026, migration 184) is the balance the person wants it to reach: `goal_amount` on a
+cash account, deposit or investment account, set in the account's Add and Edit dialogs and shown as the bar on its card
+(`lib/account-goal.ts`). It only measures. Putting money aside for something, with dates, contributions and funding, stays
+on Goals.
+
 ## Feature groups
 
 1. **Money in and out:** expenses, income, transfers, splits, receipts, categories, tags, rules, imports.

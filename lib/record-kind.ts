@@ -25,6 +25,8 @@ export function changeRecordKind(entry: Entry, kind: Entry['kind'], today: strin
   // A repayment plan belongs to money lent; cleared only where it was set, so older databases accept the save.
   repay_amount: kind === 'Money lent' ? entry.repay_amount : entry.repay_amount == null ? undefined : null,
   repay_every: kind === 'Money lent' ? entry.repay_every : entry.repay_every == null ? undefined : null,
+  // Only a cash account or a deposit has a goal; cleared only where it was set.
+  goal_amount: kind === 'Cash' || kind === 'Deposit' ? entry.goal_amount : entry.goal_amount == null ? undefined : null,
   estimated_monthly_income: kind === 'Property' || kind === 'Business' ? entry.estimated_monthly_income : 0,
   // Every loan, debt and mortgage has a monthly payment (lib/loan-terms.ts); other kinds carry none.
   estimated_monthly_payment: liabilities.includes(kind) ? entry.estimated_monthly_payment : 0,

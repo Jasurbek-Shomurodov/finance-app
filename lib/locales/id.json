@@ -3260,5 +3260,7 @@
   "Sign in to connect apps to your own workspace.": "Masuk untuk menghubungkan aplikasi ke ruang kerja Anda sendiri.",
   "Could not connect the app. Please try again.": "Aplikasi tidak dapat dihubungkan. Silakan coba lagi.",
   "You have too many connected apps. Disconnect one in Settings first.": "Aplikasi terhubung Anda terlalu banyak. Putuskan salah satunya di Pengaturan terlebih dahulu.",
-  "Exchange rates and other balance changes": "Kurs dan perubahan saldo lainnya"
+  "Exchange rates and other balance changes": "Kurs dan perubahan saldo lainnya",
+  "Goal (optional)": "Tujuan (opsional)",
+  "The balance you want this account to reach. Its card shows how close it is.": "Saldo yang ingin dicapai rekening ini. Kartunya menunjukkan seberapa dekat pencapaiannya."
 }

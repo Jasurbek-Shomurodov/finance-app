@@ -3260,5 +3260,7 @@
   "Sign in to connect apps to your own workspace.": "Přihlaste se a připojte aplikace ke svému vlastnímu pracovnímu prostoru.",
   "Could not connect the app. Please try again.": "Aplikaci se nepodařilo připojit. Zkuste to znovu.",
   "You have too many connected apps. Disconnect one in Settings first.": "Máte příliš mnoho připojených aplikací. Nejprve jednu odpojte v Nastavení.",
-  "Exchange rates and other balance changes": "Směnné kurzy a jiné změny zůstatku"
+  "Exchange rates and other balance changes": "Směnné kurzy a jiné změny zůstatku",
+  "Goal (optional)": "Cíl (volitelné)",
+  "The balance you want this account to reach. Its card shows how close it is.": "Zůstatek, kterého má tento účet dosáhnout. Jeho karta ukazuje, jak je blízko."
 }

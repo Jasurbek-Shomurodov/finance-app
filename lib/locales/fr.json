@@ -3260,5 +3260,7 @@
   "Sign in to connect apps to your own workspace.": "Connectez-vous pour relier des applications à votre propre espace de travail.",
   "Could not connect the app. Please try again.": "Impossible de connecter l’application. Veuillez réessayer.",
   "You have too many connected apps. Disconnect one in Settings first.": "Vous avez trop d’applications connectées. Déconnectez-en d’abord une dans les paramètres.",
-  "Exchange rates and other balance changes": "Taux de change et autres variations de solde"
+  "Exchange rates and other balance changes": "Taux de change et autres variations de solde",
+  "Goal (optional)": "Objectif (facultatif)",
+  "The balance you want this account to reach. Its card shows how close it is.": "Le solde que vous voulez atteindre sur ce compte. Sa carte montre où il en est."
 }

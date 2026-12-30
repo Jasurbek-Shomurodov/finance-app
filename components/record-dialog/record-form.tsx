@@ -1,4 +1,6 @@
 "use client";
+import { AccountGoalField } from '@/components/account-goal-field';
+import { hasOwnGoal } from '@/lib/account-goal';
 import { ErrorPopup } from '@/components/presentation-foundation/error-popup';
 import { CashInvestmentOption } from '@/components/cash-investment-option';
 import { CurrencySelect } from '@/components/presentation-foundation/currency-select';
@@ -110,7 +112,7 @@ export function BookingFields({form}:{form:FormContext}){
 
 /** The form for every record that is not income, an expense or a loan (loan-form.tsx): assets, accounts and holdings. */
 export function RecordForm({form}:{form:FormContext}){
- return <form className="record-form" onSubmit={form.save}><IdentityFields form={form}/><KindFields form={form}/>{form.editing.kind === 'Precious metals' && <MetalFields editing={form.editing} setEditing={form.setEditing} disabled={form.busy}/>}<LinkFields form={form}/><AmountFields form={form}/><HoldingFields form={form}/><InterestFields form={form}/><DateFields form={form}/><RecurrenceFields form={form}/><BookingFields form={form}/></form>;
+ return <form className="record-form" onSubmit={form.save}><IdentityFields form={form}/><KindFields form={form}/>{form.editing.kind === 'Precious metals' && <MetalFields editing={form.editing} setEditing={form.setEditing} disabled={form.busy}/>}<LinkFields form={form}/><AmountFields form={form}/>{hasOwnGoal(form.editing)&&<AccountGoalField account={form.editing} onChange={goal_amount=>form.setEditing({...form.editing,goal_amount})}/>}<HoldingFields form={form}/><InterestFields form={form}/><DateFields form={form}/><RecurrenceFields form={form}/><BookingFields form={form}/></form>;
 }
 import type { RecordDialogProps } from '../record-dialog';
 import { Textarea } from '@/components/ui/textarea';

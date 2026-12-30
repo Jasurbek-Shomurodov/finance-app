@@ -3260,5 +3260,7 @@
   "Sign in to connect apps to your own workspace.": "Mag-sign in para magkonekta ng mga app sa sarili mong workspace.",
   "Could not connect the app. Please try again.": "Hindi naikonekta ang app. Pakisubukan ulit.",
   "You have too many connected apps. Disconnect one in Settings first.": "Masyadong marami ang nakakonekta mong app. Magdiskonekta muna ng isa sa Mga Setting.",
-  "Exchange rates and other balance changes": "Mga palitan ng pera at iba pang pagbabago sa balanse"
+  "Exchange rates and other balance changes": "Mga palitan ng pera at iba pang pagbabago sa balanse",
+  "Goal (optional)": "Layunin (opsyonal)",
+  "The balance you want this account to reach. Its card shows how close it is.": "Ang balanseng gusto mong maabot ng account na ito. Ipinapakita ng card nito kung gaano na ito kalapit."
 }

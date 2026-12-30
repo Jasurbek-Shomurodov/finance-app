@@ -3260,5 +3260,7 @@
   "Sign in to connect apps to your own workspace.": "יש להיכנס כדי לחבר אפליקציות לסביבת העבודה שלך.",
   "Could not connect the app. Please try again.": "לא ניתן היה לחבר את האפליקציה. יש לנסות שוב.",
   "You have too many connected apps. Disconnect one in Settings first.": "יש לך יותר מדי אפליקציות מחוברות. יש לנתק קודם אחת בהגדרות.",
-  "Exchange rates and other balance changes": "שערי חליפין ושינויים אחרים ביתרה"
+  "Exchange rates and other balance changes": "שערי חליפין ושינויים אחרים ביתרה",
+  "Goal (optional)": "יעד (אופציונלי)",
+  "The balance you want this account to reach. Its card shows how close it is.": "היתרה שתרצו שהחשבון הזה יגיע אליה. הכרטיס שלו מראה כמה הוא קרוב."
 }

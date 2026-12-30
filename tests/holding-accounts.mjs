@@ -42,6 +42,10 @@ test('account API validates input, applies authenticated ownership and reports m
  assert.equal((await post(request(draft))).status,200);assert.equal(calls[0].body.user_id,owner);assert.equal(calls[0].token,'owner-token');assert.equal(calls[0].body.action,undefined);
  assert.equal((await post(request({action:'assign',record_id:id,holding_account_id:null,amount:999}))).status,200);
  assert.deepEqual(calls[1].body,{holding_account_id:null});assert.match(calls[1].path,/kind=in\.\(Cash,Stock,Crypto\)/);
+ // A goal is saved, cleared, or left alone when the form does not send one (migration 184).
+ calls=[];for(const goal of [{goal_amount:50000.5},{goal_amount:null},{}])assert.equal((await post(request({...draft,...goal}))).status,200);
+ assert.deepEqual(calls.map(call=>call.body.goal_amount),[50000.5,null,undefined]);assert.ok(!('goal_amount' in calls[2].body));
+ for(const goal_amount of [0,-5,'10'])assert.equal((await post(request({...draft,goal_amount}))).status,400);
  rows=[];assert.equal((await post(request({action:'assign',record_id:id,holding_account_id:null}))).status,404);
 });
 

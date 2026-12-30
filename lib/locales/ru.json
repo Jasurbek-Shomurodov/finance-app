@@ -3260,5 +3260,7 @@
   "Sign in to connect apps to your own workspace.": "Войдите, чтобы подключать приложения к своему рабочему пространству.",
   "Could not connect the app. Please try again.": "Не удалось подключить приложение. Попробуйте ещё раз.",
   "You have too many connected apps. Disconnect one in Settings first.": "У вас слишком много подключённых приложений. Сначала отключите одно в настройках.",
-  "Exchange rates and other balance changes": "Курсы валют и другие изменения баланса"
+  "Exchange rates and other balance changes": "Курсы валют и другие изменения баланса",
+  "Goal (optional)": "Цель (необязательно)",
+  "The balance you want this account to reach. Its card shows how close it is.": "Остаток, которого должен достичь этот счёт. На его карточке видно, насколько он близок."
 }

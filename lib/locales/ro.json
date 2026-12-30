@@ -3260,5 +3260,7 @@
   "Sign in to connect apps to your own workspace.": "Autentifică-te pentru a conecta aplicații la propriul tău spațiu de lucru.",
   "Could not connect the app. Please try again.": "Aplicația nu a putut fi conectată. Încearcă din nou.",
   "You have too many connected apps. Disconnect one in Settings first.": "Ai prea multe aplicații conectate. Deconectează mai întâi una din Setări.",
-  "Exchange rates and other balance changes": "Cursuri de schimb și alte modificări ale soldului"
+  "Exchange rates and other balance changes": "Cursuri de schimb și alte modificări ale soldului",
+  "Goal (optional)": "Obiectiv (opțional)",
+  "The balance you want this account to reach. Its card shows how close it is.": "Soldul la care vrei să ajungă acest cont. Cardul lui arată cât de aproape este."
 }

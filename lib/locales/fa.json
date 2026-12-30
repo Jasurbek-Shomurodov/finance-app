@@ -3260,5 +3260,7 @@
   "Sign in to connect apps to your own workspace.": "برای اتصال برنامه‌ها به فضای کاری خودتان وارد شوید.",
   "Could not connect the app. Please try again.": "اتصال برنامه ممکن نشد. لطفاً دوباره تلاش کنید.",
   "You have too many connected apps. Disconnect one in Settings first.": "برنامه‌های متصل شما بیش از حد زیاد است. ابتدا یکی را در تنظیمات قطع کنید.",
-  "Exchange rates and other balance changes": "نرخ ارز و سایر تغییرات موجودی"
+  "Exchange rates and other balance changes": "نرخ ارز و سایر تغییرات موجودی",
+  "Goal (optional)": "هدف (اختیاری)",
+  "The balance you want this account to reach. Its card shows how close it is.": "موجودی‌ای که می‌خواهید این حساب به آن برسد. کارت آن نشان می‌دهد چقدر نزدیک شده است."
 }
