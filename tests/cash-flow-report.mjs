@@ -4,7 +4,7 @@ import React from 'react';
 import { loadTS } from './helpers/load-ts.mjs';
 import { createRenderer, hostModule, language, text } from './helpers/component-tree.mjs';
 const { formatMonthYear } = loadTS('lib/format.ts');
-const { periodMonths, partialBar, cashFlowReport, sankeyFlows, trendMonths, trendBarsBy, trendTotals, topShares, otherShareKey } = loadTS('lib/cash-flow-report.ts');
+const { periodMonths, partialBar, cashFlowReport, sankeyFlows, trendMonths, trendBarsBy, trendTotals, barsSinceFirstRecord, recentWindow, topShares, otherShareKey } = loadTS('lib/cash-flow-report.ts');
 
 const record = (id, name, kind, amount, date, extra = {}) => ({ id, name, kind, currency: 'USD', amount, quantity: 1, cost: 0, rate: 0, date, frequency: 'Once', notes: '', ...extra });
 
@@ -87,6 +87,54 @@ test('the totals under the chart add the bars on screen, and are unknown while a
  assert.equal(trendTotals([], 0), null);
 });
 
+test('the average surplus counts the months since the first record, not the empty months before it', () => {
+ // 30 December 2026: records began in September, yet July and August (nothing recorded) were averaged in as months of
+ // no surplus, so four months' $39,500 read as +$6,583 a month instead of +$9,875.
+ const bar = (period, income, expenses) => ({ period, income, expenses, missing: 0 });
+ const bars = [bar('2026-07', 0, 0), bar('2026-08', 0, 0), bar('2026-09', 15500, 2900), bar('2026-10', 13400, 5300), bar('2026-11', 13800, 4600), bar('2026-12', 15600, 6000)];
+ const counted = barsSinceFirstRecord(bars);
+ assert.deepEqual(counted.map(item => item.period), ['2026-09', '2026-10', '2026-11', '2026-12']);
+ assert.equal(trendTotals(counted, counted.length).average, 9875);
+ // An empty month after the first record is a real month of nothing, and stays in the average.
+ assert.equal(barsSinceFirstRecord([bar('a', 0, 0), bar('b', 100, 0), bar('c', 0, 0)]).length, 2);
+ assert.equal(barsSinceFirstRecord([bar('a', 0, 40), bar('b', 0, 0)]).length, 2, 'spending alone is a record');
+ // A bar missing an amount is recorded, so the average stays unknown rather than leaving it out.
+ const missing = barsSinceFirstRecord([bar('a', 0, 0), { period: 'b', income: null, expenses: null, missing: 1 }, bar('c', 100, 0)]);
+ assert.equal(missing.length, 2);assert.equal(trendTotals(missing, missing.length), null);
+ const none = barsSinceFirstRecord([bar('a', 0, 0)]);
+ assert.deepEqual(none, []);assert.equal(trendTotals(none, none.length), null, 'nothing recorded: no average');
+});
+
+test('every bar drawn is a month that was read, whatever the day and the month chosen', () => {
+ // Review, 31 December 2026: on 1 January 2027 a press on December drew January beside it, a month the read stopped
+ // short of, as an empty month. The read now runs to this month whenever the six bars can reach it.
+ const { readRange } = loadTS('lib/cash-flow-link.ts');
+ const { monthsBetween } = loadTS('lib/budget.ts');
+ const shift = (month, by) => { const at = Number(month.slice(0, 4)) * 12 + Number(month.slice(5)) - 1 + by; return `${Math.floor(at / 12)}-${String(at % 12 + 1).padStart(2, '0')}`; };
+ for (const today of ['2026-12-31', '2027-01-01', '2027-03-15', '2027-05-31', '2027-06-01', '2028-02-29']) {
+  const now = today.slice(0, 7);
+  for (let back = 0; back <= 40; back++) {
+   const month = shift(now, -back), { first, readTo, throughToday } = readRange(month, today);
+   assert.ok(monthsBetween(first, readTo).length <= 24, `${today} ${month}: one read spans two years at most`);
+   assert.ok(first <= shift(month, -5) && readTo >= month, `${today} ${month}: the month and the five before it are read`);
+   const bars = recentWindow(month, throughToday ? now : month, 6);
+   assert.equal(bars.length, 6);assert.ok(bars.includes(month), `${today} ${month}: the month chosen is drawn`);
+   assert.ok(bars[0] >= first && bars.at(-1) <= readTo, `${today} ${month}: bars ${bars[0]} to ${bars.at(-1)} lie inside the read ${first} to ${readTo}`);
+   if (back <= 18) assert.ok(throughToday && bars.at(-1) === (back < 6 ? now : shift(month, 5)), `${today} ${month}: a recent month keeps its bars in place`);
+  }
+ }
+ assert.deepEqual(readRange('2026-12', '2027-01-01'), { first: '2025-02', readTo: '2027-01', throughToday: true }, 'the read starts a month later rather than stop short of this month');
+ assert.deepEqual(readRange('2026-12', '2027-01-01', '2025-01'), { first: '2025-02', readTo: '2027-01', throughToday: true }, 'a linked month that would pass two years is not read');
+});
+
+test('the bars stay put while a month among them is picked, and follow an older month', () => {
+ const recent = ['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12'];
+ for (const month of recent) assert.deepEqual(recentWindow(month, '2026-12', 6), recent, month + ' is among the six up to this month');
+ assert.deepEqual(recentWindow('2026-06', '2026-12', 6), ['2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11'], 'an older month opens the six it starts');
+ assert.deepEqual(recentWindow('2025-11', '2026-12', 6), ['2025-11', '2025-12', '2026-01', '2026-02', '2026-03', '2026-04'], 'across a year end');
+ assert.deepEqual(recentWindow('2027-01', '2026-12', 6).at(-1), '2027-01', 'never short of the chosen month');
+});
+
 test('the last quarter or year bar is "to date" while it is not over, so it is never read as a whole period', () => {
  assert.equal(partialBar('2026-10', 'quarter', '2026-10-09'), '2026-Q4');
  assert.equal(partialBar('2026-10', 'year', '2026-10-09'), '2026');
@@ -143,9 +191,27 @@ test('Cash flow shows the month only, with no tiles of its own (a quarter or a y
  const chart = () => r.find(node => node.type === 'ComposedChart').props.data;
  assert.equal(chart().length, 6, 'the recent six months');
  assert.deepEqual([chart().at(-1).net, chart().at(-2).net], [750, 0]);
- assert.deepEqual(r.all(node => node.type === 'dd').map(text), ['+$125'], 'six months: $750 over 6 is $125 a month');
+ assert.deepEqual(r.all(node => node.type === 'dd').map(text), ['+$750'], 'the one month with records; the five empty months before it are not averaged in');
  assert.deepEqual(r.all(node => node.type === 'dt').map(text), ['Average monthly surplus']);
- assert.equal(r.find(node => node.type === 'ReferenceLine').props.y, 125);
+ assert.equal(r.find(node => node.type === 'ReferenceLine').props.y, 750);
+ // 30 December 2026: a month of the bars is pressed to show it. The month shown stands on a band, the others step back.
+ const picked = [];
+ mount([record('a', 'Pay', 'Salary', 1000, month + '-01')], { onMonth: value => picked.push(value) });
+ const slots = () => r.all(node => node.type === 'ReferenceArea' && node.props.onClick);
+ assert.deepEqual(slots().map(slot => [slot.props.x1, slot.props.x2]), chart().map(bar => [bar.period, bar.period]), 'each month\'s whole slot is pressed, so a tap needs no hover first');
+ slots()[2].props.onClick();slots().at(-1).props.onClick();
+ assert.deepEqual(picked, [chart()[2].period], 'another month of the bars; not the month already shown');
+ const band = r.find(node => node.type === 'ReferenceArea' && !node.props.onClick).props;
+ assert.deepEqual([band.x1, band.x2], [month, month]);
+ for (const key of ['income', 'expenses']) assert.deepEqual(r.find(node => node.type === 'Bar' && node.props.dataKey === key).props.children.map(cell => cell.props.fillOpacity), [.4, .4, .4, .4, .4, undefined], key + ': only the month shown at full strength');
+ // An earlier month among the six keeps the same bars, so the press never moves them.
+ const earlier = chart()[2].period, shown = chart().map(bar => bar.period);
+ mount([record('a', 'Pay', 'Salary', 1000, month + '-01')], { month: earlier });
+ assert.deepEqual(chart().map(bar => bar.period), shown);
+ assert.equal(r.find(node => node.type === 'ReferenceArea' && !node.props.onClick).props.x1, earlier);
+ assert.equal(slots().length, 0, 'a chart nothing listens to has nothing to press');
+ assert.equal(r.find(node => node.type === 'Tooltip' && node.props.labelFormatter).props.labelFormatter(month), formatMonthYear(month, 'en-US') + ' to date', 'the running month is still to date');
+ mount([record('a', 'Pay', 'Salary', 1000, month + '-01'), record('b', 'Shop', 'Living expense', 250, month + '-01')]);
  assert.equal(r.find(node => node.type === 'Line').props.dataKey, 'net');
  // Without an outlook the running month has no outline; with one, what is still expected stacks on its bars only.
  assert.equal(r.all(node => node.type === 'Bar').length, 2);

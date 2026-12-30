@@ -37,11 +37,11 @@ test('the money flow diagram is drawn on Cash flow and Reports; Budget and Recur
 });
 
 test('Cash flow keeps the recent months and sends every other period to Reports', () => {
- const report = read('components/cash-flow-report.tsx');
+ const report = read('components/cash-flow-report.tsx'), bars = read('components/cash-flow/trend-panel.tsx');
  assert.match(report, /const recentMonths = 6;/);
- assert.match(report, /<DrawerLink href=\{allPeriodsLink\}>\{t\('See all periods'\)\}<\/DrawerLink>/);
- assert.match(report, /<ReferenceLine y=\{totals\.average\} \{\.\.\.referenceLine\}\/>\}\s*<Line dataKey="net"/, 'each month\'s net as a line over the average');
- assert.doesNotMatch(report, /'quarter'|'year'/, 'quarters and years are Reports\' periods');
+ assert.match(bars, /<DrawerLink href=\{allPeriodsLink\}>\{t\('See all periods'\)\}<\/DrawerLink>/);
+ assert.match(bars, /<ReferenceLine y=\{totals\.average\} \{\.\.\.referenceLine\}\/>\}\s*<Line dataKey="net"/, 'each month\'s net as a line over the average');
+ for (const source of [report, bars]) assert.doesNotMatch(source, /'quarter'|'year'/, 'quarters and years are Reports\' periods');
 });
 
 test('one ranked bar: Cash flow, Reports and the Dashboard draw their rows with the same piece', () => {

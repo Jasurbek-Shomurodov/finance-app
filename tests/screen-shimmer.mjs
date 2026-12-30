@@ -24,27 +24,36 @@ const inOrder = (source, marks, what) => {
 };
 
 test('Cash flow shimmer draws the Overview blocks in the page order', () => {
- inOrder(screen, ['<CashFlowMonthBar', '<MonthlyReview', '<CashFlowReport', '<CashflowPreview'], 'the screen');
- inOrder(body(skeletons, 'CashFlowSkeleton'), ['cashflow-month-bar', 'cashflow-summary', '<CashFlowReportSkeleton', '<CashflowPreviewSkeleton'], 'the shimmer');
+ inOrder(screen, ['<CashFlowMonthBar', '<MonthlyReview', '<CashFlowReport', 'below={<CashflowPreview', '<StillToComeSkeleton/>', '<StillToCome '], 'the screen');
+ inOrder(body(skeletons, 'CashFlowSkeleton'), ['cashflow-month-bar', 'cashflow-summary', '<CashFlowReportSkeleton'], 'the shimmer');
  assert.match(skeletons, /'\/income-expenses': label => <CashFlowSkeleton label=\{label\} monthBar\/>/, 'the drawer shimmer includes the month bar the screen draws first');
  assert.match(screen, /<CashFlowSkeleton label=\{t\("Loading your workspace…"\)\}\/>/, 'inside the screen the real month bar is already there');
 });
 
-test('the report shimmer is the bars beside Where the month went, with no Period switch', () => {
+test('the report shimmer is the two columns: the bars over Income this month, beside Where the month went over Still to come', () => {
  // Cash flow shows one month; every other period is on Reports (docs/product-map.md), so neither the report nor its
  // shimmer draws a Period switch above the grid.
- inOrder(report.slice(report.indexOf('export function CashFlowReport')), ['cash-flow-report-grid', '<TrendPanel', '<WherePanel'], 'the report');
+ const columns = ['cash-flow-report-grid', 'cash-flow-column', 'cash-flow-below', 'cash-flow-column', 'cash-flow-aside'];
+ const after = (source, marks, what) => marks.reduce((from, mark) => { const at = source.indexOf(mark, from); assert.ok(at >= 0, `${what}: ${mark} comes next`); return at + mark.length; }, 0);
+ const loaded = report.slice(report.indexOf('export function CashFlowReport'));
+ after(loaded, columns, 'the report');
+ inOrder(loaded, ['{below}', '{aside}', '<TrendPanel', '<WherePanel'], 'the report');
  assert.match(report, /remote\.initialLoading\) return <CashFlowReportSkeleton/);
- inOrder(body(placeholders, 'CashFlowReportSkeleton'), ['cash-flow-report', 'cash-flow-report-grid', 'cash-flow-trend', 'cash-flow-where'], 'the report shimmer');
+ after(body(placeholders, 'CashFlowReportSkeleton'), ['cash-flow-report', 'cash-flow-report-grid', 'cash-flow-column', 'cash-flow-trend', 'cash-flow-chart', 'cash-flow-below', '<CashflowPreviewSkeleton', 'cash-flow-column', 'cash-flow-where', 'cash-flow-aside', '<StillToComeSkeleton'], 'the report shimmer');
  assert.doesNotMatch(report, /cash-flow-report-tools/, 'the report has no Period switch');
  assert.doesNotMatch(body(placeholders, 'CashFlowReportSkeleton'), /cash-flow-report-tools/, 'so its shimmer draws none');
 });
 
-test('the preview shimmer is the income table beside Still to come; budget, mortgages and watchlists belong to Spending', () => {
- inOrder(preview, ['cashflow-income-preview', 'cashflow-spending-preview">{closing}</StickySide>'], 'the preview');
- assert.doesNotMatch(preview, /\{budget\}|\{mortgages\}|\{watchlists\}/, 'Overview does not repeat the Spending tab');
- inOrder(body(placeholders, 'CashflowPreviewSkeleton'), ['cashflow-income-preview', 'cashflow-spending-preview', 'cashflow-still-to-come'], 'the preview shimmer');
- assert.doesNotMatch(body(placeholders, 'CashflowPreviewSkeleton'), /dashboard-budget|monthly-mortgage-payments|tools-panel/);
+test('Income this month and Still to come shimmer as their own cards; budget, mortgages and watchlists belong to Spending', () => {
+ assert.match(preview, /return <section className="panel cashflow-income-preview">/);
+ assert.doesNotMatch(preview, /\{budget\}|\{mortgages\}|\{watchlists\}|\{closing\}/, 'Overview does not repeat the Spending tab, and Still to come sits under Where the month went');
+ assert.match(body(placeholders, 'CashflowPreviewSkeleton'), /className="panel cashflow-income-preview"/);
+ assert.match(body(placeholders, 'StillToComeSkeleton'), /className="panel cashflow-still-to-come"/);
+ for (const name of ['CashflowPreviewSkeleton', 'StillToComeSkeleton']) assert.doesNotMatch(body(placeholders, name), /dashboard-budget|monthly-mortgage-payments|tools-panel/);
+ // One column (a narrow page, or the Sankey at full width) keeps the page order: bars, where it went, income, still to come.
+ const css = read('app/styles/accounts-cash-flow.css');
+ for (const scope of ['.cash-flow-report-grid[data-view=sankey]', '@container content (max-width:900px){.cash-flow-report-grid']) assert.ok(css.includes(scope), scope);
+ assert.match(css, /\.cash-flow-report-grid \.cash-flow-where\{order:1\}\.cash-flow-report-grid \.cash-flow-below\{order:2\}\.cash-flow-report-grid \.cash-flow-aside\{order:3\}/);
 });
 
 test('Still to come opens Recurring at its real route', () => {

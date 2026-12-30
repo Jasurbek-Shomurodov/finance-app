@@ -93,26 +93,32 @@ function PreviewHeading({ width }: { width: number }) {
   return <div className="panel-title-skeleton"><Skeleton className="h-6 max-w-full" style={{ width }}/><Skeleton className="h-4 w-14"/></div>;
 }
 
-/** Cash flow's lower half while its records load, block for block: Income this month's five-column table (Source, Status, Expected, Received, Progress) beside Still to come. */
+/** Income this month while its records load, block for block: the five-column table (Source, Status, Expected, Received, Progress). */
 export function CashflowPreviewSkeleton({ label }: { label?: string }) {
-  const grid = <div aria-hidden="true" className="cashflow-preview-grid">
-    <section className="panel cashflow-income-preview"><PreviewHeading width={240}/><div className="table-scroll"><table className="stack-table">
-      <thead><tr>{[56, 48, 64, 64, 60].map((width, column) => <th key={column}><Skeleton className="h-3 max-w-full" style={{ width }}/></th>)}</tr></thead>
-      <tbody>{lines(5).map(row => <tr key={row}><td><div className="record-name"><Skeleton className="size-[38px] shrink-0 rounded-[10px]"/><div className="grid gap-1.5"><Skeleton className="h-4 max-w-full" style={{ width: 110 + (row % 3) * 30 }}/><Skeleton className="h-3 w-20"/></div></div></td><td><Skeleton className="h-6 w-20 rounded-full"/></td><td><Skeleton className="h-4 w-20"/></td><td><Skeleton className="h-4 w-20"/></td><td><Skeleton className="h-1.5 w-full rounded-full"/></td></tr>)}</tbody>
-    </table></div><footer><Skeleton className="h-5 w-36"/></footer></section>
-    <div className="cashflow-spending-preview">
-      <section className="panel cashflow-still-to-come"><PreviewHeading width={180}/><div className="grid gap-3">{lines(4).map(line => <div key={line} className="flex items-center justify-between gap-3"><Skeleton className="h-4 w-36"/><Skeleton className="h-4 w-16"/></div>)}</div></section>
-    </div>
-  </div>;
-  return label ? <div role="status" aria-busy="true"><span className="sr-only">{label}</span>{grid}</div> : grid;
+  const panel = <section aria-hidden="true" className="panel cashflow-income-preview"><PreviewHeading width={240}/><div className="table-scroll"><table className="stack-table">
+    <thead><tr>{[56, 48, 64, 64, 60].map((width, column) => <th key={column}><Skeleton className="h-3 max-w-full" style={{ width }}/></th>)}</tr></thead>
+    <tbody>{lines(5).map(row => <tr key={row}><td><div className="record-name"><Skeleton className="size-[38px] shrink-0 rounded-[10px]"/><div className="grid gap-1.5"><Skeleton className="h-4 max-w-full" style={{ width: 110 + (row % 3) * 30 }}/><Skeleton className="h-3 w-20"/></div></div></td><td><Skeleton className="h-6 w-20 rounded-full"/></td><td><Skeleton className="h-4 w-20"/></td><td><Skeleton className="h-4 w-20"/></td><td><Skeleton className="h-1.5 w-full rounded-full"/></td></tr>)}</tbody>
+  </table></div><footer><Skeleton className="h-5 w-36"/></footer></section>;
+  return label ? <div role="status" aria-busy="true"><span className="sr-only">{label}</span>{panel}</div> : panel;
 }
 
-/** Cash flow's report while its records load: the recent months' bars beside Where the month went. */
+/** Still to come while the month's outlook is read: its three lines and the total. */
+export function StillToComeSkeleton() {
+  return <section aria-hidden="true" className="panel cashflow-still-to-come"><PreviewHeading width={180}/><div className="grid gap-3">{lines(4).map(line => <div key={line} className="flex items-center justify-between gap-3"><Skeleton className="h-4 w-36"/><Skeleton className="h-4 w-16"/></div>)}</div></section>;
+}
+
+/** Cash flow's Overview under its tiles, block for block: the months' bars over Income this month, beside Where the month went over Still to come. */
 export function CashFlowReportSkeleton({ label }: { label?: string }) {
   const report = <div aria-hidden="true" className="cash-flow-report">
     <div className="cash-flow-report-grid">
-      <section className="panel cash-flow-trend"><Skeleton className="mb-3 h-7 w-72 max-w-full"/><Skeleton className="mb-3 h-4 w-48"/><ChartSkeleton bars height={220}/><div className="cash-flow-totals"><Skeleton className="h-4 w-48"/></div></section>
-      <section className="panel cash-flow-where"><div className="panel-title"><Skeleton className="h-7 w-60 max-w-full"/><div className="cash-flow-switches"><Skeleton className="h-11 w-[11.75rem] rounded-xl"/><Skeleton className="h-11 w-[9rem] rounded-xl"/></div></div><SkeletonRows rows={5}/></section>
+      <div className="cash-flow-column">
+        <section className="panel cash-flow-trend"><Skeleton className="mb-3 h-7 w-72 max-w-full"/><Skeleton className="mb-3 h-4 w-48"/><div className="cash-flow-chart"><ChartSkeleton bars height={300}/></div><div className="cash-flow-totals"><Skeleton className="h-4 w-48"/></div></section>
+        <div className="cash-flow-below"><CashflowPreviewSkeleton/></div>
+      </div>
+      <div className="cash-flow-column">
+        <section className="panel cash-flow-where"><div className="panel-title"><Skeleton className="h-7 w-60 max-w-full"/><div className="cash-flow-switches"><Skeleton className="h-11 w-[11.75rem] rounded-xl"/><Skeleton className="h-11 w-[9rem] rounded-xl"/></div></div><SkeletonRows rows={8}/></section>
+        <div className="cash-flow-aside"><StillToComeSkeleton/></div>
+      </div>
     </div>
   </div>;
   return label ? <div role="status" aria-busy="true"><span className="sr-only">{label}</span>{report}</div> : report;

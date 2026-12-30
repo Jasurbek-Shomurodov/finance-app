@@ -16,6 +16,7 @@ import { IncomeSourcesPanel } from '@/components/income-sources-panel';
 import { useLanguage } from '@/components/language-provider';
 import { DrawerLink } from '@/components/presentation-foundation/drawer-link';
 import { PanelTitle } from '@/components/presentation-foundation/panel-title';
+import { StillToComeSkeleton } from '@/components/presentation-foundation/loading-placeholder';
 import { CashFlowSkeleton, CashFlowTabSkeleton, IncomeEstimatesSkeleton } from '@/components/presentation-foundation/screen-skeletons';
 import { MonthlyMortgagePayments } from '@/components/monthly-mortgage-payments';
 import { PageHeader } from '@/components/presentation-foundation/page-header';
@@ -50,6 +51,8 @@ export function CashFlowScreen() {
  // What the running month is still expected to bring: the tiles, the month's bars and the closing card all read this.
  const outlook = useMonthOutlook({ data: planning.data, sources: incomeSources, splits: transactionTools.data.splits, month: forecastMonth, currency, market, budget: forecastBudgetState.error ? null : forecastBudget });
  const settled = !planning.loading && !forecastBudgetState.loading && !planning.error && !transactionTools.loading && !transactionTools.error && !earningSources.loading && !earningSources.error;
+ // Still reading what the month expects: Still to come keeps its place as a shimmer.
+ const busy = planning.loading || forecastBudgetState.loading || transactionTools.loading || earningSources.loading;
  const expected = settled && outlook && outlook.income !== null && outlook.bills !== null && outlook.other !== null ? { income: outlook.income, spending: outlook.bills + outlook.other } : null;
  const showIncome = () => { setTab('Income'); setAddingSource(false); };
  // A row of Income this month opens what it is: a payment its details, a schedule or an earning asset its form, and a
@@ -71,8 +74,9 @@ export function CashFlowScreen() {
    {workspaceLoading ? (tab==='Overview' ? <CashFlowSkeleton label={t("Loading your workspace…")}/> : <CashFlowTabSkeleton label={t("Loading your workspace…")} tab={tab}/>) : <>
     {tab!=='Forecast'&&(planning.loading?<CashflowSummarySkeleton/>:!planning.error&&<MonthlyReview compact selectedMonth={forecastMonth} estimates={estimates} running={!!outlook} owner={user} demo={demo} revision={reload} market={market} data={planning.data} tools={transactionTools} snapshots={snapshots.snapshots} historyError={snapshots.error} currency={currency}/>)}
     {transactionTools.error&&<InlineError message={t(transactionTools.error)} onRetry={transactionTools.retry}/>}
-    {tab==='Overview'&&<CashFlowReport onOpenRecord={record => setViewing(storedRecord(record))} owner={user} demo={demo} revision={reload} data={planning.data} splits={transactionTools.data.splits} month={forecastMonth} currency={currency} market={market} monthReviewAbove={!planning.error} expected={expected} view={flowView} onView={setFlowView}/>}
-    {tab==='Overview'&&<CashflowPreview entries={planning.data.records} categories={planning.data.categories} sources={incomeSources} month={forecastMonth} currency={currency} rates={marketRates(market)} loading={planning.loading||earningSources.loading} error={planning.error||earningSources.error} onRetry={refreshRecords} onIncome={showIncome} onOpen={openIncome} onAddSource={()=>{setTab('Income');setAddingSource(true);}} closing={settled&&outlook?<StillToCome outlook={outlook} month={forecastMonth} currency={currency} onIncome={showIncome}/>:null}/>}
+    {tab==='Overview'&&<CashFlowReport onOpenRecord={record => setViewing(storedRecord(record))} owner={user} demo={demo} revision={reload} data={planning.data} splits={transactionTools.data.splits} month={forecastMonth} currency={currency} market={market} monthReviewAbove={!planning.error} expected={expected} view={flowView} onView={setFlowView} onMonth={setForecastMonth}
+     below={<CashflowPreview entries={planning.data.records} categories={planning.data.categories} sources={incomeSources} month={forecastMonth} currency={currency} rates={marketRates(market)} loading={planning.loading||earningSources.loading} error={planning.error||earningSources.error} onRetry={refreshRecords} onIncome={showIncome} onOpen={openIncome} onAddSource={()=>{setTab('Income');setAddingSource(true);}}/>}
+     aside={!settled?(busy?<StillToComeSkeleton/>:null):outlook?<StillToCome outlook={outlook} month={forecastMonth} currency={currency} onIncome={showIncome}/>:null}/>}
     {tab==='Income'&&<IncomeSourcesPanel adding={addingSource} controller={earningSources} currencies={preferencesData.currencies} records={planning.data.records} onRecord={recordFromSource}/>}
     {tab==='Income'&&(planning.loading || earningSources.loading ? <IncomeEstimatesSkeleton label={t('Loading records…')}/> : planning.error || earningSources.error ? <InlineError as="div" message={t(planning.error || earningSources.error)} onRetry={refreshRecords}/> : <EstimatedIncomeSources earningSources={incomeSources} entries={planning.data.records} month={forecastMonth} rates={marketRates(market)}/>)}
     {tab==='Spending'&&mortgages}

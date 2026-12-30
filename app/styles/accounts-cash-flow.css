@@ -186,10 +186,23 @@
 .cashflow-month-facts>span{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;background:var(--muted);color:var(--muted-foreground);font-size:var(--type-caption);font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
 .cashflow-month-facts>span:first-child{background:var(--accent);color:var(--foreground)}
 /* Bars over time beside where the period's money went; the Sankey takes the full width. */
-.cash-flow-report-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:stretch}
+/* Two columns of cards, each as tall as its own content: the months' bars over Income this month, beside Where the
+   month went over Still to come. In one column (a narrow page, or the Sankey at full width) the cards run bars, where
+   it went, income, still to come. */
+.cash-flow-report-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:start}
+.cash-flow-column{display:grid;gap:16px;min-width:0}
+:is(.cash-flow-below,.cash-flow-aside){min-width:0}
+:is(.cash-flow-below,.cash-flow-aside):empty{display:none}
 .cash-flow-report-grid[data-view=sankey]{grid-template-columns:minmax(0,1fr)}
-.cash-flow-trend{display:flex;flex-direction:column}
-.cash-flow-trend>.cash-flow-chart{flex:1 1 auto;min-height:220px}
+.cash-flow-report-grid[data-view=sankey]>.cash-flow-column{display:contents}
+.cash-flow-report-grid[data-view=sankey] .cash-flow-where{order:1}
+.cash-flow-report-grid[data-view=sankey] .cash-flow-below{order:2}
+.cash-flow-report-grid[data-view=sankey] .cash-flow-aside{order:3}
+.cash-flow-trend>.cash-flow-chart{height:300px}
+/* A month of the bars is pressed to show it. */
+.cash-flow-chart[data-pick] .recharts-wrapper{cursor:pointer}
+/* The net line's hover dot sits above the month's slot: a press on it goes through to the slot. */
+.cash-flow-chart[data-pick] .recharts-active-dot{pointer-events:none}
 .cash-flow-key{display:flex;flex-wrap:wrap;gap:6px 14px;margin-bottom:8px;font-size:var(--type-caption);color:var(--muted-foreground)}
 .cash-flow-key>span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .cash-flow-key i{flex-shrink:0;width:9px;height:9px;border-radius:50%}
@@ -248,37 +261,27 @@ button.flow-bar-row:focus-visible{outline:2px solid var(--ring);outline-offset:-
 .cashflow-still-to-come .cashflow-still-total{padding-top:12px;border-top:1px solid var(--hairline)}
 .cashflow-still-total dt{color:var(--foreground);font-weight:600}
 .cashflow-still-total dd{font-size:var(--type-title)}
-.cashflow-preview-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:stretch}
-.cashflow-preview-grid>.tools-panel{grid-column:1/-1}
 .cashflow-income-preview{display:flex;flex-direction:column}
-.cashflow-spending-preview{align-self:start}
-.cashflow-preview-grid .panel-title{align-items:center;margin-bottom:12px}
-.cashflow-preview-grid .panel-title button:not(.info-hint){height:auto;min-height:24px;padding:0;font-size:var(--type-caption);font-weight:500;color:var(--brand-ink)}
-.cashflow-preview-grid table{min-width:0;white-space:normal}
-.cashflow-preview-grid :is(th,td){padding:10px 6px}
+:is(.cash-flow-below,.cash-flow-aside) .panel-title{align-items:center;margin-bottom:12px}
+:is(.cash-flow-below,.cash-flow-aside) .panel-title button:not(.info-hint){height:auto;min-height:24px;padding:0;font-size:var(--type-caption);font-weight:500;color:var(--brand-ink)}
+.cash-flow-below table{min-width:0;white-space:normal}
+.cash-flow-below :is(th,td){padding:10px 6px}
 /* Sentence-case column headings on every Cash flow table. */
-:is(.cashflow-preview-grid,.monthly-mortgage-payments,.records) th{font-size:var(--type-caption);font-weight:500;letter-spacing:normal;text-transform:none;vertical-align:bottom}
+:is(.cash-flow-below,.monthly-mortgage-payments,.records) th{font-size:var(--type-caption);font-weight:500;letter-spacing:normal;text-transform:none;vertical-align:bottom}
 /* The name keeps the room: a source's name stays on one line beside its four figures at laptop width. */
 .cashflow-income-preview .progress-line{min-width:4rem}
 /* A source's row opens the source, schedule or payment behind it. */
 .cashflow-income-preview tr[data-clickable]{cursor:pointer}
 @media(hover:hover){.cashflow-income-preview tr[data-clickable]:hover{background:color-mix(in srgb,var(--foreground) 4%,transparent)}}
 .cashflow-income-preview tr[data-clickable]:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
-.cashflow-preview-grid .row-actions{flex-wrap:wrap}
-.cashflow-preview-grid td:last-child,.cashflow-preview-grid th:last-child{text-align:end}
-.cashflow-preview-grid td{font-variant-numeric:tabular-nums}
+.cash-flow-below .row-actions{flex-wrap:wrap}
+.cash-flow-below td:last-child,.cash-flow-below th:last-child{text-align:end}
+.cash-flow-below td{font-variant-numeric:tabular-nums}
 .cashflow-income-preview footer{margin-top:auto;padding-top:8px;border-top:1px solid var(--hairline)}
 .cashflow-income-preview footer button{padding-inline-start:0;font-size:var(--type-small);color:var(--brand-ink)}
-.cashflow-spending-preview{display:grid;gap:16px;min-width:0}
-/* The column's cards are panels of their own, as Still to come and Budget: mortgages read as one more card, not a strip under Budget. */
-.cashflow-spending-preview .monthly-mortgage-payments .panel-title{margin-bottom:8px}
-/* A long title in the narrow column wraps as text, so its ⓘ stays after the last word instead of on a line of its own. */
-.cashflow-spending-preview .monthly-mortgage-payments h2{display:block;text-wrap:balance}
-.cashflow-spending-preview .monthly-mortgage-payments h2>.info-hint{margin-inline-start:8px;vertical-align:middle}
-.cashflow-spending-preview .panel-title :is(a,[data-variant=link]){white-space:nowrap;font-size:var(--type-caption);font-weight:500;color:var(--brand-ink)}
-.cashflow-spending-preview .monthly-mortgage-payments :is(th,td):nth-child(3){display:none}
+.cash-flow-aside .panel-title :is(a,[data-variant=link]){white-space:nowrap;font-size:var(--type-caption);font-weight:500;color:var(--brand-ink)}
 .cashflow-view-history{display:flex;margin:4px 16px 12px auto;font-size:var(--type-small)}
-@container content (max-width:900px){.cashflow-preview-grid,.cash-flow-report-grid{grid-template-columns:minmax(0,1fr)}.cashflow-preview-grid>.cashflow-spending-preview{position:static}}
+@container content (max-width:900px){.cash-flow-report-grid{grid-template-columns:minmax(0,1fr)}.cash-flow-report-grid>.cash-flow-column{display:contents}.cash-flow-report-grid .cash-flow-where{order:1}.cash-flow-report-grid .cash-flow-below{order:2}.cash-flow-report-grid .cash-flow-aside{order:3}}
 
 :is(.records, .account-activity, .upcoming-section) tr.clickable-row { cursor: pointer; }
 :is(.records, .account-activity, .upcoming-section) tr.clickable-row:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }

@@ -1,5 +1,5 @@
 "use client";
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { ProgressLine } from '@/components/presentation-foundation/progress-line';
 import { CategoryIcon } from '@/components/presentation-foundation/category-icon';
@@ -18,7 +18,6 @@ import type { EarningSource } from '@/lib/earning-sources';
 import { amountIn, type RateTable } from '@/lib/money';
 import { ratesOrPair } from '@/lib/transaction-rates';
 import { openProps } from '@/lib/row-open';
-import { StickySide } from '@/components/presentation-foundation/sticky-side';
 
 type Card=ReturnType<typeof monthlyIncomeCards>[number];
 /** One row of Income this month, as its `onOpen` receives it. */
@@ -42,10 +41,10 @@ function IncomeRow({card,categories,onOpen}:{card:Card;categories:readonly Categ
   <td data-label={t('Progress')}>{!card.excluded&&!card.missing&&card.amount!==null&&<ProgressLine value={card.receivedAmount} target={card.amount} tone="income"/>}</td></tr>;
 }
 
-/** Cash flow's overview: the month's income by source beside what is still to come (`closing`). The budget, mortgage
- * payments and watchlists live on the Spending tab alone. `rates` converts a payment no rate converted into the display currency into its card's; without one
+/** Cash flow's overview: the month's income by source, under the bars (Still to come sits beside it, under Where the
+ * month went). The budget, mortgage payments and watchlists live on the Spending tab alone. `rates` converts a payment no rate converted into the display currency into its card's; without one
  * its amount is missing. */
-export function CashflowPreview({entries,categories,sources,month,currency,rates,loading,error,onRetry,onIncome,onOpen,onAddSource,closing}:{entries:Entry[];categories:readonly Category[];sources:EarningSource[];month:string;currency:string;rates?:RateTable|null;loading:boolean;error:string;onRetry:()=>void;onIncome:()=>void;/** A row opens what is behind it. */onOpen?:(card:IncomeCardRow)=>void;/** Opens the income source editor. */onAddSource:()=>void;closing?:ReactNode}){
+export function CashflowPreview({entries,categories,sources,month,currency,rates,loading,error,onRetry,onIncome,onOpen,onAddSource}:{entries:Entry[];categories:readonly Category[];sources:EarningSource[];month:string;currency:string;rates?:RateTable|null;loading:boolean;error:string;onRetry:()=>void;onIncome:()=>void;/** A row opens what is behind it. */onOpen?:(card:IncomeCardRow)=>void;/** Opens the income source editor. */onAddSource:()=>void}){
  const {t,locale}=useLanguage();
  const {convert}=useDisplayMoney();
  // Five sources at first, and every other one that brought money in, so the Received column adds up to the headline;
@@ -57,14 +56,11 @@ export function CashflowPreview({entries,categories,sources,month,currency,rates
  const income=incomeCardTotals(allCards,convert,payment=>amountIn({amount:ownAmount(payment),currency:payment.currency},currency,ratesOrPair(payment,rates)));
  if(error)return <InlineError message={t(error)} onRetry={onRetry}/>;
  if(loading)return <CashflowPreviewSkeleton label={t('Loading records…')}/>;
- return <div className="cashflow-preview-grid">
-  <section className="panel cashflow-income-preview"><PanelTitle title={<>{t('Income this month')} {allCards.length>0&&<span className="panel-figure">{income.missing?'—':formatMoney(income.received,currency,locale)} / {income.missing?'—':formatMoney(income.estimate,currency,locale)}</span>}</>}><Button variant="link" onClick={onIncome}>{t('View all')}</Button></PanelTitle>
+ return <section className="panel cashflow-income-preview"><PanelTitle title={<>{t('Income this month')} {allCards.length>0&&<span className="panel-figure">{income.missing?'—':formatMoney(income.received,currency,locale)} / {income.missing?'—':formatMoney(income.estimate,currency,locale)}</span>}</>}><Button variant="link" onClick={onIncome}>{t('View all')}</Button></PanelTitle>
    <div className="table-scroll"><table className="stack-table"><thead><tr><th>{t('Source')}</th><th>{t('Status')}</th><th>{t('Expected')}</th><th>{t('Received')}</th><th>{t('Progress')}</th></tr></thead><tbody>{cards.map(card=><IncomeRow key={card.entry.id} card={card} categories={categories} onOpen={onOpen}/>)}</tbody></table></div>
    {income.missing>0&&<p role="status" className="muted">{t('Exchange rate unavailable.')}</p>}
    {!allSources&&allCards.length>cards.length&&<Button variant="link" onClick={()=>setAllSources(true)}>{t('Show more')}</Button>}
    {!cards.length&&<p className="muted">{t('No income is included for this month. Add a monthly salary or another income source below.')}</p>}
    <footer><Button variant="ghost" onClick={onAddSource}><Plus size={18} aria-hidden="true"/>{t('Add income source')}</Button></footer>
-  </section>
-  <StickySide className="cashflow-spending-preview">{closing}</StickySide>
- </div>;
+  </section>;
 }

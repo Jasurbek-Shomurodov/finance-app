@@ -1,4 +1,5 @@
 import { monthsBetween } from './budget';
+import { shiftMonth } from './calendar-days';
 import { trendMonths } from './cash-flow-report';
 import type { DrillTarget } from './cash-flow-drill-types';
 import type { Entry } from './finance';
@@ -30,11 +31,16 @@ export function linkedTitle(target: DrillTarget, data: Pick<PlanningData, 'recor
  return '';
 }
 
-/** The months Cash flow reads: the chosen month's year of bars, through this month when that fits in two years (so a
- * past balance can be worked back from today's), and back to a linked month when it fits too. */
+/** The most months one planning read spans. */
+const readLimit = 24;
+/** The months Cash flow reads: the chosen month's year of bars, through this month when the six bars a month opens
+ * (`recentWindow`) reach it inside two years (so a past balance can be worked back from today's, and the bars up to
+ * this month are all read), and back to a linked month when it fits too. Reading on to this month starts the read
+ * later when the whole would pass two years. */
 export function readRange(month: string, today: string, linked?: string | null) {
  const now = today.slice(0, 7), trend = trendMonths(month, 'year')[0];
- const readTo = month < now && monthsBetween(trend, now).length <= 24 ? now : month;
- const first = linked && linked < trend && monthsBetween(linked, readTo).length <= 24 ? linked : trend;
+ const readTo = month < now && monthsBetween(shiftMonth(month, -5), now).length <= readLimit ? now : month;
+ const reach = shiftMonth(readTo, 1 - readLimit), start = trend < reach ? reach : trend;
+ const first = linked && linked < start && monthsBetween(linked, readTo).length <= readLimit ? linked : start;
  return { first, readTo, throughToday: readTo >= now };
 }

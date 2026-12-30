@@ -50,6 +50,13 @@ export const plannedBar = { ...chartBar, fill: 'var(--primary)', fillOpacity: .1
 export const groupedBar = { ...chartBar, maxBarSize: 18 };
 /** What a grouped column still expects, stacked on what is recorded: the planned outline at the grouped width. */
 export const plannedGroupedBar = { ...plannedBar, maxBarSize: groupedBar.maxBarSize };
+/** Columns that pick their period: the picked one stands on a band (a `ReferenceArea` over its slot) and the others
+ * step back (spread `unpickedBar` into their `Cell`s). */
+export const pickedBand = { fill: 'var(--accent)', fillOpacity: .7, stroke: 'none', ifOverflow: 'visible' } as const;
+export const unpickedBar = { fillOpacity: .4 } as const;
+/** A period's whole slot as the thing pressed: an unseen `ReferenceArea` over it, above the bars and lines, with the
+ * press on its `onClick`. The press lands on the slot itself, so it needs no hover first (a tap on a touch screen). */
+export const pickSlot = { fill: 'transparent', stroke: 'none', ifOverflow: 'visible', zIndex: 450 } as const;
 /** A recorded column drawn inside its planned outline. */
 export const recordedBar = { ...chartBar, fillOpacity: .85 };
 

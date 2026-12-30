@@ -90,6 +90,18 @@ export function trendBarsBy(series: ReadonlyArray<TrendMonth>, period: ReportPer
  }
  return [...bars.values()].map(bar => bar.missing ? { ...bar, income: null, expenses: null } : bar);
 }
+/** The bars from the first one with any money in it: the months before anything was recorded are not months of nothing
+ * earned and nothing spent, so an average leaves them out. A bar missing an amount counts as recorded. */
+export function barsSinceFirstRecord<T extends Pick<TrendBar, 'income' | 'expenses'>>(bars: ReadonlyArray<T>): T[] {
+ const first = bars.findIndex(bar => bar.income !== 0 || bar.expenses !== 0);
+ return first < 0 ? [] : bars.slice(first);
+}
+/** The months of bars Cash flow draws beside the month it shows: the `count` months up to this one while the chosen
+ * month is among them, so picking a month never moves the bars; an older month opens the `count` months it starts. */
+export function recentWindow(month: string, thisMonth: string, count: number) {
+ const reach = shiftMonth(month, count - 1), end = month >= thisMonth ? month : reach < thisMonth ? reach : thisMonth;
+ return monthsBetween(shiftMonth(end, 1 - count), end);
+}
 /** The bars on screen added up: income, spending, and the average surplus a month over the `months` they cover. Null
  * when a bar is missing an amount, so a total is never too low. */
 export function trendTotals(bars: ReadonlyArray<TrendBar>, months: number) {
