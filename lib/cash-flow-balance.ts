@@ -25,6 +25,33 @@ function movedSince(key: string, context: DrillContext) {
  return { change: changes.get(key) ?? 0, missing };
 }
 
+/** What each cash account holds today, in the display currency, for a period that runs to this month. An earlier period
+ * has none: an account added since, or a balance typed over since, leaves no flow to work its balance back from, so its
+ * change stands alone. None either for a view narrowed to a business or person, or when a balance has no rate. */
+export function cashBalances(context: DrillContext): Map<string, number> | null {
+ if (context.scope || context.months.at(-1) !== context.today.slice(0, 7)) return null;
+ const balances = new Map<string, number>();
+ for (const record of context.data.records as Entry[]) {
+  if (record.kind !== 'Cash') continue;
+  const held = convertAmount(value(record), record.currency, context.currency, context.rates);
+  if (held === null || !Number.isFinite(held)) return null;
+  balances.set(record.id, held);
+ }
+ return balances;
+}
+
+/** The savings Sankey with each cash account's change signed and, in the running month, what it holds beside it, so
+ * what the month added is not read as what the account holds. */
+export function withCashBalances(flows: DrillFlows, context: DrillContext): DrillFlows {
+ const cash = new Set((context.data.records as Entry[]).filter(record => record.kind === 'Cash').map(record => record.id)), balances = cashBalances(context);
+ return { ...flows, nodes: flows.nodes.map((node, index) => {
+  const key = node.open?.side === 'account' ? node.open.key : '';
+  if (!cash.has(key)) return node;
+  const change = flows.links.reduce((sum, link) => sum + (link.target === index ? link.value : link.source === index ? -link.value : 0), 0);
+  return { ...node, change, balance: balances?.get(key) };
+ }) };
+}
+
 /** A cash account or deposit at the period's end: its opening balance and what the period added flow in; what the period
  * used and its balance flow out. For a period that runs to this month the balance is split into the goals it holds and
  * what is available, as on Goals. */

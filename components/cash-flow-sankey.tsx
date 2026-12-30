@@ -11,7 +11,7 @@ import { SankeySkeleton } from '@/components/presentation-foundation/loading-pla
 import { OperationDetails, OperationRow, operationTitle } from '@/components/cash-flow-operation';
 import { accountOperations, operationFlows, type Operation } from '@/lib/cash-flow-operations';
 import { useRouter } from 'next/navigation';
-import { balanceFlows } from '@/lib/cash-flow-balance';
+import { balanceFlows, withCashBalances } from '@/lib/cash-flow-balance';
 import { goalEventsIn, goalFlows } from '@/lib/cash-flow-goal';
 import { scheduleFlows, schedulePayments } from '@/lib/cash-flow-schedule';
 import { holdingsFlows } from '@/lib/cash-flow-holdings';
@@ -21,13 +21,13 @@ import { untracedFlows, untracedTransfers } from '@/lib/cash-flow-untraced';
 import { interestFlows, mortgageTransactions, paymentFlows, principalFlows, principalPayments } from '@/lib/cash-flow-principal';
 import { drillFlows, drillTransactions, type DrillContext, type DrillTarget } from '@/lib/cash-flow-drill';
 import { income, type Entry } from '@/lib/finance';
-import { formatDate, formatMoney } from '@/lib/format';
+import { formatDate, formatMoney, formatSignedMoney } from '@/lib/format';
 import { newestFirstBy, newestRecordFirst } from '@/lib/record-dates';
 import { measureLabel, sankeyLabelMargins, sankeyMinWidth } from '@/lib/sankey-labels';
 import { categoryName } from '@/lib/transaction-categories';
 
 type Kind = 'income' | 'total' | 'expense' | 'savings' | 'account' | 'holding' | 'debt' | 'untraced';
-type Flows = { nodes: ReadonlyArray<{ name: string; kind: Kind }>; links: Array<{ source: number; target: number; value: number }> };
+type Flows = { nodes: ReadonlyArray<{ name: string; kind: Kind; change?: number; balance?: number }>; links: Array<{ source: number; target: number; value: number }> };
 const fills: Record<Kind, string> = sankeyFills;
 
 /** A Cash flow Sankey. With `onOpen`, a node it returns true for is a button (click, Enter or Space) that opens its own
@@ -35,7 +35,11 @@ const fills: Record<Kind, string> = sankeyFills;
 export function FlowSankey({ flows, currency, onOpen, canOpen }: { flows: Flows; currency: string; onOpen?: (index: number) => void; canOpen?: (index: number) => boolean }) {
  const { t, locale } = useLanguage();
  // Whole amounts, as the tiles show them: each side gets the room its longest label needs.
- const label = (name: string, value: number) => `${name} · ${formatMoney(value, currency, locale)}`;
+ // A cash account says what the period did to it, signed, and what it holds, so the one is not read as the other.
+ const label = (name: string, value: number, index: number) => {
+  const { change, balance } = flows.nodes[index] ?? {};
+  return `${name} · ${change === undefined ? formatMoney(value, currency, locale) : formatSignedMoney(change, currency, locale)}${balance === undefined ? '' : ` · ${t('Balance')} ${formatMoney(balance, currency, locale)}`}`;
+ };
  // Each side gets exactly the room its longest label needs; on a narrow screen the chart scrolls rather than squeezing its columns.
  const room = sankeyLabelMargins(flows, label, measureLabel);
  const opens = (index: number) => !!onOpen && (canOpen?.(index) ?? true);
@@ -54,7 +58,7 @@ export function FlowSankey({ flows, currency, onOpen, canOpen }: { flows: Flows;
    return <g className="sankey-node" data-clickable={open ? true : undefined} role={open ? 'button' : undefined} tabIndex={open ? 0 : undefined} aria-label={open ? t('Open {name}', { name: payload.name }) : undefined}
     onClick={open} onKeyDown={open ? event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); open(); } } : undefined}>
     <rect x={x} y={y} width={width} height={Math.max(2, height)} rx={sankeyNodeRadius} fill={fills[kind]}/>
-    <text x={left ? x - 8 : x + width + 8} y={y + height / 2} dy="0.35em" textAnchor={left ? 'end' : 'start'} className="sankey-label">{label(payload.name, payload.value)}</text>
+    <text x={left ? x - 8 : x + width + 8} y={y + height / 2} dy="0.35em" textAnchor={left ? 'end' : 'start'} className="sankey-label">{label(payload.name, payload.value, index)}</text>
    </g>;
   }}>
    <Tooltip {...chartTooltip} formatter={value => formatMoney(Number(value), currency, locale)}/>
@@ -121,6 +125,7 @@ function flowsFor(target: DrillTarget, title: string, savings: number, context: 
  if (target.side === 'payment') return paymentFlows(target.key, context);
  if (target.side === 'interest') return interestFlows(target.key, context);
  if (target.side === 'balance') return balanceFlows(target.key, context);
+ if (target.side === 'savings') return withCashBalances(drillFlows(target, title, savings, context), context);
  if (target.side === 'cashflow') return mainFlows(context);
  if (target.side === 'goal') return goalFlows(target.key, context);
  if (target.side === 'schedule') return scheduleFlows(target, context);

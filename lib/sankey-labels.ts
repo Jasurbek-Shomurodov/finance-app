@@ -15,12 +15,12 @@ export function sankeyNodeValue(flows: Flows, index: number) {
 }
 
 /** Room beside the first column (sources, labelled to their left) and the last (sinks, labelled to their right) for the longest label on each side, so no label is cut off and no side wastes space. */
-export function sankeyLabelMargins(flows: Flows, label: (name: string, value: number) => string, measure: (text: string) => number = estimateLabelWidth) {
+export function sankeyLabelMargins(flows: Flows, label: (name: string, value: number, index: number) => string, measure: (text: string) => number = estimateLabelWidth) {
  // The gap between a bar and its label, plus a little slack for rounding.
  const gap = 14;
  let left = 0, right = 0, middle = 0;
  flows.nodes.forEach((node, index) => {
-  const width = measure(label(node.name, sankeyNodeValue(flows, index)));
+  const width = measure(label(node.name, sankeyNodeValue(flows, index), index));
   const source = !flows.links.some(link => link.target === index), sink = !flows.links.some(link => link.source === index);
   if (source) left = Math.max(left, width);
   if (sink) right = Math.max(right, width);

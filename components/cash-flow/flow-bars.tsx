@@ -47,7 +47,7 @@ export function FlowBars({ income, expense, left, parts, label, icon, color, cur
  };
  const partRows = (items: LeftOverPart[]) => {
   const peak = Math.max(...items.map(item => Math.abs(item.amount)));
-  return items.map(item => rankedBar({ side: 'part', key: item.group, name: t(item.group), mark: <i className="flow-bar-dot" aria-hidden="true"/>, amount: formatSignedMoney(item.amount, currency, locale), share: Math.abs(item.amount) / peak, short: item.amount < 0, ...opening('left', '', t(item.group), left !== null && left > 0) }));
+  return items.map(item => rankedBar({ side: 'part', key: item.group, name: t(item.group), mark: <i className="flow-bar-dot" aria-hidden="true"/>, amount: formatSignedMoney(item.amount, currency, locale), under: item.balance === undefined ? undefined : <small>{t('Balance')} {formatMoney(item.balance, currency, locale)}</small>, share: Math.abs(item.amount) / peak, short: item.amount < 0, ...opening('left', '', t(item.group), left !== null && left > 0) }));
  };
  const leftShare = left !== null && total > 0 ? Math.abs(left) / total : 0;
  return <ul className="flow-bars">

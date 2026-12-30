@@ -177,6 +177,7 @@ test('the drill-down dialog opens an account in place and Back returns to the Sa
  const card = sankey().data.nodes.findIndex(node => node.name === 'Card');
  const tile = sankey().node({ x: 0, y: 0, width: 10, height: 20, index: card, payload: { name: 'Card', value: 1000 } });
  assert.equal(tile.props.role, 'button');
+ assert.equal(text(tile), 'Card · +$1,000 · Balance $0', 'a cash account reads its change, signed, and what it holds');
  r.fire(tile, 'onClick');
  assert.equal(title(), 'Card');
  assert.deepEqual(shape(sankey().data), [['EPAM', 'Card', 1000], ['Card', 'Balance', 1000]]);

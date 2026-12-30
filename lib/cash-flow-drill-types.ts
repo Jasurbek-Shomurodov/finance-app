@@ -43,7 +43,8 @@ export type DrillTarget = { side: 'income' | 'expense'; key: string } | { side: 
  /** One transaction by its id: it opens the shared transaction details rather than a Sankey. */
  | { side: 'record'; key: string };
 /** A node of a drill-down Sankey; `open` is what a tap on it opens next. */
-export type DrillNode = { name: string; kind: 'income' | 'expense' | 'savings' | 'account' | 'holding' | 'debt' | 'untraced'; open?: DrillTarget };
+export type DrillNode = { name: string; kind: 'income' | 'expense' | 'savings' | 'account' | 'holding' | 'debt' | 'untraced'; open?: DrillTarget;
+ /** A cash account in the savings Sankey: what the period did to it, signed, and in the running month what it holds (`withCashBalances`). */change?: number; balance?: number };
 export type DrillFlows = { nodes: DrillNode[]; links: Array<{ source: number; target: number; value: number }>; missing: number };
 type Rates = number | Record<string, number> | undefined;
 /** `label` names a category key (an added category's id or a built-in kind); `locale` writes the dates of payments. */

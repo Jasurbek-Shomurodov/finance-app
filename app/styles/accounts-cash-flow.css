@@ -221,6 +221,7 @@ button.flow-bar-row:focus-visible{outline:2px solid var(--ring);outline-offset:-
 .flow-bars>li[data-side=left] .flow-bar-track>i{background:var(--brand)}
 /* Where the left over went, under it: indented, quieter, its bars in the left over's colour. */
 .flow-bars>li[data-side=part] .flow-bar-name{padding-inline-start:16px;color:var(--muted-foreground)}
+.flow-bars>li[data-side=part] .flow-bar-name small{display:block;font-size:var(--type-caption);font-variant-numeric:tabular-nums}
 .flow-bars>li[data-side=part] .flow-bar-track>i{background:color-mix(in srgb,var(--brand) 55%,transparent)}
 .flow-bars>li[data-side=part] .flow-bar-row{min-height:30px}
 .flow-bars>li[data-short] .flow-bar-track>i{background:var(--negative)}

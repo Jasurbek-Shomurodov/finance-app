@@ -70,3 +70,34 @@ test('the left over row lists where it went under it, signed, each opening the s
  r.mount(React.createElement(FlowBars, { ...props, left: -100, parts: [{ group: 'Cash', amount: -100 }] }));
  assert.equal(r.all(item => item.type === 'button').length, 2, 'a shortfall opens no drill-down; Salary and Food still do');
 });
+
+test('Cash carries what its accounts hold beside its change in the running month, and its change alone in a past one', () => {
+ const { withCashBalances, cashBalances } = loadTS('lib/cash-flow-balance.ts'), { drillFlows } = loadTS('lib/cash-flow-drill.ts');
+ const held = (amounts, rows) => rows.map(row => row.id in amounts ? { ...row, amount: amounts[row.id] } : row);
+ const at = (ctx, amounts) => ({ ...ctx, data: { ...ctx.data, records: held(amounts, ctx.data.records) } });
+ const cash = ctx => leftOverParts(2500, ctx).find(part => part.group === 'Cash');
+ // The running month: today's balances, whatever the month added.
+ const now = at(context([pay, food], [move('t1', 'transfer', 'card', 'dep', 2326)]), { card: 2772, save: 100, eur: 50 });
+ assert.deepEqual(cash(now), { group: 'Cash', amount: 174, balance: 2972 }, 'the change, and every cash account together, EUR 50 at 0.5 per dollar');
+ const sankey = withCashBalances(drillFlows({ side: 'savings' }, 'Savings', 2500, now), now);
+ assert.deepEqual(sankey.nodes.filter(node => node.change !== undefined).map(node => [node.name, node.change, node.balance]), [['Card', 174, 2772]], 'only cash accounts carry them');
+ // Drawn down: the account feeds the savings, so its change reads as taken out.
+ const drawn = at(context([food]), { card: 300 });
+ const spent = withCashBalances(drillFlows({ side: 'savings' }, 'Savings', 0, drawn), drawn).nodes.find(node => node.name === 'Card');
+ assert.deepEqual([spent.change, spent.balance], [-500, 300]);
+ // A past month's balance cannot be told (an account added or a balance typed over since leaves no flow): only its change shows.
+ const past = { ...now, today: '2026-09-20' };
+ assert.deepEqual(cash(past), { group: 'Cash', amount: 174 });
+ assert.deepEqual(withCashBalances(drillFlows({ side: 'savings' }, 'Savings', 2500, past), past).nodes.filter(node => node.change !== undefined).map(node => [node.name, node.change, node.balance]), [['Card', 174, undefined]]);
+ assert.equal(cashBalances({ ...now, scope: { keep: () => true } }), null, 'narrowed to a business or person');
+ assert.equal(cashBalances({ ...now, rates: { USD: 1 } }), null, 'an account without a rate is never left out of the sum silently');
+});
+
+test('the Cash row shows its balance under its name', async () => {
+ const React = (await import('react')).default;
+ const { createRenderer, hostModule, language, text } = await import('./helpers/component-tree.mjs');
+ const r = createRenderer();
+ const { FlowBars } = r.load('components/cash-flow/flow-bars.tsx', { '@/components/language-provider': language('en-US'), '@/components/presentation-foundation/drawer-link': hostModule() });
+ r.mount(React.createElement(FlowBars, { income: [{ key: 'Salary', amount: 3000, share: 1 }], expense: [], label: key => key, currency: 'USD', left: 3000, parts: [{ group: 'Investments', amount: 2826 }, { group: 'Cash', amount: 173.6, balance: 2771.59 }] }));
+ assert.deepEqual(r.all(item => item.type === 'li' && item.props['data-side'] === 'part').map(item => text(item)), ['Investments+$2,826', 'CashBalance $2,772+$174']);
+});
