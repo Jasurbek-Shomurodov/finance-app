@@ -124,10 +124,13 @@ test('ACC-001 a new cash account keeps its exact opening balance and adds it to 
   await page.getByRole('dialog').getByRole('button', { name: /^Cash account/ }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Name').fill('E2E Wallet');
-  await dialog.getByPlaceholder('0').fill('1250.50');
+  await dialog.getByRole('textbox', { name: 'Opening balance', exact: true }).fill('1250.50');
+  // Its goal is saved with it and read back on the card (migration 184).
+  await dialog.getByRole('textbox', { name: /^Goal \(optional\)/ }).fill('2501');
   await dialog.getByRole('button', { name: 'Save record' }).click();
   await expect(dialog).toBeHidden();
   await expect.poll(() => accountBalance(page, 'E2E Wallet')).toBe('$1,251');
+  await expect(page.locator('.asset-card', { hasText: 'E2E Wallet' })).toContainText('50% of $2,501');
   // Whole-dollar totals: 1,250.50 more shows as 1,250 or 1,251 more, depending on the cents already there.
   await expect.poll(async () => [1250, 1251].includes(await total() - before)).toBe(true);
 });
