@@ -3,7 +3,11 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { loadTS } from './helpers/load-ts.mjs';
 import { byType, createRenderer, hostModule, stubs, text } from './helpers/component-tree.mjs';
+import { fixClock } from './helpers/fixed-clock.mjs';
 
+// The periods are counted from today, so the file stands on one day: on the real clock "This month" was 30 days old on
+// the 31st and the test failed on 30 and 31 December 2026.
+fixClock();
 const { depositToday } = loadTS('lib/deposit-interest.ts');
 const { shiftDay } = loadTS('lib/calendar-days.ts');
 const today = depositToday(), ago = days => shiftDay(today, -days);
@@ -286,8 +290,8 @@ test('the period switch recounts everything from the period\'s first day; sales 
  const bars = r.find(byType(charts.PerformanceCharts)).props;
  assert.equal(bars.bucket, 'day');assert.deepEqual([bars.results[0].key, bars.results.at(-1).key, bars.results.length], [first, today, Number(today.slice(8))]);
  assert.equal(r.find(byType('PnlTrendChart')).props.points[0].date >= first, true);
- // On the 31st the month is 30 days old, so it has one.
- if (Number(today.slice(8)) > 30) assert.match(tile('Money-weighted return').value, /% a year$/); else assert.equal(tile('Money-weighted return').value, '—');
+ // Thirteen days of the month are too few for a yearly rate (the file's day is fixed above).
+ assert.equal(today, '2030-03-13');assert.equal(tile('Money-weighted return').value, '—');
  // The month's result is its bars added up, and the running total ends on it.
  const total = bars.results.reduce((sum, bar) => sum + bar.pnl, 0);
  assert.ok(Math.abs(total - r.find(byType('PnlTrendChart')).props.points.at(-1).total) < 1e-6);

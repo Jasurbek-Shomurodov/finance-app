@@ -3263,5 +3263,6 @@
   "You have too many connected apps. Disconnect one in Settings first.": "連携中のアプリが多すぎます。先に設定でいずれかの連携を解除してください。",
   "Exchange rates and other balance changes": "為替レートとその他の残高の変動",
   "Goal (optional)": "目標（任意）",
-  "The balance you want this account to reach. Its card shows how close it is.": "この口座で到達したい残高です。どこまで近づいたかはカードに表示されます。"
+  "The balance you want this account to reach. Its card shows how close it is.": "この口座で到達したい残高です。どこまで近づいたかはカードに表示されます。",
+  "That message is out of date.": "そのメッセージは古くなっています。"
 }

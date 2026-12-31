@@ -60,7 +60,7 @@ reviewed against the queries before any is dropped (several will start being use
 ### 7. Shrink the lint suppressions (L, ongoing)
 
 `eslint-suppressions.json` still excuses 69 files from the size limits, among them the busiest code:
-`app/api/records/route.ts`, `app/api/planning/route.ts`, `components/workspace/records-table.tsx`, the Budget and
+`app/api/records/route.ts`, `app/api/planning/route.ts`, the Budget and
 Cash flow screens. Done for each file: split into parts (logic into `lib/`), `npm run lint:prune`, the file leaves the
 list. Take two or three per week, starting with the API routes, where a bug costs the most.
 

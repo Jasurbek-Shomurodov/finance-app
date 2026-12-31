@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {loadTS} from './helpers/load-ts.mjs';
-const {advance,needsRate,withRate,prompt,mainMenu}=loadTS('lib/telegram-flow.ts');
+import {pressing,plain} from './helpers/flow-tags.mjs';
+const {advance:rawAdvance,needsRate,withRate,prompt,mainMenu}=loadTS('lib/telegram-flow.ts');
+const advance=pressing(rawAdvance);
 const {recordSchema}=loadTS('lib/record-schema.ts');
 const {planningSchemas}=loadTS('lib/planning-schemas.ts');
 const {translate}=loadTS('lib/i18n.ts');
@@ -13,7 +15,7 @@ const ctx=(over={})=>({language:'en',today:'2026-09-30',newId:id(99),currencies:
  liabilities:[entry(10,'Car loan','Loan',2000,'USD'),entry(11,'Flat','Mortgage',5000,'USD')],
  records:[],rules:[],...over});
 const chat=7;
-const buttons=reply=>reply.keyboard.inline.flat().map(button=>button.callback_data);
+const buttons=reply=>reply.keyboard.inline.flat().map(button=>plain(button.callback_data));
 function run(steps,context=ctx()){
  let draft=null,result=null;const commits=[];
  for(const input of steps){result=advance(draft,input,context,chat);draft=result.draft;if(result.commit)commits.push(result.commit);}
@@ -185,6 +187,6 @@ test('without a same-name record the card picks the account last used for that c
 test('a refused typed save offers Change account and Change category again',()=>{
  const {retryKeyboard}=loadTS('lib/telegram-flow.ts');
  const card=run([{text:'coffee 4500'}]);
- assert.deepEqual(retryKeyboard(card.draft,ctx()).inline.flat().map(button=>button.callback_data),['f:chacc','f:chcat','f:cancel']);
+ assert.deepEqual(retryKeyboard(card.draft,ctx()).inline.flat().map(button=>plain(button.callback_data)),['f:chacc','f:chcat','f:cancel']);
  const moved=advance(card.draft,{callback:'f:chacc'},ctx(),chat);assert.equal(moved.draft.step,'account');
 });

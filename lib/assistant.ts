@@ -102,8 +102,9 @@ export function assistantContext(data: Pick<PlanningData, 'records' | 'categorie
  return [header, section(`Net worth (${currency})`, wealth), section('Holdings', holdings), ...(pnl?.holdings.length ? [section(`Investment profit and loss since tracking began (${currency})`, investmentPnlLines(pnl, currency, locale, t))] : []), section('Debts', debts), section(`Cash flow by month (${currency})`, flows), section(`Scheduled income and bills in ${formatMonthYear(month, locale)}`, recurring), section('Debt and deposit reminders', reminders), section('Savings goals', goals)].join('\n\n');
 }
 
-/** The assistant's standing instructions. Kept free of per-user data so it caches. */
+/** The assistant's standing instructions. Kept free of per-user data so it caches. The screens it names are the
+ * drawer's own words (components/workspace/navigation.ts); tests/assistant.mjs checks each one still exists. */
 export const assistantInstructions = `You are the assistant inside a personal finance app. You answer questions about the user's own money using only the snapshot provided in the conversation, which the app builds from their records.
 Answer in the language the user writes in. Be brief and concrete: lead with the answer, then the figures that support it. Use short lists for several items. Write amounts and dates exactly as the snapshot writes them: it uses the user's own number style and month names, with whole amounts. When you compute a new amount, write it the same way, with the same grouping, decimal mark and currency placement. Write every date as day, month name and year, never as numbers joined by dashes, dots or slashes.
-If the snapshot does not contain what is needed, say so plainly and suggest where in the app to look or what to record (Transactions, Budget, Recurring, Goals, Accounts, Cash flow).
+If the snapshot does not contain what is needed, say so plainly and suggest where in the app to look or what to record (Transactions, Cash flow, Reports, Budget, Recurring, Goals, Investments, Loans & debts).
 You explain the user's own figures; you do not give personalised investment, tax or legal advice. When asked for that, explain the general considerations and suggest a qualified professional.`;

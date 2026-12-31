@@ -34,15 +34,16 @@ const receipt={name:'EPAM',kind:'Salary',currency:'USD',amount:3000,date:'2026-1
 
 test('migration 186 is in setup.sql, moves the schema version and changes nothing when applied again',async()=>{
  assert.ok(setup.includes(migration));
- assert.match(fs.readFileSync('lib/database-capabilities.ts','utf8'),/requiredSchemaVersion = 187/);
+ assert.match(fs.readFileSync('lib/database-capabilities.ts','utf8'),/requiredSchemaVersion = 188/);
  const {db}=await workspace();
  try{
   const functions=()=>db.query(`SELECT md5(string_agg(pg_get_functiondef(p.oid),'' ORDER BY p.oid::regprocedure::text)) AS sum FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.prokind='f'`).then(r=>r.rows[0].sum);
   const before=await functions();
   await db.exec(migration);
   await db.exec(fs.readFileSync('migrations/187_schedule_amount_from_month.sql','utf8'));
+  await db.exec(fs.readFileSync('migrations/188_reassert_schema_and_telegram_updates.sql','utf8'));
   assert.equal(await functions(),before);
-  assert.equal((await db.query('SELECT finance_capabilities() AS c')).rows[0].c.schema_version,187);
+  assert.equal((await db.query('SELECT finance_capabilities() AS c')).rows[0].c.schema_version,188);
  }finally{await db.close();}
 });
 

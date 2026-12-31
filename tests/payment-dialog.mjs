@@ -605,7 +605,6 @@ test('no screen keeps a payment form of its own: every entry point goes through 
  const read = file => fs.readFileSync(file, 'utf8');
  for (const gone of ['components/mortgage-payment-dialog.tsx']) assert.equal(fs.existsSync(gone), false, gone);
  assert.match(read('components/loans/loans-list.tsx'), /pay: liabilities\.includes\(shown\.kind\) \? \(\) => \{ openPayment\(\{ record: saved, tracked: true \}\); \} : undefined,/);
- assert.match(read('components/workspace/records-table.tsx'), /openPayment\(\{ record: storedRecord\(r\), tracked: true \}\)/);
  assert.match(read('components/workspace/screens/cash-flow-screen.tsx'), /onPay=\{record => \{ openPayment\(\{ record \}\); \}\}/);
  assert.match(read('components/workspace/screens/upcoming-screen.tsx'), /onPay=\{request => \{ openPayment\(request\); \}\}/);
  assert.match(read('components/workspace/screens/overview-screen.tsx'), /onPay: \(recordId, date\) => \{ openPayment\(\{ recordId, date \}\); \}/);
@@ -614,7 +613,7 @@ test('no screen keeps a payment form of its own: every entry point goes through 
  const operation = read('components/planning/account-operation.tsx');
  assert.match(operation, /export type Operation = \{ action: 'reconcile'/);
  assert.doesNotMatch(operation, /'repayment'|'occurrence'|'transfer'|'mortgage'/, 'Adjust balance is all it does');
- for (const screen of ['components/planning/upcoming-page.tsx', 'components/loans/loans-list.tsx', 'components/workspace/records-table.tsx', 'components/monthly-mortgage-payments.tsx'])
+ for (const screen of ['components/planning/upcoming-page.tsx', 'components/loans/loans-list.tsx', 'components/monthly-mortgage-payments.tsx'])
   assert.doesNotMatch(read(screen), /components\/payments|MortgagePaymentDialog|AccountOperation|InvestmentTracker/, screen + ' opens payments through the workspace only');
  assert.doesNotMatch(read('components/workspace/state/use-open-dialogs.ts'), /debtPayment|payingMortgage/);
 });

@@ -48,9 +48,11 @@ export async function sendActionMilestone(auth:ActionAuth,event:ActionEvent,deps
  const subscription=await subscriptionOf(db,owner);
  if(!subscription)return false;
  if(event.type==='record'){
+  // Read before the claim: a read that fails throws with the milestone still unclaimed, so the next save can celebrate it.
+  const veteran=(await workspaceRows('/rest/v1/finance_records?select=id&limit=2',auth.token,deps.read)).length>1;
   if(!(await claim(db,owner,[firstRecordKey])).length)return false;
   // Someone who already had records before this feature is marked quietly.
-  if((await workspaceRows('/rest/v1/finance_records?select=id&limit=2',auth.token,deps.read)).length>1)return false;
+  if(veteran)return false;
   return celebrate(db,owner,subscription,()=>({type:'first_record'}),deps);
  }
  if(event.type!=='goal_activity')return false;

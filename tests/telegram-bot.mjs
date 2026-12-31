@@ -2,9 +2,22 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {loadTS} from './helpers/load-ts.mjs';
 import {recordsFor} from './helpers/telegram-cron.mjs';
+import {pressOn,unmarked} from './helpers/flow-tags.mjs';
 // Failures the bot reports (a rules read on a database without the table) stay out of the test output; one test records them.
 const quiet={reportError:async()=>{}};
-const {handleTelegramUpdate}=loadTS('lib/telegram-bot.ts',{'../monitoring':quiet,'./monitoring':quiet,'@/lib/monitoring':quiet});
+const {handleTelegramUpdate:handleUpdate}=loadTS('lib/telegram-bot.ts',{'../monitoring':quiet,'./monitoring':quiet,'@/lib/monitoring':quiet});
+/** The bot as these tests drive it: a button is pressed on the current card of the chat's draft, so it carries that
+ * draft's mark, and the buttons of the replies are compared without it (tests/helpers/flow-tags.mjs). */
+async function handleTelegramUpdate(update,db,...rest){
+ const query=update.callback_query;
+ if(query?.data?.startsWith('f:')&&db.drafts){
+  const [linked]=await db.read('/rest/v1/telegram_subscriptions?select=*&chat_id=eq.'+query.message?.chat.id).catch(()=>[]);
+  const row=db.drafts.find(draft=>draft.user_id===linked?.user_id);
+  update={...update,callback_query:{...query,data:pressOn(row,{callback:query.data}).callback}};
+ }
+ const outcome=await handleUpdate(update,db,...rest);
+ return {...outcome,replies:outcome.replies.map(unmarked)};
+}
 const now=new Date('2026-09-30T09:00:00Z');
 const clock={now,today:'2026-09-30',newId:()=>'99999999-9999-4999-8999-999999999999'};
 const owner='11111111-1111-4111-8111-111111111111',other='22222222-2222-4222-8222-222222222222';

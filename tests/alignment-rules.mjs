@@ -32,10 +32,15 @@ test('a form row is FieldRow: a label, a switch and a button share one line whet
  assert.match(rule('.field-row'),/display:flex/);
  assert.match(rule('.field-row'),/align-items:flex-end/);
  assert.match(rule('.field-row>.field'),/margin:0/);
- // A note under a control ("Only 1,500 USDT available") hangs below its field, so it cannot lift the field's control
- // above its neighbour's (the Trade dialog, 15 December 2026); the row keeps room for it underneath.
- assert.match(rule('.field-row>.field>small'),/margin-block-end:calc\(var\(--type-small\) \* -1\.5 - 6px\)/);
- assert.match(rule('.field-row:has(>.field>small)'),/padding-block-end:calc\(var\(--type-small\) \* 1\.5 \+ 6px\)/);
+ // A note under a control ("Only 1,500 USDT available") is part of its field, so a stacked row cannot put the next
+ // label on top of it (the Trade dialog at 320px, 31 December 2026); the row's other fields keep the same room under
+ // their controls, so the note cannot lift its control above its neighbour's (15 December 2026). One variable is the
+ // gap of every field, so a form that changes it changes the note's room with it.
+ assert.doesNotMatch(rule('.field-row>.field>small'),/margin/);
+ assert.match(rule('.field-row>.field'),/gap:var\(--field-gap\)/);
+ assert.match(rule('.field-row:has(>.field>small)>.field:not(:has(>small))'),/padding-block-end:calc\(var\(--type-small\) \* 1\.5 \+ var\(--field-gap\)\)/);
+ assert.match(rule('.record-dialog .record-form .field-row'),/--field-gap:8px/);
+ assert.match(rule('.record-dialog .record-form .field-row>.field'),/gap:var\(--field-gap\);font-size:var\(--type-compact\)/);
  assert.match(rule('.field-row>.field>:is([data-slot=button],.date-picker-trigger,input,select,[data-slot=select-trigger])'),/height:var\(--control-height\);min-height:var\(--control-height\)/);
  // The What if form of Cash flow › Forecast, where this was found, and its shimmer.
  assert.match(fs.readFileSync('components/cash-forecast.tsx','utf8'),/<form className="forecast-what-if-form"[^\n]*><FieldRow>/);

@@ -254,3 +254,42 @@ test('each read asks the paid price feed, so a person over their limit is refuse
  const response=await GET(new Request('http://localhost/api/portfolio-history'));
  assert.equal(response.status,429);assert.deepEqual(asked,[['history-user','me',false]]);
 });
+
+// Review of 31 December 2026: a split or a security transfer changes units without a movement.
+test('splits and security transfers travel as unit changes, read with the owner\'s token and without their notes',async()=>{
+ const {historyUnitEventPath,unitEventsOf}=loadTS('lib/portfolio-history-read.ts');
+ const calls=[];
+ const GET=api(async()=>({token:'owner-token'}),async(path,init,token)=>{
+  calls.push({path,token});
+  if(path.includes('corporate_events'))return Response.json(path.includes('offset=0')?[
+   {id:'s1',record_id:'aapl',target_id:null,kind:'split',occurred_on:'2026-08-01',payload:{id:'s1',kind:'split',numerator:2,denominator:1,quantity:0,notes:'private note',revision:3}},
+   {id:'t1',record_id:'aapl',target_id:'ira',kind:'security_transfer',occurred_on:'2026-09-01',payload:{id:'t1',kind:'security_transfer',quantity:'4',numerator:0,denominator:0,notes:'to the IRA'}},
+  ]:[]);
+  if(path.includes('investment_history'))return Response.json([
+   {id:'s1',record_id:'aapl',event_type:'valuation',occurred_on:'2026-08-01',created_at:'2026-08-01T10:00:00+00:00',amount:0,balance:2000},
+   {id:'t1',record_id:'aapl',event_type:'withdrawal',occurred_on:'2026-09-01',created_at:'2026-09-01T11:00:00+00:00',amount:400,balance:1600},
+  ]);
+  if(path.includes('kind=in.(Cash'))return Response.json([{id:'aapl',kind:'Stock',name:'AAPL',currency:'USD'}]);
+  return Response.json([]);
+ });
+ const response=await GET();
+ assert.equal(response.status,200);
+ const result=await response.json();
+ assert.deepEqual(result.unitEvents,[
+  {kind:'split',record_id:'aapl',target_id:null,occurred_on:'2026-08-01',created_at:'2026-08-01T10:00:00+00:00',quantity:0,numerator:2,denominator:1},
+  {kind:'security_transfer',record_id:'aapl',target_id:'ira',occurred_on:'2026-09-01',created_at:'2026-09-01T11:00:00+00:00',quantity:4,numerator:0,denominator:0},
+ ]);
+ assert.ok(!JSON.stringify(result.unitEvents).includes('note'),'the payload\'s note stays behind');
+ const read=calls.find(call=>call.path.includes('corporate_events'));
+ assert.ok(read.path.startsWith(historyUnitEventPath));
+ assert.equal(read.token,'owner-token','row security decides whose events come back');
+ assert.match(read.path,/kind=in\.\(split,security_transfer\)/,'a dividend moves no units of its own');
+ assert.ok(!historyUnitEventPath.includes('user_id'));
+ // An event whose history row is gone keeps no time; a payload that cannot be read counts for nothing.
+ assert.deepEqual(unitEventsOf([{id:'x',record_id:'a',target_id:null,kind:'split',occurred_on:'2026-01-01',payload:null}],[]),[{kind:'split',record_id:'a',target_id:null,occurred_on:'2026-01-01',created_at:null,quantity:0,numerator:0,denominator:0}]);
+});
+
+test('a failed read of the unit events fails the history rather than drawing past days with today\'s units',async()=>{
+ const GET=api(async()=>({token:'owner-token'}),async path=>path.includes('corporate_events')?new Response('{}',{status:500}):Response.json([]));
+ assert.equal((await GET()).status,503);
+});

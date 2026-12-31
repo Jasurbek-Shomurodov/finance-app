@@ -3,7 +3,7 @@ import {paymentSchedules} from '../planning';
 import type {Entry} from '../finance';
 import {formatDate,formatNumber} from '../format';
 import {locales,type Language} from '../i18n';
-import type {TelegramButton} from '../telegram';
+import type {TelegramButton,TelegramKeyboard} from '../telegram';
 import {backButton as back,t} from '../telegram-kit';
 import type {Draft,DraftData,FlowContext,FlowKind,LiabilityKind,Step} from './types';
 
@@ -13,6 +13,20 @@ export const newLiabilityButton=(language:Language):TelegramButton=>({text:'+ '+
 const backButton=(language:Language):TelegramButton=>back(language,'f:back');
 /** The bottom row of every prompt: Back to the previous question when there is one, and Cancel. */
 export const controls=(language:Language,canGoBack:boolean):TelegramButton[]=>canGoBack?[backButton(language),cancelButton(language)]:[cancelButton(language)];
+/** The mark of a draft on its buttons: the end of the record id it will save, so a button on an older card can be told
+ * from the same button on the current one. Empty until the draft has its id. */
+export const draftTag=(draft:Draft|null)=>(draft?.data.id??'').replace(/[^0-9a-z]/gi,'').toLowerCase().slice(-6);
+/** The keyboard with the draft's mark on every flow button (`f:save` becomes `f:save~1a2b3c`); other buttons stay as they are. */
+export function tagged<K extends TelegramKeyboard|undefined>(keyboard:K,draft:Draft):K{
+ const tag=draftTag(draft);
+ if(!tag||!keyboard||!('inline' in keyboard))return keyboard;
+ return {...keyboard,inline:keyboard.inline.map(row=>row.map(button=>'callback_data' in button&&button.callback_data.startsWith('f:')?{...button,callback_data:`${button.callback_data}~${tag}`}:button))};
+}
+/** A pressed button's data without its mark, and the mark: null on a card sent before buttons carried one, or before its draft had an id. */
+export function readTag(callback:string|undefined):{callback:string|undefined;tag:string|null}{
+ const mark=callback?.startsWith('f:')?/^(.*)~([0-9a-z]{1,6})$/.exec(callback):null;
+ return mark?{callback:mark[1],tag:mark[2]}:{callback,tag:null};
+}
 // The questions each conversation asks, in order. Currency-dependent steps are skipped when they do not apply.
 const stepOrder:Record<FlowKind,Step[]>={
  expense:['category','business','schedule','account','amount','name','date','confirm'],

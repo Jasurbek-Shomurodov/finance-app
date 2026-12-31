@@ -74,6 +74,9 @@ test('the admin client creates confirmed phone users with the secret key in apik
  assert.equal(created.calls[0].url,'https://project.supabase.co/auth/v1/admin/users');
  assert.equal(created.calls[0].init.method,'POST');
  assert.deepEqual(created.calls[0].init.body,{phone:'+998901234567',password:'pw',phone_confirm:true,user_metadata:{telegram_user_id:777}});
+ // What only the server may write (who the account was made for) travels as app_metadata.
+ const marked=adminHarness([Response.json({id:ownerId})]);await marked.admin.createPhoneUser({phone:'+998901234567',password:'pw',metadata:{first_name:'A'},appMetadata:{telegram_user_id:777}});
+ assert.deepEqual(marked.calls[0].init.body,{phone:'+998901234567',password:'pw',phone_confirm:true,user_metadata:{first_name:'A'},app_metadata:{telegram_user_id:777}});
  assert.equal(created.calls[0].init.headers.apikey,'sb_secret_abc');assert.ok(!('Authorization' in created.calls[0].init.headers));
  const taken=adminHarness([Response.json({error_code:'phone_exists'},{status:422})]);
  assert.deepEqual(await taken.admin.createPhoneUser({phone:'+1',password:'p',metadata:{}}),{exists:true});
@@ -92,16 +95,19 @@ test('creating an account stores preferences and a linked chat with the consent 
  const db=botDb();const sent=[];
  const admin={createPhoneUser:async input=>{sent.push(input);return {id:ownerId};},setUserPassword:async()=>{},deleteUser:async()=>{}};
  assert.deepEqual(await createTelegramAccount({db,admin,secret:'s'},person),{userId:ownerId});
- assert.deepEqual(sent[0],{phone:'+998901234567',password:derivedPassword('s',777),metadata:{telegram_user_id:777,first_name:'  Aziz '.slice(0,80)}});
+ assert.deepEqual(sent[0],{phone:'+998901234567',password:derivedPassword('s',777),metadata:{telegram_user_id:777,first_name:'  Aziz '.slice(0,80)},appMetadata:{telegram_user_id:777}});
  assert.deepEqual(db.tables.user_preferences,[{user_id:ownerId,language:'en',currencies:['USD']}],'a bot-created account has no name until the person saves one in Settings: never the Telegram profile name');
  const [row]=db.tables.telegram_subscriptions;
  assert.deepEqual({...row,linked_at:undefined,consented_at:undefined,updated_at:undefined},{user_id:ownerId,chat_id:777,telegram_user_id:777,phone:'+998901234567',first_name:'Aziz',digest_enabled:true,actions_enabled:true,linked_at:undefined,consented_at:undefined,updated_at:undefined});
  assert.equal(row.consented_at,now.toISOString());assert.equal(row.linked_at,now.toISOString());
 });
 test('a taken number creates nothing, and a failed write removes the new user again',async()=>{
- const db=botDb(),deleted=[];
- assert.deepEqual(await createTelegramAccount({db,admin:{createPhoneUser:async()=>({exists:true}),setUserPassword:async()=>{},deleteUser:async id=>deleted.push(id)},secret:'s'},person),{exists:true});
- assert.equal(db.writes.length,0);assert.equal(deleted.length,0);
+ const db=botDb(),deleted=[],reported=[];
+ const {createTelegramAccount:quietCreate}=loadTS('lib/telegram-account.ts',{'./monitoring':{reportError:async(...args)=>{reported.push(args);}}});
+ assert.deepEqual(await quietCreate({db,admin:{createPhoneUser:async()=>({exists:true}),setUserPassword:async()=>{},deleteUser:async id=>deleted.push(id)},secret:'s'},person),{exists:true});
+ // The number is only looked up (is it this person's own unfinished sign-up?); nothing is written, and the operator hears of it.
+ assert.deepEqual(db.writes.map(write=>write.path),['/rest/v1/rpc/telegram_unlinked_account']);assert.equal(deleted.length,0);
+ assert.equal(reported.length,1);assert.equal(reported[0][0],'telegram-signup');assert.deepEqual(reported[0][3],{alert:true});
  for(const failing of ['user_preferences','telegram_subscriptions']){
   const broken=botDb({__fail:[failing]});
   await assert.rejects(createTelegramAccount({db:broken,admin:{createPhoneUser:async()=>({id:ownerId}),setUserPassword:async()=>{},deleteUser:async id=>deleted.push(id)},secret:'s'},person),/Database request failed/);

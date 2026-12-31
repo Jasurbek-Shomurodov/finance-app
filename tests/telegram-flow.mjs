@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {loadTS} from './helpers/load-ts.mjs';
-const {advance,mainMenu,moreMenu,menuChoice,parseDay,prompt}=loadTS('lib/telegram-flow.ts');
+import {pressing,plain} from './helpers/flow-tags.mjs';
+const {advance:rawAdvance,mainMenu,moreMenu,menuChoice,parseDay,prompt}=loadTS('lib/telegram-flow.ts');
+const advance=pressing(rawAdvance);
 const {recordSchema}=loadTS('lib/record-schema.ts');
 const {planningSchemas}=loadTS('lib/planning-schemas.ts');
 const {translate}=loadTS('lib/i18n.ts');
@@ -14,7 +16,7 @@ const ctx=(language='en')=>({language,today:'2026-09-30',newId:id(99),
  liabilities:[entry(10,'Car loan','Loan',2000,'USD'),entry(11,'Flat','Mortgage',50000000),entry(12,'Old debt','Debt',0,'USD')],
 });
 const chat=500;
-const buttons=reply=>reply.keyboard.inline.flat().map(button=>button.callback_data);
+const buttons=reply=>reply.keyboard.inline.flat().map(button=>plain(button.callback_data));
 function run(steps,context=ctx()){
  let draft=null,result=null;
  for(const input of steps){result=advance(draft,input,context,chat);draft=result.draft;}
@@ -207,7 +209,7 @@ test('the Back button is translated and shown with a chevron in every language',
  const {languageCodes}=loadTS('lib/languages.ts');
  for(const language of languageCodes){
   const reply=advance(run([{text:translate(language,'Expense')},{callback:'f:cat:'+id(20)}],ctx(language)).draft,{callback:'f:cat:'+id(20)},ctx(language),chat).reply;
-  const back=reply.keyboard.inline.flat().find(button=>button.callback_data==='f:back');
+  const back=reply.keyboard.inline.flat().find(button=>plain(button.callback_data)==='f:back');
   assert.ok(back,language);
   assert.equal(back.text,'‹ '+translate(language,'Back'),language);
   if(language!=='en')assert.notEqual(back.text,'‹ Back',language);

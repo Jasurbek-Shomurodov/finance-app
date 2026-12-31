@@ -10,7 +10,7 @@ import {t} from '../telegram-kit';
 import {commitFor} from './commit';
 import {mainMenu,menuChoice,moreMenu} from './menu';
 import {prompt} from './prompts';
-import {asksBusiness,backStep,backToCard,buttonSteps,currencyList,find,firstStep,futureExample,isCash,needsBusiness,needsRate,next,numberExamples,onlySchedule,pastExample,presetCurrency,presetLiabilityKind,rewind,schedulesFor} from './steps';
+import {asksBusiness,backStep,backToCard,buttonSteps,currencyList,find,firstStep,futureExample,isCash,needsBusiness,needsRate,next,numberExamples,onlySchedule,pastExample,presetCurrency,presetLiabilityKind,readTag,rewind,schedulesFor,draftTag} from './steps';
 import {amountWithCurrency,parseAmount,parseAmountOrZero,parseRate,startTyped} from './typed';
 import {liabilityKinds,type Draft,type FlowContext,type FlowInput,type FlowResult,type LiabilityKind,type Step} from './types';
 
@@ -211,7 +211,8 @@ function fromMenu(menuInput:string|undefined,input:FlowInput,ctx:FlowContext,cha
  }
  // Sign out is handled by the bot before the flow; here it is just not something to add.
  if(!choice||choice==='signout')return {draft:null,reply:{chat_id:chat,text:t(language,'Choose what to add.'),keyboard:mainMenu(language)}};
- const started:Draft={kind:choice,step:firstStep(choice),data:{}};
+ // The record id is fixed from the first question, so every card of this conversation carries its mark.
+ const started:Draft={kind:choice,step:firstStep(choice),data:{id:ctx.newId}};
  return {draft:started,reply:prompt(started,ctx,chat)};
 }
 
@@ -241,15 +242,26 @@ function control(draft:Draft,callback:string,ctx:FlowContext,ask:(moved:Draft,pa
  return page?ask(draft,Number(page[1])):null;
 }
 
-/** Advance the conversation by one input. A null draft means the owner is at the menu. */
+/** Advance the conversation by one input. A null draft means the owner is at the menu. A button names the draft it was
+ * sent for: one from an older card (another draft's Save, or any card from before this draft had its id or before
+ * buttons carried the mark) changes and saves nothing. The person is told and shown the current card instead. */
 export function advance(draft:Draft|null,input:FlowInput,ctx:FlowContext,chat:number):FlowResult{
+ const pressed=readTag(input.callback),current=draftTag(draft);
+ const stale=!!input.callback?.startsWith('f:')&&(pressed.tag===null?!!current:pressed.tag!==current);
+ if(!stale)return step(draft,{...input,callback:pressed.callback},ctx,chat);
+ const notice=t(ctx.language,'That message is out of date.');
+ if(!draft)return {draft:null,reply:{chat_id:chat,text:`${notice} ${t(ctx.language,'Choose what to add.')}`,keyboard:mainMenu(ctx.language)}};
+ const now=prompt(draft,ctx,chat);
+ return {draft,reply:{...now,text:`${notice}\n\n${now.text}`}};
+}
+function step(draft:Draft|null,input:FlowInput,ctx:FlowContext,chat:number):FlowResult{
  const language=ctx.language;
  // The Cancel button under the phone number request sends its label as text.
  if(input.callback==='f:cancel'||/^\/cancel/.test(input.text??'')||input.text?.trim()===t(language,'Cancel'))return {draft:null,reply:{chat_id:chat,text:t(language,'Cancelled.'),keyboard:mainMenu(language)}};
  // A More actions button starts its action from anywhere, like typing a menu label.
  const menuInput=input.callback?.startsWith('m:')?input.callback:input.text;
  if(!draft)return fromMenu(menuInput,input,ctx,chat);
- if(menuInput&&menuChoice(menuInput))return advance(null,input,ctx,chat);
+ if(menuInput&&menuChoice(menuInput))return step(null,input,ctx,chat);
  // At a question answered with buttons, a typed entry starts afresh instead of being ignored.
  if(input.text&&buttonSteps.includes(draft.step)){const typed=startTyped(input.text,ctx);if('draft' in typed)return {draft:typed.draft,reply:prompt(typed.draft,ctx,chat)};}
  const callback=input.callback??'';

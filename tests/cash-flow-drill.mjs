@@ -893,13 +893,6 @@ test('a Reports row narrows the transactions below and opens no Sankey; only Net
  assert.match(screen, /const open = \(line: LedgerLine\) => line\.record && setViewing\(storedRecord\(line\.record\)\);/, 'a transaction in the list opens its details');
 });
 
-test('a Loans & debts row opens its details, ready to edit, never a Sankey', () => {
- const table = fs.readFileSync('components/workspace/records-table.tsx', 'utf8');
- assert.doesNotMatch(table, /setSankey|openRecord/);
- assert.match(table, /:\{className:'clickable-row',tabIndex:0,'aria-label':t\('Open \{name\}'[^}]*\}\),onClick:\(event:ReactMouseEvent\)=>\{const target=event\.target as HTMLElement;if\(event\.currentTarget\.contains\(target\)&&!target\.closest\('button,a,input'\)\)editRecord\(r\);\}/, 'by click, never from its controls');
- assert.match(table, /editRecord\(r\);\}\}\}\)\}>/, 'and by Enter or Space');
-});
-
 test('a holdings Sankey shows what bought them; an Investments card always shows its details', () => {
  const vt = record('vt', 'VT', 'Stock', 120, '2026-01-01', { frequency: 'Monthly', quantity: 5, cost: 100, holding_account_id: 'broker' });
  const btc = record('btc', 'Bitcoin', 'Crypto', 60000, '2026-01-01', { frequency: 'Monthly', quantity: 0.01, holding_account_id: 'broker' });

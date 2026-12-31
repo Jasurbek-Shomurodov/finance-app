@@ -20,7 +20,8 @@ export function loginSecrets(env:Record<string,string|undefined>=process.env):Lo
  if(login)return {current:login,legacy:webhook&&webhook!==login?webhook:null};
  return webhook?{current:webhook,legacy:null}:null;
 }
-export type NewPhoneUser={phone:string;password:string;metadata:Record<string,unknown>};
+/** `appMetadata` is written by the server alone; `metadata` (user_metadata) can be changed by the person once signed in, so nothing is proved by it. */
+export type NewPhoneUser={phone:string;password:string;metadata:Record<string,unknown>;appMetadata?:Record<string,unknown>};
 export type AdminAccounts={
  createPhoneUser:(input:NewPhoneUser)=>Promise<{id:string}|{exists:true}>;
  /** Replace the password, as moving an account to a new derived password does. */
@@ -35,8 +36,8 @@ export function adminAccounts(env:Record<string,string|undefined>=process.env,fe
  const headers={...serviceKeyHeaders(key),'Content-Type':'application/json'};
  const call=(path:string,method:string,body?:unknown)=>fetcher(url+path,{method,headers,...(body===undefined?{}:{body:JSON.stringify(body)}),cache:'no-store',signal:AbortSignal.timeout(15000)});
  return {
-  async createPhoneUser({phone,password,metadata}){
-   const response=await call('/auth/v1/admin/users','POST',{phone,password,phone_confirm:true,user_metadata:metadata});
+  async createPhoneUser({phone,password,metadata,appMetadata}){
+   const response=await call('/auth/v1/admin/users','POST',{phone,password,phone_confirm:true,user_metadata:metadata,...(appMetadata?{app_metadata:appMetadata}:{})});
    if(response.ok){const user=await response.json() as {id?:string};if(!user.id)throw Error('Account creation failed.');return {id:user.id};}
    if(response.status===422&&await failureCode(response)==='phone_exists')return {exists:true as const};
    throw Error('Account creation failed.');
@@ -52,17 +53,47 @@ export function adminAccounts(env:Record<string,string|undefined>=process.env,fe
  };
 }
 export type TelegramPerson={chatId:number;telegramUserId:number;phone:string;firstName:string;language:string;now:Date};
-/** Create the account, its preferences and its linked chat. Resolves to `exists` when the number already has an account, and removes the new user again if a later write fails. */
+/** The preferences and the linked chat of an account made here. */
+async function linkAccount(db:ServiceDatabase,userId:string,person:TelegramPerson){
+ const at=person.now.toISOString();
+ const preferences=await db.write('/rest/v1/user_preferences?on_conflict=user_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},body:JSON.stringify({user_id:userId,language:person.language,currencies:['USD']})});
+ if(!preferences.ok)throw Error('Database request failed.');
+ const subscription=await db.write('/rest/v1/telegram_subscriptions?on_conflict=user_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},body:JSON.stringify({user_id:userId,chat_id:person.chatId,telegram_user_id:person.telegramUserId,phone:person.phone,first_name:person.firstName.trim().slice(0,80)||null,linked_at:at,consented_at:at,digest_enabled:true,actions_enabled:true,updated_at:at})});
+ if(!subscription.ok)throw Error('Database request failed.');
+}
+/** The account a sign-up left behind: the webhook stopped after the account was created and before its chat was linked,
+ * so the number is held by an account nobody can reach. It is this person's only by what the server itself wrote
+ * (telegram_unlinked_account, migration 188): the same Telegram user in app_metadata, a number the server confirmed,
+ * no email, never signed in, no linked chat. user_metadata proves nothing, since anyone signed in can edit their own,
+ * so an account stranded before app_metadata was written stays taken and alerts. Null for anyone else's account. */
+async function unfinishedAccount(db:ServiceDatabase,person:TelegramPerson):Promise<string|null>{
+ const response=await db.write('/rest/v1/rpc/telegram_unlinked_account',{method:'POST',body:JSON.stringify({p_phone:person.phone})});
+ if(!response.ok)throw Error('Account lookup failed.');
+ const rows=await response.json() as Array<{user_id?:string;telegram_user_id?:string|number|null}>;
+ const [only]=rows;
+ return rows.length===1&&only.user_id&&String(only.telegram_user_id??'')===String(person.telegramUserId)?only.user_id:null;
+}
+/** Create the account, its preferences and its linked chat, and remove the new user again if a later write fails. When
+ * the number already has an account, a sign-up of this same person that stopped halfway is finished; otherwise it
+ * resolves to `exists` and the operator is told, since a number held by an unreachable account locks its owner out. */
 export async function createTelegramAccount(deps:{db:ServiceDatabase;admin:AdminAccounts;secret:string},person:TelegramPerson):Promise<{userId:string}|{exists:true}>{
- const created=await deps.admin.createPhoneUser({phone:person.phone,password:derivedPassword(deps.secret,person.telegramUserId),metadata:{telegram_user_id:person.telegramUserId,first_name:person.firstName.slice(0,80)}});
- if('exists' in created)return created;
- const userId=created.id,at=person.now.toISOString();
- try{
-  const preferences=await deps.db.write('/rest/v1/user_preferences?on_conflict=user_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},body:JSON.stringify({user_id:userId,language:person.language,currencies:['USD']})});
-  if(!preferences.ok)throw Error('Database request failed.');
-  const subscription=await deps.db.write('/rest/v1/telegram_subscriptions?on_conflict=user_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},body:JSON.stringify({user_id:userId,chat_id:person.chatId,telegram_user_id:person.telegramUserId,phone:person.phone,first_name:person.firstName.trim().slice(0,80)||null,linked_at:at,consented_at:at,digest_enabled:true,actions_enabled:true,updated_at:at})});
-  if(!subscription.ok)throw Error('Database request failed.');
- }catch(error){
+ const password=derivedPassword(deps.secret,person.telegramUserId);
+ const created=await deps.admin.createPhoneUser({phone:person.phone,password,metadata:{telegram_user_id:person.telegramUserId,first_name:person.firstName.slice(0,80)},appMetadata:{telegram_user_id:person.telegramUserId}});
+ if('exists' in created){
+  const unfinished=await unfinishedAccount(deps.db,person).catch(async(reason:unknown)=>{await reportError('telegram-signup',reason,{status:503},{alert:true});return undefined;});
+  if(unfinished){
+   // The password is derived again, in case the secret changed since the first try. A failure here is retried by Telegram.
+   await deps.admin.setUserPassword(unfinished,password);
+   await linkAccount(deps.db,unfinished,person);
+   return {userId:unfinished};
+  }
+  // Only that it happened travels, never the number or the chat.
+  if(unfinished===null)await reportError('telegram-signup',Object.assign(new Error('A phone number is held by an account this Telegram user cannot finish.'),{name:'TelegramSignupBlocked',stack:''}),{status:409},{alert:true});
+  return created;
+ }
+ const userId=created.id;
+ try{await linkAccount(deps.db,userId,person);}
+ catch(error){
   // An account left behind holds the number, so the person could not sign up again: the operator is alerted to remove it.
   await deps.admin.deleteUser(userId).catch(undo=>reportError('telegram-signup',undo,{userId},{alert:true}));
   throw error;

@@ -76,11 +76,14 @@ export async function renew(db: ServiceDatabase, input: { refresh_token: unknown
  return tokens;
 }
 
-/** Whose finances an access token reads, or null when it is unknown or has expired. */
-export async function connectionOf(db: ServiceDatabase, token: unknown, now: Date): Promise<Used | null> {
+/** Whose finances an access token reads; 'expired' when it is one of ours that ran out, null when nobody holds it
+ * (a token of an ended connection is deleted with it, so it reads as null too). */
+export async function connectionOf(db: ServiceDatabase, token: unknown, now: Date): Promise<Used | 'expired' | null> {
  if (!isSecret(token, 'hfa')) return null;
- const [row] = await db.read<Array<{ connection: Used }>>(`${tokenTable}?select=connection:mcp_connections(id,user_id,last_used_at)&token_hash=eq.${hashSecret(token)}&kind=eq.access&expires_at=gt.${at(now.toISOString())}`);
- return row?.connection ?? null;
+ // Read without the expiry, so a token that ran out ('expired': the app renews it) is told from one nobody holds (null).
+ const [row] = await db.read<Array<{ expires_at: string; connection: Used | null }>>(`${tokenTable}?select=expires_at,connection:mcp_connections(id,user_id,last_used_at)&token_hash=eq.${hashSecret(token)}&kind=eq.access`);
+ if (!row) return null;
+ return row.connection && new Date(row.expires_at) > now ? row.connection : 'expired';
 }
 /** Notes that an app read something, at most every ten minutes. */
 export async function markUsed(db: ServiceDatabase, connection: { id: string; last_used_at: string | null }, now: Date) {

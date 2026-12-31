@@ -124,7 +124,7 @@ raising a desktop notification if it fails. **A red CI is yours to fix:** when t
 asserts on markup or page text (`e2e/`, source-matching tests) is updated in the same change that redesigns that screen. Split a large screen into a folder of
 parts (`components/transactions/`, `components/budget/`) and styles into `app/styles/`.
 
-Run the tests that cover what you changed (`node --experimental-strip-types --experimental-specifier-resolution=node --test tests/<file>.mjs`) while working; leave the full
+Run the tests that cover what you changed (`npm run test:file -- tests/<file>.mjs`, several files allowed; never a bare `node --test`, under which every SQL test skips itself and still reports a pass because `PGLITE_MODULE` is not set) while working; leave the full
 suite, coverage and e2e for when a change is finished or touches shared code.
 
 # Verification preference

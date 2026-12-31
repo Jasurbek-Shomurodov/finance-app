@@ -3,12 +3,14 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { loadTS } from './helpers/load-ts.mjs';
 import { byType, createRenderer, hostModule, stubs, translate } from './helpers/component-tree.mjs';
-// Records here are dated in January of this year, so the clock stands on the browser tests' day: early in January they would lie ahead.
-import '../e2e/fixed-clock.mjs';
+import { fixClock } from './helpers/fixed-clock.mjs';
 
 const view = loadTS('lib/report-view.ts');
 const { rankColor } = loadTS('lib/category-colors.ts');
 const { workspaceOwners, demoHousehold } = loadTS('lib/household.ts');
+// The records are dated in January of "this year", so the file stands on one day: on the real clock they lay in the
+// future in the first days of January and six tests failed.
+fixClock();
 const { depositToday } = loadTS('lib/deposit-interest.ts');
 const today = depositToday(), year = today.slice(0, 4);
 const day = n => `${year}-01-${String(n).padStart(2, '0')}`;

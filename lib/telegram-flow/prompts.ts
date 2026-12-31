@@ -4,7 +4,7 @@ import {formatDate} from '../format';
 import {locales,type Language} from '../i18n';
 import {escapeHtml,type TelegramButton,type TelegramKeyboard,type TelegramMessage} from '../telegram';
 import {keyboardRows,moneyIn as money,t} from '../telegram-kit';
-import {canGoBack,cancelButton,controls,currencies,currencyList,find,futureExample,isCash,needsBusiness,newAccountButton,newLiabilityButton,pastExample,schedulesFor} from './steps';
+import {canGoBack,cancelButton,controls,currencies,currencyList,find,futureExample,isCash,needsBusiness,newAccountButton,newLiabilityButton,pastExample,schedulesFor,tagged} from './steps';
 import {summary} from './summary';
 import {liabilityKinds,type Draft,type FlowContext,type Step} from './types';
 
@@ -29,9 +29,9 @@ function accountOptions(ctx:FlowContext,currency?:string,exclude?:string):Telegr
 }
 const liabilityOptions=(ctx:FlowContext,kinds:string[])=>ctx.liabilities.filter(item=>kinds.includes(item.kind)&&item.amount>0).map(item=>({text:`${item.name} · ${money(item.amount,item.currency,ctx.language)}`,callback_data:'f:tgt:'+item.id}));
 /** The buttons under a refused save. A typed entry's card has no Back, so it offers its Change buttons again to correct the account or category. */
-export const retryKeyboard=(draft:Draft,ctx:FlowContext):TelegramKeyboard=>draft.data.typed&&draft.step==='confirm'
+export const retryKeyboard=(draft:Draft,ctx:FlowContext):TelegramKeyboard=>tagged<TelegramKeyboard>(draft.data.typed&&draft.step==='confirm'
  ?{inline:[[{text:t(ctx.language,'Change account'),callback_data:'f:chacc'},{text:t(ctx.language,'Change category'),callback_data:'f:chcat'}],[cancelButton(ctx.language)]]}
- :{inline:[controls(ctx.language,canGoBack(draft,ctx))]};
+ :{inline:[controls(ctx.language,canGoBack(draft,ctx))]},draft);
 
 /** What every question knows: the draft, the owner's data, the chat, the page of a long list, Back and the control row. */
 type Ask={draft:Draft;ctx:FlowContext;chat:number;page:number;back:boolean;controlRow:TelegramButton[];language:Language};
@@ -111,8 +111,10 @@ const prompts:Record<Step,(ask:Ask)=>TelegramMessage>={
   return {chat_id:ask.chat,text:summary(draft,ctx),keyboard:{inline:[save,...keyboardRows(changes,2),[cancelButton(language)]]}};
  },
 };
-/** The prompt for the draft's current step. */
+/** The prompt for the draft's current step. Its buttons name the draft (see `tagged`), so one pressed on an older card
+ * is not taken for the same button on this one. */
 export function prompt(draft:Draft,ctx:FlowContext,chat:number,page=0):TelegramMessage{
  const back=canGoBack(draft,ctx);
- return prompts[draft.step]({draft,ctx,chat,page,back,controlRow:controls(ctx.language,back),language:ctx.language});
+ const message=prompts[draft.step]({draft,ctx,chat,page,back,controlRow:controls(ctx.language,back),language:ctx.language});
+ return message.keyboard?{...message,keyboard:tagged(message.keyboard,draft)}:message;
 }

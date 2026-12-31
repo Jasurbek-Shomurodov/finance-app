@@ -50,15 +50,15 @@ const fieldsOf: Record<TradeMode, (props: TradeFieldProps) => React.ReactNode> =
 
 /** Buying with cash, selling back to it and swapping one coin for another, inside one investment account. A coin the
  * account does not hold yet is saved in it first, empty, and the trade fills it (lib/account-trade.ts). */
-export function TradeDialog({ start, records, accounts, market, saveRecord, saveTrade, quote, onClose }: Props) {
+export function TradeDialog({ start, records, accounts, market, saveRecord, saveTrade, discardRecord, quote, onClose }: Props) {
  const { t } = useLanguage();
  const { account } = start;
  const trade = useTrade(start, records, market, quote);
  const { draft, sides, movement, blocked } = trade;
- const saving = useTradeSubmit({ saveRecord, saveTrade }, onClose);
+ const saving = useTradeSubmit({ saveRecord, saveTrade, discardRecord }, onClose);
  const amount = useHoldingAmount();
  const [initial] = useState(() => JSON.stringify(draft));
- const guard = useDiscardChanges(JSON.stringify(draft) !== initial, onClose, saving.busy);
+ const guard = useDiscardChanges(JSON.stringify(draft) !== initial, saving.cancel, saving.busy);
  const ready = !!movement && (!blocked || saving.sent);
  const props: TradeFieldProps = { account, draft, sides, figures: trade.figures, sources: trade.sources, cash: trade.cash, held: trade.held, excluded: trade.excluded, accounts, locked: saving.recorded, change: trade.change, pickCoin: trade.pickCoin, priceNote: trade.priceNote, market: trade.market };
  const Fields = fieldsOf[draft.mode];

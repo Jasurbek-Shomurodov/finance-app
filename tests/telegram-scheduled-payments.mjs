@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {loadTS} from './helpers/load-ts.mjs';
-const {advance}=loadTS('lib/telegram-flow.ts');
+import {pressing,plain} from './helpers/flow-tags.mjs';
+const {advance:rawAdvance}=loadTS('lib/telegram-flow.ts');
+const advance=pressing(rawAdvance);
 const {recordSchema}=loadTS('lib/record-schema.ts');
 const id=n=>`78000000-0000-4000-8000-0000000000${String(n).padStart(2,'0')}`;
 const entry=(n,name,kind,amount,extra={})=>({id:id(n),name,kind,amount,currency:'USD',quantity:0,cost:0,rate:0,date:'2026-01-05',frequency:'Once',notes:'',...extra});
@@ -13,7 +15,7 @@ const records=[wallet,entry(2,'Beruniy flat','Property',90000),
  entry(13,'Old job','Salary',100,{frequency:'Monthly',archived:true}),entry(14,'Internet','Living expense',20,{frequency:'Monthly'})];
 const ctx={language:'en',today:'2026-10-07',newId:id(99),categories:[],accounts:[wallet],liabilities:[],records,currencies:['USD']};
 const chat=500;
-const buttons=reply=>reply.keyboard.inline.flat().map(button=>button.callback_data);
+const buttons=reply=>reply.keyboard.inline.flat().map(button=>plain(button.callback_data));
 function run(steps,context=ctx){let draft=null,result=null;for(const input of steps){result=advance(draft,input,context,chat);draft=result.draft;}return result;}
 const finish=[{callback:'f:acc:'+id(1)},{text:'3450'},{callback:'f:skip'},{callback:'f:date:today'},{callback:'f:save'}];
 

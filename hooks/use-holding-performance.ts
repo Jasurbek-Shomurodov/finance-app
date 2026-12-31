@@ -21,11 +21,12 @@ export function usePerformanceReader(earned: Earned, { records, market, currency
  // The sample workspace's history has no past prices or trades: its values are its recorded ones.
  const prices = pricesByRecord(records, 'prices' in history ? history.prices : undefined);
  const movements = 'movements' in history ? history.movements : undefined;
+ const unitEvents = 'unitEvents' in history ? history.unitEvents : undefined;
  const now = marketRates(market);
  const convert = local ? undefined : (amount: number, from: string, date: string) => {
   if (from === currency) return amount;
   const dated = date === today ? null : rate?.(from, currency, date);
   return dated && dated > 0 ? amount * dated : convertAmount(amount, from, currency, now);
  };
- return (ids: readonly string[]) => holdingPerformance({ ids, records: [...records], pnl, movements, prices, live: record => liveUnitPrice(record, market), today, convert });
+ return (ids: readonly string[]) => holdingPerformance({ ids, records: [...records], pnl, movements, unitEvents, prices, live: record => liveUnitPrice(record, market), today, convert });
 }

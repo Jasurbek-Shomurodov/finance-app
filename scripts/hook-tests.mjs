@@ -79,7 +79,7 @@ async function main() {
  for (const result of failed) console.error(`\n${result.test}\n${failureText(result.output)}`);
  if (warnings.length) console.warn(`\npre-push: failing on files with uncommitted changes (another session's work in progress?), not blocking:\n  ${warnings.join('\n  ')}`);
  if (!blocking.length) return 0;
- console.error(`\npre-push: ${blocking.length} test file(s) fail on what is being pushed:\n  ${blocking.join('\n  ')}\nRun one with: node --experimental-strip-types --experimental-specifier-resolution=node --test ${blocking[0]}`);
+ console.error(`\npre-push: ${blocking.length} test file(s) fail on what is being pushed:\n  ${blocking.join('\n  ')}\nRun one with: npm run test:file -- ${blocking[0]}`);
  return 1;
 }
 

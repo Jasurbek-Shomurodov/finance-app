@@ -5,6 +5,7 @@
 import {after} from 'next/server';
 import type {ActionEvent} from './action-messages';
 import {translate,type Language} from './i18n';
+import {reportError} from './monitoring';
 import {mainMenu} from './telegram-flow';
 import {sendActionMilestone} from './telegram-milestones';
 import {supa} from './supabase';
@@ -12,10 +13,13 @@ import {sendTelegramMessage,telegramConfig,type TelegramConfig} from './telegram
 export type ActionAuth={token:string;user?:{id:string}};
 type Deps={config?:TelegramConfig|null;read?:typeof supa;send?:typeof sendTelegramMessage};
 async function rows<T>(read:typeof supa,path:string,token:string){const response=await read(path,{},token);if(!response.ok)throw Error('Notification lookup failed.');return await response.json() as T[];}
+/** A background message that failed must not fail the save, but it is not lost either: it is reported, and one that
+ * keeps failing alerts. */
+const quiet=(source:string,auth:ActionAuth)=>async(error:unknown)=>{await reportError(source,error,{userId:auth.user?.id},{alert:'repeated'});return false;};
 /** Call after a successful save. Saves are never announced one by one, which reads as spam; only a milestone they reach
  * (a first record, a goal reached and the like) is celebrated. Never throws and never delays the response. */
 export function queueMilestoneCheck(auth:ActionAuth,event:ActionEvent){
- const run=()=>sendActionMilestone(auth,event).catch(()=>false);
+ const run=()=>sendActionMilestone(auth,event).catch(quiet('telegram-milestone',auth));
  try{after(run);}catch{void run();}
 }
 
@@ -28,6 +32,6 @@ export async function sendLanguageMenu(auth:ActionAuth,language:Language,{config
 }
 /** Call after a language change is saved. Never throws and never delays the response. */
 export function queueLanguageMenu(auth:ActionAuth,language:Language){
- const run=()=>sendLanguageMenu(auth,language).catch(()=>false);
+ const run=()=>sendLanguageMenu(auth,language).catch(quiet('telegram-language-menu',auth));
  try{after(run);}catch{void run();}
 }

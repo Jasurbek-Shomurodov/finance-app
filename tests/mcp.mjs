@@ -225,6 +225,30 @@ test('one request is one message, nothing stays open, and the limit counts every
  assert.deepEqual([statuses.at(-2), statuses.at(-1)], [200, 429]); await fake.query('DELETE FROM rate_limits');
 });
 
+test('tokens nobody holds are counted by address and then told to wait; a real, an expired or a misshapen token never is', async () => {
+ const { tokens: { access_token: token } } = await connected(), { tokens: { access_token: old } } = await connected();
+ const hash = value => crypto.createHash('sha256').update(value).digest('hex');
+ assert.equal((await fake.query("UPDATE mcp_tokens SET expires_at=now()-interval '1 minute' WHERE token_hash=$1 RETURNING kind", [hash(old)])).rows.length, 1, 'the second token has run out');
+ const { limits } = load('lib/rate-limit.ts'), max = limits.mcpAuth[0].max, here = { 'x-real-ip': '203.0.113.9' }, elsewhere = { 'x-real-ip': '203.0.113.10' };
+ const unknown = () => 'hfa_' + crypto.randomBytes(32).toString('base64url'), status = async (bearer, from) => (await call(bearer, 'tools/list', {}, from)).status;
+ // The limit counts in whole minutes: keep the run inside one.
+ const left = 60000 - Date.now() % 60000; if (left < 8000) await new Promise(resolve => setTimeout(resolve, left + 50));
+ await fake.query('DELETE FROM rate_limits');
+ // A token of the wrong shape is refused without asking the database, and a run of them counts nothing.
+ requests = []; for (let n = 0; n < max + 5; n++) assert.equal(await status('hfa_short', here), 401); assert.deepEqual(requests, []);
+ // Neither does a token that ran out: it is told to renew, however often it comes.
+ for (let n = 0; n < max + 5; n++) assert.equal(await status(old, here), 401);
+ assert.equal((await fake.query("SELECT count(*)::int AS n FROM rate_limits WHERE bucket LIKE 'mcpAuth:%'")).rows[0].n, 0);
+ const statuses = []; for (let n = 0; n <= max; n++) statuses.push(await status(unknown(), here));
+ assert.deepEqual([statuses.filter(code => code === 401).length, statuses.at(-1)], [max, 429], 'the first unknown token over the limit is told to wait');
+ assert.equal(await status(unknown(), here), 429);
+ // The address is not shut: a real token still reads, an expired one is still told to renew, no token still asks where to sign in.
+ assert.equal(await status(token, here), 200); const renew = await call(old, 'tools/list', {}, here); assert.equal(renew.status, 401); assert.match(renew.headers.get('www-authenticate'), /invalid_token/);
+ assert.equal(await status(null, here), 401);
+ assert.equal(await status(unknown(), elsewhere), 401); assert.equal(await status(token, elsewhere), 200);
+ await fake.query('DELETE FROM rate_limits');
+});
+
 test('prices are looked up only where holdings are valued, and an impossible month is said back', async () => {
  const { tokens: { access_token: token } } = await connected(), outside = () => requests.filter(({ url }) => !url.startsWith(fake.url));
  await fake.query("INSERT INTO finance_records(id,user_id,name,kind,currency,amount,quantity,date) VALUES($1,$2,'BTC','Crypto','USD',0,1,$3)", [id(83), me, day]);
@@ -274,8 +298,8 @@ test('a page on another site is refused, and the newest protocol is spoken too',
 });
 
 test('migration 183 is in setup.sql, is safe to re-run, and only the server reaches the table', async () => {
- const migration = fs.readFileSync('migrations/183_mcp_connections.sql', 'utf8'); assert.ok(fs.readFileSync('database/setup.sql', 'utf8').includes(migration)); assert.match(fs.readFileSync('lib/database-capabilities.ts', 'utf8'), /requiredSchemaVersion = 187/);
- assert.equal((await fake.query('SELECT finance_capabilities() AS c')).rows[0].c.schema_version, 187);
+ const migration = fs.readFileSync('migrations/183_mcp_connections.sql', 'utf8'); assert.ok(fs.readFileSync('database/setup.sql', 'utf8').includes(migration)); assert.match(fs.readFileSync('lib/database-capabilities.ts', 'utf8'), /requiredSchemaVersion = 188/);
+ assert.equal((await fake.query('SELECT finance_capabilities() AS c')).rows[0].c.schema_version, 188);
  const grants = (await fake.query("SELECT DISTINCT grantee FROM information_schema.role_table_grants WHERE table_name IN ('mcp_connections','mcp_tokens')")).rows.map(row => row.grantee); assert.ok(!grants.includes('anon') && !grants.includes('authenticated') && grants.includes('service_role'));
  await connected('other@example.test', 'y'); await fake.query('DELETE FROM auth.users WHERE id=$1', [other]).catch(() => null);
 });

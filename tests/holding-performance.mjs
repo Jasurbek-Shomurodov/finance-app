@@ -136,3 +136,75 @@ test('TrackedHolding hands the Tracker a traded holding\'s performance, and null
  TrackedHolding({ record: coin });
  assert.equal(calls.at(-2)[1].owner, null, 'the sample workspace reads no account');
 });
+
+// Review of 31 December 2026: a security transfer or a split changes units without a trade, so past days read today's.
+const transfer = (record_id, target_id, quantity, occurred_on, created_at) => ({ kind: 'security_transfer', record_id, target_id, quantity, numerator: 0, denominator: 0, occurred_on, created_at });
+const split = (record_id, numerator, denominator, occurred_on, created_at) => ({ kind: 'split', record_id, target_id: null, quantity: 0, numerator, denominator, occurred_on, created_at });
+
+test('a transfer in is not held before its day, and the holding it left held it until then', () => {
+ // 5 AAPL, plus 5 transferred in from another holding on 1 December: 10 today.
+ const events = [transfer('old', 'aapl', 5, '2026-12-01')];
+ const here = unitsOn({ id: 'aapl', quantity: 10 }, [], events), there = unitsOn({ id: 'old', quantity: 0 }, [], events);
+ assert.deepEqual([here('2026-11-01'), here('2026-11-30'), here('2026-12-01'), here('2026-12-16')], [5, 5, 10, 10]);
+ assert.deepEqual([there('2026-11-01'), there('2026-11-30'), there('2026-12-01')], [5, 5, 0]);
+ // Another holding's transfer changes nothing here, and without events the units are today's, as before.
+ assert.equal(unitsOn({ id: 'msft', quantity: 3 }, [], events)('2026-11-01'), 3);
+ assert.equal(unitsOn({ id: 'aapl', quantity: 10 })('2026-11-01'), 10);
+});
+
+test('a split multiplies what was held before it; in today’s shares the same holding reads the same', () => {
+ // 10 shares, split 2 for 1 on 1 December: 20 today.
+ const events = [split('aapl', 2, 1, '2026-12-01')];
+ const held = unitsOn({ id: 'aapl', quantity: 20 }, [], events), adjusted = unitsOn({ id: 'aapl', quantity: 20 }, [], events, 'today');
+ assert.deepEqual([held('2026-11-30'), held('2026-12-01')], [10, 20]);
+ assert.deepEqual([adjusted('2026-11-30'), adjusted('2026-12-01')], [20, 20]);
+ // A reverse split, 1 for 4: 100 shares became 25.
+ assert.equal(unitsOn({ id: 'aapl', quantity: 25 }, [], [split('aapl', 1, 4, '2026-12-01')])('2026-11-30'), 100);
+ // A ratio that cannot be read is skipped rather than guessed.
+ assert.equal(unitsOn({ id: 'aapl', quantity: 25 }, [], [split('aapl', 0, 0, '2026-12-01')])('2026-11-30'), 25);
+});
+
+test('trades, a split and transfers are undone newest first, in the order they were saved within a day', () => {
+ // 1 Nov buy 5 → 5; 10 Nov buy 5 → 10; 1 Dec split 2:1 → 20; 5 Dec transfer out 4 → 16; 8 Dec sell 6 → 10;
+ // 10 Dec transfer in 2 → 12.
+ const movements = [
+  { source_id: 'cash', target_id: 'aapl', sent: 500, received: 5, occurred_on: '2026-11-01', created_at: '2026-11-01T09:00:00+00:00' },
+  { source_id: 'cash', target_id: 'aapl', sent: 600, received: 5, occurred_on: '2026-11-10', created_at: '2026-11-10T09:00:00+00:00' },
+  { source_id: 'aapl', target_id: 'cash', sent: 6, received: 400, occurred_on: '2026-12-08', created_at: '2026-12-08T09:00:00+00:00' },
+ ];
+ const events = [transfer('old', 'aapl', 2, '2026-12-10', '2026-12-10T09:00:00+00:00'), split('aapl', 2, 1, '2026-12-01', '2026-12-01T09:00:00+00:00'), transfer('aapl', 'ira', 4, '2026-12-05', '2026-12-05T09:00:00+00:00')];
+ const held = unitsOn({ id: 'aapl', quantity: 12 }, movements, events), adjusted = unitsOn({ id: 'aapl', quantity: 12 }, movements, events, 'today');
+ const days = ['2026-10-31', '2026-11-01', '2026-11-10', '2026-12-01', '2026-12-05', '2026-12-08', '2026-12-10'];
+ assert.deepEqual(days.map(held), [0, 5, 10, 20, 16, 10, 12]);
+ assert.deepEqual(days.map(adjusted), [0, 10, 20, 20, 16, 10, 12]);
+ // A buy and a split on one day: 10 held, 5 bought at 09:00, split 2:1 at 10:00 → 30. Undone in the wrong order the
+ // day before would read 12.5.
+ const sameDay = [{ source_id: 'cash', target_id: 'x', sent: 500, received: 5, occurred_on: '2026-12-01', created_at: '2026-12-01T09:00:00+00:00' }];
+ assert.equal(unitsOn({ id: 'x', quantity: 30 }, sameDay, [split('x', 2, 1, '2026-12-01', '2026-12-01T10:00:00+00:00')])('2026-11-30'), 10);
+ // The split first, then 5 bought after it → 25.
+ assert.equal(unitsOn({ id: 'x', quantity: 25 }, sameDay, [split('x', 2, 1, '2026-12-01', '2026-12-01T08:00:00+00:00')])('2026-11-30'), 10);
+ // An event whose time was not kept counts as the day's last.
+ assert.equal(unitsOn({ id: 'x', quantity: 30 }, sameDay, [split('x', 2, 1, '2026-12-01', null)])('2026-11-30'), 10);
+});
+
+test('the market value line counts a past day’s units: shares transferred in later are not valued before they arrived', () => {
+ const aapl = { id: 'aapl', name: 'AAPL', kind: 'Stock', currency: 'USD', amount: 200, quantity: 10, cost: 150, ownership_percentage: 100 };
+ const pnl = { flows: [flow('b1', 'aapl', '2026-11-01', 'buy', 750), flow('t1', 'aapl', '2026-12-01', 'buy', 750)], sales: [], marks: [] };
+ const prices = new Map([['aapl', [{ date: '2026-11-01', close: 150 }, { date: '2026-12-01', close: 180 }, { date: '2026-12-15', close: 200 }]]]);
+ const input = { ids: ['aapl'], records: [aapl], pnl, prices, live: () => 200, today };
+ const on = (result, date) => result.points.find(point => point.date === date).value;
+ const fixed = holdingPerformance({ ...input, unitEvents: [transfer('old', 'aapl', 5, '2026-12-01')] });
+ assert.deepEqual([on(fixed, '2026-11-01'), on(fixed, '2026-12-01'), fixed.value], [5 * 150, 10 * 180, 10 * 200]);
+ // Without the event the first day read all ten.
+ assert.equal(on(holdingPerformance(input), '2026-11-01'), 10 * 150);
+ // A split: the kept closes of a share are adjusted for splits, so 10 shares at 300 before a 2-for-1 split are 20 of
+ // today's shares at an adjusted 150, and the day's value is the 3,000 it was.
+ const after = { ...aapl, quantity: 20 };
+ const splitPrices = new Map([['aapl', [{ date: '2026-11-01', close: 150 }, { date: '2026-12-01', close: 180 }, { date: '2026-12-15', close: 200 }]]]);
+ const halved = holdingPerformance({ ids: ['aapl'], records: [after], pnl: { flows: [flow('b1', 'aapl', '2026-11-01', 'buy', 3000)], sales: [], marks: [] }, prices: splitPrices, live: () => 200, today, unitEvents: [split('aapl', 2, 1, '2026-12-01')] });
+ assert.deepEqual([on(halved, '2026-11-01'), halved.value], [20 * 150, 20 * 200]);
+ // A purchase before the split is counted in today's shares as well: 5 bought on 10 November are 10 of them.
+ const movements = [{ source_id: 'cash', target_id: 'aapl', sent: 1600, received: 5, occurred_on: '2026-11-10' }];
+ const mixed = holdingPerformance({ ids: ['aapl'], records: [after], pnl: { flows: [flow('b1', 'aapl', '2026-11-01', 'buy', 1500), flow('b2', 'aapl', '2026-11-10', 'buy', 1600)], sales: [], marks: [] }, prices: new Map([['aapl', [{ date: '2026-11-01', close: 150 }, { date: '2026-11-10', close: 160 }, { date: '2026-12-15', close: 200 }]]]), movements, live: () => 200, today, unitEvents: [split('aapl', 2, 1, '2026-12-01')] });
+ assert.deepEqual([on(mixed, '2026-11-01'), on(mixed, '2026-11-10')], [10 * 150, 20 * 160]);
+});

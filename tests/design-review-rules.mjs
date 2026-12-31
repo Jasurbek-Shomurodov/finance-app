@@ -111,7 +111,6 @@ test('holdings name their ticker ("0.141089 BTC"), say "1 unit" without one, and
  assert.equal(holdingTicker({kind:'Precious metals',name:'Gold',metal:'XAU'}),null);
  assert.equal(holdingQuantity(t,{kind:'Precious metals',name:'Gold',metal:'XAU',metal_unit:'g'},100,'en-US'),'100 g');
  for(const file of fs.readdirSync('lib/locales')){const locale=JSON.parse(fs.readFileSync('lib/locales/'+file,'utf8'));assert.ok(locale['1 unit'],file);assert.match(locale['{quantity} {symbol}'],/\{quantity\}.*\{symbol\}|\{symbol\}.*\{quantity\}/,file);assert.match(locale['{weight} · Gain/loss {amount}'],/\{weight\}[\s\S]*\{amount\}|\{amount\}[\s\S]*\{weight\}/,file);}
- assert.match(fs.readFileSync('components/workspace/records-table.tsx','utf8'),/t\('\{weight\} · Gain\/loss \{amount\}', \{ weight: holdingQuantity\(t, r, r\.quantity, locale\)/);
  const {transactionRowLabel}=loadTS('components/transactions/transaction-row.tsx');
  assert.equal(transactionRowLabel('View details for Coffee',{kind:'Living expense',amount:35,currency:'USD',frequency:'Once'},'Groceries','en-US'),'View details for Coffee · −$35 · Groceries');
 });
@@ -204,7 +203,6 @@ test('names, chips and filters show their text instead of an ellipsis (LIST-018,
  assert.doesNotMatch(css,/\.record-name[^{]*\{[^}]*overflow-wrap:anywhere/);
  // Record tables keep their columns and scroll sideways when they do not fit, with the name column frozen and at least 13rem wide;
  // no script measures them (that flickered). A phone shows each record as a two-line card.
- assert.doesNotMatch(fs.readFileSync('components/workspace/records-table.tsx','utf8'),/useColumnsFit/);
  assert.match(css,/\.records :is\(th,td\):first-child\{position:sticky;inset-inline-start:0;z-index:1;min-width:13rem;/);
  assert.match(css,/@container content \(max-width:560px\)\{\n \.records table thead/);
  assert.match(css,/\.records table td:first-child\{position:static;flex:1 1 max\(12rem,calc\(100% - 10rem\)\)/,'name and value share the card\'s first line');
@@ -215,9 +213,7 @@ test('names, chips and filters show their text instead of an ellipsis (LIST-018,
  assert.match(css,/@container content \(max-width:720px\)\{\n \.record-filter-bar\{flex-wrap:wrap\}\n \.record-filter-search\{flex-basis:100%\}/);
  assert.doesNotMatch(css,/@media\(max-width:1200px\)\{\.workspace \.content \.records \.record-filters/,'a window-width guess, not the page width');
  // A loan, debt or mortgage leads with Record payment; its tracker waits in the ⋯ menu.
- const table=fs.readFileSync('components/workspace/records-table.tsx','utf8');
- assert.match(table,/trackedKinds\.includes\(r\.kind\) && !paidByPayment\(r\) && <Button/);
- assert.match(table,/trackedKinds\.includes\(r\.kind\) && paidByPayment\(r\) && \{ label: t\('Tracker'\)/);
+ assert.match(fs.readFileSync('components/loans/loans-list.tsx','utf8'),/tracker: !demo && trackedKinds\.includes\(shown\.kind\) \? \(\) => setTracking\(saved\) : undefined/);
 });
 
 test('budget rows never hide Actual: it moves under the name with its label when the row is narrow (LIST-020)',()=>{

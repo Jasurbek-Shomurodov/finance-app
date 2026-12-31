@@ -11,6 +11,7 @@ import { snapshotPoints } from '@/lib/portfolio-snapshots';
 import { serviceDatabase } from '@/lib/service-role';
 import { telegramConfig } from '@/lib/telegram';
 import { deliverReport } from '@/lib/telegram-report';
+import { forgetOldUpdates } from '@/lib/telegram-bot/updates';
 import { deliverToSubscribers, namedCategories, ownerBudget, ownerCategories, ownerDebtPayments, ownerGoals, ownerOperations, ownerProfile, ownerRecordsSince, ownerSpendingExtras, recentSnapshots } from '@/lib/telegram-owner';
 import { monthMoves } from '@/lib/digest-flow';
 import { digestBudget, digestCash, digestGoal } from '@/lib/digest-plan';
@@ -58,6 +59,8 @@ export async function GET(req:Request){
   // One digest per owner and day: a retried or overlapping run skips the owners already sent today.
   // This month from the 1st to today, and the same days of last month for the comparison.
   const {from,previousFrom:before,previousTo}=digestPeriods(today);
+  // The daily tidy-up of the webhook's update numbers (kept per chat, so no account deletion removes them). It never holds the digest back.
+  if(!await forgetOldUpdates(db,new Date()))await reportError('cron:telegram-digest','Old Telegram update numbers were not removed.',{route:'/api/cron/telegram-digest',status:200},{alert:'repeated'});
   const counts=await deliverToSubscribers(db,{kind:'digest',period:today},async({user_id,chat_id})=>{
     const [stored,occurrences,profile,snapshots,reminders,[activity,mortgagePayments],categories,operations]=await Promise.all([
      // Schedules and holdings in full; actual cash flow only for the two periods compared.

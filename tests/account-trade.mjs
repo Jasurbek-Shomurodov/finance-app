@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadTS } from './helpers/load-ts.mjs';
 
-const { tradeModes, newTradeDraft, withMode, accountHoldings, tradeCash, tradeSources, heldSymbols, heldCoin, newCoin, tradeSides, tradeFigures, tradeMovement, realizedGain, available, tradeBlocker, demoTrade } = loadTS('lib/account-trade.ts');
+const { tradeModes, newTradeDraft, withMode, accountHoldings, tradeCash, tradeSources, heldSymbols, heldCoin, newCoin, tradeSides, tradeFigures, tradeMovement, realizedGain, available, tradeBlocker, demoTrade, workedOut, afterCoinSave, untouchedCoin, recordOnFileMessage } = loadTS('lib/account-trade.ts');
 
 const today = '2026-12-15';
 let seq = 0;
@@ -184,4 +184,113 @@ test('a buy’s price sets the units bought; a sale’s price sets the money rec
  assert.deepEqual([sold.value, sold.received, sold.fromPrice], [6050, 6050, 60500]);
  const netted = figuresOf({ ...sell, received: 6000 }, { from: 61000 }).figures;
  assert.deepEqual([netted.received, netted.fromPrice], [6000, 60000]);
+});
+
+// Review of 31 December 2026: a worked-out value was rounded to cents before it was saved.
+test('a worked-out value keeps eight decimals: a tiny-price swap can be saved and a small sale loses nothing', () => {
+ const shib = record('shib', { name: 'Shiba Inu', kind: 'Crypto', amount: 0.00001, quantity: 1000000, cost: 0.000008, holding_account_id: 'wallet' });
+ const swap = { ...newTradeDraft('swap', today, ids, { from: 'shib', coin: 'Bitcoin' }), sent: 100 };
+ const sides = { from: shib, to: btc };
+ const figures = tradeFigures(swap, sides, { from: 0.00001, to: 50000 });
+ // 100 × 0.00001 is 0.001, which cents rounded to nothing ("Enter an amount greater than zero").
+ assert.deepEqual([figures.value, figures.received], [0.001, 0.00000002]);
+ const movement = tradeMovement(swap, sides, figures);
+ assert.deepEqual([movement.sent, movement.received, movement.source_value, movement.target_value], [100, 0.00000002, 0.001, 0.001]);
+ assert.equal(tradeBlocker(swap, sides, movement, today), undefined);
+ // Money a sale pays into cash is saved as its field shows it: 0.0001234 BTC at 91,234.56 credits 11.26, and both
+ // sides of the trade carry that one amount, so no cent appears or vanishes between them.
+ const sale = draft('sell', { from: 'btc', to: 'usd', sent: 0.0001234, fromPrice: 91234.56 });
+ const { sides: saleSides, figures: sold } = figuresOf(sale);
+ assert.deepEqual([sold.value, sold.received], [11.26, 11.26]);
+ const saleMovement = tradeMovement(sale, saleSides, sold);
+ assert.deepEqual([saleMovement.received, saleMovement.source_value, saleMovement.target_value], [11.26, 11.26, 11.26]);
+ assert.equal(realizedGain(btc, sale.sent, saleMovement.source_value), 11.26 - 0.0001234 * 40000);
+ // The cash balance keeps no tail, so Use all on the next buy fills in 2,511.26.
+ assert.equal(available(demoTrade(records, saleMovement).find(row => row.id === 'usd')), 2511.26);
+ // Below one, a sale keeps eight decimals: 100 units at 0.00001 fetch 0.001 rather than nothing.
+ assert.equal(tradeFigures({ ...newTradeDraft('sell', today, ids, { from: 'shib' }), to: 'usd', sent: 100 }, { from: shib, to: usd }, { from: 0.00001 }).received, 0.001);
+ // No floating-point tail is kept: 0.1 × 3 is 0.3.
+ assert.equal(figuresOf(draft('sell', { from: 'btc', to: 'usd', sent: 0.1, fromPrice: 3 })).figures.value, 0.3);
+ // What a person typed is never rounded, to cents or to eight decimals.
+ const typed = figuresOf({ ...sale, received: 11.2583447047 }).figures;
+ assert.deepEqual([typed.value, typed.received], [11.2583447047, 11.2583447047]);
+ assert.equal(workedOut(sale, 'received'), true);
+ assert.equal(workedOut({ ...sale, received: 11.26 }, 'received'), false);
+ assert.equal(workedOut({ ...sale, value: 11 }, 'value'), false);
+});
+
+// Review of 31 December 2026: the new coin is one request and its trade another.
+test('where a new coin’s own save stands after each attempt', () => {
+ const lost = Error('Connection unavailable. Your changes have not been saved.');
+ const refusal = Object.assign(Error('Check the record fields.'), { confirmedFailure: true });
+ const onFile = Object.assign(Error(recordOnFileMessage), { confirmedFailure: true });
+ assert.equal(afterCoinSave('none'), 'saved');
+ assert.equal(afterCoinSave('none', lost), 'unknown', 'an answer that never came may have saved');
+ assert.equal(afterCoinSave('none', refusal), 'none', 'a refusal saved nothing');
+ assert.equal(afterCoinSave('unknown', refusal), 'unknown', 'a later refusal does not undo an earlier save');
+ assert.equal(afterCoinSave('unknown', lost), 'unknown');
+ assert.equal(afterCoinSave('unknown'), 'saved');
+ // Only the dialog knows the id, so a record on file under it is its own.
+ assert.equal(afterCoinSave('none', onFile), 'saved');
+ assert.equal(afterCoinSave('unknown', onFile), 'saved');
+ assert.equal(afterCoinSave('saved', lost), 'saved');
+});
+
+test('only the empty holding the dialog saved is taken back', () => {
+ const created = newCoin(wallet, { name: 'Cardano (ADA)', currency: 'USD', id: 'ada', date: today });
+ assert.equal(untouchedCoin({ ...created, revision: 1 }, created), true);
+ assert.equal(untouchedCoin({ ...created, quantity: '0', cost: '0', amount: '0.00' }, created), true, 'as the database writes numbers');
+ assert.equal(untouchedCoin(undefined, created), false, 'never saved');
+ assert.equal(untouchedCoin({ ...created, quantity: 10000 }, created), false, 'the trade reached it');
+ assert.equal(untouchedCoin({ ...created, cost: 0.5 }, created), false);
+ assert.equal(untouchedCoin({ ...created, amount: 0.58 }, created), false, 'a price was saved');
+ assert.equal(untouchedCoin({ ...created, name: 'Something else' }, created), false);
+ assert.equal(untouchedCoin({ ...created, holding_account_id: 'brokerage' }, created), false, 'moved to another account');
+ assert.equal(untouchedCoin({ ...created, closed_on: today }, created), false);
+ assert.equal(untouchedCoin({ ...created, id: 'btc' }, created), false);
+});
+
+test('taking a coin back reads it first, removes it only while it is empty, and never hides a refusal', async () => {
+ const created = newCoin(wallet, { name: 'Cardano (ADA)', currency: 'USD', id: 'ada', date: today });
+ let held = [], refuse = null, requests = [], listed = [btc, created], refreshed = 0, rows = [btc, created];
+ const { useAddAsset: addAsset } = loadTS('components/workspace/state/use-add-asset.ts', {
+  react: { useState: value => [value, () => {}] },
+  '@/hooks/use-market': { fetchMarket: async () => null },
+  '@/lib/feedback': { showSaved: () => {} },
+  '@/lib/api-client': { requestJson: async (url, options = {}) => {
+   requests.push([options.method ?? 'POST', url, options.body]);
+   if (options.method === 'GET') return { records: held };
+   if (refuse) throw refuse;
+   return {};
+  } },
+ });
+ const flow = demo => addAsset({ demo, editable: () => true, setRows: change => { rows = change(rows); }, planning: { updateRecords: change => { listed = change(listed); } }, refreshRecords: () => refreshed++ });
+ const discard = flow(false).assetSavers.discardRecord;
+ // Never saved (the first request did not reach the server): nothing to remove.
+ await discard(created);
+ assert.deepEqual(requests, [['GET', '/api/records?section=assets', undefined]]);
+ // On file and empty: removed the way any holding is deleted, and dropped from the lists.
+ held = [btc, { ...created, revision: 1 }]; requests = [];
+ await discard(created);
+ assert.deepEqual(requests.at(-1), ['DELETE', '/api/records', { id: 'ada' }]);
+ assert.deepEqual(listed.map(row => row.id), ['btc']);
+ assert.equal(refreshed, 1);
+ // The trade did reach it (its answer was lost): it holds units, so it stays.
+ held = [btc, { ...created, quantity: 10000, cost: 0.58, amount: 0.58 }]; requests = []; listed = [btc, created];
+ await discard(created);
+ assert.equal(requests.length, 1, 'read only');
+ assert.equal(listed.length, 2);
+ // The database's own refusal (something is linked to it) is passed on and nothing is dropped from the lists.
+ held = [btc, created]; refuse = Error('This record still has linked items. Delete or move them first, or close it instead.');
+ await assert.rejects(discard(created), /still has linked items/);
+ assert.equal(listed.length, 2);
+ assert.equal(refreshed, 1);
+ // The sample workspace takes the empty coin out of its own rows, and nothing else.
+ requests = [];
+ await flow(true).assetSavers.discardRecord(created);
+ assert.deepEqual(rows.map(row => row.id), ['btc']);
+ rows = [btc, { ...created, quantity: 5 }];
+ await flow(true).assetSavers.discardRecord(created);
+ assert.equal(rows.length, 2);
+ assert.equal(requests.length, 0);
 });

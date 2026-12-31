@@ -107,10 +107,10 @@ test('actual transactions and payments cannot be dated in the future',()=>{
 });
 
 test('dialogs open the saved record, and the exchange rate reads in the stored direction',()=>{
- const table=fs.readFileSync('components/workspace/records-table.tsx','utf8');
- // A transaction row opens its details (`setViewing`), never a Sankey.
- for(const action of ['setViewing','setStopping','setTracking','setSplitting'])assert.match(table,new RegExp(action+'\\(storedRecord\\(r\\)\\)'),action);
- assert.doesNotMatch(table,/rows\.find/);
+ // A Loans & debts row acts on the record as stored, never on the converted copy the list shows.
+ const loans=fs.readFileSync('components/loans/loans-list.tsx','utf8');
+ assert.match(loans,/const saved = storedRecord\(shown\);/);
+ for(const action of [/openPayment\(\{ record: saved, tracked: true \}\)/,/setTracking\(saved\)/])assert.match(loans,action);
  // account_exchange_rate is record currency per one unit of account currency.
  assert.match(fs.readFileSync('components/transaction-details-dialog.tsx','utf8'),/`1 \$\{record\.account_currency\} = \$\{formatRate\(record\.account_exchange_rate,locale\)\} \$\{record\.currency\}`/);
 });
@@ -166,11 +166,10 @@ test('QA 2026-10-02: dialogs explain limits, prefill scheduled amounts and offer
  assert.doesNotMatch(read('components/planning/account-operation.tsx'),/\{a\.name\} · \{a\.currency\}/);
  // Loans & debts: currency choice for new records, loan-only filter, payments for loans and debts, plural counts.
  assert.match(sourceWithParts('components/record-dialog.tsx'),/assetRecord\|\|lendingRecordKinds\.includes\(editing\.kind\)\)\?<CurrencySelect/);
- const table=read('components/workspace/records-table.tsx');
  // Loans & debts has its own list, which offers its kinds and no spending categories.
  assert.match(fs.readFileSync('components/loans/loans-list.tsx','utf8'),/<RecordFilters value=\{filters\} onChange=\{setFilters\} categories=\{\[\]\} kinds=\{loanKindGroups\.map\(group => group\.kind\)\}\/>/);
- assert.match(table,/\(r\.kind === 'Loan' \|\| r\.kind === 'Debt'\) && <Button.*?openPayment\(\{ record: storedRecord\(r\), tracked: true \}\)/);
- assert.match(table,/<Pagination /);assert.match(read('components/recently-deleted.tsx'),/<Pagination /);
+ assert.match(read('components/loans/loans-list.tsx'),/pay: liabilities\.includes\(shown\.kind\) \? \(\) => \{ openPayment\(\{ record: saved, tracked: true \}\); \} : undefined,/);
+ assert.match(read('components/recently-deleted.tsx'),/<Pagination /);
  assert.match(read('components/debt-summary.tsx'),/lentCount===1\?'1 lending record'/);
 });
 test('dashboard payments show each instalment, and the comparison line is labelled as net worth',()=>{

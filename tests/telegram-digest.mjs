@@ -106,8 +106,8 @@ test('the digest cron is scheduled in the morning and documented',()=>{
  assert.match(fs.readFileSync('VERCEL.md','utf8'),/telegram-digest/);
 });
 
-function cronRoute({subscriptions,records={},splits={},links={},movements={},budgets={},goals={},occurrences={},languages={},names={},currencies={},snapshots={},reminders={},events={},dayRates=[],sendResult=true,failFor='',deliveries=deliveryTable()}){
- const sent=[],reads=[];
+function cronRoute({subscriptions,records={},splits={},links={},movements={},budgets={},goals={},occurrences={},languages={},names={},currencies={},snapshots={},reminders={},events={},dayRates=[],sendResult=true,failFor='',failTidy=false,deliveries=deliveryTable()}){
+ const sent=[],reads=[],tidied=[];
  const db={
   async read(path){
    reads.push(path);
@@ -132,8 +132,8 @@ function cronRoute({subscriptions,records={},splits={},links={},movements={},bud
    if(path.startsWith('/rest/v1/savings_goals'))return goals[owner]??[];
    throw Error('unexpected '+path);
   },
-  // The digest writes nothing but its delivery claims.
-  write:deliveries.write,
+  // The digest writes nothing but its delivery claims, and the daily tidy-up of the webhook's update numbers.
+  write:(path,init)=>path.startsWith('/rest/v1/telegram_updates')?(tidied.push({path,method:init.method}),Promise.resolve(new Response(null,{status:failTidy?500:204}))):deliveries.write(path,init),
  };
  const route=loadTS('app/api/cron/telegram-digest/route.ts',{
   '@/lib/day-rate-tables':{withDayRates:async records=>records,keepDayRates:async()=>{}},
@@ -143,7 +143,7 @@ function cronRoute({subscriptions,records={},splits={},links={},movements={},bud
   '@/lib/telegram-report':{deliverReport:async report=>{sent.push(report);return sendResult;}},
   '@/lib/deposit-interest':{...loadTS('lib/deposit-interest.ts'),depositToday:()=>'2026-09-30'},
  });
- return {sent,reads,deliveries,GET:()=>route.GET(new Request('https://local',{headers:{authorization:'Bearer test-secret'}}))};
+ return {sent,reads,tidied,deliveries,GET:()=>route.GET(new Request('https://local',{headers:{authorization:'Bearer test-secret'}}))};
 }
 const rent={id:'rent',name:'Rent',kind:'Rent expense',amount:3000000,currency:'UZS',date:'2026-09-01',frequency:'Monthly',quantity:0,cost:0,rate:0,notes:''};
 
@@ -153,6 +153,22 @@ test('the digest never shows this month\'s totals when they left out amounts wit
  assert.match(text,/🧾 This month: Exchange rate unavailable\./);assert.doesNotMatch(text,/income \$/);
  const card=digestCard([],'en','2026-09-30',missing).card;
  assert.deepEqual(card.hero,{label:'Spent this month',value:'—',detail:'Exchange rate unavailable.'});assert.deepEqual(card.figures,[]);assert.deepEqual(card.charts,[]);
+});
+
+test('the daily run forgets Telegram update numbers older than three days, and a failure there never holds the digest back',async()=>{
+ // telegram_updates is kept per chat, not per account, so deleting an account does not remove its row: age does.
+ process.env.CRON_SECRET='test-secret';
+ const cron=cronRoute({subscriptions:[{user_id:'anna',chat_id:1}],records:{anna:[rent]}});
+ const before=Date.now(),response=await cron.GET();
+ assert.equal(response.status,200);assert.equal(cron.sent.length,1);
+ assert.equal(cron.tidied.length,1);assert.equal(cron.tidied[0].method,'DELETE');
+ const cut=Date.parse(decodeURIComponent(/^\/rest\/v1\/telegram_updates\?updated_at=lt\.(.+)$/.exec(cron.tidied[0].path)[1]));
+ assert.ok(Math.abs(before-3*86400000-cut)<5000,'three days back from now');
+ const failing=cronRoute({subscriptions:[{user_id:'anna',chat_id:1}],records:{anna:[rent]},failTidy:true});
+ const errors=[],log=console.error;console.error=line=>errors.push(line);
+ try{assert.equal((await failing.GET()).status,200);}finally{console.error=log;}
+ assert.equal(failing.sent.length,1,'the digest is still sent');
+ assert.ok(errors.some(line=>line.includes('Old Telegram update numbers were not removed.')),'and the failure is reported');
 });
 
 test('the cron sends one digest per linked owner in their language and window, greeting them by the name saved in the app',async()=>{

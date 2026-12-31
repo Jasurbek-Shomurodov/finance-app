@@ -67,7 +67,7 @@ selected currency are included. Display conversion never rewrites stored
 currency, purchase cost, or balances. Coin/ticker identity uses the record name,
 so this feature needs no database migration.
 
-Code checks: `node --experimental-strip-types --test tests/market*.mjs`.
+Code checks: `npm run test:file -- tests/market*.mjs`.
 
 ## Record pagination
 

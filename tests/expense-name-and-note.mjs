@@ -47,9 +47,6 @@ test('transaction rows read name then account, with the category stand-in recogn
   const screen = fs.readFileSync('components/workspace/screens/transactions-screen.tsx', 'utf8');
   assert.doesNotMatch(screen, /noteLine/, 'no third line on the Transactions page');
   assert.doesNotMatch(screen, /shownName\(record, t\)/, 'every title knows the custom category');
-  const table = fs.readFileSync('components/workspace/records-table.tsx', 'utf8');
-  assert.match(table, /: noteLine\(r, categoryOf\(r\)\);/, 'the table keeps one line of context');
-  assert.doesNotMatch(table, /shownName\(r, t\)/);
 });
 
 test('a category stand-in reads as no name yet', () => {

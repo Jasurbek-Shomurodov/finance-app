@@ -14,6 +14,7 @@
     "lint:prune": "eslint . --ignore-pattern dist --ignore-pattern .next --prune-suppressions",
     "prepare": "git rev-parse --git-dir >/dev/null 2>&1 && git config core.hooksPath .githooks || true",
     "test": "node scripts/test.mjs",
+    "test:file": "node scripts/test.mjs",
     "test:integration": "node scripts/test.mjs --integration",
     "test:coverage": "node scripts/test.mjs --coverage",
     "migrations:check": "node scripts/check-migrations.mjs",

@@ -1,7 +1,7 @@
 "use client";
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useLanguage } from '@/components/language-provider';
-import { accountHoldings, heldSymbols, newTradeDraft, realizedGain, tradeBlocker, tradeCash, tradeFigures, tradeMovement, tradeSides, tradeSources, withMode, type TradeDraft, type TradeMode, type TradeSides } from '@/lib/account-trade';
+import { accountHoldings, afterCoinSave, heldSymbols, newTradeDraft, realizedGain, tradeBlocker, tradeCash, tradeFigures, tradeMovement, tradeSides, tradeSources, withMode, type CoinSave, type TradeDraft, type TradeMode, type TradeSides } from '@/lib/account-trade';
 import type { AssetMovement } from '@/lib/asset-movements';
 import { depositToday } from '@/lib/deposit-interest';
 import type { Entry } from '@/lib/finance';
@@ -14,6 +14,7 @@ import { unitQuote } from '@/lib/unit-quote';
 export type TradeStart = { account: HoldingAccount; mode: TradeMode; from?: string; coin?: string };
 export type TradeSavers = {
  /** Saves a coin the account does not hold yet, empty; the trade fills it. */ saveRecord: (record: Entry) => Promise<void>;
+ /** Takes that coin back when the trade is given up, only while it is still the empty holding that was saved. */ discardRecord?: (record: Entry) => Promise<void>;
  /** Records the trade, with the new coin when there is one (the sample workspace adds it to its rows). */ saveTrade: (movement: AssetMovement, created?: Entry | null) => Promise<void>;
  /** The current price of one unit, in the holding's own currency. */ quote: (record: Entry) => Promise<number>;
 };
@@ -71,11 +72,19 @@ export function useTrade(start: TradeStart, records: readonly Entry[], market: M
  const figures = tradeFigures(draft, sides, prices);
  const movement = sides.from && sides.to ? tradeMovement(draft, { from: sides.from, to: sides.to }, figures) : null;
  const fromSymbol = sides.from ? instrumentFor(sides.from)?.symbol : undefined;
- const change = (next: Partial<TradeDraft>) => setDraft(now => ({ ...now, ...next }));
+ // The price of a coin the account does not hold is asked for once both it and what pays for it are known, whichever
+ // was chosen last: the price is in the paying side's currency.
+ const askPrice = (fromId: string, coin: string) => {
+  const from = records.find(record => record.id === fromId), symbol = instrumentFor({ kind: account.kind, name: coin })?.symbol;
+  if (coin && from && !accountHoldings(account, records).some(record => instrumentFor(record)?.symbol === symbol)) picked.ask({ ...from, kind: account.kind, name: coin, quantity: 0 });
+ };
+ const change = (next: Partial<TradeDraft>) => {
+  setDraft(now => ({ ...now, ...next }));
+  if (next.from !== undefined && draft.mode !== 'sell') askPrice(next.from, next.coin ?? draft.coin);
+ };
  const pickCoin = (coin: string) => {
-  change({ coin, received: null, toPrice: null, cost: 0 });
-  const from = records.find(record => record.id === draft.from), symbol = instrumentFor({ kind: account.kind, name: coin })?.symbol;
-  if (from && !accountHoldings(account, records).some(record => instrumentFor(record)?.symbol === symbol)) picked.ask({ ...from, kind: account.kind, name: coin, quantity: 0 });
+  setDraft(now => ({ ...now, coin, received: null, toPrice: null, cost: 0 }));
+  askPrice(draft.from, coin);
  };
  return {
   draft, change, pickCoin, sides, figures, movement, today, market: prices,
@@ -92,20 +101,39 @@ export function useTrade(start: TradeStart, records: readonly Entry[], market: M
  };
 }
 
-/** Saving: a new coin first, once, then the trade. A refusal the server confirmed lets the amounts change; an answer
- * that never came sends the same trade again. */
-export function useTradeSubmit({ saveRecord, saveTrade }: Pick<TradeSavers, 'saveRecord' | 'saveTrade'>, onClose: () => void) {
- const [busy, setBusy] = useState(false), [error, setError] = useState(''), [recorded, setRecorded] = useState(false), [sent, setSent] = useState(false);
+/** Saving: a new coin first, then the trade. A refusal the server confirmed lets the amounts change; an answer that
+ * never came sends the same trade again. A coin whose own answer never came may be on file, so it is sent again exactly
+ * as it was first sent (the database answers an identical repeat with the saved record) and can no longer be changed.
+ * `cancel` closes without the trade and takes back the coin this dialog saved for it. */
+export function useTradeSubmit({ saveRecord, saveTrade, discardRecord }: Pick<TradeSavers, 'saveRecord' | 'saveTrade' | 'discardRecord'>, onClose: () => void) {
+ const [busy, setBusy] = useState(false), [error, setError] = useState(''), [coin, setCoin] = useState<CoinSave>('none'), [sent, setSent] = useState(false);
+ // The coin as it was first sent: every later attempt, and the removal, names this one.
+ const posted = useRef<Entry | null>(null);
  async function submit(movement: AssetMovement, created?: Entry) {
   setBusy(true); setError(''); setSent(true);
   try {
-   if (created && !recorded) { await saveRecord(created); setRecorded(true); }
-   await saveTrade(movement, created ?? null);
+   const entry = posted.current ?? created;
+   if (entry && coin !== 'saved') {
+    posted.current = entry;
+    const failure = await saveRecord(entry).then(() => undefined, (reason: unknown) => reason ?? Error());
+    const now = afterCoinSave(coin, failure);
+    setCoin(now);
+    if (now === 'none') posted.current = null;
+    if (now !== 'saved') throw failure;
+   }
+   await saveTrade(movement, entry ?? null);
    onClose();
   } catch (reason) {
    setError((reason as Error).message);
    if ((reason as Error & { confirmedFailure?: boolean }).confirmedFailure) setSent(false);
   } finally { setBusy(false); }
  }
- return { submit, busy, error, recorded, sent };
+ /** The trade is given up. The coin saved for it would stay behind as an empty holding, so it is taken back; a removal
+  * that fails leaves it where it is, and what the database refuses (a holding the trade did reach) stays too. */
+ function cancel() {
+  const entry = posted.current;
+  if (entry && coin !== 'none') void discardRecord?.(entry).catch(() => undefined);
+  onClose();
+ }
+ return { submit, cancel, busy, error, recorded: coin !== 'none', sent };
 }

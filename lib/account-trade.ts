@@ -3,9 +3,10 @@
 // movement, as `record_asset_movement` keeps it (migration 025 and its patches): a buy debits the cash and adds units
 // at their cost; a sell or a swap takes units out at their average cost, so the difference to the trade's value is the
 // realized gain, and the coin received costs what the trade was worth. A coin the account does not hold yet is saved
-// empty in the account first, and the trade fills it.
+// empty in the account first, and the trade fills it; a trade given up takes that empty holding back (`untouchedCoin`).
 import { decimalSum } from './decimal-amounts';
 import type { Entry } from './finance';
+import { quoteFractionDigits } from './format';
 import { isHolding, type AssetMovement } from './asset-movements';
 import type { HoldingAccount } from './holding-accounts';
 import { instrumentFor } from './market';
@@ -83,8 +84,14 @@ export function tradeSides(draft: TradeDraft, account: Pick<HoldingAccount, 'id'
  return { from, to: created, created };
 }
 
+// A worked-out value keeps up to eight decimals, as a unit price and a quantity do (lib/holding-cost.ts): rounded to
+// cents, 100 units at 0.00001 came to nothing and could not be saved, and a small sale lost part of what it fetched.
+// That holds for units and for a swap's value between two holdings. What a person typed is never rounded.
 const units = (value: number) => Math.round(value * 1e8) / 1e8;
-const cents = (value: number) => Math.round(value * 100) / 100;
+// Money worked out for a cash side (what a sale fetches) is rounded as its field shows it, to the currency's minor unit
+// from one up and eight decimals below, so what is credited is what was shown and no tail reaches the cash balance
+// (which "Use all" and the balance field would then fill in).
+const money = (value: number, currency: string) => { const scale = 10 ** quoteFractionDigits(value, currency); return Math.round(value * scale) / scale; };
 /** The live prices of one unit, in each holding's own currency, when they are known. */
 export type TradePrices = { from?: number | null; to?: number | null };
 /** What the dialog shows and saves: the trade's value, the units (or money) received, and the price of one unit on each
@@ -97,7 +104,8 @@ export type TradeFigures = { same: boolean; value: number; received: number; fro
 export function tradeFigures(draft: TradeDraft, sides: TradeSides, prices: TradePrices): TradeFigures {
  const { from, to } = sides, same = !!from && !!to && from.currency === to.currency;
  const fromPrice = draft.mode === 'buy' ? null : draft.fromPrice ?? prices.from ?? null;
- const priced = fromPrice && draft.sent > 0 ? cents(draft.sent * fromPrice) : 0;
+ const worked = fromPrice && draft.sent > 0 ? draft.sent * fromPrice : 0;
+ const priced = draft.mode === 'sell' && from ? money(worked, from.currency) : units(worked);
  return draft.mode === 'sell' ? saleFigures(draft, same, priced, fromPrice) : receivedFigures(draft, same, priced, fromPrice, draft.toPrice ?? prices.to ?? null);
 }
 
@@ -114,6 +122,12 @@ function receivedFigures(draft: TradeDraft, same: boolean, priced: number, fromP
  const received = draft.received ?? (same && toPrice && value > 0 ? units(value / toPrice) : 0);
  return { same, value, received, fromPrice, toPrice: draft.received !== null && received > 0 && same ? value / received : toPrice };
 }
+
+/** The amounts of the dialog that are money, each null in the draft while it is worked out. */
+export type TradeMoneyField = 'received' | 'value';
+/** Whether a money field shows a worked-out amount rather than a typed one: the field then shows it to the currency's
+ * minor unit (eight decimals below one), never the sum's whole tail, while the movement keeps the amount as worked out. */
+export const workedOut = (draft: Pick<TradeDraft, TradeMoneyField>, field: TradeMoneyField) => draft[field] === null;
 
 /** The movement the trade saves, as `/api/asset-movements` takes it. */
 export function tradeMovement(draft: TradeDraft, sides: Required<Pick<TradeSides, 'from' | 'to'>>, figures: Pick<TradeFigures, 'same' | 'value' | 'received'>): AssetMovement {
@@ -142,6 +156,25 @@ export function tradeBlocker(draft: TradeDraft, sides: TradeSides, movement: Ass
  if (draft.mode === 'buy' && draft.fee > movement.target_value) return 'The purchase fee cannot exceed its total cost.';
  return undefined;
 }
+
+/** What `save_finance_record` answers when the id sent is on file already with other details (an identical repeat is
+ * answered with the saved record instead, so a lost reply can simply be sent again). */
+export const recordOnFileMessage = 'This record changed since you opened it. Reload it before saving.';
+/** Where the save of a coin the account did not hold stands: not on file, perhaps on file (a reply never came), on file. */
+export type CoinSave = 'none' | 'unknown' | 'saved';
+const confirmed = (reason: unknown) => !!(reason as { confirmedFailure?: boolean } | null)?.confirmedFailure;
+/** The coin's save after one more attempt; `failure` is what it threw, nothing when it was saved. The coin's id is made
+ * in the dialog, so a record on file under it can only be the dialog's own earlier save: that answer means saved. A
+ * refusal the server confirmed leaves nothing on file only when no earlier attempt may have been saved. */
+export function afterCoinSave(before: CoinSave, failure?: unknown): CoinSave {
+ if (before === 'saved' || failure === undefined || (failure as Error | null)?.message === recordOnFileMessage) return 'saved';
+ return before === 'none' && confirmed(failure) ? 'none' : 'unknown';
+}
+/** Whether `row`, as the server holds it now, is still the empty holding the dialog saved as `created`: the same coin in
+ * the same account, with no units, no cost and no price. Only such a holding is taken back when the trade is given up. */
+export const untouchedCoin = (row: Entry | undefined, created: Pick<Entry, 'id' | 'kind' | 'name' | 'holding_account_id'>) =>
+ !!row && row.id === created.id && row.kind === created.kind && row.name === created.name && row.holding_account_id === created.holding_account_id
+ && !row.closed_on && Number(row.quantity) === 0 && Number(row.cost) === 0 && Number(row.amount) === 0;
 
 /** The sample workspace's copy of `record_asset_movement`: the paying side gives what was sent, the receiving side
  * takes the units at their cost (a holding that was empty takes the trade's price as its price). */

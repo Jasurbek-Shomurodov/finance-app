@@ -61,5 +61,7 @@ export const limits = {
  mcpSignIn: [{ max: 60, seconds: minute }, { max: 600, seconds: hour }],
  mcpToken: [{ max: 300, seconds: minute }],
  mcp: [{ max: 40, seconds: minute }, { max: 1000, seconds: day }],
+ // Well-formed tokens that match no connection, by address. Only those requests are refused once over it.
+ mcpAuth: [{ max: 30, seconds: minute }],
  health: [{ max: 30, seconds: minute }],
 } satisfies Record<string, readonly Limit[]>;

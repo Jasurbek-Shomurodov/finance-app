@@ -113,7 +113,11 @@ there). Settings › Connected apps lists the connections and ends them.
 
 Cost is bounded: one message per request (batches are refused), 40 requests a minute and 1,000 a day for each person
 (`limits.mcp`), at most 24 months and 200 rows an answer, no stream kept open, and holding prices looked up only by the
-two tools that value holdings (`readWorkspace`, `prices`).
+two tools that value holdings (`readWorkspace`, `prices`). A well-formed token that matches no
+connection names no person, so those alone are counted by address (`limits.mcpAuth`, 30 a minute) and answered 429 once
+over it; the lookup still happens, so a token that opens a connection always passes, whatever else its address sent
+(Claude and ChatGPT call for everyone from shared addresses). A misshapen token is refused without a database read and
+an expired one is told to renew (401); neither is counted.
 
 ## Telegram bot
 

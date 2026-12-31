@@ -234,3 +234,15 @@ test('scheduled items name the category a person added, and the general one when
  assert.match(text, /Storage \(Other expense, Monthly\): \$50/);
  assert.match(text, /Lost \(Other expense, Monthly\): \$50/);
 });
+
+test('the instructions send people only to screens the drawer has, by the drawer\'s own words', () => {
+ const { sections } = loadTS('components/workspace/navigation.ts', { 'lucide-react': new Proxy({}, { get: () => () => null }) });
+ const labels = sections.map(section => section.label);
+ const named = /where in the app to look or what to record \(([^)]+)\)/.exec(assistantInstructions)?.[1].split(', ');
+ assert.ok(named?.length, 'the instructions name the screens to look in');
+ for (const screen of named) assert.ok(labels.includes(screen), `${screen} is not a screen in the drawer`);
+ // Where money is kept and owed: Accounts merged into Investments on 14 December 2026.
+ for (const screen of ['Transactions', 'Investments', 'Loans & debts']) assert.ok(named.includes(screen), screen);
+ // A screen that was removed or renamed must not come back anywhere in the text, in or out of that list.
+ for (const gone of ['Accounts', 'Spending plans', 'Upcoming payments', 'Income & expenses']) assert.doesNotMatch(assistantInstructions, new RegExp(`\\b${gone}\\b`), gone);
+});

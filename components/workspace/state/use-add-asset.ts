@@ -3,7 +3,7 @@ import { useState, type Dispatch, type SetStateAction } from 'react';
 import type { AssetSavers } from '@/components/add-asset/use-asset-save';
 import { fetchMarket } from '@/hooks/use-market';
 import { demoPurchase } from '@/lib/add-asset';
-import { demoTrade } from '@/lib/account-trade';
+import { demoTrade, untouchedCoin } from '@/lib/account-trade';
 import type { AssetMovement } from '@/lib/asset-movements';
 import { requestJson } from '@/lib/api-client';
 import { showSaved } from '@/lib/feedback';
@@ -29,7 +29,7 @@ export function useAddAsset({ demo, editable, setRows, planning, refreshRecords 
     const [addingAsset, setAddingAsset] = useState<{ preset?: AssetStart } | null>(null);
     const startAsset = (preset?: AssetStart) => { if (editable()) setAddingAsset({ preset }); };
     const closeAsset = () => setAddingAsset(null);
-    const assetSavers: AssetSavers = {
+    const assetSavers: AssetSavers & { discardRecord: (record: Entry) => Promise<void> } = {
         async saveRecord(record) {
             if (demo) { setRows(rows => [...rows.filter(row => row.id !== record.id), record]); return; }
             await requestJson('/api/records', { body: record });
@@ -39,6 +39,17 @@ export function useAddAsset({ demo, editable, setRows, planning, refreshRecords 
         async savePurchase(purchase, plan) {
             if (demo) { setRows(rows => demoPurchase(rows, plan)); return; }
             await requestJson(purchase.url, { body: purchase.body });
+        },
+        /** A coin the Trade dialog saved for a trade that was then given up (lib/account-trade.ts) goes the way a deleted
+         * holding goes, only while the server still holds it as it was saved: empty, in its account. One that was never
+         * saved, or that holds anything by now, is left alone; the database refuses a holding a trade reached. */
+        async discardRecord(record) {
+            if (demo) { setRows(rows => rows.filter(row => !untouchedCoin(row, record))); return; }
+            const { records = [] } = await requestJson<{ records?: Entry[] }>('/api/records?section=assets', { method: 'GET' });
+            if (!untouchedCoin(records.find(row => row.id === record.id), record)) return;
+            await requestJson('/api/records', { method: 'DELETE', body: { id: record.id } });
+            planning.updateRecords?.(rows => rows.filter(row => row.id !== record.id));
+            refreshRecords();
         },
     };
     /** A trade inside an investment account (lib/account-trade.ts): signed in, the movement route, which reads the

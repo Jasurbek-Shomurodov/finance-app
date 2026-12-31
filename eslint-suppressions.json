@@ -152,11 +152,6 @@
       "count": 1
     }
   },
-  "components/workspace/records-table.tsx": {
-    "complexity": {
-      "count": 2
-    }
-  },
   "components/workspace/screens/budget-screen.tsx": {
     "complexity": {
       "count": 1

@@ -2,10 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import {createRenderer} from './helpers/component-tree.mjs';
-// Records here are dated in January of this year, so the clock stands on the browser tests' day: early in January they would lie ahead.
-import '../e2e/fixed-clock.mjs';
 import {loadTS} from './helpers/load-ts.mjs';
+import {fixClock} from './helpers/fixed-clock.mjs';
 
+// The payments are dated 15 January of "this year", so the file stands on one day: on the real clock they lay in the
+// future from 1 to 14 January and the totals were empty.
+fixClock();
 const {depositToday}=loadTS('lib/deposit-interest.ts');
 const today=depositToday(),year=today.slice(0,4);
 const entry=(id,kind,amount,extra={})=>({id,name:id,kind,amount,currency:'USD',frequency:'Once',date:`${year}-01-15`,notes:'',quantity:1,cost:0,rate:0,...extra});

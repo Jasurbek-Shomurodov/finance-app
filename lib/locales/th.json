@@ -3263,5 +3263,6 @@
   "You have too many connected apps. Disconnect one in Settings first.": "คุณมีแอปที่เชื่อมต่อมากเกินไป โปรดยกเลิกการเชื่อมต่อหนึ่งแอปในการตั้งค่าก่อน",
   "Exchange rates and other balance changes": "อัตราแลกเปลี่ยนและการเปลี่ยนแปลงยอดคงเหลืออื่น ๆ",
   "Goal (optional)": "เป้าหมาย (ไม่บังคับ)",
-  "The balance you want this account to reach. Its card shows how close it is.": "ยอดคงเหลือที่คุณต้องการให้บัญชีนี้ไปถึง การ์ดของบัญชีจะแสดงว่าใกล้ถึงแค่ไหนแล้ว"
+  "The balance you want this account to reach. Its card shows how close it is.": "ยอดคงเหลือที่คุณต้องการให้บัญชีนี้ไปถึง การ์ดของบัญชีจะแสดงว่าใกล้ถึงแค่ไหนแล้ว",
+  "That message is out of date.": "ข้อความนั้นล้าสมัยแล้ว"
 }

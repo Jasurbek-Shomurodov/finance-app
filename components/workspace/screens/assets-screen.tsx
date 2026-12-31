@@ -40,8 +40,8 @@ function useAccountToolsProps(onShowActivity: () => void) {
 }
 
 /** The Trade dialog's savers, read when they are used (a new coin, the trade, a price). */
-function tradeSavers(assetSavers: { saveRecord: TradeSavers['saveRecord'] }, saveTrade: TradeSavers['saveTrade'], quote: TradeSavers['quote']): TradeSavers {
- return { saveRecord: record => assetSavers.saveRecord(record), saveTrade: (movement, created) => saveTrade(movement, created), quote: record => quote(record) };
+function tradeSavers(assetSavers: Pick<TradeSavers, 'saveRecord' | 'discardRecord'>, saveTrade: TradeSavers['saveTrade'], quote: TradeSavers['quote']): TradeSavers {
+ return { saveRecord: record => assetSavers.saveRecord(record), discardRecord: async record => { await assetSavers.discardRecord?.(record); }, saveTrade: (movement, created) => saveTrade(movement, created), quote: record => quote(record) };
 }
 
 /** Target allocation: the mix the holdings aim for, once the planning read has them. */

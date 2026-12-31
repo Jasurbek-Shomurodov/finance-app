@@ -17,8 +17,13 @@ export type PerformancePoint = { date: string; invested: number; value: number }
 export type HoldingPerformance = { invested: number; value: number; gain: number; percent: number | null; points: PerformancePoint[] };
 
 /** A trade that moved units in or out of a holding (`asset_movements`): `sent` leaves the source, `received` reaches
- * the target, in units for a stock, coin, metal or vested share. */
-export type UnitMove = { source_id: string; target_id: string; sent: number; received: number; occurred_on: string };
+ * the target, in units for a stock, coin, metal or vested share. `created_at` orders the changes of one day. */
+export type UnitMove = { source_id: string; target_id: string; sent: number; received: number; occurred_on: string; created_at?: string | null };
+
+/** A change of units that is not a trade (`corporate_events`, written by `record_corporate_event`): a split leaves
+ * `numerator` new shares for every `denominator` old ones in `record_id`; a security transfer moves `quantity` units
+ * out of `record_id` into `target_id`. `created_at` is when it was saved, where the history kept it. */
+export type UnitEvent = { kind: 'split' | 'security_transfer'; record_id: string; target_id: string | null; occurred_on: string; created_at?: string | null; quantity: number; numerator: number; denominator: number };
 
 export type PerformanceInput = {
  /** The holdings to add up: one for a Tracker, an account's for its view. */
@@ -26,6 +31,8 @@ export type PerformanceInput = {
  records: readonly Entry[];
  pnl: Pick<InvestmentPnl, 'flows' | 'sales' | 'marks'>;
  movements?: readonly UnitMove[];
+ /** Splits and security transfers, which change units without a trade. */
+ unitEvents?: readonly UnitEvent[];
  /** Past closes by record (`pricesByRecord`). */
  prices?: ReadonlyMap<string, readonly PricePoint[]>;
  /** One unit's live price in the holding's own currency (`liveUnitPrice`), or null when it is not quoted. */
@@ -36,11 +43,46 @@ export type PerformanceInput = {
  convert?: (amount: number, currency: string, date: string) => number | null;
 };
 
-/** The units a holding held at the end of each day: today's quantity, less what trades after that day added. */
-export function unitsOn(record: Pick<Entry, 'id' | 'quantity'>, movements: readonly UnitMove[] = []) {
- const moves = movements.filter(move => move.source_id === record.id || move.target_id === record.id).map(move => ({ date: move.occurred_on, change: (move.target_id === record.id ? Number(move.received) : 0) - (move.source_id === record.id ? Number(move.sent) : 0) }));
+type UnitStep = { date: string; at: string; add: number; times: number };
+// A change saved without its time counts as the last of its day: a split or a transfer is refused on a day before the
+// holding's latest recorded balance, so the day's trades were on file when it was saved.
+const savedAt = (at?: string | null) => at || '~';
+
+/** One holding's changes of units, oldest first: trades and transfers add or take units, a split multiplies them. */
+function unitSteps(id: string, movements: readonly UnitMove[], events: readonly UnitEvent[]): UnitStep[] {
+ const steps: UnitStep[] = [];
+ for (const move of movements) {
+  const add = (move.target_id === id ? Number(move.received) : 0) - (move.source_id === id ? Number(move.sent) : 0);
+  if (move.source_id === id || move.target_id === id) steps.push({ date: move.occurred_on, at: savedAt(move.created_at), add, times: 1 });
+ }
+ for (const event of events) {
+  if (event.kind === 'split') {
+   const times = Number(event.numerator) / Number(event.denominator);
+   if (event.record_id === id && Number.isFinite(times) && times > 0) steps.push({ date: event.occurred_on, at: savedAt(event.created_at), add: 0, times });
+  } else if (event.record_id !== event.target_id && (event.record_id === id || event.target_id === id)) {
+   steps.push({ date: event.occurred_on, at: savedAt(event.created_at), add: event.target_id === id ? Number(event.quantity) : -Number(event.quantity), times: 1 });
+  }
+ }
+ return steps.sort((a, b) => a.date.localeCompare(b.date) || (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+}
+
+/** The units a holding held at the end of each day: today's quantity with every later change undone, newest first. A
+ * trade or a transfer after that day is taken back out; a split after it is divided back, so 10 shares before a
+ * 2-for-1 split read 10, not today's 20. A quantity changed by a direct edit left no record: nothing is guessed for it.
+ * `basis: 'today'` gives the same holding counted in today's shares (those 10 read 20), which is what a price series
+ * adjusted for splits is quoted in. */
+export function unitsOn(record: Pick<Entry, 'id' | 'quantity'>, movements: readonly UnitMove[] = [], events: readonly UnitEvent[] = [], basis: 'held' | 'today' = 'held') {
+ const steps = unitSteps(record.id, movements, events).reverse();
  const now = Number(record.quantity) || 0;
- return (date: string) => Math.max(0, moves.reduce((units, move) => move.date > date ? units - move.change : units, now));
+ return (date: string) => {
+  let units = now, split = 1;
+  for (const step of steps) {
+   if (step.date <= date) break;
+   units = units / step.times - step.add;
+   split *= step.times;
+  }
+  return Math.max(0, basis === 'today' ? units * split : units);
+ };
 }
 
 type Valuer = (date: string) => number | null;
@@ -57,7 +99,9 @@ function valuer(record: Entry, input: PerformanceInput, held: string): Valuer {
  };
  const points = input.prices?.get(record.id), live = input.live(record), latest = closeOn(points, input.today);
  if (!isHolding(record) || !points?.length || !live || !(live > 0) || !latest || !(latest > 0)) return date => date < held ? null : marked(date);
- const units = unitsOn(record, input.movements), share = ownedShare(record);
+ // The kept closes of a share are adjusted for splits (`shares:` in lib/holding-price-reader.ts), so the units they
+ // price are counted in today's shares.
+ const units = unitsOn(record, input.movements, input.unitEvents, 'today'), share = ownedShare(record);
  return date => {
   if (date < held) return null;
   const close = closeOn(points, date);

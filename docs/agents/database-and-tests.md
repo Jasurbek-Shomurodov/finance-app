@@ -24,6 +24,17 @@ A function that takes a new argument through a second signature keeps the first 
 `capture_portfolio_snapshot`), and a test that re-applies an older migration and compares every function re-applies
 the later ones that set the capability version after it (`tests/edit-linked-transactions-sql.mjs`).
 
+## Unit tests
+
+Run one test file, or a few, with `npm run test:file -- tests/<file>.mjs` (`scripts/test.mjs` with file names). Never
+with a bare `node --test`: the SQL tests (`const skip = !process.env.PGLITE_MODULE`) skip themselves without that
+variable and the run still reads as a pass. `scripts/test.mjs` and the pre-push `scripts/hook-tests.mjs` set it.
+
+A test that counts from "today" stands on a fixed day: `fixClock()` from `tests/helpers/fixed-clock.mjs`, called
+before the first read of the clock, moves the file's clock to the browser tests' day (13 March 2030, noon in Tashkent)
+or to the moment it is given. Never branch an assertion on the day of the month. To check that a test which does not
+pin its day holds on a month end, 1 January or 29 February, run it with `TEST_NOW` set (the helper's header shows how).
+
 ## Browser tests
 
 `npm run test:e2e` runs the P0 flows in Chromium (`e2e/p0.spec.mjs`, Playwright) against a production build

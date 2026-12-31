@@ -25,18 +25,20 @@
 
 /* Fields side by side (`FieldRow` / `Field`, presentation-foundation/field-row.tsx). Every control in the row is
    `--control-height` tall and the row lines them up from the bottom, so a control with no label above it (a button)
-   still shares the others' top. A field's spacing is the row's gap, never a margin of its own. */
-.field-row{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px}
-.field-row>.field{display:flex;flex-direction:column;gap:6px;flex:1 1 140px;min-width:0;margin:0;font-size:var(--type-small);font-weight:500}
+   still shares the others' top. A field's spacing is the row's gap, never a margin of its own. `--field-gap` is the
+   one distance between a field's label, control and note; a form that wants another sets the variable, never `gap`. */
+.field-row{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;--field-gap:6px}
+.field-row>.field{display:flex;flex-direction:column;gap:var(--field-gap);flex:1 1 140px;min-width:0;margin:0;font-size:var(--type-small);font-weight:500}
 .field-row>.field[data-fit]{flex:0 1 auto}
 /* A date is never cut short: its field keeps the room a full date needs. */
 .field-row>.field:has(>.date-picker-trigger){flex:0 0 auto}
 /* A long label wraps over its own control; the row lines up from the bottom, so the controls stay level. */
 .field-row>.field>.field-label{line-height:1.5;overflow-wrap:break-word}
-/* A note under a control (an amount's "Only … available") hangs below the field instead of lengthening it, so the row's
-   controls keep one bottom and one top; the row makes room for the note under itself. */
-.field-row>.field>small{font-size:var(--type-small);line-height:1.5;margin-block-end:calc(var(--type-small) * -1.5 - 6px)}
-.field-row:has(>.field>small){padding-block-end:calc(var(--type-small) * 1.5 + 6px)}
+/* A note under a control (an amount's "Only … available") is part of its field, so nothing below can sit on it,
+   stacked or side by side. The row's other fields keep the same room under their controls while a note shows, so the
+   controls still share one bottom and one top. */
+.field-row>.field>small{font-size:var(--type-small);line-height:1.5}
+.field-row:has(>.field>small)>.field:not(:has(>small)){padding-block-end:calc(var(--type-small) * 1.5 + var(--field-gap))}
 .field-row>.field>:is([data-slot=button],.date-picker-trigger,input,select,[data-slot=select-trigger]){height:var(--control-height);min-height:var(--control-height)}
 /* On touch a switch's options are 44px themselves, so in a row its edge is drawn inside them and it stays level. */
 @media(pointer:coarse){.field-row>.field>.segmented{padding-block:0;border:0;box-shadow:inset 0 0 0 1px var(--border)}.field-row>.field>.segmented>button::before{inset-block:4px}}
@@ -88,6 +90,9 @@
 /* Consistent record form rhythm, independent of global label margins. */
 .record-dialog .record-form{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;margin:0}
 .record-dialog .record-form label{min-width:0;margin:0;gap:8px;font-size:var(--type-compact);font-weight:500}
+/* A row's fields follow the form's labels, whether a field is a label or a group (a picker with its own label). */
+.record-dialog .record-form .field-row{--field-gap:8px}
+.record-dialog .record-form .field-row>.field{gap:var(--field-gap);font-size:var(--type-compact)}
 /* A field with its explanation behind an ⓘ on the label's line (HintedLabel); the control spans the row below. */
 /* The ⓘ's column keeps the ⓘ's own width at least, not the min-content of the control under it: a date picker holding a
    date is wide, and counting it squeezed the label onto two lines ("Start date"). */

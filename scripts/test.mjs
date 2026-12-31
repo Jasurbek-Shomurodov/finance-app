@@ -3,6 +3,9 @@ import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { lcovFiles, mergeLcov, percent, totals } from './lcov.mjs';
 // node scripts/test.mjs                      every test
+// node scripts/test.mjs tests/x.mjs [...]    only the named test files (`npm run test:file -- tests/x.mjs`). Use this,
+//                                            not a bare `node --test`: the SQL tests skip themselves, and still
+//                                            report a pass, unless PGLITE_MODULE is set as it is here
 // node scripts/test.mjs --integration        the integration test only
 // node scripts/test.mjs --coverage           every test, then the coverage check below
 // node scripts/test.mjs --coverage --concurrency=4
@@ -28,7 +31,10 @@ const folders=['lib','components','hooks','app'];
 const excluded='components/ui';
 
 function runTests(){
- const files=readdirSync(new URL('../tests/',import.meta.url)).filter(name=>name.endsWith('.mjs')&&(integration?name==='google-auth.mjs':name!=='google-auth.mjs')).sort().map(name=>'tests/'+name);
+ const named=process.argv.slice(2).filter(arg=>!arg.startsWith('--'));
+ const missing=named.filter(file=>!existsSync(file));
+ if(missing.length){console.error(`No such test file: ${missing.join(', ')}`);return 1;}
+ const files=named.length?named:readdirSync(new URL('../tests/',import.meta.url)).filter(name=>name.endsWith('.mjs')&&(integration?name==='google-auth.mjs':name!=='google-auth.mjs')).sort().map(name=>'tests/'+name);
  if(coverage)mkdirSync('coverage',{recursive:true});
  const measured=coverage?['--enable-source-maps','--experimental-test-coverage',...folders.map(folder=>`--test-coverage-include=${folder}/**`),`--test-coverage-exclude=${excluded}/**`,'--test-reporter=spec','--test-reporter-destination=stdout','--test-reporter=lcov','--test-reporter-destination=coverage/lcov.info']:[];
  const sharded=shard?[`--test-shard=${shard}`]:[];
