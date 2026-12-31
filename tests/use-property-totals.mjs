@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import {createRenderer} from './helpers/component-tree.mjs';
+// Records here are dated in January of this year, so the clock stands on the browser tests' day: early in January they would lie ahead.
+import '../e2e/fixed-clock.mjs';
 import {loadTS} from './helpers/load-ts.mjs';
 
 const {depositToday}=loadTS('lib/deposit-interest.ts');

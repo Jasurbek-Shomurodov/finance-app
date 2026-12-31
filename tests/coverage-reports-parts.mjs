@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { loadTS } from './helpers/load-ts.mjs';
 import { byType, createRenderer, hostModule, stubs, translate } from './helpers/component-tree.mjs';
+// Records here are dated in January of this year, so the clock stands on the browser tests' day: early in January they would lie ahead.
+import '../e2e/fixed-clock.mjs';
 
 const view = loadTS('lib/report-view.ts');
 const { rankColor } = loadTS('lib/category-colors.ts');
