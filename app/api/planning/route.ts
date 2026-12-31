@@ -1,3 +1,4 @@
+import { scheduleCurrencies, scheduleIn } from '@/lib/schedule-amounts';
 import { planningReadFilters,planningReadPlan,planningScopes,currentReviewMonth,type PlanningScope } from '@/lib/planning-reads';
 import { sharedDayRate } from '@/lib/day-rates';
 import { loadOfficialRate } from '@/lib/official-rate';
@@ -71,7 +72,7 @@ export async function GET(req?:Request){
  const dated=withViewerDayRates(data as Parameters<typeof withViewerDayRates>[0],auth,currencies);dated.catch(()=>null);
  // Payments in another currency than their schedule count in its currency at the rate of the payment's day. Counted
  // beside the loan payments below, which need nothing from it.
- const currencyOf=new Map((data.records as Entry[]).map(record=>[record.id,record.currency]));
+ const currencyOf=scheduleCurrencies(data.records as Entry[]);
  const counting=extraPayments.then(payments=>inScheduleCurrency(data.occurrences as Occurrence[],payments,currencyOf,dayRate));counting.catch(()=>null);
  // Loan repayments and mortgage payments settle a loan's monthly payment on Recurring and Upcoming payments.
  if(debts){const loans=(data.records as Entry[]).filter(record=>record.kind==='Loan'||record.kind==='Debt').map(record=>record.id);
@@ -141,8 +142,11 @@ export async function POST(req:Request){
   if(!account||!target)return Response.json({error:'Choose one of your cash accounts.'},{status:400});
   // The database refuses an over-repayment with a generic message; name the real reason, as the bot and the investment tracker do.
   if(action==='repayment'&&account.currency===target.currency&&Number(p.amount)>Number(target.amount))return Response.json({error:'Repayment cannot exceed the outstanding balance.'},{status:409});
-  // A scheduled payment is typed in the currency it arrived in; the account's needs no rate.
-  const currency=action==='occurrence'&&p.currency!==undefined?p.currency:target.currency;
+  // A scheduled payment is typed in the currency it arrived in; the account's needs no rate. One that names none is in
+  // the currency its schedule had in the month it was due (migration 187), named for the database, which knows the newest.
+  const own=action==='occurrence'?scheduleIn(target,p.date).currency:target.currency;
+  const currency=action==='occurrence'&&p.currency!==undefined?p.currency:own;
+  if(currency!==target.currency)paymentData={...value,currency};
   if(!fiatCurrency.safeParse(currency).success)return Response.json({error:'Check the account fields.'},{status:400});
   if(account.currency!==currency){
    const prior=records.find(record=>record.id===p.id&&record.account_id===account.id&&record.currency===currency&&record.date===rateDay&&record.account_currency===account.currency&&record.account_exchange_rate);
@@ -158,7 +162,7 @@ export async function POST(req:Request){
    else if(prior){rate=Number(prior.account_exchange_rate);rateDate=prior.account_rate_date!;}
    else{try{const quote=await loadOfficialRate(account.currency,currency,rateDay);rate=quote.rate;rateDate=quote.effective_date;}catch{return Response.json({error:'Historical exchange rates are unavailable.'},{status:422});}}
    if(rate!==p.exchange_rate)return Response.json({error:'The exchange rate changed. Refresh the rate and review the amounts.'},{status:409});
-   if(action==='occurrence')paymentData={...value,account_exchange_rate:rate,account_rate_date:rateDate,account_currency:account.currency};
+   if(action==='occurrence')paymentData={...value,currency:p.currency??(own===target.currency?undefined:own),account_exchange_rate:rate,account_rate_date:rateDate,account_currency:account.currency};
    else{
     // Use the same atomic dated-payment function as Tracker and mortgage payments.
     const result=await supa(action==='repayment'?'/rest/v1/rpc/record_repayment_with_fx':'/rest/v1/rpc/record_investment_with_fx',{method:'POST',body:JSON.stringify(action==='repayment'?{p_data:p,p_rate:rate,p_rate_date:rateDate,p_account_currency:account.currency,p_record_currency:target.currency}:{p_id:p.id,p_record_id:target.id,p_type:action==='mortgage'?'mortgage_payment':'withdrawal',p_date:p.date,p_amount:decimalSum([Number(p.amount),Number(p.fee??0)]),p_balance:null,p_notes:p.notes??'',p_account:account.id,p_rate:rate,p_rate_date:rateDate,p_account_currency:account.currency,p_record_currency:target.currency,p_principal:action==='mortgage'?p.amount:0,p_interest:action==='mortgage'?p.fee:0})},auth.token);
@@ -187,7 +191,7 @@ export async function POST(req:Request){
  const multiGoal=action==='goal'&&'kind' in value&&value.kind==='investment'&&'investment_targets' in value&&Array.isArray(value.investment_targets);
  const result=await supa(extra?'/rest/v1/rpc/record_occurrence_extra':multiGoal?'/rest/v1/rpc/planning_investment_goal':action==='occurrence'?'/rest/v1/rpc/planning_action_with_actual_amount':'/rest/v1/rpc/planning_action',{method:'POST',body:JSON.stringify(extra?{p_data:paymentData}:multiGoal?{p_data:value}:{p_action:action,p_data:paymentData})},auth.token);
  if(!result.ok)return postgrestFailure(result,'Could not save the operation. Please try again.',{codes:{...(multiGoal?{PGRST202:'Could not save the goal. Check that the latest migrations are installed.'}:{}),'23514':'Insufficient balance or invalid amount.','23505':'This name or payment already exists.'}});
- const event=planningEvent(action,value);if(event)queueMilestoneCheck(auth,event);
+ const event=planningEvent(action,action==='occurrence'?paymentData:value);if(event)queueMilestoneCheck(auth,event);
  return Response.json(await result.json());
  }catch{return Response.json({error:'Connection unavailable. Please try again.'},{status:503});}
 }

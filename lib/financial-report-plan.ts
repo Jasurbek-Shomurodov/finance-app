@@ -7,6 +7,7 @@ import { formatMonthYear } from './format';
 import { convertAmount, marketRates } from './market';
 import { recurringNet, recurringSummary, monthOccurrences, type RecurringItem } from './recurring';
 import { removedCategories } from './removed-categories';
+import { scheduleIn } from './schedule-amounts';
 import { runningSchedule, type Category, type Occurrence } from './planning';
 import type { WorkspacePreference } from './workspace-preferences';
 import type { Report } from './financial-report-context';
@@ -96,5 +97,5 @@ export function recurringSection(r: Report) {
  // The schedules that run this month, as the Budget rows above count them: an ended or month-archived one is in neither.
  const schedules = r.records.filter(record => runningSchedule(record, month));
  if (schedules.length) r.add('subheading', t('Recurring incomes and bills'));
- r.table(['Item', 'Amount', 'Frequency', 'End date'], schedules.map(record => [`${record.name} · ${categoryName(r, record.custom_category_id ?? record.kind)}`, money(number(r.byId.get(record.id)?.amount), record.currency), t(record.frequency), record.end_date ? r.date(record.end_date) : '']), [.4, .22, .18, .2], [1]);
+ r.table(['Item', 'Amount', 'Frequency', 'End date'], schedules.map(record => ({ record, dated: scheduleIn(record, month) })).map(({ record, dated }) => [`${record.name} · ${categoryName(r, record.custom_category_id ?? record.kind)}`, money(dated === record ? number(r.byId.get(record.id)?.amount) : dated.amount, dated.currency), t(record.frequency), record.end_date ? r.date(record.end_date) : '']), [.4, .22, .18, .2], [1]);
 }

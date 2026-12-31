@@ -1,3 +1,4 @@
+import { scheduleIn } from './schedule-amounts';
 import { depositToday } from './deposit-interest';
 import type { EarningSource } from './earning-sources';
 import { income, monthly, duplicatesAssetEstimate, assetMonthlyIncome, ownAmount, type Entry } from './finance';
@@ -78,7 +79,7 @@ export function monthlyIncomeCards(entries: Entry[], month: string, sources: Ear
  const assets = entries.filter(entry => earnsMonthly(entry, month));
  const businessIds = new Set(assets.filter(entry => entry.kind === 'Business').map(entry => entry.id));
  const propertyIds = new Set(assets.filter(entry => entry.kind === 'Property').map(entry => entry.id));
- const recurring = entries.filter(entry => income.includes(entry.kind) && !entry.source_paused && !entry.archived);
+ const recurring = entries.filter(entry => income.includes(entry.kind) && !entry.source_paused && !entry.archived).map(entry => scheduleIn(entry, month));
  const included = recurring.filter(entry => monthly(entry, month) > 0 && !duplicatesAssetEstimate(entry, businessIds, propertyIds));
  const cards: IncomeCard[] = [
   ...included.map(entry => ({ entry, amount: monthly(entry, month), asset: false, excluded: false, notes: [] as string[], received: false, receivedAmount: 0, missing: 0, paid: [] as Entry[] })),

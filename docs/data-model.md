@@ -39,6 +39,8 @@ it. The columns that matter most:
   `income_source_id`, `expense_plan_id`, `operation_id` (an account operation in `account_activity`), `movement_id`
   (an `asset_movements` row), `mortgage_payment_id`, `history_event_id`, `occurrence_record_id` /
   `occurrence_due_on` (which scheduled payment it settles), `import_key` (statement import de-duplication).
+- **Earlier amounts:** `earlier_amounts` (migration 187): what a recurring income or bill was before its amount changed,
+  `{until, amount, currency}`, oldest first; `amount` is the newest. Read through `scheduleIn` (`lib/schedule-amounts.ts`).
 - **Lifecycle:** `archived`, `archive_pauses`, `closed_on`, `source_paused`.
 
 Composite foreign keys carry `user_id` (`(id, user_id)`), so a row can never point at another owner's row.

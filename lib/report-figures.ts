@@ -1,6 +1,7 @@
 // The figures of the personal financial report, from an owner's backup. Pure: holdings are valued the way Overview values
 // them (marketEntry, net worth through lib/net-worth.ts), cash flow follows the Monthly review, and
 // lib/financial-report.ts only lays the figures out in words and tables.
+import { scheduleIn } from './schedule-amounts';
 import { unwrapSignedBackup } from './backup-envelope';
 import { isCurrency } from './currencies';
 import type { EarningSource } from './earning-sources';
@@ -140,7 +141,9 @@ export function consolidatedCashFlow(ledger: ReportLedger, flows: ReadonlyMap<st
 /** The month's expected income in one currency, as the Cash flow income cards count it (`monthlyIncomeCards`: the
  * schedules and asset estimates in that currency, a variable source's approximate amount, nothing twice). Null when an
  * active variable source in that currency has no approximate amount or a fixed one no amount: unknown, not zero. */
-export function expectedMonthlyIncome(sources: readonly EarningSource[], records: readonly Entry[], currency: string, month: string, period: { start: string; end: string }) {
+export function expectedMonthlyIncome(sources: readonly EarningSource[], saved: readonly Entry[], currency: string, month: string, period: { start: string; end: string }) {
+ // Each schedule in the amount and currency it has that month, before the currencies are told apart.
+ const records = saved.map(r => scheduleIn(r, month));
  const current = sources.filter(s => s.currency === currency && !s.archived && (!s.start_date || s.start_date <= period.end) && (!s.end_date || s.end_date >= period.start));
  if (current.some(s => s.mode === 'variable' ? !((s.approx_monthly ?? 0) > 0) : reportNumber(s.amount) === null)) return null;
  // An asset whose plans are in another currency is counted there, by its plans, never here by the estimate entered on it.

@@ -77,7 +77,7 @@ test('the saved loan shown before the reload no longer names the account it was 
  // What the save hook shows: the record without the two form-only fields, also over a copy that still had them.
  const [shown]=withSavedRecord([saved],{...saved,name:'Ali Karimov',lent_from:undefined,lent_exchange_rate:undefined});
  assert.deepEqual([shown.name,shown.lent_from,shown.lent_exchange_rate],['Ali Karimov',undefined,undefined]);
- assert.match(fs.readFileSync('components/workspace/state/use-record-save.ts','utf8'),/const shown = \{ \.\.\.record, lent_from: undefined, lent_exchange_rate: undefined \};/);
+ assert.match(fs.readFileSync('components/workspace/state/use-record-save.ts','utf8'),/const shown = \{ \.\.\.record, amount_from: undefined, lent_from: undefined, lent_exchange_rate: undefined \};/);
 });
 
 const {withTrackerRepayments,debtPaymentsFrom,paidInstallmentAmounts}=loadTS('lib/planning.ts');

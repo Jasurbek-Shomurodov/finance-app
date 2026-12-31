@@ -9,6 +9,8 @@ export const earningSourceSchema=z.object({
  amount:z.number().finite().nonnegative().max(1e15).nullable(),recurrence_days:z.number().int().min(1).max(366).nullable().optional(),frequency:z.enum(['Weekly','Fortnightly','Monthly','Yearly','Custom']).nullable(),start_date:date.nullable(),end_date:date.nullable(),
  linked_record_id:z.string().uuid().nullable().default(null),
  approx_monthly:z.number().finite().positive().max(1e15).nullable().optional(),
+ /** A saved source's new amount: the first day of the month it counts from (migration 187). */
+ amount_from:date.refine(day=>day.endsWith('-01')).optional(),
 }).superRefine((source,ctx)=>{
  if((source.frequency==='Custom')!==(source.recurrence_days!=null))ctx.addIssue({code:'custom',message:'Check the schedule interval.'});
  if(source.mode==='fixed'&&(!source.amount||!source.frequency||!source.start_date||(source.end_date&&source.end_date<source.start_date)))ctx.addIssue({code:'custom',message:'Set an amount and schedule for fixed income.'});
@@ -18,7 +20,7 @@ export const earningSourceSchema=z.object({
  if(!['Business income','Rent income'].includes(source.kind)&&source.linked_record_id)ctx.addIssue({code:'custom',message:'Choose a matching income source.'});
 });
 type DueOccurrence={record_id:string;due_on:string;status:string};
-export type EarningSource=z.infer<typeof earningSourceSchema>&{schedule_id?:string|null};
+export type EarningSource=z.infer<typeof earningSourceSchema>&{schedule_id?:string|null;/** In the editor only: the month its amount is shown for. */shown_month?:string};
 /** Whether an edit keeps a source's recorded payments valid (migration 171): the type, currency, pattern, cadence and
  * link stay, and the start date stays except that a monthly source may move to another day of its start month. */
 export function keepsRecordedPayments(original:EarningSource,source:EarningSource):boolean{

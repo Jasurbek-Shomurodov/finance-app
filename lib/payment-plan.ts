@@ -170,7 +170,10 @@ export function paymentSave(plan: PaymentPlan, draft: PaymentDraft, rate: number
  // Interest is an expense (or income) of its own, which only the repayment action records.
  if (plan.kind === 'debt' && plan.tracked && !(draft.interest > 0)) return { path: 'tracker', data: { id: draft.id, record_id: plan.target.id, type: 'withdrawal', date: draft.date, amount: draft.amount, balance: null, notes: draft.notes, account_id: draft.account_id, ...fx } };
  if (plan.kind === 'debt') return { path: 'planning', action: 'repayment', data: { ...head, date: draft.date, amount: draft.amount, fee: draft.interest, notes: draft.notes, ...fx, received: 0 } };
- return { path: 'planning', action: 'occurrence', data: { ...head, date: draft.due, paid_on: draft.date, amount: draft.amount, fee: 0, notes: draft.notes, ...(draft.currency ? { currency: draft.currency } : {}), ...fx, ...(plan.extra ? { extra: true } : {}), received: 0 } };
+ // Without a currency the server takes the schedule's in the month it was due; another due date picked in the form may be
+ // from a month with another one (lib/schedule-amounts.ts), so the currency the form showed is named.
+ const currency = draft.currency ?? (draft.due !== plan.date && plan.target.earlier_amounts?.length ? plan.target.currency : undefined);
+ return { path: 'planning', action: 'occurrence', data: { ...head, date: draft.due, paid_on: draft.date, amount: draft.amount, fee: 0, notes: draft.notes, ...(currency ? { currency } : {}), ...fx, ...(plan.extra ? { extra: true } : {}), received: 0 } };
 }
 
 /** After a payment: the next open due date of the same obligation, or null when none is left. A schedule offers its

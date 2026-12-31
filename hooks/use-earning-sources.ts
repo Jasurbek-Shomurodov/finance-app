@@ -25,7 +25,7 @@ export function useEarningSources(user:string|null,demo:boolean,revision:number,
   const result=earningSourceSchema.safeParse(demo?{...source,id:uuid,linked_record_id:source.linked_record_id&&uuid}:source);if(!result.success)throw Error('Check the income source fields.');
   const parsed=demo?{...result.data,id:source.id,linked_record_id:source.linked_record_id}:result.data,scope=owner;
   if(!scope)throw Error('Please sign in again.');
-  if(demo){const saved={...parsed,schedule_id:source.schedule_id??(source.mode==='fixed'?source.id:null)};onDemoSave(saved,sources.find(source=>source.id===saved.id));setSample([...sources.filter(row=>row.id!==source.id),saved]);}
+  if(demo){const saved={...parsed,schedule_id:source.schedule_id??(source.mode==='fixed'?source.id:null)};onDemoSave(saved,sources.find(source=>source.id===saved.id));setSample([...sources.filter(row=>row.id!==source.id),{...saved,amount_from:undefined}]);}
   else{
    const body=await requestJson<EarningSource>('/api/income-sources',{body:parsed});
    remote.update(previous=>[...previous.filter(row=>row.id!==body.id),body]);remote.invalidate();

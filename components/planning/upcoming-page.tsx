@@ -35,7 +35,7 @@ import { StickySide } from '@/components/presentation-foundation/sticky-side';
 /** The Recurring page's views, switched from tabs beside its title: the month as a list or a calendar, subscriptions and reminders. */
 export type RecurringView = 'list' | 'calendar' | 'subscriptions' | 'reminders';
 type Save = (action: string, data: unknown) => Promise<void>;
-type Props = { data: PlanningData; save: Save; /** Opens the workspace's Record payment dialog for a row of the month, or for a debt itself. */ onPay: (request: PaymentRequest) => void; currency: string; rates?: number | Record<string, number>; view: RecurringView; onView: (view: RecurringView) => void; onEdit?: (record: RecurringItem['record']) => void; /** Opens the transaction a schedule's payment was recorded as, from its details. */ onOpenPayment?: (transaction: { id: string; date: string }) => void; onAddRecurring?: (kind: RecurringKind) => void;
+type Props = { data: PlanningData; save: Save; /** Opens the workspace's Record payment dialog for a row of the month, or for a debt itself. */ onPay: (request: PaymentRequest) => void; currency: string; rates?: number | Record<string, number>; view: RecurringView; onView: (view: RecurringView) => void; onEdit?: (record: RecurringItem['record'], /** The month whose amount the form shows and a new one starts from. */ month?: string) => void; /** Opens the transaction a schedule's payment was recorded as, from its details. */ onOpenPayment?: (transaction: { id: string; date: string }) => void; onAddRecurring?: (kind: RecurringKind) => void;
  /** Archiving moves a schedule out of the month and back. */
  onArchive?: (target: ArchiveTarget, archived: boolean) => Promise<void>;
  /** Moves a schedule to Recently deleted, keeping its recorded payments in history or deleting them too. */
@@ -65,12 +65,12 @@ function ReminderGroup({ reminders, ...actions }: { reminders: DueItem[] } & Rem
 
 /** Beside the month: the day picked on the calendar with its payments, or else what is coming up after today, and under
  * it the list's review suggestions, so the column beside a long month is not left empty. */
-function RecurringSide({ picked, upcoming, categories, today, busy, recordAll, onClose, onOpen, onDay, onCalendar, onPay, onEdit, reminder, children }: { picked?: DayGroup; upcoming: DayGroup[]; categories: PlanningData['categories']; today: string; busy: boolean; recordAll: ReactNode; children?: ReactNode; onClose: () => void; onOpen: (entry: DayEntry) => void; onDay: (day: string) => void; onCalendar: () => void; onPay: (item: RecurringItem) => void; onEdit?: (record: Entry) => void; reminder: ReminderActions }) {
+function RecurringSide({ picked, upcoming, categories, today, busy, recordAll, onClose, onOpen, onDay, onCalendar, onPay, onEdit, reminder, children }: { picked?: DayGroup; upcoming: DayGroup[]; categories: PlanningData['categories']; today: string; busy: boolean; recordAll: ReactNode; children?: ReactNode; onClose: () => void; onOpen: (entry: DayEntry) => void; onDay: (day: string) => void; onCalendar: () => void; onPay: (item: RecurringItem) => void; onEdit?: (record: Entry, date?: string) => void; reminder: ReminderActions }) {
  const { t } = useLanguage();
  // A payment's ⋯ menu: Record payment as on its list row (a skipped one takes none), a maturity only dismisses its reminder.
  const menu = ({ item, reminder: due, record }: DayEntry): RowMenuItem[] => [
   ...(item && item.status !== 'skipped' ? [{ label: t('Record payment'), onSelect: () => onPay(item) }] : []),
-  ...(item && onEdit ? [{ label: t('Edit'), onSelect: () => onEdit(record) }] : []),
+  ...(item && onEdit ? [{ label: t('Edit'), onSelect: () => onEdit(record, item.date) }] : []),
   ...(due && due.type !== 'maturity' ? [{ label: t('Record payment'), onSelect: () => reminder.onPay(record) }] : []),
   ...(due?.type === 'maturity' ? [{ label: t('Dismiss reminder'), disabled: busy || due.date > today, onSelect: () => reminder.onDismiss(due) }] : []),
  ];
@@ -90,12 +90,14 @@ function RecurringFolds({ data, busy, onRestoreSkipped, onRestoreArchived }: { d
 }
 
 /** The month's incomes and bills, as a list or a calendar, with what came in and went out, and what is coming up beside it. */
-export function UpcomingPage({ data, save, onPay, currency, rates, view, onView, onEdit, onOpenPayment, onAddRecurring, onArchive, onDelete, suggestions, onFlow }: Props) {
+export function UpcomingPage({ data, save, onPay, currency, rates, view, onView, onEdit: onEditIn, onOpenPayment, onAddRecurring, onArchive, onDelete, suggestions, onFlow }: Props) {
  const { t } = useLanguage(), today = depositToday();
  const [error, setError] = useState(''), [busy, setBusy] = useState(false);
  const [month, setMonth] = useState(today.slice(0, 7));
  // The calendar opens on today's payments; picking a day shows that day's instead, closing it brings Coming up back.
  const [day, setDay] = useState<string | null>(today);
+ // A schedule edited here changes from the month shown; the months before keep their amount (lib/schedule-amounts.ts).
+ const onEdit = onEditIn && ((record: Entry, date = month) => onEditIn(record, date.slice(0, 7)));
  const items = monthOccurrences(data.records, data.occurrences, month, today, data.debtPayments);
  // Payments left open in earlier months stay at the top of every month shown until they are recorded (0 counts) or skipped, so none is forgotten. They are not that month's totals.
  const carried = carriedOverdue(data.records, data.occurrences, month, today, data.debtPayments);

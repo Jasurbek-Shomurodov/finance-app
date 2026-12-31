@@ -23,6 +23,8 @@ import { Button } from '@/components/ui/button';
 import { NativeSelect } from '@/components/ui/native-select';
 import { RecordIcon } from '@/components/presentation-foundation/record-icon';
 import { RecordNameInput } from '@/components/record-name-input';
+import { AmountFromField } from '@/components/presentation-foundation/amount-from-field';
+import { amountStart, scheduleIn } from '@/lib/schedule-amounts';
 import { AmountCurrencyFields } from '@/components/presentation-foundation/amount-currency-fields';
 import { DatePicker } from '@/components/presentation-foundation/date-picker';
 import { CashAccountField } from '@/components/cash-account-field';
@@ -57,6 +59,12 @@ function IncomeNotes({notes,onChange}:{notes:string;onChange:(notes:string)=>voi
 
 /** A name the person gave stays when the income moves to another category; one its source, plan or business gave goes with it. */
 const keptName=(editing:Entry,named:boolean):Partial<Entry>=>named?{name:editing.name}:{};
+
+/** A source reads as its schedule stands in the month of the receipt. */
+function sourceIn(source:{schedule_id?:string|null;amount:number|null;currency:string},date:string,records:readonly Entry[]){
+ const plan=records.find(row=>row.id===source.schedule_id);
+ return plan?.earlier_amounts?.length?scheduleIn(plan,date):source;
+}
 
 /** What Save is waiting for, as an English key or the load's own error; empty when it can be pressed. */
 function incomeWaiting(editing:Entry,named:boolean,planning:{loading:boolean;error:string},earningSources?:{loading:boolean;error:string}){
@@ -121,13 +129,14 @@ export function IncomeRecordForm({onSuggest,editing,setEditing,busy,save,currenc
  const categoriesLink=<Link className="panel-link" href="/settings#categories" onNavigate={leaveTo('/settings#categories')}>{t('Manage categories in Settings')}</Link>;
  const cashAccount=<CashAccountField entry={editing} records={planning.data.records} saved={original} loading={planning.loading} error={planning.error} busy={busy} problem={errors.account} onSuggest={onSuggest&&!original?account_id=>onSuggest(changedFields(editing,withAccount(editing,account_id,planning.data.records))):undefined} onChange={account_id=>setEditing(withAccount(editing,account_id,planning.data.records))}/>;
  return <form className="record-form income-form" noValidate onKeyDown={entry.shortcut} onSubmit={event=>entry.submit(event,problems)}>
-  <AmountCurrencyFields prominent amountPlaceholder={reusable?.mode==='fixed'&&editing.payment_type!=='bonus'&&reusable.currency===editing.currency&&reusable.amount!==null?formatNumber(reusable.amount,locale,0):undefined} amount={editing.amount} currency={editing.currency} currencies={currencies} savedCurrency={original?.currency} disabled={busy} error={errors.amount} label={t(salaryPlan?'Amount per occurrence':'Amount')} onAmountChange={amount=>update({amount})} onCurrencyChange={currency=>{setCurrencyChosen(true);update({currency,account_exchange_rate:null,account_rate_date:null,account_currency:null});}}/>
+  <AmountCurrencyFields prominent amountPlaceholder={reusable?.mode==='fixed'&&editing.payment_type!=='bonus'&&sourceIn(reusable,editing.date,planning.data.records).currency===editing.currency&&reusable.amount!==null?formatNumber(sourceIn(reusable,editing.date,planning.data.records).amount!,locale,0):undefined} amount={editing.amount} currency={editing.currency} currencies={currencies} savedCurrency={original?.currency} disabled={busy} error={errors.amount} label={t(salaryPlan?'Amount per occurrence':'Amount')} onAmountChange={amount=>update({amount})} onCurrencyChange={currency=>{setCurrencyChosen(true);update({currency,account_exchange_rate:null,account_rate_date:null,account_currency:null});}}/>
+  {schedule&&<AmountFromField draft={editing} stored={original} disabled={busy} onChange={amount_from=>update({amount_from})}/>}
   {simple&&earningSources&&<div className="field-with-links" data-field="source"><IncomeSourcePicker error={errors.source} value={editing.custom_category_id??editing.earning_source_id??(retained?'saved':editing.kind==='Other income'?'':'choose')} disabled={busy||earningSources.loading||!!earningSources.error||planning.loading||!!planning.error} options={[
    ...(offeredKinds('income',removed,editing.custom_category_id?undefined:editing.kind).includes('Other income')?[{id:'',name:t('Other income'),kind:'Other income'}]:[]),
    ...planning.data.categories.filter(category=>category.direction==='income').map(category=>({id:category.id,name:category.name,kind:category.id,categoryLabel:category.name})),
    ...(original&&!original.earning_source_id&&original.kind!=='Other income'?[{id:'saved',name:original.name,kind:original.kind}]:[]),
    ...(editing.earning_source_id&&!reusable?[{id:editing.earning_source_id,name:editing.name,kind:editing.kind,disabled:true}]:[]),
-   ...earningSources.sources.filter(item=>!item.archived||item.id===original?.earning_source_id).map(item=>({id:item.id,name:item.name,kind:item.kind,estimate:item.mode==='fixed'?item.amount:item.approx_monthly??null,currency:item.currency,frequency:item.frequency??(item.approx_monthly!=null?'Monthly':null),payment:planning.loading||planning.error?null:earningSourcePaymentStatus(item,editing.date,planning.data.occurrences)}))
+   ...earningSources.sources.filter(item=>!item.archived||item.id===original?.earning_source_id).map(item=>({id:item.id,name:item.name,kind:item.kind,estimate:item.mode==='fixed'?sourceIn(item,editing.date,planning.data.records).amount:item.approx_monthly??null,currency:sourceIn(item,editing.date,planning.data.records).currency,frequency:item.frequency??(item.approx_monthly!=null?'Monthly':null),payment:planning.loading||planning.error?null:earningSourcePaymentStatus(item,editing.date,planning.data.occurrences)}))
   ]} onChange={id=>{
    const item=earningSources.sources.find(source=>source.id===id);
    setSalaryPlan(false);
@@ -156,7 +165,7 @@ export function IncomeRecordForm({onSuggest,editing,setEditing,busy,save,currenc
   {!schedule&&!salaryPlan&&cashAccount}
   {schedule&&!reusable&&<ScheduleFields frequency={editing.frequency} days={editing.recurrence_days} disabled={busy} onChange={(frequency,recurrence_days)=>update({frequency,recurrence_days,account_id:null,end_date:frequency==='Once'?null:editing.end_date})}/>}
   {schedule&&!reusable&&editing.frequency==='Monthly'&&<MonthDayField date={editing.date} disabled={busy} onChange={date=>update({date})}/>}</div>
-  {editing.frequency!=='Once'&&<><label>{t('End date (optional)')}<DatePicker value={editing.end_date??''} required={false} min={editing.date} onChange={date=>update({end_date:date||null})}/></label><p className="muted">{t('{amount} {frequency} from {date}. This is a recurring plan; it does not automatically create transactions or change account balances.',{amount:formatMoney(editing.amount,editing.currency,locale),frequency:t(frequencyLabels[editing.frequency]),date:formatDate(editing.date,locale)})}</p></>}
+  {editing.frequency!=='Once'&&<><label>{t('End date (optional)')}<DatePicker value={editing.end_date??''} required={false} min={editing.date} onChange={date=>update({end_date:date||null})}/></label><p className="muted">{t('{amount} {frequency} from {date}. This is a recurring plan; it does not automatically create transactions or change account balances.',{amount:formatMoney(editing.amount,editing.currency,locale),frequency:t(frequencyLabels[editing.frequency]),date:formatDate(amountStart(editing,original),locale)})}</p></>}
   {schedule&&!salaryPlan&&cashAccount}
   <ScheduledPaymentField schedules={schedules} value={editing.occurrence_record_id} saved={!!original?.occurrence_record_id} disabled={busy||planning.loading} onChange={schedule=>update(scheduleChoice({...editing,name:nameField.value},schedule,currencies,currencyChosen))}/>
   {planning.error&&<InlineError message={t(planning.error)}/>}

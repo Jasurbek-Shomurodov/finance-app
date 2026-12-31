@@ -2,11 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import ts from 'typescript';
-import {income,expenses,scheduleDates,archivedIn} from '../lib/finance.ts';
+import {income,expenses,scheduleDates,archivedIn,scheduleIn} from '../lib/finance.ts';
 import {depositToday} from '../lib/deposit-interest.ts';
 const source=ts.transpileModule(fs.readFileSync('lib/planning.ts','utf8').replace(/^import .*;\n/gm,'').replace(/export /g,''),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
 import * as days from '../lib/calendar-days.ts';
-const {upcomingPayments}=new Function('income','expenses','depositToday','scheduleDates','shiftDay','archivedIn',source+';return {upcomingPayments};')(income,expenses,depositToday,scheduleDates,days.shiftDay,archivedIn);
+const {upcomingPayments}=new Function('income','expenses','depositToday','scheduleDates','shiftDay','archivedIn','scheduleIn',source+';return {upcomingPayments};')(income,expenses,depositToday,scheduleDates,days.shiftDay,archivedIn,scheduleIn);
 import {parseCSV,mapCSV,exportCSV,FINANCE_RECORD_CSV_COLUMNS} from '../lib/csv.ts';
 import {loadTS} from './helpers/load-ts.mjs';
 // category-colors imports the business palette, so it loads through loadTS rather than natively.

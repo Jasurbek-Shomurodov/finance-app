@@ -1,4 +1,5 @@
 import { budgetKey, income, expenses, type Entry } from './finance';
+import { scheduleIn } from './schedule-amounts';
 import { chooseSchedule, type Category } from './planning';
 import type { NameMatch } from './record-names';
 import { newestRecordFirst } from './record-dates';
@@ -41,7 +42,9 @@ export function recentCategories(records: readonly Entry[], direction: Direction
 /** Choosing the schedule a blank payment settles fills its amount in the schedule's own currency when that is one of
  * the person's currencies; an amount already typed, or a currency the person picked (`keepCurrency`), keeps its
  * currency (it counts at the day's rate). */
-export function scheduleChoice(payment: Entry, schedule: Entry | null, currencies: readonly string[], keepCurrency = false): Partial<Entry> {
+export function scheduleChoice(payment: Entry, chosen: Entry | null, currencies: readonly string[], keepCurrency = false): Partial<Entry> {
+ // What the schedule comes to in the payment's own month.
+ const schedule = chosen && scheduleIn(chosen, payment.occurrence_due_on ?? payment.date);
  const switchCurrency = !!schedule && !keepCurrency && !(payment.amount > 0) && payment.currency !== schedule.currency && currencies.includes(schedule.currency);
  const base = switchCurrency ? { ...payment, currency: schedule.currency } : payment;
  return { ...(switchCurrency ? { currency: schedule.currency, account_exchange_rate: null, account_rate_date: null, account_currency: null } : {}), ...chooseSchedule(base, schedule) };

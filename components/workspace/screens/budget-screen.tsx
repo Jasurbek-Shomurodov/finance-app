@@ -22,6 +22,7 @@ import { useDisplayOrder } from '@/hooks/use-display-order';
 import { useOwnerResource } from '@/hooks/use-owner-resource';
 import { useInsightHistory } from '@/hooks/use-subscriptions';
 import { appliesToFutureMonths, budgetCategories, budgetHistory, budgetReadRange, budgetRows, budgetRowsForMode, flexBucketCategory, flexBucketKey, flexBucketRollover, goalContribution, isFlexibleCategory, knownPlan, leftToBudget, monthActuals, monthsBetween, recalculationTargets, sectionGroups, type BudgetCategory, type BudgetRow } from '@/lib/budget';
+import { scheduleIn } from '@/lib/schedule-amounts';
 import { categoryBills, firstRecentPayment, flexPlan, plannedIn, type PlanSource } from '@/lib/budget-schedules';
 import { shiftMonth } from '@/lib/calendar-days';
 import { depositMonth, depositToday } from '@/lib/deposit-interest';
@@ -92,7 +93,7 @@ export function BudgetScreen() {
  // in this category at this month's planned amount (else what it spent), starting at the first of the payments already
  // made month after month, which then settle it. A built-in kind starts today: it is too broad to take a history.
  // The category's running bills, as Budget and Recurring count them (`categoryBills`): one at most for a custom category.
- const billsOf = (row: BudgetRow) => categoryBills(planning.data.records, row.key);
+ const billsOf = (row: BudgetRow) => categoryBills(planning.data.records, row.key).map(bill => scheduleIn(bill, month));
  const makeRecurring = (row: BudgetRow) => {
   const kind = row.custom ? 'Other expense' : row.key as Entry['kind'], custom = row.custom ? row.key : null;
   addCashFlow(kind, 'Monthly', { name: name(row), amount: Math.round(row.budget || row.actual), custom_category_id: custom, date: (custom && firstRecentPayment(data.records, custom, today)) || today });
@@ -140,7 +141,7 @@ export function BudgetScreen() {
   {view === 'month' && ready && !workspacePreferences.error && <div id="watchlists" className="budget-watchlists"><SpendingWatchlists data={planning.data} owner={user} demo={demo} revision={reload} month={forecastMonth} splits={splits} today={today} currency={currency} currencies={preferencesData.currencies} market={market} preferences={workspacePreferences}/></div>}
   <ErrorPopup message={order.error}/>
   {editing && <CategorySettingsDialog category={editing.category} figures={editing.figures} month={month} currency={currency} onSave={budget.saveCategory} onClose={() => setEditing(null)}/>}
-  {viewing && <CategoryDetailsDialog row={rows.find(row => row.key === viewing.key) ?? viewing} history={historyOf(viewing.key)} data={data} splits={splits} bills={viewing.direction === 'expense' ? billsOf(viewing) : []} month={month} today={today} currency={currency} rates={rates} onEditBill={readOnly ? undefined : bill => { setViewing(null); editRecord(bill); }} onClose={() => setViewing(null)}/>}
+  {viewing && <CategoryDetailsDialog row={rows.find(row => row.key === viewing.key) ?? viewing} history={historyOf(viewing.key)} data={data} splits={splits} bills={viewing.direction === 'expense' ? billsOf(viewing) : []} month={month} today={today} currency={currency} rates={rates} onEditBill={readOnly ? undefined : bill => { setViewing(null); editRecord(bill, month); }} onClose={() => setViewing(null)}/>}
   {settingsOpen && <BudgetSettingsDialog mode={budget.state.mode} applyForward={budget.state.applyForward} onSave={budget.saveSettings} onRecalculate={recalculate} canRecalculate={ready} onClose={() => setSettingsOpen(false)}/>}
  </div>;
 }

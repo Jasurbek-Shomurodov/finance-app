@@ -1,3 +1,4 @@
+import { scheduleIn } from './schedule-amounts';
 import { shiftMonth } from './calendar-days';
 import { monthly, income, ownAmount, interestKinds, interestCompounding, duplicatesAssetEstimate, assetPlans, type Entry } from './finance';
 import { capitalizedInterest, copiesCapitalizedInterest, type HistoryEvent } from './investment-history';
@@ -68,7 +69,7 @@ export function incomeHistory(records:Entry[],events:HistoryEvent[],incomeRecord
    const plans=amount>0?assetPlans(incomeRecords,record,month):[];
    if(plans.length)for(const plan of plans)addEstimate(record,monthly(plan,month),plan.currency);else addEstimate(record,amount);
   }
-  for(const entry of incomeRecords)if(income.includes(entry.kind)&&!duplicatesAssetEstimate(entry,businessIds,propertyIds))addEstimate(entry,monthly(entry,month));
+  for(const entry of incomeRecords)if(income.includes(entry.kind)&&!duplicatesAssetEstimate(entry,businessIds,propertyIds))addEstimate(entry,monthly(entry,month),scheduleIn(entry,month).currency);
   const estimatedTotal=Object.values(expected).reduce((sum,amount)=>sum+amount,0);
   return {expected,estimatedTotal,estimateMissing};
  };

@@ -1,6 +1,7 @@
 import { daysBetween, monthDays, monthEnd, shiftDay } from './calendar-days';
 import { archivedIn, scheduleDates, income, type Entry } from './finance';
 import { addEntered, amountIn, type Money } from './money';
+import { scheduleCurrencies, scheduleCurrency, scheduleIn } from './schedule-amounts';
 import { installmentDates, installmentsFrom, isRecurringCashFlow, laterPayments, paidInstallmentAmounts, paidInstallmentMonths, scheduleAssets, scheduleStart, settledOccurrences, type DebtPayment, type Occurrence } from './planning';
 
 export type RecurringStatus = 'paid' | 'skipped' | 'due' | 'overdue';
@@ -34,10 +35,10 @@ export function occurrencesBetween(records: Entry[], occurrences: Occurrence[], 
  // What was actually recorded for each settled occurrence (0 when nothing came), counted only in its schedule's
  // currency: the read converts payments made in another currency; one it could not convert stays unknown.
  const byId = new Map(records.map(record => [record.id, record]));
- const currencyOf = new Map(records.map(record => [record.id, record.currency]));
+ const currencyOf = scheduleCurrencies(records);
  const recorded = new Map<string, number | null>();
- const record = (key: string, scheduleId: string, payment: { amount: number | null; currency?: string }) => {
-  const currency = currencyOf.get(scheduleId);
+ const record = (key: string, { record_id, due_on }: Occurrence, payment: { amount: number | null; currency?: string }) => {
+  const currency = scheduleCurrency(currencyOf, record_id, due_on);
   recorded.set(key, payment.amount === null ? null : currency && payment.currency ? amountIn({ amount: payment.amount, currency: payment.currency }, currency) : Number(payment.amount));
  };
  const paidOn = new Map<string, string>();
@@ -45,7 +46,7 @@ export function occurrencesBetween(records: Entry[], occurrences: Occurrence[], 
   const transaction = item.status !== 'paid' ? undefined : item.transaction ?? (item.transaction_id ? byId.get(item.transaction_id) : undefined);
   if (!transaction) continue;
   const key = item.record_id + ':' + item.due_on;
-  record(key, item.record_id, transaction);
+  record(key, item, transaction);
   if (transaction.date) paidOn.set(key, transaction.date);
  }
  // Later payments add to what the first one recorded: totalled by the read, or found among the loaded records.
@@ -62,7 +63,9 @@ export function occurrencesBetween(records: Entry[], occurrences: Occurrence[], 
    if (archivedIn(record, date.slice(0, 7))) continue;
    const key = record.id + ':' + date;
    const done = status.get(key) === 'dismissed' ? 'skipped' : settled.has(key) ? 'paid' : null;
-   items.push({ key, record, date, status: done ?? (date < today ? 'overdue' : 'due'), direction: income.includes(record.kind) ? 'income' : 'expense', amount: Number(record.amount), recorded: done === 'paid' ? recorded.get(key) : undefined, entered: done === 'paid' ? entered.get(key) ?? undefined : undefined, paidOn: done === 'paid' ? paidOn.get(key) : undefined });
+   // Each month reads as the schedule stood then: a changed amount leaves the months before it alone.
+   const dated = scheduleIn(record, date);
+   items.push({ key, record: dated, date, status: done ?? (date < today ? 'overdue' : 'due'), direction: income.includes(record.kind) ? 'income' : 'expense', amount: Number(dated.amount), recorded: done === 'paid' ? recorded.get(key) : undefined, entered: done === 'paid' ? entered.get(key) ?? undefined : undefined, paidOn: done === 'paid' ? paidOn.get(key) : undefined });
   }
  }
  // A loan month counts what its payments actually paid: a $450 payment does not settle a $1,600 installment in full.

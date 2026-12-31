@@ -34,6 +34,7 @@ export { HistoryChart, type HistoryPoint } from './history-chart';
 export { ChartGradient, chartAxis, chartBar, chartColors, chartDonut, chartDot, chartGrid, chartHeight, chartLegend, chartLine, chartMargin, chartSankey, chartTooltip, chartValueAxis, groupedBar, guideLine, intervalLabel, leadArea, leadColor, leadLine, netLine, seriesColor, moneyTick, monthLabel, monthTick, plannedBar, plannedGroupedBar, recordedBar, referenceLine, sankeyNodeRadius, sideBar, sideGrid, stackTop, toneColor } from './chart';
 export { RowMenu, type RowMenuItem } from './row-menu';
 export { MonthDayField } from './month-day-field';
+export { AmountFromField } from './amount-from-field';
 export { DeleteButton } from './delete-button';
 export { AssetCard } from './asset-card';
 export { AssetIcon } from './asset-icon';

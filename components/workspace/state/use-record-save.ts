@@ -8,6 +8,7 @@ import { resolveIncomeSource } from '@/lib/income-sources';
 import type { Category, Occurrence } from '@/lib/planning';
 import { applyRecordChange, lendFromAccount, withSavedRecord } from '@/lib/record-balance';
 import { anotherEntry, businessMoveFrom, cashAccountProblem, debtDatesProblem, demoBusinessShare, demoScheduleLink, expenseName, recordSaveProblem } from '@/lib/record-save';
+import { scheduleToSave } from '@/lib/schedule-amounts';
 import { depositToday } from '@/lib/deposit-interest';
 import { savedRecord } from '@/lib/record-table';
 import { isLinkedTransaction } from '@/lib/linked-transactions';
@@ -34,9 +35,11 @@ export type RecordSaveInput = {
 export function useRecordSave(input: RecordSaveInput) {
     const { demo, rows, setRows, editing, setEditing, deleting, setDeleting, setBusy, setError, fail, planning } = input;
     /** The record as it is sent: a blank expense named, its exchange rate and income source filled in, a new debt dated. */
-    function recordToSave(editing: Entry, rate: number, converted: boolean, lentRate: number) {
+    function recordToSave(draft: Entry, rate: number, converted: boolean, lentRate: number) {
         // A saved record carries its revision, also one opened from a screen with its own read (Transactions).
-        const stored=savedRecord(editing.id,rows,planning.data.records,editing);
+        const stored=savedRecord(draft.id,rows,planning.data.records,draft);
+        // A schedule's new amount counts from its month; one the form only showed changes nothing.
+        const editing=scheduleToSave(draft,stored);
         const earningPatch=editing.earning_source_id?resolveEarningSource(editing,input.sources,stored):{};
         const incomeSourcePatch=editing.income_source_id?resolveIncomeSource(editing,planning.data.records):{};
         const name=expenseName(editing,planning.data.categories.find(category=>category.id===editing.custom_category_id)?.name,editing.kind);
@@ -64,12 +67,12 @@ export function useRecordSave(input: RecordSaveInput) {
             if(move)record.business_id=move.from;
             const datesProblem=debtDatesProblem(record);
             if(datesProblem)throw Error(datesProblem);
-            if (demo) { const lent=lendFromAccount(rows,record); setRows(withAssetIncomePlans(applyRecordChange(lent.rows,lent.rows.find(row=>row.id===record.id),lent.loan),input.sources)); }
+            if (demo) { const lent=lendFromAccount(rows,record); setRows(withAssetIncomePlans(applyRecordChange(lent.rows,lent.rows.find(row=>row.id===record.id),{...lent.loan,amount_from:undefined}),input.sources)); }
             else {
                 await requestJson('/api/records', { body: record });
                 // The lists show the change now; the reload that follows takes a few seconds.
                 // The account a loan was linked to is not part of the record: kept on the shown copy, the next edit would ask to link it again.
-                const shown = { ...record, lent_from: undefined, lent_exchange_rate: undefined };
+                const shown = { ...record, amount_from: undefined, lent_from: undefined, lent_exchange_rate: undefined };
                 planning.updateRecords?.(records => withSavedRecord(records, shown));
                 setRows(previous => previous.some(row => row.id === shown.id) ? withSavedRecord(previous, shown) : previous);
                 input.refreshRecords();

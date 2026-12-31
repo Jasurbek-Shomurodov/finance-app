@@ -1,4 +1,5 @@
 import { convertMoney } from './money';
+import { scheduleCurrency } from './schedule-amounts';
 import type { ExtraPayment, Occurrence } from './planning';
 import { sharedDayRate, type DayRate } from './day-rates';
 
@@ -11,8 +12,8 @@ export async function inScheduleCurrency(occurrences: Occurrence[], payments: Ex
  const shared = sharedDayRate(rate);
  const quote = (from: string, to: string, date: string) => shared(from, to, date).then(value => value, () => null);
  /** The payment as money in its schedule's currency, or unchanged when it already is, or no rate converts it. */
- const counted = async <T extends { amount: number | null; currency?: string; date?: string }>(payment: T, scheduleId: string): Promise<T> => {
-  const to = currencyOf.get(scheduleId), from = payment.currency;
+ const counted = async <T extends { amount: number | null; currency?: string; date?: string }>(payment: T, scheduleId: string, due: string): Promise<T> => {
+  const to = scheduleCurrency(currencyOf, scheduleId, due), from = payment.currency;
   if (!to || !from || from === to || !payment.date || payment.amount === null) return payment;
   const value = await quote(from, to, payment.date);
   const money = convertMoney({ amount: payment.amount, currency: from }, to, () => value);
@@ -20,8 +21,8 @@ export async function inScheduleCurrency(occurrences: Occurrence[], payments: Ex
   return money ? { ...payment, ...money, entered: { amount: payment.amount, currency: from } } : payment;
  };
  const [converted, later] = await Promise.all([
-  Promise.all(occurrences.map(async item => item.transaction ? { ...item, transaction: await counted(item.transaction, item.record_id) } : item)),
-  Promise.all(payments.map(payment => counted(payment, payment.occurrence_record_id))),
+  Promise.all(occurrences.map(async item => item.transaction ? { ...item, transaction: await counted(item.transaction, item.record_id, item.due_on) } : item)),
+  Promise.all(payments.map(payment => counted(payment, payment.occurrence_record_id, payment.occurrence_due_on))),
  ]);
  return { occurrences: converted, payments: later };
 }

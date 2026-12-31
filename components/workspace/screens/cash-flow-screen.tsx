@@ -57,7 +57,7 @@ export function CashFlowScreen() {
  const showIncome = () => { setTab('Income'); setAddingSource(false); };
  // A row of Income this month opens what it is: a payment its details, a schedule or an earning asset its form, and a
  // source estimated by the month the Income tab, where sources are edited.
- const openIncome = ({ entry }: IncomeCardRow) => entry.id.startsWith('source:') ? showIncome() : entry.frequency === 'Once' ? setViewing(storedRecord(entry)) : editRecord(entry);
+ const openIncome = ({ entry }: IncomeCardRow) => entry.id.startsWith('source:') ? showIncome() : entry.frequency === 'Once' ? setViewing(storedRecord(entry)) : editRecord(entry, forecastMonth);
  const mortgages = <MonthlyMortgagePayments records={demo?rows:planning.data.records} loading={planning.loading} error={planning.error} onPay={record => { openPayment({ record }); }} onEdit={editRecord}/>;
  // This month's budget on the Spending tab, as on Budget: spending categories against their limits.
  const budgetCard = !transactionTools.loading && !transactionTools.error ? <BudgetCard owner={user} demo={demo} revision={reload} budget={budget} data={planning.data} currency={currency} market={market} splits={transactionTools.data.splits}/> : null;

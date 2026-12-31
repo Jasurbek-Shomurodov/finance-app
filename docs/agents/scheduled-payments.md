@@ -64,6 +64,13 @@ name, amount or date that happens to match (migration 119).
   category, within bills or within incomes (migration 175; its payments keep their own);
   a bill never becomes an income, and the cadence may not change.
   `tests/schedule-day-sql.mjs` covers this.
+- A changed amount counts from a month on; the months before keep theirs (the user's rule of 31 December 2026, migration
+  187). `amount` is the newest and `earlier_amounts` what came before; anything that shows or adds a schedule for a month or
+  a due date reads it through `scheduleIn(schedule, month)` (`lib/schedule-amounts.ts`), never `record.amount`. Editing
+  opens the amount of the month on screen (`editRecord(record, month)`), and once it differs the form shows New amount from
+  (`AmountFromField`), starting at that month; the schedule's first month changes every month. The save sends `amount_from`;
+  the trigger `keep_earlier_amounts` keeps the list on every path, from this month when no month is named. Incomes, income
+  sources and bills share it. `tests/schedule-amounts.mjs` and `tests/schedule-amounts-sql.mjs` cover this.
 - A fixed income source follows the same rule (migration 171): its dialog locks a saved source's start date and
   offers Day of the month for a monthly one; `save_income_source` lets a source with payments move to another day
   of its start month and change its end date, and `move_schedule_day` moves its receipts' `earning_due_on` too.

@@ -1,6 +1,7 @@
 import { budgetAmountFor, type BudgetAmount } from './budget';
 import { budgetKey, expenses, income, type Entry } from './finance';
 import { convertAmount } from './market';
+import { scheduleIn } from './schedule-amounts';
 import { activeSchedule } from './planning';
 
 type Rates = number | Record<string, number> | undefined;
@@ -19,6 +20,6 @@ export function categoryPlan(key: string, direction: 'income' | 'expense', sourc
  const kinds = direction === 'income' ? income : expenses;
  return {
   budget: saved ? convertAmount(Number(saved.amount), saved.currency, source.currency, source.rates) : undefined,
-  schedules: source.records.filter(record => activeSchedule(record) && kinds.includes(record.kind) && budgetKey(record) === key),
+  schedules: source.records.filter(record => activeSchedule(record) && kinds.includes(record.kind) && budgetKey(record) === key).map(record => scheduleIn(record, source.month)),
  };
 }

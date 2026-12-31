@@ -135,6 +135,9 @@ export function marketEntry(entry: Entry, currency: Entry['currency'], market: M
   const amount = (unitQuote !== null ? convertAmount(unitQuote, 'USD', currency, rates) : null) ?? convertAmount(entry.amount, entry.currency, currency, rates);
   const cost = convertAmount(entry.cost, entry.currency, currency, rates);
   const estimatedMonthlyIncome = convertAmount(entry.estimated_monthly_income ?? 0, entry.currency, currency, rates);
+  // A schedule's earlier amounts are read month by month beside this one, so they are in the same currency too.
+  const earlier = entry.earlier_amounts?.map(item => ({ until: item.until, currency, amount: convertAmount(Number(item.amount), item.currency, currency, rates) }));
+  if (earlier?.some(item => item.amount === null)) return null;
   // Never mix currencies when the exchange-rate feed is unavailable.
-  return amount === null || cost === null || estimatedMonthlyIncome === null ? null : { ...entry, amount, cost, currency, payment_principal: entry.payment_principal == null ? undefined : convertAmount(Number(entry.payment_principal), entry.currency, currency, rates)!, payment_interest: entry.payment_interest == null ? undefined : convertAmount(Number(entry.payment_interest), entry.currency, currency, rates)!, estimated_monthly_payment: convertAmount(entry.estimated_monthly_payment ?? 0, entry.currency, currency, rates)!, estimated_monthly_income: estimatedMonthlyIncome };
+  return amount === null || cost === null || estimatedMonthlyIncome === null ? null : { ...entry, ...(earlier ? { earlier_amounts: earlier as Entry['earlier_amounts'] } : {}), amount, cost, currency, payment_principal: entry.payment_principal == null ? undefined : convertAmount(Number(entry.payment_principal), entry.currency, currency, rates)!, payment_interest: entry.payment_interest == null ? undefined : convertAmount(Number(entry.payment_interest), entry.currency, currency, rates)!, estimated_monthly_payment: convertAmount(entry.estimated_monthly_payment ?? 0, entry.currency, currency, rates)!, estimated_monthly_income: estimatedMonthlyIncome };
 }

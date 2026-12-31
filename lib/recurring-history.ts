@@ -16,8 +16,9 @@ export type ScheduleMonth = { month: string; scheduled: number; recorded: number
 
 /** A schedule's track record over `months` months: month by month, the totals, and each occurrence up to this month, newest first.
  * The window starts no earlier than the schedule's first month; months it cannot fill before then are replaced with the months
- * ahead, which show only what is scheduled (like Income over time). Totals and the payment list stop at this month. */
-export function scheduleTrack(schedule: RecurringItem, data: ScheduleData, today: string, months: number) {
+ * ahead, which show only what is scheduled (like Income over time). `convert` brings an amount of a month the schedule was
+ * in another currency into this one; one it cannot convert is missing. Totals and the payment list stop at this month. */
+export function scheduleTrack(schedule: RecurringItem, data: ScheduleData, today: string, months: number, convert: (amount: number, from: string) => number | null = () => null) {
  const current = today.slice(0, 7), first = firstMonth(schedule, data, today);
  const window = shiftMonth(current, -(months - 1));
  const start = first > window ? first : window, end = shiftMonth(start, months - 1);
@@ -27,15 +28,18 @@ export function scheduleTrack(schedule: RecurringItem, data: ScheduleData, today
  const points: ScheduleMonth[] = monthsBetween(start, end).map(month => ({ month, scheduled: 0, recorded: 0 }));
  const byMonth = new Map(points.map(point => [point.month, point]));
  let recorded = 0, scheduled = 0, missing = 0;
+ const own = (item: RecurringItem, amount: number) => item.record.currency === schedule.record.currency ? amount : convert(amount, item.record.currency);
  for (const item of items) {
   const month = item.date.slice(0, 7), point = byMonth.get(month);
   if (!point || item.status === 'skipped') continue;
-  point.scheduled += item.amount;
-  if (month <= current) scheduled += item.amount;
+  const planned = own(item, item.amount);
+  if (planned === null) { missing++; continue; }
+  point.scheduled += planned;
+  if (month <= current) scheduled += planned;
   if (item.status !== 'paid') continue;
   // A payment no rate converts into the schedule's currency (`recorded` null) is counted as missing, never at the scheduled amount.
   if (item.recorded === null) { missing++; continue; }
-  const value = item.recorded ?? item.amount; point.recorded += value; recorded += value;
+  const value = own(item, item.recorded ?? item.amount) ?? 0; point.recorded += value; recorded += value;
  }
  const settledMonths = points.filter(point => point.recorded > 0).length;
  return {

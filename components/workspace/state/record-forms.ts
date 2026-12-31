@@ -5,7 +5,8 @@ import type { HoldingAccount } from '@/lib/holding-accounts';
 import { depositToday } from '@/lib/deposit-interest';
 import { freshEntry as fresh } from '@/lib/record-save';
 import { offeredChoice } from '@/lib/removed-categories';
-import type { Category } from '@/lib/planning';
+import { isRecurringCashFlow, type Category } from '@/lib/planning';
+import { scheduleDraft } from '@/lib/schedule-amounts';
 import type { AssetStart } from './use-add-asset';
 
 export type RecordFormsInput = {
@@ -52,15 +53,17 @@ export function recordForms({ editable, setError, setRecordKinds, setEditing, se
         setError(''); setRecordKinds(holdingAccountId ? [kind] : ['Cash','Deposit']);
         setEditing({...fresh(),kind,is_investment:kind==='Cash'&&account?.kind==='Cash',currency:account&&preferredCurrencies.includes(account.currency)?account.currency:currency,holding_account_id:holdingAccountId??null});
     };
-    /** Opens a record's form; a scheduled income source and a mortgage payment open their own forms instead. */
-    const editRecord = (record: Entry) => {
+    /** Opens a record's form; a scheduled income source and a mortgage payment open their own forms instead. A schedule
+     * opens as it stood in `month`, the one on screen (this month without one), and a new amount starts there. */
+    const editRecord = (record: Entry, month = depositToday().slice(0, 7)) => {
         const source=sources.find(source=>source.schedule_id===record.id);
         if(!editable())return;
-        if(source){setEditingIncomeSource(source);return;}
+        if(source){setEditingIncomeSource({ ...source, shown_month: month });return;}
         setError('');
         if(record.mortgage_payment_id){setEditingPayment(storedRecord(record));return;}
         setRecordKinds(income.includes(record.kind) ? income : expenses.includes(record.kind) ? expenses : assetRecordKinds.includes(record.kind) ? assetRecordKinds : lendingRecordKinds);
-        setEditing(storedRecord(record));
+        const stored = storedRecord(record);
+        setEditing(isRecurringCashFlow(stored) ? scheduleDraft(stored, month) : stored);
     };
     /** Recurring's Add recurring › Income: the income source form, already a fixed schedule. */
     const addRecurringIncome = () => { if (!editable()) return; setError(''); setEditingIncomeSource(newEarningSource(currency, 'fixed', depositToday())); };

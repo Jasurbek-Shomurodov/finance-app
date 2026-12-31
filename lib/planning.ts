@@ -4,6 +4,7 @@ import type { HoldingAccount } from './holding-accounts';
 import { daysBetween, monthEnd, shiftDay, shiftMonth, withMonthDay } from './calendar-days';
 import { depositToday } from './deposit-interest';
 import { addEntered, amountIn, type Money } from './money';
+import { scheduleCurrency, scheduleIn } from './schedule-amounts';
 import { sharedDayRate, type DayRate } from './day-rates';
 export type Category = {id:string;name:string;direction:'income'|'expense'};
 export type InvestmentTarget = {holding_account_id:string;asset_kind:'Stock'|'Crypto';asset_symbol:string;target:number;monthly_contribution?:number|null};
@@ -19,7 +20,7 @@ export function laterPayments(occurrences:Occurrence[],payments:ExtraPayment[],c
  const totals=new Map<string,number|null>();
  for(const payment of payments){
   if(!payment.occurrence_record_id||!payment.occurrence_due_on||(payment.id&&first.has(payment.id)))continue;
-  const key=payment.occurrence_record_id+':'+payment.occurrence_due_on,currency=currencyOf?.get(payment.occurrence_record_id);
+  const key=payment.occurrence_record_id+':'+payment.occurrence_due_on,currency=scheduleCurrency(currencyOf,payment.occurrence_record_id,payment.occurrence_due_on);
   const amount=currency&&payment.currency?amountIn({amount:payment.amount,currency:payment.currency},currency):Number(payment.amount);
   const total=totals.has(key)?totals.get(key)!:0;
   totals.set(key,total===null||amount===null?null:total+amount);
@@ -164,7 +165,7 @@ export function openPaymentSchedules(records:Entry[],occurrences:Occurrence[],pa
  const offered=anyCategory?records.filter(record=>activeSchedule(record)&&!!payment.kind&&income.includes(record.kind)===income.includes(payment.kind)):paymentSchedules(records,payment);
  if(!offered.length)return [];
  const open=new Set(upcomingPayments(records,occurrences,payment.date,monthEnd(payment.date)).filter(item=>item.type==='scheduled').map(item=>item.record.id));
- return offered.filter(record=>open.has(record.id));
+ return offered.filter(record=>open.has(record.id)).map(record=>scheduleIn(record,payment.date));
 }
 /** The due date a payment on `date` settles, as the database's `scheduled_payment_due` picks it (the sample workspace's
  * copy): an open date of the payment's own month, else last month's, else the recorded date of its own month nearest the
@@ -198,7 +199,7 @@ export function upcomingPayments(records:Entry[],occurrences:Occurrence[],today=
   if(!record.date||record.source_paused||record.archived)continue;
   const recurring=isRecurringCashFlow(record);
   const start=scheduleStart(record,assetsById);
-  const add=(date:string,type:DueItem['type'])=>{const key=record.id+':'+date;if(!archivedIn(record,date.slice(0,7))&&date>=start&&date<=end&&!settled.has(key))result.push({key,record,date,type,overdue:date<today,amount:record.amount});};
+  const add=(date:string,type:DueItem['type'])=>{const key=record.id+':'+date;if(!archivedIn(record,date.slice(0,7))&&date>=start&&date<=end&&!settled.has(key)){const dated=scheduleIn(record,date);result.push({key,record:dated,date,type,overdue:date<today,amount:dated.amount});}};
   if(recurring){
    for(const date of scheduleDates(record,start,end))add(date,'scheduled');
   }else if(record.amount>0&&['Loan','Debt','Mortgage','Money lent',...interestKinds].includes(record.kind))add(record.date,interestKinds.includes(record.kind)?'maturity':'repayment');

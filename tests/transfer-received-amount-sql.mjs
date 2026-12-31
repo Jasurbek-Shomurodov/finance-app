@@ -23,7 +23,7 @@ async function database(){
 }
 test('migration 185 is in setup.sql, moves the schema version and is safe to re-run',async()=>{
  assert.ok(setup.includes(migration));
- assert.match(fs.readFileSync('lib/database-capabilities.ts','utf8'),/requiredSchemaVersion = 186/);
+ assert.match(fs.readFileSync('lib/database-capabilities.ts','utf8'),/requiredSchemaVersion = 187/);
  const {db}=await database();
  try{assert.equal((await db.query('SELECT finance_capabilities() AS c')).rows[0].c.schema_version,185);}finally{await db.close();}
 });

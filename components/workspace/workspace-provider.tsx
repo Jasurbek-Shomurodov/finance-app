@@ -23,6 +23,7 @@ import { marketRates } from '@/lib/market';
 import { useClosing } from '@/components/workspace/state/use-closing';
 import { usePortfolioSnapshots } from '@/hooks/use-portfolio-snapshots';
 import { useMarket } from '@/hooks/use-market';
+import { withEarlierAmounts } from '@/lib/schedule-amounts';
 import { type Entry, normalizeEntry, kinds, income, expenses, estimatedCashFlow } from '@/lib/finance';
 import { storedEntry } from '@/lib/record-table';
 import { planPayment, type PaymentRequest } from '@/lib/payment-plan';
@@ -98,7 +99,7 @@ function useWorkspaceState() {
     const earningSources=useEarningSources(user,demo,reload,refreshRecords,(source,original)=>{
         if(original&&rows.some(row=>row.earning_source_id===source.id||row.income_source_id===source.schedule_id)&&!keepsRecordedPayments(original,source))throw Error('Keep the type, currency and schedule compatible with recorded payments.');
         const schedule=sourceSchedule(source);
-        setRows(previous=>schedule?[...previous.filter(row=>row.id!==schedule.id),schedule]:previous.map(row=>row.id===source.schedule_id?{...row,source_paused:true}:row));
+        setRows(previous=>schedule?[...previous.filter(row=>row.id!==schedule.id),withEarlierAmounts(schedule,previous.find(row=>row.id===schedule.id),source.amount_from,depositToday())]:previous.map(row=>row.id===source.schedule_id?{...row,source_paused:true}:row));
     },legacyEarningSources(rows));
     const workspacePreferences=useWorkspacePreferences(user,demo,reload);
     useSectionWarmup(user,demo,section,reload);

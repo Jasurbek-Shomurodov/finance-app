@@ -24,6 +24,8 @@ import { frequencyLabels } from '@/lib/finance';
 import { selectTransactionCategory } from '@/lib/transaction-categories';
 import { PaymentForm } from '@/components/payments/payment-form';
 import { planPayment } from '@/lib/payment-plan';
+import { AmountFromField } from '@/components/presentation-foundation/amount-from-field';
+import { amountStart } from '@/lib/schedule-amounts';
 import { AmountCurrencyFields } from '@/components/presentation-foundation/amount-currency-fields';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -77,6 +79,7 @@ function CategoryAmount({form}:{form:ExpenseContext}){
  return <>   {schedule&&<RecordNameInput label={t('Name')} entry={editing} rows={planning.data.records} original={original} placeholder={t('e.g. Rent or internet subscription')} error={form.errors.name} onChange={name=>update({name})}/>}
    <BillChoice form={form}/>
    <AmountCurrencyFields prominent amount={editing.amount} currency={editing.currency} currencies={currencies} savedCurrency={savedCurrency} disabled={busy} error={form.errors.amount} onAmountChange={amount=>update({amount})} onCurrencyChange={currency=>{form.setCurrencyChosen(true);update({currency,account_exchange_rate:null,account_rate_date:null,account_currency:null});}}/>
+   {schedule&&<AmountFromField draft={editing} stored={original} disabled={busy} onChange={amount_from=>update({amount_from})}/>}
    {mode==='expense'&&<div className="field-with-links"><GroupedPicker label={t('Category')} placeholder={t('Other expense')} searchLabel={t('Search categories')} allLabel={t('All categories')} emptyText={t('No matching records')} groups={['builtin','added']} groupLabel={group=>t(group==='builtin'?'Built-in categories':'Your categories')} value={editing.custom_category_id??editing.kind} disabled={busy||planning.loading||!!planning.error} onChange={choose}
      items={[...kinds.map(kind=>({id:kind as string,name:t(kind),group:'builtin',badge:<CategoryIcon kind={kind} size="sm"/>})),...added.map(category=>({id:category.id,name:category.name,group:'added',badge:<CategoryIcon kind={category.name} size="sm"/>}))]}/>
     <RecentCategories keys={recent} value={editing.custom_category_id??editing.kind} label={label} disabled={busy||planning.loading||!!planning.error} onChoose={choose}/>
@@ -103,7 +106,7 @@ function DateDetails({form}:{form:ExpenseContext}){
    <div className="form-grid"><label>{t(editing.frequency==='Once'?'Record date':'Start date')}<DatePicker value={editing.date} disabled={started} max={editing.frequency==='Once'?today():undefined} onChange={date=>update({date})}/></label>{schedule?<><ScheduleFields frequency={editing.frequency} days={editing.recurrence_days} disabled={busy} onChange={(frequency,recurrence_days)=>update({frequency,recurrence_days})}/>{editing.frequency==='Monthly'&&<MonthDayField date={editing.date} disabled={busy} onChange={date=>update({date})}/>}</>:<CashAccountField entry={editing} records={planning.data.records} saved={original} loading={planning.loading} error={planning.error} busy={busy} problem={form.errors.account} onSuggest={form.onSuggest&&!original?account_id=>form.onSuggest?.(changedFields(editing,withAccountAndOwner(editing,account_id,planning.data.records,household))):undefined} onChange={account_id=>setEditing(withAccountAndOwner(editing,account_id,planning.data.records,household))}/>}</div>
    {planning.error&&<p className="error" role="alert">{t(planning.error)}</p>}
    <PaymentNameDetails form={form}/>
-   {editing.frequency!=='Once'&&<p className="muted">{t('{amount} {frequency} from {date}. This is a recurring plan; it does not automatically create transactions or change account balances.',{amount:formatMoney(editing.amount,editing.currency,locale),frequency:t(frequencyLabels[editing.frequency]),date:sharedFormatDate(editing.date,locale)})}</p>}</>;
+   {editing.frequency!=='Once'&&<p className="muted">{t('{amount} {frequency} from {date}. This is a recurring plan; it does not automatically create transactions or change account balances.',{amount:formatMoney(editing.amount,editing.currency,locale),frequency:t(frequencyLabels[editing.frequency]),date:sharedFormatDate(amountStart(editing,original),locale)})}</p>}</>;
 }
 /** The optional details, folded away: the business or property it is for (one choice), an end date and notes. */
 function OptionalDetails({form}:{form:ExpenseContext}){
