@@ -4,6 +4,15 @@
   "buildCommand": "npx next build --webpack",
   "devCommand": "npx next dev --port 5000",
   "outputDirectory": ".next",
+  "routes": [
+    {
+      "src": "^/(assistant|accounts|transactions|income-expenses|reports|budget|upcoming|goals|assets|loans-debts|recently-deleted|settings|sign-in|auth|connect)(/.*)?$",
+      "has": [
+        { "type": "header", "key": "user-agent", "value": ".*(GPTBot|ClaudeBot|anthropic-ai|[Mm]eta-[Ee]xternal[Aa]gent|FacebookBot|Bytespider|TikTokSpider|CCBot|Amazonbot|Google-CloudVertexBot|Reflectionbot|cohere-training|A[Ii]2Bot|Diffbot|AhrefsBot|SemrushBot|MJ12bot|DotBot|BLEXBot|DataForSeoBot|Barkrowler|omgili|ImagesiftBot|Timpibot).*" }
+      ],
+      "mitigate": { "action": "deny" }
+    }
+  ],
   "crons": [
     {
       "path": "/api/cron/portfolio-snapshots",

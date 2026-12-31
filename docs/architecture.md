@@ -16,6 +16,7 @@ Start at [the docs index](README.md).
 | Telegram bot | A webhook route plus a conversation engine | `app/api/telegram/`, `lib/telegram-*`, `lib/telegram-bot/`, `lib/telegram-flow/` |
 | Assistant | Claude through the Anthropic SDK, answering from a snapshot of the workspace | `app/api/assistant/route.ts`, `lib/assistant.ts` |
 | Hosting | Vercel (production build `next build --webpack`); Cloudflare optional in front | `vercel.json`, `VERCEL.md`, `docs/cloudflare.md` |
+| Crawler rules | A firewall rule refuses the named AI-training and SEO crawlers on the private screens, before the app runs; the landing page and legal pages stay open to them | `vercel.json` `routes`, `tests/crawler-rules.mjs` |
 
 A second build path (Vinext on Cloudflare Workers through `wrangler`, `npm run build` / `npm start`) exists for the
 "Sites" runtime; production is the Vercel build.
