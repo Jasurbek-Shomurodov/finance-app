@@ -17,6 +17,19 @@ export function niceAxis(values:readonly number[],count=5):{domain:[number,numbe
  return {domain:[ticks[0],ticks.at(-1)!],ticks};
 }
 
+/** The axis of a path towards `target`, from zero: round ticks, then the target itself. A path that ends a little over
+ * the target (4.01 of 4) does not open another step above it; one that goes well past keeps round ticks to its end.
+ * Units can be fractions, so the steps may be too. */
+export function targetAxis(values:readonly number[],target:number,count=5):{domain:[number,number];ticks:number[]}{
+ const top=Math.max(target,...values.filter(Number.isFinite)),reach=top<=target*1.1?target:top;
+ const rough=reach/Math.max(1,count-1),magnitude=10**Math.floor(Math.log10(rough));
+ const step=[1,2,2.5,5,10].map(factor=>factor*magnitude).find(candidate=>candidate>=rough*(1-1e-9))!;
+ const ticks=[target];
+ for(let index=0;index*step<=reach*(1+1e-9);index++){const tick=Number((index*step).toPrecision(12));if(Math.abs(tick-target)>=step*.499)ticks.push(tick);}
+ ticks.sort((a,b)=>a-b);
+ return {domain:[0,Math.max(top,ticks.at(-1)!)],ticks};
+}
+
 // A value axis that starts exactly at `floor` (the value a chart's main line opens on), so that line begins in the
 // bottom-left corner. Round ticks continue above it, none closer than half a step to the floor. A line that falls
 // below the floor lowers the axis to its lowest value, so every line is shown in full.

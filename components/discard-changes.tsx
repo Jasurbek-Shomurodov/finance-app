@@ -18,8 +18,12 @@ export function useDraftDialog(value:{id:string}|null,onClose:()=>void,busy=fals
  if(baseline.key!==key)setBaseline({key,serialized});
  return useDiscardChanges(!!value&&baseline.key===key&&baseline.serialized!==serialized,onClose,busy);
 }
-// Page forms use the same prompt as dialogs. Capture before the router handles links. The guard is a new object each
+// Page forms use the same prompt as dialogs. A button that swaps the form for another (a goal card in the planner) says
+// so with `data-leaves-form` and is asked about like a link. Capture before the router handles links. The guard is a new object each
 // render, so the listener reaches it through an effect event and is attached once per dirty stretch, not once per render.
+// Set while a press the person confirmed is repeated. Shared by every guard on the page: two changed forms (a goal's plan
+// and a scenario) ask once, rather than each asking again about the other's repeated press.
+const confirmed={current:false};
 export function useUnsavedNavigation(dirty:boolean){
  const guard=useDiscardChanges(dirty,()=>{});
  const request=useEffectEvent((action:()=>void)=>guard.request(action));
@@ -27,6 +31,9 @@ export function useUnsavedNavigation(dirty:boolean){
   if(!dirty)return;
   const navigate=(event:MouseEvent)=>{
    if(event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+   if(confirmed.current)return;
+   const swap=event.target instanceof Element?event.target.closest<HTMLElement>('[data-leaves-form]'):null;
+   if(swap){event.preventDefault();event.stopPropagation();request(()=>{confirmed.current=true;try{swap.click();}finally{confirmed.current=false;}});return;}
    const link=event.target instanceof Element?event.target.closest('a'):null;
    if(!link||link.target==='_blank'||link.hasAttribute('download')||!link.href||link.href.startsWith(window.location.href.split('#')[0]+'#'))return;
    event.preventDefault();event.stopPropagation();request(()=>window.location.assign(link.href));

@@ -17,6 +17,10 @@ export function formatRate(rate: number, locale: string) {
   return size >= 100 ? formatNumber(rate, locale, 2) : size >= 1 ? formatNumber(rate, locale, 4) : formatNumber(Number(rate.toPrecision(6)), locale, 12);
 }
 
+/** Units held of a coin or share as people read them: 0.174721, 3.8253, 28,775.51. Rounded like a rate; the stored
+ * quantity and anything typed into a field keep their eight decimals. */
+export const formatQuantity = formatRate;
+
 /** A share or rate as a percentage, using the locale digits and one decimal by default. Unknown values show an em dash. */
 /** Pass `minimumFractionDigits` when percentages sit in a column, so "2.0%" lines up under "12.2%". */
 export function formatPercent(value: number, locale: string, maximumFractionDigits = 1, minimumFractionDigits = 0) {

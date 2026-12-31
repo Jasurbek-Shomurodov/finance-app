@@ -358,8 +358,19 @@
 .goals-split>.goal-funding-panel{grid-area:funding}
 .goals-split:not(:has(>.goal-detail)){grid-template-columns:minmax(0,1fr);grid-template-areas:"list" "funding"}
 @container content (max-width:900px){.goals-split{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-template-areas:"list" "detail" "funding"}}
-.goal-planner-pick{display:flex;align-items:center;gap:10px;font-size:var(--type-small);font-weight:500}
-.goal-planner-pick [data-slot=native-select-wrapper]{width:auto;min-width:220px}
+/* The planner's goals as a row of cards: they share the width while they fit, then scroll sideways with Previous and Next. */
+.goal-carousel{display:flex;align-items:center;gap:8px;min-width:0}
+.goal-carousel>ul{display:flex;flex:1;gap:12px;min-width:0;margin:0;padding:3px;list-style:none;position:relative;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:none}
+.goal-carousel>ul>li{display:flex;flex:1 0 min(300px,86%);max-width:460px;scroll-snap-align:center}
+.goal-carousel-card{display:flex;flex:1;align-items:center;gap:14px;min-width:0;padding:14px 16px;border:1px solid var(--border);border-radius:var(--radius-card);background:var(--card);color:inherit;font:inherit;text-align:start;cursor:pointer;transition:border-color .15s}
+.goal-carousel-card:hover{border-color:color-mix(in srgb,var(--foreground) 24%,var(--border))}
+.goal-carousel-card[aria-current]{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 6%,var(--card))}
+.goal-carousel-card:focus-visible{outline:2px solid var(--ring);outline-offset:1px}
+.goal-carousel-card .progress-track{margin-top:2px}
+.goal-carousel-card .progress-track[data-status=at_risk]>*{background:var(--caution)}
+[dir=rtl] .goal-carousel>[data-slot=button]>svg{transform:scaleX(-1)}
+/* On a phone the row is swiped and the next card's edge shows there is more, so the arrows give their room to the cards. */
+@container content (max-width:560px){.goal-carousel>[data-slot=button]{display:none}}
 .goal-rows{display:flex;flex-direction:column;margin:4px 0 0;padding:0;list-style:none}
 .goal-row{display:flex;align-items:center;gap:4px;margin-inline:-12px;padding-inline:4px;border-radius:var(--radius-control);background:var(--card)}
 .goal-row+.goal-row{border-top:1px solid var(--hairline)}

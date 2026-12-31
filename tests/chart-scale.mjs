@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {evenTimeTicks,flooredAxis,niceAxis,spreadLabels} from '../lib/chart-scale.ts';
+import {evenTimeTicks,flooredAxis,niceAxis,spreadLabels,targetAxis} from '../lib/chart-scale.ts';
 test('money axes use round ticks and never show negative values for non-negative data',()=>{
  assert.deepEqual(niceAxis([49645,3105952]),{domain:[0,4000000],ticks:[0,1000000,2000000,3000000,4000000]});
  assert.deepEqual(niceAxis([148480,901509]).ticks,[0,250000,500000,750000,1000000]);
@@ -68,4 +68,14 @@ test('time axis labels are whole days spread evenly from the first to the last, 
  assert.deepEqual(evenTimeTicks(at('2026-11-23'),at('2026-11-23'),5),[at('2026-11-23')]);
  assert.deepEqual(evenTimeTicks(NaN,1,5),[]);
  assert.equal(evenTimeTicks(at('2026-01-01'),at('2026-11-23'),3).length,3);
+});
+
+test('a goal path axis closes on the target: a plan ending just over it opens no further step',()=>{
+ // 4.01 of 4 BTC once drew an axis up to 8.
+ assert.deepEqual(targetAxis([.17472129,4.01145631],4),{domain:[0,4.01145631],ticks:[0,1,2,3,4]});
+ assert.deepEqual(targetAxis([0,28775.5],30000),{domain:[0,30000],ticks:[0,10000,20000,30000]});
+ assert.deepEqual(targetAxis([.1],.5).ticks,[0,.2,.4,.5],'fractional units keep fractional steps');
+ const far=targetAxis([1,40],4);
+ assert.ok(far.ticks.includes(4)&&far.ticks.length<=7&&far.domain[1]>=40,'a plan far past the target stays readable: '+far.ticks);
+ for(const target of [1e-8,.3,1.5,7,36,41,1e12]){const {domain,ticks}=targetAxis([target*.2,target*1.04],target);assert.ok(ticks.includes(target)&&ticks.length<=7&&domain[1]<=target*1.1,String(target));assert.deepEqual([...ticks].sort((a,b)=>a-b),ticks);}
 });

@@ -7,11 +7,13 @@ test('investment projection is visible without opening a disclosure; only explan
  const {InvestmentGoalPlan}=loadTS('components/planning/investment-goal-plan.tsx',{
   react:{...React,useId:()=> 'plan',useState:initial=>[typeof initial==='function'?initial():initial,()=>{}]},
   '@/components/language-provider':{useLanguage:()=>({t:key=>key,locale:'en-US'})},
+  '@/components/discard-changes':{useUnsavedNavigation:()=>null},
+  '@/hooks/use-portfolio-history':{usePortfolioHistory:()=>({history:null})},
  });
  const tree=InvestmentGoalPlan({
   goal:{id:'goal',name:'BTC goal',kind:'investment',holding_account_id:'wallet',asset_kind:'Crypto',asset_symbol:'BTC',target:4,target_date:'2030-12-01',monthly_contribution:.08},
   data:{records:[],holdingAccounts:[{id:'wallet',name:'Wallet',kind:'Crypto',currency:'USD'}]},
-  today:'2026-09-18',currency:'USD',market:null,save:async()=>{},onEdit(){},
+  today:'2026-09-18',owner:'owner',demo:false,revision:0,currency:'USD',market:null,save:async()=>{},onEdit(){},
  });
  let charts=0,methods=0;
  function visit(node,collapsed=false){

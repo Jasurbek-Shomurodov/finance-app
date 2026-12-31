@@ -2,6 +2,10 @@ import type { Goal, InvestmentTarget, PlanningData } from './planning';
 import { instrumentFor } from './market';
 import { projectGoal } from './goal-projection';
 import { wholeUp } from './decimal-amounts';
+import { addMonths } from './calendar-days';
+import { unitsOn, type UnitMove } from './holding-performance';
+import type { Entry } from './finance';
+import type { HistoryEvent } from './investment-history';
 
 export function investmentGoalProgress(goal:Goal,data:Pick<PlanningData,'records'|'holdingAccounts'>){
  const account=data.holdingAccounts?.find(item=>item.id===goal.holding_account_id&&item.kind===goal.asset_kind);
@@ -43,4 +47,25 @@ export function investmentGoalStatus(target:number,current:number|null,plan:Retu
  if(!plan)return 'Set a target date';
  const tolerance=Number.EPSILON*Math.max(1,target,plan.projected)*8;
  return plan.projected+tolerance>=target?'On track with this plan':'Below target with this plan';
+}
+
+/** A split or a security transfer changes units without a trade; `record_corporate_event` opens its history note so. */
+const unitChange=/^(Stock split|Security transfer)\. /;
+/** What the target's account held of its coin or share on each day it changed, oldest first, ending today. It starts
+ * with the first day the holding is on record, at most a year back as on the goal's Overview: a goal keeps no creation
+ * date. A holding sold or closed since still counts on the days it was held. Units before a split or a security transfer
+ * cannot be worked back from trades, so the past starts at the latest one. Empty when nothing was held before today. */
+export function investmentGoalHistory(target:Pick<InvestmentTarget,'holding_account_id'|'asset_kind'|'asset_symbol'>,records:readonly Entry[],movements:readonly UnitMove[],events:readonly Pick<HistoryEvent,'record_id'|'occurred_on'|'notes'>[],today:string):{date:string;held:number}[]{
+ const holdings=records.filter(record=>record.holding_account_id===target.holding_account_id&&record.kind===target.asset_kind&&instrumentFor(record)?.symbol===target.asset_symbol).map(record=>{
+  const moved=movements.filter(move=>move.source_id===record.id||move.target_id===record.id).map(move=>move.occurred_on);
+  const from=[record.opened_on||record.date,...moved].filter(Boolean).sort()[0]??today;
+  const known=events.filter(event=>event.record_id===record.id&&unitChange.test(event.notes??'')).map(event=>event.occurred_on).sort().at(-1)??'';
+  return {from,moved,known,units:unitsOn(record,movements)};
+ });
+ const first=holdings.map(holding=>holding.from).sort()[0];
+ if(!first||first>=today)return [];
+ const start=[first,addMonths(today,-12),...holdings.map(holding=>holding.known)].sort().at(-1)!;
+ if(start>=today)return [];
+ const days=[...new Set([start,...holdings.flatMap(holding=>[holding.from,...holding.moved]),today])].filter(day=>day>=start&&day<=today).sort();
+ return days.map(date=>({date,held:Math.round(holdings.reduce((sum,holding)=>date<holding.from?sum:sum+holding.units(date),0)*1e8)/1e8}));
 }

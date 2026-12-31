@@ -114,3 +114,10 @@ test('CF-048: the goals surplus counts variable income sources like the monthly 
  assert.equal(goalFinancials(records,'2026-09','USD',null,{sources:[{...sources[0],currency:'EUR'}]}).surplus,null,'MONEY-008: a source no rate converts leaves the surplus unknown, never too low');
  assert.equal(goalFinancials(records,'2026-09','USD',null,{sources:[{...sources[0],currency:'EUR',archived:true}]}).surplus,1000,'an archived source is neither counted nor missing');
 });
+
+test('the planner picks its goal from a carousel of cards that show the same figures as the list',()=>{
+ const page=fs.readFileSync('components/planning/goals-page.tsx','utf8'),carousel=fs.readFileSync('components/planning/goal-carousel.tsx','utf8');
+ assert.match(page,/visible\.length>1&&<GoalCarousel goals=\{visible\} selected=\{active\.id\} onSelect=\{setSelected\} summary=\{summaryOf\}\/>/);
+ assert.match(page,/className="goal-row-main"[^\n]*\n\s*\{summaryOf\(goal\)\}/);
+ assert.match(carousel,/data-leaves-form=\{goal\.id === selected \? undefined : ''\}/,'an unsaved plan is asked about before another goal replaces it');
+});

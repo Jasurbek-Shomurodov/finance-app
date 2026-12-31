@@ -59,12 +59,37 @@ test('the page-form guard attaches its document listener once per dirty stretch,
   assert.equal(added.filter(item=>item.type==='click').length,1,'three dirty renders attach one capture-phase listener');
   assert.equal(added[0].capture,true);assert.deepEqual(removed,[]);
   // The listener still reaches the latest guard: a plain link click is held behind the prompt instead of leaving.
-  const link={target:'',href:'https://app.local/transactions',hasAttribute:()=>false,closest:()=>link};
+  const link={target:'',href:'https://app.local/transactions',hasAttribute:()=>false,closest:selector=>selector==='a'?link:null};
   const element=class{};globalThis.Element=element;Object.setPrototypeOf(link,element.prototype);
   let prevented=0;added[0].callback({defaultPrevented:false,button:0,target:link,preventDefault:()=>prevented++,stopPropagation:()=>{}});
   assert.equal(prevented,1);assert.equal(render(true).props.open,true,'the discard prompt opens');
   assert.deepEqual(added.filter(item=>typeof item==='string'),[],'nothing navigated yet');
+  render(true).props.setOpen(false);render(true);
+  // A button that swaps the form (a goal card) is held the same way, and pressed again once the person discards.
+  let presses=0;const press=()=>added[0].callback({defaultPrevented:false,button:0,target:card,preventDefault:()=>prevented++,stopPropagation:()=>{}});
+  const card={closest:selector=>selector==='[data-leaves-form]'?card:null,click:()=>{const before=prevented;press();if(prevented===before)presses++;}};Object.setPrototypeOf(card,element.prototype);
+  press();assert.equal(prevented,2);assert.equal(presses,0,'the goal does not change before the answer');
+  render(true).props.discard();assert.equal(presses,1,'discarding repeats the press, once and unasked');
   render(false);assert.deepEqual(removed,['click'],'a clean form removes the listener once');
+ }finally{globalThis.window=previousWindow;globalThis.document=previousDocument;delete globalThis.Element;}
+});
+test('two changed forms ask once before a goal card replaces them, never in a loop',()=>{
+ const previousWindow=globalThis.window,previousDocument=globalThis.document,listeners=[];
+ // One fake renderer per form, over one loaded module, as two forms of a page share it.
+ let slots,cursor=0,effects=[];
+ const hooks={...React,useState(initial){const own=slots,index=cursor++;if(!(index in own))own[index]=initial;return [own[index],value=>{own[index]=typeof value==='function'?value(own[index]):value;}];},useRef(initial){const index=cursor++;return slots[index]??(slots[index]={current:initial});},useEffect(effect){const index=cursor++;if(!slots[index]){slots[index]=true;effects.push(effect);}},useEffectEvent:callback=>callback};
+ const {useUnsavedNavigation:runNavigationGuard}=loadTS('components/discard-changes.tsx',{...overrides,react:hooks,'@/components/ui/alert-dialog':{}});
+ globalThis.window={addEventListener(){},removeEventListener(){},location:{href:'https://app.local/goals'}};
+ globalThis.document={addEventListener:(type,callback)=>listeners.push(callback),removeEventListener(){}};
+ const element=class{};globalThis.Element=element;
+ try{
+  const forms=[[],[]],render=form=>{slots=form;cursor=0;const result=runNavigationGuard(true);while(effects.length)effects.shift()();return result;};
+  forms.forEach(render);
+  let switched=0;
+  const card=Object.setPrototypeOf({closest:selector=>selector==='[data-leaves-form]'?card:null,click(){const event={defaultPrevented:false,button:0,target:card,preventDefault(){event.defaultPrevented=true;},stopPropagation(){}};for(const listener of listeners)listener(event);if(!event.defaultPrevented)switched++;}},element.prototype);
+  card.click();assert.equal(switched,0);assert.deepEqual(forms.map(form=>render(form).props.open),[true,false],'one prompt');
+  render(forms[0]).props.discard();
+  assert.equal(switched,1,'the goal changes after one answer');assert.deepEqual(forms.map(form=>render(form).props.open),[false,false]);
  }finally{globalThis.window=previousWindow;globalThis.document=previousDocument;delete globalThis.Element;}
 });
 test('account security clears the persistent workspace session before navigating after a password change',async context=>{

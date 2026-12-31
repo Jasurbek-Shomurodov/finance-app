@@ -41,6 +41,7 @@ import { GoalForecast, GoalSetupFlow, InvestmentGoalPlan } from './goals-lazy';
 import type { ForecastBudget } from '@/lib/budget-forecast';
 import { goalCurrency as measuredIn, goalCurrentValue, goalFinancials, goalStatus, goalSummary } from '@/lib/goal-projection';
 import { GoalSummaryRow } from './goal-summary-row';
+import { GoalCarousel } from './goal-carousel';
 import { savingsDefaults } from '@/lib/goal-setup';
 import { depositToday } from '@/lib/deposit-interest';
 import { marketRates, type MarketData } from '@/lib/market';
@@ -100,6 +101,13 @@ export function GoalsPage({preferences,owner,demo,revision,onSaved,data,save,cur
  const plannerFor=(id:string)=>{setSelected(id);setView('planner');};
  // Picking a goal shows it in the panel beside the list (under it on a narrow screen).
  const pick=(goal:Goal)=>{setSelected(goal.id);globalThis.requestAnimationFrame?.(()=>document.querySelector('.goal-detail')?.scrollIntoView({block:'nearest',behavior:scrollBehavior()}));};
+ /** A goal's cover, figures and progress: a row of the list and a card of the planner's carousel. */
+ const summaryOf=(goal:Goal)=>{
+  const holdings=goal.kind==='investment'?investmentRow(goal,data,locale,t):null;
+  const currency=goalCurrency(goal),account=accounts.find(account=>account.id===goal.account_id)??holdings?.account,current=goalCurrentValue(goal,totals.get(currency)?.netWorth??null),money=(n:number)=>show(n,currency);
+  const {percent,status}=holdings??progressOf(goal,current,today);
+  return <GoalSummaryRow emoji={goalEmoji(goal,!!holdings?.crypto)} name={goal.name} status={status} percent={percent} amount={holdings?holdings.amount:current===null?'—':money(current)} meta={<>{goal.target_date?formatDate(goal.target_date,locale):t('No target date')}{account&&<> · {account.name}</>}</>} detail={holdings?holdings.detail:t('{percent} of {amount}',{percent:percent===null?'—':formatPercent(percent,locale,0),amount:money(goal.target)})}/>;
+ };
  return <>
   <PageHeader title={t('Goals')} tabs={<Segmented className="page-tabs" as="nav" label={t('Goals')} options={[{value:'overview',label:t('Overview')},{value:'planner',label:t('Goal planner')},{value:'history',label:t('History')}]} value={view} onChange={setView}/>}><Button onClick={()=>setSetup(true)}><Plus size={17} aria-hidden="true"/>{t('Add goal')}</Button></PageHeader>
   <ErrorPopup message={order.error}/>
@@ -110,17 +118,12 @@ export function GoalsPage({preferences,owner,demo,revision,onSaved,data,save,cur
     {(archivedCount>0||archived)&&<Segmented label={t('Show archived goals')} options={[{value:'active',label:t('Active')},{value:'archived',label:t('Archived')}]} value={archived?'archived':'active'} onChange={value=>{setArchived(value==='archived');setSelected('');}}/>}
    </PanelTitle>
    {!visible.length?<EmptyState icon={<Target aria-hidden="true"/>} title={t('What are you working toward?')} description={t('Set a target amount and date, then explore how monthly investments can get you there.')}><Button onClick={()=>setSetup(true)}><Plus size={17} aria-hidden="true"/>{t('Add goal')}</Button></EmptyState>
-   :<SortableList id="goal-order" items={visible.map(goal=>goal.id)} disabled={order.disabled} nameOf={id=>visible.find(goal=>goal.id===id)?.name??''} onMove={(id,target)=>{setSelected(active?.id??'');void order.reorder(id,target,visible.map(goal=>goal.id));}}><ul className="goal-rows">{visible.map(goal=>{
-    const holdings=goal.kind==='investment'?investmentRow(goal,data,locale,t):null;
-    const currency=goalCurrency(goal),account=accounts.find(account=>account.id===goal.account_id)??holdings?.account,current=goalCurrentValue(goal,totals.get(currency)?.netWorth??null),money=(n:number)=>show(n,currency);
-    const {percent,status}=holdings??progressOf(goal,current,today);
-    return <SortableItem key={goal.id} id={goal.id} label={goal.name} as="li" className={'goal-row'+(active?.id===goal.id?' is-selected':'')}>
+   :<SortableList id="goal-order" items={visible.map(goal=>goal.id)} disabled={order.disabled} nameOf={id=>visible.find(goal=>goal.id===id)?.name??''} onMove={(id,target)=>{setSelected(active?.id??'');void order.reorder(id,target,visible.map(goal=>goal.id));}}><ul className="goal-rows">{visible.map(goal=><SortableItem key={goal.id} id={goal.id} label={goal.name} as="li" className={'goal-row'+(active?.id===goal.id?' is-selected':'')}>
      <button type="button" className="goal-row-main" aria-current={active?.id===goal.id||undefined} onClick={()=>pick(goal)}>
-      <GoalSummaryRow emoji={goalEmoji(goal,!!holdings?.crypto)} name={goal.name} status={status} percent={percent} amount={holdings?holdings.amount:current===null?'—':money(current)} meta={<>{goal.target_date?formatDate(goal.target_date,locale):t('No target date')}{account&&<> · {account.name}</>}</>} detail={holdings?holdings.detail:t('{percent} of {amount}',{percent:percent===null?'—':formatPercent(percent,locale,0),amount:money(goal.target)})}/>
+      {summaryOf(goal)}
      </button>
      <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="goal-row-menu" aria-label={t('Actions for {name}',{name:goal.name})}><MoreHorizontal size={18} aria-hidden="true"/></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem onSelect={()=>plannerFor(goal.id)}>{t('Goal planner')}</DropdownMenuItem><DropdownMenuItem onSelect={()=>open(goal)}>{t('Edit goal')}</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
-    </SortableItem>;
-   })}</ul></SortableList>}
+    </SortableItem>)}</ul></SortableList>}
   </section>
   {/* The chosen goal in the panel beside the list; what is free for goals under the list. */}
   {active&&(active.kind==='investment'?<InvestmentGoalDetail goal={active} items={investmentGoalItems(active,data).map(item=>({target:item.target,current:item.progress?.current??null}))} meta={[...new Set(investmentGoalItems(active,data).map(item=>item.progress?.account.name).filter(Boolean))].join(' · ')||t('Stock / crypto accumulation')} onEdit={()=>open(active)} onPlanner={()=>plannerFor(active.id)}/>
@@ -129,8 +132,8 @@ export function GoalsPage({preferences,owner,demo,revision,onSaved,data,save,cur
   </div>}
   {view==='planner'&&(active?<>
    {/* The planner works on the goal chosen in Overview; with several goals it is switched here too. */}
-   {visible.length>1&&<label className="goal-planner-pick">{t('Goal')}<NativeSelect value={active.id} onChange={event=>setSelected(event.target.value)}>{visible.map(goal=><option key={goal.id} value={goal.id}>{goal.name}</option>)}</NativeSelect></label>}
-   <div className="goal-planner-destination" role="region" aria-label={t('Goal planner')}>{active.kind==='investment'?<InvestmentGoalPlan currency={currency} market={market} key={JSON.stringify(active)} goal={active} data={data} today={today} save={save} onEdit={()=>open(active)}/>:<GoalForecast key={JSON.stringify([active,goalCurrency(active)])} goal={active} starting={active.kind==='net_worth'?financials?.netWorth??null:active.allocated} surplus={fundingRoom(data.goals,active,financials?.surplus??null,goalCurrency(active),today,marketRates(market))} currency={goalCurrency(active)} today={today} snapshots={snapshots} historyError={historyError} save={save} onEdit={()=>open(active)}/>}</div>
+   {visible.length>1&&<GoalCarousel goals={visible} selected={active.id} onSelect={setSelected} summary={summaryOf}/>}
+   <div className="goal-planner-destination" role="region" aria-label={t('Goal planner')}>{active.kind==='investment'?<InvestmentGoalPlan owner={owner} demo={demo} revision={revision} currency={currency} market={market} key={JSON.stringify(active)} goal={active} data={data} today={today} save={save} onEdit={()=>open(active)}/>:<GoalForecast key={JSON.stringify([active,goalCurrency(active)])} goal={active} starting={active.kind==='net_worth'?financials?.netWorth??null:active.allocated} surplus={fundingRoom(data.goals,active,financials?.surplus??null,goalCurrency(active),today,marketRates(market))} currency={goalCurrency(active)} today={today} snapshots={snapshots} historyError={historyError} save={save} onEdit={()=>open(active)}/>}</div>
    {active&&active.kind!=='investment'&&<GoalScenarios key={active.id} goal={active} starting={active.kind==='net_worth'?financials?.netWorth??null:Number(active.allocated)} currency={goalCurrency(active)} today={today} preferences={preferences}/>}
   </>:<section className="panel"><EmptyState icon={<Target aria-hidden="true"/>} title={t('What are you working toward?')} description={t('Set a target amount and date, then explore how monthly investments can get you there.')}><Button onClick={()=>setSetup(true)}><Plus size={17} aria-hidden="true"/>{t('Add goal')}</Button></EmptyState></section>)}
   {view==='history'&&<GoalFundingPanel data={{...data,goals:order.goals}} currency={currency} surplus={totals.get(currency)?.surplus??null} today={today} rates={marketRates(market)} owner={owner} demo={demo} revision={revision} onSaved={onSaved} part="activity" goal={historyGoal} onShowAll={()=>setHistoryGoal(null)}/>}

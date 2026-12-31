@@ -146,7 +146,7 @@
 .investment-goal-plan .goal-card-values dd{font-size:var(--type-stat)}
 .investment-goal-progress{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;font-size:var(--type-small)}
 .investment-goal-progress progress{width:100%;height:6px;accent-color:var(--brand)}
-.investment-goal-progress strong{margin-inline-start:auto;font-weight:500}
+.investment-goal-progress .status-badge{margin-inline-start:auto}
 .investment-goal-plan .investment-goal-fields{display:flex;align-items:end;flex-wrap:wrap;gap:12px;max-width:none;margin:0}
 .investment-goal-fields>label{flex:0 1 260px;margin:0;gap:6px}
 .investment-goal-fields .entry-actions{margin:0}
@@ -157,9 +157,6 @@
 .investment-goal-plan .goal-projection-chart{height:220px;margin:8px 0 0}
 .investment-goal-plan .goal-help{font-size:var(--type-small);margin-block:10px}
 @media(max-width:640px){
- .investment-goal-plan .goal-card-values{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
- .investment-goal-plan .goal-card-values>div:nth-child(odd){border-inline-start:0;padding-inline-start:0}
- .investment-goal-plan .goal-card-values dd{font-size:var(--type-heading)}
  .investment-goal-fields>label{flex:1 1 100%}
  .investment-goal-plan .goal-projection-chart{height:200px}
 }
@@ -167,8 +164,7 @@
 
 .investment-plan-body{display:grid;grid-template-columns:minmax(280px,1fr) minmax(0,1.5fr);gap:24px;align-items:center;min-width:0}
 .investment-plan-controls{display:grid;gap:12px;min-width:0}
-.investment-goal-plan .goal-card-values{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.investment-goal-plan .goal-card-values>div:nth-child(odd){border-inline-start:0;padding-inline-start:0}
+.investment-goal-plan .goal-card-values{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .investment-goal-plan .goal-card-values dt{font-size:var(--type-small)}
 .investment-goal-plan .goal-card-values dd{font-size:var(--type-heading)}
 .investment-goal-plan .investment-goal-chart{border:0;padding:0;margin:0;min-width:0}
@@ -273,3 +269,14 @@
 .currency-search-dialog .currency-catalogue label{cursor:pointer}
 .currency-search-empty{grid-column:1/-1;padding:16px}
 .currency-search-footer{display:flex;justify-content:flex-end}
+.investment-goal-accounts{display:flex;flex-wrap:wrap;gap:6px 32px;margin:16px 0;font-size:var(--type-small)}
+.investment-goal-accounts>div{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+.investment-goal-accounts dt{color:var(--muted-foreground)}
+.investment-goal-accounts dd{margin:0;font-size:var(--type-body);font-weight:600;font-variant-numeric:tabular-nums}
+.investment-goal-path{display:flex;flex-direction:column;gap:8px;height:100%}
+.investment-goal-path>.goal-chart-canvas{flex:1;min-height:0}
+.investment-goal-path .chart-planned-key{background:color-mix(in srgb,var(--brand) 12%,transparent);border-color:var(--brand)}
+.investment-target-plans+.entry-actions{margin-top:16px}
+@container(max-width:520px){.investment-goal-plan .goal-card-values{grid-template-columns:repeat(2,minmax(0,1fr))}.investment-goal-plan .goal-card-values>div:nth-child(odd){border-inline-start:0;padding-inline-start:0}}
+/* Several coins or shares stand side by side where two fit, each with its chart under its figures. */
+@container(min-width:1000px){.investment-target-plans[data-several]{grid-template-columns:repeat(2,minmax(0,1fr))}.investment-target-plans[data-several] .investment-plan-body{grid-template-columns:minmax(0,1fr)}.investment-target-plans[data-several]>.investment-target-row{align-content:start}}
