@@ -57,10 +57,21 @@ One row per owner per day: assets and debts valued in USD with the rates observe
 it after market refreshes and record changes (`usePortfolioSnapshots`, `/api/portfolio-snapshots`), and the daily cron
 `/api/cron/portfolio-snapshots` captures it while the app is closed. The server values the holdings itself; quotes,
 totals and dates sent by a browser are ignored, a missing price or rate prevents an incomplete snapshot from replacing a
-good one, and only today's row can be written. Reads enforce owner row security.
+good one, and a browser can only have today's row written. Reads enforce owner row security.
 
-Snapshots are aggregate observations, so they cannot be reconciled with a record corrected later. The net worth chart
-therefore does not draw them. They feed the surfaces that need a figure for a past day without replaying records: goal
+**A corrected past value corrects the saved days (the user's rule, 31 December 2026).** The days are not a second
+opinion about the past: once a value, payment or balance of an earlier day changes, every report that reads that day
+changes with it. After each capture (so after every save in the web app, and nightly for changes made elsewhere)
+`correctSavedDays` (`lib/saved-day-corrections.ts`) replays the chart's own history over the saved days and saves again
+the ones that differ, with every record's `parts`, so a later delete takes out exactly what a day holds. Each day keeps
+the exchange rates it was saved with. Left as saved: today (the live capture's), a day before the first recorded
+balance, a day whose own rates lack a held currency, and a day later than a quoted holding's last kept close. When a
+close read fails or is slow the whole run waits for the next capture; a holding the feed has no history for
+(`hasNoPriceHistory`) keeps its recorded value, as on the chart. A row is replaced only if it is still the one that
+was read, so two runs at once never put an old total back. The nightly run saves every owner's day first and corrects
+earlier days in the time left. The page receives the corrected days with the capture's answer, so open reports follow.
+
+The net worth chart replays its history itself and does not draw them. They feed the surfaces that need a figure for a past day without replaying records: goal
 forecasts, the financial review, and the Telegram digest and monthly report.
 
 **A deleted record leaves the snapshots too (migration 168).** Deleting an account or holding means it never existed,

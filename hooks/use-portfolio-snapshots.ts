@@ -1,5 +1,5 @@
 "use client";
-import { useCallback,useEffect,useMemo,useState } from 'react';
+import { useCallback,useEffect,useMemo,useRef,useState } from 'react';
 import { useOwnerResource } from '@/hooks/use-owner-resource';
 import { requestJson } from '@/lib/api-client';
 import { depositToday } from '@/lib/deposit-interest';
@@ -21,12 +21,15 @@ export function usePortfolioSnapshots(account:string|null,market:MarketData|null
  const remote=useOwnerResource('/api/portfolio-snapshots',account,true,attempt,noSnapshots);
  const [recorded,setRecorded]=useState<{account:string|null;snapshots:PortfolioSnapshot[];error:string}>({account:null,snapshots:[],error:''});
  const today=depositToday(),priced=!!market;
+ // A capture lasts until the owner changes, not until the next one starts: the days it corrected are saved by then, so
+ // the next answer no longer names them.
+ const open=useRef<AbortController|null>(null);
+ useEffect(()=>{const controller=open.current=new AbortController();return()=>controller.abort();},[account]);
  useEffect(()=>{
-  if(!account||!ready||!priced)return;const controller=new AbortController();
-  requestJson<{snapshot:PortfolioSnapshot}>('/api/portfolio-snapshots',{body:{},signal:controller.signal,savesNothing:true}).then(data=>{
-   if(!controller.signal.aborted)setRecorded(previous=>({account,snapshots:mergeByDate(previous.account===account?previous.snapshots:[],[data.snapshot]),error:''}));
+  const controller=open.current;if(!account||!ready||!priced||!controller)return;
+  requestJson<{snapshot:PortfolioSnapshot;/** Earlier days a corrected record changed. */corrected?:PortfolioSnapshot[]}>('/api/portfolio-snapshots',{body:{},signal:controller.signal,savesNothing:true}).then(data=>{
+   if(!controller.signal.aborted)setRecorded(previous=>({account,snapshots:mergeByDate(previous.account===account?previous.snapshots:[],[data.snapshot],data.corrected??[]),error:''}));
   }).catch(reason=>{if(!controller.signal.aborted)setRecorded(previous=>({...(previous.account===account?previous:{snapshots:[]}),account,error:reason.message}));});
-  return()=>controller.abort();
  },[account,priced,ready,revision,attempt,today]);
  if(!account&&recorded.account!==null)setRecorded({account:null,snapshots:[],error:''});
  const own=recorded.account===account,posted=own?recorded.snapshots:noSnapshots.snapshots,saved=remote.data.snapshots;

@@ -166,13 +166,17 @@ test('cron runs report failures and partial runs as alerts with their tallies; t
   assert.equal(response.status,503);assert.equal((await response.json()).sent,0);
   assert.equal(reported.length,2);assert.equal(reported[1][1].message,'subscribers unavailable');assert.deepEqual(reported[1][3],{alert:true});
  }
- const snapshots=(overrides)=>loadTS('app/api/cron/portfolio-snapshots/route.ts',{...monitor,'@/lib/server-market':{loadMarket:async()=>({})},'@/lib/owner-rows':{readIdPages:async()=>[{user_id:'a'},{user_id:'b'}]},'@/lib/market':{instrumentFor:()=>null,marketSymbols:()=>({crypto:[],stocks:[],metals:[]})},'@/lib/deposit-interest':{depositToday:()=>'2026-10-05'},'@/lib/telegram-milestones':{announceNetWorthHigh:async()=>false},'@/lib/service-role':{serviceDatabase:()=>db},...overrides});
+ const snapshots=(overrides)=>loadTS('app/api/cron/portfolio-snapshots/route.ts',{...monitor,'@/lib/server-market':{loadMarket:async()=>({})},'@/lib/owner-rows':{readIdPages:async()=>[{user_id:'a'},{user_id:'b'}]},'@/lib/market':{instrumentFor:()=>null,marketSymbols:()=>({crypto:[],stocks:[],metals:[]})},'@/lib/deposit-interest':{depositToday:()=>'2026-10-05'},'@/lib/telegram-milestones':{announceNetWorthHigh:async()=>false},'@/lib/saved-day-corrections':{correctSavedDays:async()=>[]},'@/lib/service-role':{serviceDatabase:()=>db},...overrides});
  reported.length=0;
  let response=await snapshots({'@/lib/portfolio-snapshots':{snapshotTotals:holdings=>holdings[0].user_id==='a'?{USD:1}:null}}).GET(cron);
- assert.equal(response.status,503);assert.deepEqual(await response.json(),{captured:1,skipped:1,celebrated:0});
+ assert.equal(response.status,503);assert.deepEqual(await response.json(),{captured:1,skipped:1,celebrated:0,uncorrected:0});
  assert.deepEqual(reported[0][2],{route:'/api/cron/portfolio-snapshots',status:503,counts:{captured:1,skipped:1}});
  response=await snapshots({'@/lib/portfolio-snapshots':{snapshotTotals:()=>({USD:1})}}).GET(cron);
  assert.equal(response.status,200);assert.equal(reported.length,1,'a full run reports nothing');
+ const full={'@/lib/portfolio-snapshots':{snapshotTotals:()=>({USD:1})}};
+ response=await snapshots({...full,'@/lib/saved-day-corrections':{correctSavedDays:async(_db,owner)=>{if(owner==='a')throw Error('offline');return [];}}}).GET(cron);
+ assert.equal(response.status,200,'an earlier day left uncorrected never fails the capture');assert.deepEqual(await response.json(),{captured:2,skipped:0,celebrated:0,uncorrected:1});
+ assert.deepEqual(reported.pop()[2].counts,{captured:2,uncorrected:1});
  response=await snapshots({'@/lib/owner-rows':{readIdPages:async()=>{throw Error('page failed');}},'@/lib/portfolio-snapshots':{snapshotTotals:()=>null}}).GET(cron);
  assert.equal(response.status,503);assert.equal(reported.length,2);assert.equal(reported[1][1].message,'page failed');assert.deepEqual(reported[1][3],{alert:true});
 });

@@ -3,6 +3,11 @@
 import { dateMillis, dayMillis, shiftDay, validDay, type PricePoint } from './benchmark-data';
 import { depositToday } from './deposit-interest';
 
+/** The feed answered and has no usable daily history for the series: an unknown or foreign-currency ticker, or one whose
+ * days are incomplete. Asking again soon changes nothing, unlike a timeout or a busy feed, which throw other errors. */
+class NoPriceHistory extends Error { override name = 'NoPriceHistory'; }
+export const hasNoPriceHistory = (error: unknown) => error instanceof Error && error.name === 'NoPriceHistory';
+
 async function read(url: string, fresh = false): Promise<unknown> {
  for (let attempt = 0; attempt < 2; attempt++) {
   try {
@@ -14,6 +19,7 @@ async function read(url: string, fresh = false): Promise<unknown> {
    }
    // Never log the full URL: some market providers include API keys in it.
    console.warn('Market feed unavailable', new URL(url).hostname, response.status);
+   if (response.status === 400 || response.status === 404) throw new NoPriceHistory('feed_http_error');
    throw new Error('feed_http_error');
   } catch (error) {
    if (error instanceof Error && error.message === 'feed_http_error') throw error;
@@ -30,10 +36,13 @@ type SeriesMeta = { symbol?: string; currency?: string; currency_quote?: string 
  * a close before it) through `end`. `inDollars` reads the reply's own description: a series in another currency is refused. */
 async function dailyCloses(symbol: string, start: string, end: string, key: string, { adjust, inDollars }: { adjust: 'all' | 'splits'; inDollars: (meta: SeriesMeta) => boolean }): Promise<PricePoint[]> {
  const params = new URLSearchParams({ symbol, interval: '1day', start_date: shiftDay(start, -10), end_date: end, outputsize: '5000', order: 'asc', adjust, apikey: key });
- const result = await read('https://api.twelvedata.com/time_series?' + params) as { meta?: SeriesMeta; values?: { datetime: string; close: string }[] };
- if (result.meta?.symbol !== symbol || !inDollars(result.meta) || !Array.isArray(result.values)) throw Error('Unavailable');
+ const result = await read('https://api.twelvedata.com/time_series?' + params) as { code?: number; meta?: SeriesMeta; values?: { datetime: string; close: string }[] };
+ if (result.meta?.symbol !== symbol || !inDollars(result.meta) || !Array.isArray(result.values)) {
+  // Twelve Data also answers its limits (code 429) and its own failures (5xx) with a body instead of prices.
+  throw result.code === undefined || result.code === 400 || result.code === 404 ? new NoPriceHistory('Unavailable') : Error('Unavailable');
+ }
  const prices = result.values.filter(row => validDay(row.datetime) && positive(row.close) && row.datetime <= end).map(row => ({ date: row.datetime, close: Number(row.close) })).sort((a,b) => a.date.localeCompare(b.date));
- if (!prices.some(row => row.date <= start) || !prices.some(row => row.date >= shiftDay(end, -7))) throw Error('Incomplete history');
+ if (!prices.some(row => row.date <= start) || !prices.some(row => row.date >= shiftDay(end, -7))) throw new NoPriceHistory('Incomplete history');
  return prices;
 }
 /** A USD-listed stock's daily closes. `adjust` is 'all' for a benchmark (splits and dividends, as if every dividend were
@@ -92,17 +101,19 @@ async function cryptoProviderHistory(start: string, end: string, provider: 'coin
  const openingDate=validTail&&latest!<start?latest!:start;
  const points=[...rows.values()].filter(point=>point.date>=openingDate).sort((a,b)=>a.date.localeCompare(b.date));
  const lastDate=points.at(-1)?.date;
- if(!validTail||points[0]?.date!==openingDate||!lastDate||points.length!==Math.round((dateMillis(lastDate)-dateMillis(openingDate))/dayMillis)+1)throw Error('Incomplete history');
+ if(!validTail||points[0]?.date!==openingDate||!lastDate||points.length!==Math.round((dateMillis(lastDate)-dateMillis(openingDate))/dayMillis)+1)throw new NoPriceHistory('Incomplete history');
  return points;
 }
 export async function cryptoHistory(start: string, end: string, symbol = 'BTC'): Promise<PricePoint[]> {
+ let unlisted = true;
  for (const provider of ['coinbase', 'bitfinex'] as const) {
   try { return await cryptoProviderHistory(start, end, provider, symbol); }
-  catch {
+  catch (error) {
+   unlisted &&= hasNoPriceHistory(error);
    // Fetch the entire series from the fallback, avoiding artificial returns from
    // mixing daily prices across exchanges. Do not log response bodies or URLs.
    console.warn('Crypto history unavailable', provider, 'request_or_incomplete_history');
   }
  }
- throw Error('Unavailable');
+ throw unlisted ? new NoPriceHistory('Unavailable') : Error('Unavailable');
 }

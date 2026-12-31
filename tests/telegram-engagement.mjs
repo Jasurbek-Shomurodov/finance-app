@@ -353,11 +353,12 @@ test('the daily snapshot cron announces highs per captured owner and a failed an
    '@/lib/market':{instrumentFor:()=>null,marketSymbols:()=>({crypto:[],stocks:[],metals:[]})},
    '@/lib/portfolio-snapshots':{snapshotTotals:()=>({assets:1,debt:0,rates:{USD:1}})},
    '@/lib/deposit-interest':{depositToday:()=>'2026-10-04'},
+   '@/lib/saved-day-corrections':{correctSavedDays:async()=>[]},
    '@/lib/telegram-milestones':{announceNetWorthHigh:async id=>{announced.push(id);if(id==='anna')throw Error('Telegram is down');return true;}},
   });
   const response=await route.GET(new Request('https://local',{headers:{authorization:'Bearer test-secret'}}));
   assert.equal(response.status,200);
-  assert.deepEqual(await response.json(),{captured:2,skipped:0,celebrated:1});
+  assert.deepEqual(await response.json(),{captured:2,skipped:0,celebrated:1,uncorrected:0});
   assert.deepEqual(announced,['anna','bob']);
  }finally{globalThis.fetch=realFetch;}
 });
@@ -406,10 +407,11 @@ test('the daily snapshot cron reads only holdings and debts, by id pages, and va
    '@/lib/server-market':{loadMarket:async()=>({quotes:{},rates:{USD:1}})},
    '@/lib/portfolio-snapshots':{snapshotTotals:holdings=>{grouped+=holdings.length;return {assets:1,debt:0,rates:{USD:1}};}},
    '@/lib/deposit-interest':{depositToday:()=>'2026-10-04'},
+   '@/lib/saved-day-corrections':{correctSavedDays:async()=>[]},
    '@/lib/telegram-milestones':{announceNetWorthHigh:async()=>false},
   });
   const response=await route.GET(new Request('https://local',{headers:{authorization:'Bearer test-secret'}}));
-  assert.deepEqual(await response.json(),{captured:20,skipped:0,celebrated:0});
+  assert.deepEqual(await response.json(),{captured:20,skipped:0,celebrated:0,uncorrected:0});
   assert.equal(grouped,501,'every holding reaches its owner once');
   const reads=urls.filter(url=>url.includes('/finance_records'));
   assert.equal(reads.length,2);assert.match(reads[1],/id=gt\.0499/);

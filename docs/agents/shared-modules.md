@@ -20,6 +20,10 @@
   left out) and `netWorthBy` (a worth per record, null when one has none). Total assets is holdings (what Investments
   lists) + cash accounts + money owed to you; net worth is total assets − total debt. Every screen, the bot's snapshots,
   the assistant and the reports read it; never add assets or debts by hand, and label each figure by its part.
+- A past day's net worth: the chart's replay (`lib/portfolio-history.ts`) and the saved days (`portfolio_snapshots`), which
+  are one figure (the user's rule, 31 December 2026). A value, payment or balance corrected later changes every report
+  that reads that day: `correctSavedDays` (`lib/saved-day-corrections.ts`) saves the days again after each capture.
+  Never store another copy of a past total that this does not reach. See `docs/portfolio-snapshots.md`.
 - Spending a month still expects: `lib/expected-spending.ts` (`budgetsLeft`, `expectedSpending`, `billsStillDue`), the one
   rule (the user's choice, 25 December 2026). Each budget's amount less what was spent and its bills still to pay, never
   below zero; overspending or unbudgeted spending never uses up another budget. Cash flow's Other expected spending,

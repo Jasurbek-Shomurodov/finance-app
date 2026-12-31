@@ -60,6 +60,15 @@ test('today\'s snapshot is posted once per owner and day, not on every price ref
  run('two',market(),true,1);assert.equal(posts(),4,'another owner records their own');
  await flush();assert.equal(run('two',market(),true,1).snapshots.length,1);
 });
+test('days an earlier capture corrected are kept when a second save starts before it answers, and never reach another owner',async()=>{
+ const today='2026-10-24',posts=[],day=(occurred_on,assets,updated_at)=>({occurred_on,assets,debt:0,rates:{USD:1},updated_at});
+ const fetch=(url,options={})=>options.method==='POST'?new Promise(resolve=>posts.push({options,reply:body=>resolve(Response.json(body))})):Promise.resolve(Response.json({snapshots:[day('2026-10-01',36000,'2026-10-01T19:00:00Z')]}));
+ const run=harness('hooks/use-portfolio-snapshots.ts','usePortfolioSnapshots',{fetch,depositToday:()=>today}),market={quotes:{},rates:{USD:1},fx:null};
+ run('one',market,true,0);run('one',market,true,1);assert.equal(posts.length,2);
+ posts[1].reply({snapshot:day(today,2,today+'T10:00:01Z'),corrected:[]});posts[0].reply({snapshot:day(today,1,today+'T10:00:00Z'),corrected:[day('2026-10-01',30000,today+'T10:00:00Z')]});
+ await flush();assert.deepEqual(run('one',market,true,1).snapshots.map(item=>item.assets),[30000,2],'the corrected day, and the newest capture of today');
+ run('one',market,true,2);run('two',market,true,2);assert.equal(posts[2].options.signal.aborted,true);
+});
 test('the JSON client sends the body, returns the reply and shapes failures with their translation key',async()=>{
  const original=globalThis.fetch,calls=[];let reply=()=>Response.json({ok:true});
  globalThis.fetch=async(url,options)=>{calls.push({url,options});return reply();};
