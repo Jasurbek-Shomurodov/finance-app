@@ -12,6 +12,6 @@ export async function POST(req: Request) {
  const form = await readForm(req, readCapped);
  if (!form) return oauthError('invalid_request');
  const client_id = form.get('client_id') ?? '';
- if (!readClient(client_id, setup.secret)) return oauthError('invalid_client', 401);
+ if (!readClient(client_id, setup.keys)) return oauthError('invalid_client', 401);
  try { await revokeToken(setup.db, form.get('token'), client_id); return oauthReply({}); } catch (error) { return oauthUnavailable('/api/mcp/revoke', error); }
 }

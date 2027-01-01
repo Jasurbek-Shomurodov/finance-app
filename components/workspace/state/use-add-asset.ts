@@ -3,7 +3,7 @@ import { useState, type Dispatch, type SetStateAction } from 'react';
 import type { AssetSavers } from '@/components/add-asset/use-asset-save';
 import { fetchMarket } from '@/hooks/use-market';
 import { demoPurchase } from '@/lib/add-asset';
-import { demoTrade, untouchedCoin } from '@/lib/account-trade';
+import { demoTrade } from '@/lib/account-trade';
 import type { AssetMovement } from '@/lib/asset-movements';
 import { requestJson } from '@/lib/api-client';
 import { showSaved } from '@/lib/feedback';
@@ -29,7 +29,7 @@ export function useAddAsset({ demo, editable, setRows, planning, refreshRecords 
     const [addingAsset, setAddingAsset] = useState<{ preset?: AssetStart } | null>(null);
     const startAsset = (preset?: AssetStart) => { if (editable()) setAddingAsset({ preset }); };
     const closeAsset = () => setAddingAsset(null);
-    const assetSavers: AssetSavers & { discardRecord: (record: Entry) => Promise<void> } = {
+    const assetSavers: AssetSavers = {
         async saveRecord(record) {
             if (demo) { setRows(rows => [...rows.filter(row => row.id !== record.id), record]); return; }
             await requestJson('/api/records', { body: record });
@@ -40,24 +40,15 @@ export function useAddAsset({ demo, editable, setRows, planning, refreshRecords 
             if (demo) { setRows(rows => demoPurchase(rows, plan)); return; }
             await requestJson(purchase.url, { body: purchase.body });
         },
-        /** A coin the Trade dialog saved for a trade that was then given up (lib/account-trade.ts) goes the way a deleted
-         * holding goes, only while the server still holds it as it was saved: empty, in its account. One that was never
-         * saved, or that holds anything by now, is left alone; the database refuses a holding a trade reached. */
-        async discardRecord(record) {
-            if (demo) { setRows(rows => rows.filter(row => !untouchedCoin(row, record))); return; }
-            const { records = [] } = await requestJson<{ records?: Entry[] }>('/api/records?section=assets', { method: 'GET' });
-            if (!untouchedCoin(records.find(row => row.id === record.id), record)) return;
-            await requestJson('/api/records', { method: 'DELETE', body: { id: record.id } });
-            planning.updateRecords?.(rows => rows.filter(row => row.id !== record.id));
-            refreshRecords();
-        },
     };
     /** A trade inside an investment account (lib/account-trade.ts): signed in, the movement route, which reads the
-     * lists again; the sample workspace applies it to its own rows. A new coin is saved first with `saveRecord`. */
+     * lists again; the sample workspace applies it to its own rows. A coin the account does not hold yet travels with
+     * the trade as `holding`, and the database saves both or neither (migration 189). */
     const saveTrade = async (movement: AssetMovement, created?: Entry | null) => {
         if (demo) { setRows(rows => demoTrade(rows, movement, created)); showSaved(); return; }
-        if (planning.save) { await planning.save('movement', movement); return; }
-        await requestJson('/api/asset-movements', { body: movement }); showSaved(); refreshRecords();
+        const trade = created ? { ...movement, holding: created } : movement;
+        if (planning.save) { await planning.save('movement', trade); return; }
+        await requestJson('/api/asset-movements', { body: trade }); showSaved(); refreshRecords();
     };
     /** The current price of one unit, in the holding's own currency. */
     const assetQuote = async (target: Entry) => unitQuote(target, await fetchMarket([target]));

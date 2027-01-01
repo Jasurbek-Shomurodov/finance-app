@@ -155,3 +155,35 @@ test('POST passes on the database\'s refusals and answers 503 when the connectio
  state.throws=true;
  assert.deepEqual(await json(await api.POST(post(movement()))),{status:503,body:{error:'Connection unavailable. Please try again.'}});
 });
+
+// Migration 189: a trade into a coin the account does not hold yet brings the empty holding, and one call saves both.
+test('POST saves a trade with the holding it brings in one database call, and refuses a holding that is not what the trade receives',async()=>{
+ const {newCoin}=loadTS('lib/account-trade.ts');
+ const {plainRecordPayload,recordSchema}=loadTS('lib/record-schema.ts');
+ const COIN='10000000-0000-4000-8000-000000000009',WALLET='10000000-0000-4000-8000-000000000008';
+ const holding=newCoin({id:WALLET,kind:'Crypto'},{name:'Cardano (ADA)',currency:'USD',id:COIN,date:'2026-09-30'});
+ const buy=movement({kind:'buy',target_id:COIN,received:200});
+ let {api,state}=harness();
+ state.accounts=[{id:SOURCE,currency:'USD',kind:'Cash',name:'Card'}];// the coin is not on file yet
+ assert.deepEqual(await json(await api.POST(post({...buy,holding}))),{status:200,body:{ok:true}});
+ assert.deepEqual(rpcCalls(state).map(call=>call.path),['/rest/v1/rpc/record_trade_with_holding'],'one call, never the record first');
+ const [{body}]=rpcCalls(state);
+ assert.deepEqual(body.p_data,{...buy,source_quoted:false,target_quoted:true},'the coin sent is read as quoted though it is not on file');
+ assert.deepEqual(body.p_record,plainRecordPayload(recordSchema.parse(holding)));
+ assert.deepEqual([body.p_record.id,body.p_record.quantity,body.p_record.amount,body.p_record.cost,body.p_record.holding_account_id],[COIN,0,0,0,WALLET]);
+ assert.ok(!('revision' in body.p_record)&&!('holding' in body.p_data));
+ assert.deepEqual(state.events.map(event=>[event.type,event.kind]),[['record','Crypto'],['movement','buy']]);
+ assert.equal(state.events[0].created,true);
+
+ // The database's refusal is passed on, and nothing is announced.
+ ({api,state}=harness());
+ state.rpc=()=>Response.json({code:'P0001',message:'Insufficient balance or holding quantity.'},{status:400});
+ assert.deepEqual(await json(await api.POST(post({...buy,holding}))),{status:409,body:{error:'Insufficient balance or holding quantity.'}});
+ assert.equal(state.events.length,0);
+
+ // A holding under another id than the trade's target, with a transfer or interest, or not a valid record.
+ ({api,state}=harness());
+ for(const refused of [{...buy,target_id:TARGET,holding},{...movement({target_id:COIN}),holding},{...movement({kind:'interest',source_id:COIN,target_id:COIN,sent:0}),holding},{...buy,holding:{...holding,kind:'Coin'}},{...buy,holding:{id:COIN}}])
+  assert.deepEqual(await json(await api.POST(post(refused))),{status:400,body:{error:'Check the movement fields.'}},JSON.stringify(refused).slice(0,80));
+ assert.equal(state.calls.length,0);
+});

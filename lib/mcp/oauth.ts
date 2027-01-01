@@ -48,9 +48,16 @@ const clientShape = z.object({ n: z.string().min(1).max(80), r: z.array(z.string
 const registration = z.object({ client_name: z.string().optional(), redirect_uris: z.array(z.string()).min(1).max(20), token_endpoint_auth_method: z.string().optional() });
 /** A name an app gave itself, made safe to show: no control or direction characters, one line. */
 const plainName = (name: string | undefined) => Array.from((name ?? '').replace(/[\p{C}\p{Zl}\p{Zp}]/gu, ' ').replace(/\s+/g, ' ').trim()).slice(0, 40).join('') || 'MCP app';
-const signature = (payload: string, secret: string) => createHmac('sha256', secret).update('mcp-client:v1:' + payload).digest('base64url');
+/** The keys an app's id is signed with. `legacy` is the server's database key, which signed every id at first
+ * (`payload.signature`, version v1) and still does until MCP_CLIENT_SECRET is set. `current` is that secret: it signs
+ * every new id (`payload.v2.signature`). A plain string is the legacy key alone. To retire the legacy key one day, stop
+ * reading ids that carry no version in `readClient`; every app registered before the secret then registers again. */
+export type ClientKeys = { current: string | null; legacy: string };
+const clientKeys = (keys: ClientKeys | string): ClientKeys => typeof keys === 'string' ? { current: null, legacy: keys } : keys;
+const currentVersion = 'v2';
+const signature = (payload: string, secret: string, version = 'v1') => createHmac('sha256', secret).update(`mcp-client:${version}:${payload}`).digest('base64url');
 /** Registers an app without storing anything: its id is its own signed details. */
-export function registerClient(body: unknown, secret: string): { client_id: string; client: AppClient } | { error: 'invalid_redirect_uri' | 'invalid_client_metadata' } {
+export function registerClient(body: unknown, keys: ClientKeys | string): { client_id: string; client: AppClient } | { error: 'invalid_redirect_uri' | 'invalid_client_metadata' } {
  const parsed = registration.safeParse(body);
  if (!parsed.success) return { error: 'invalid_client_metadata' };
  // Editors name every address they may use; the ones a code may go to are kept, and the answer says which.
@@ -58,21 +65,28 @@ export function registerClient(body: unknown, secret: string): { client_id: stri
  if (!redirects.length) return { error: 'invalid_redirect_uri' };
  const client = { name: plainName(parsed.data.client_name), redirects };
  const payload = Buffer.from(JSON.stringify({ n: client.name, r: client.redirects })).toString('base64url');
- return { client_id: `${payload}.${signature(payload, secret)}`, client };
+ const { current, legacy } = clientKeys(keys);
+ return { client_id: current ? `${payload}.${currentVersion}.${signature(payload, current, currentVersion)}` : `${payload}.${signature(payload, legacy)}`, client };
 }
-export function readClient(id: unknown, secret: string): AppClient | null {
+/** The app behind an id, or null when we never signed it. An id without a version was signed with the legacy key, one
+ * marked v2 with the current one; no id is accepted under the other's key. */
+export function readClient(id: unknown, keys: ClientKeys | string): AppClient | null {
  if (typeof id !== 'string' || id.length > 4096) return null;
- const [payload, signed, ...rest] = id.split('.');
- if (!payload || !signed || rest.length || !same(signed, signature(payload, secret))) return null;
+ const parts = id.split('.'), marked = parts.length === 3 && parts[1] === currentVersion, payload = parts[0], signed = parts[marked ? 2 : 1];
+ if (!payload || !signed || (parts.length !== 2 && !marked)) return null;
+ const { current, legacy } = clientKeys(keys);
+ // Both signatures are worked out and compared in full every time, so how long an answer takes says nothing about the keys.
+ const byCurrent = same(signed, signature(payload, current ?? legacy, currentVersion)), byLegacy = same(signed, signature(payload, legacy));
+ if (!(marked ? byCurrent && current !== null : byLegacy)) return null;
  try { const parsed = clientShape.safeParse(JSON.parse(Buffer.from(payload, 'base64url').toString())); return parsed.success ? { name: parsed.data.n, redirects: parsed.data.r } : null; } catch { return null; }
 }
 
 export type AppRequest = { client_id: string; redirect_uri: string; state: string | null; code_challenge: string };
 /** An app's request to connect. `refused` is an answer the app may hear (its address is checked by then); null means
  * the app or its address is unknown, and nobody is sent anywhere. A repeated parameter is refused too. */
-export function readAppRequest(params: URLSearchParams, origin: string, secret: string): { request: AppRequest; client: AppClient } | { refused: string; redirect_uri: string; state: string | null } | null {
+export function readAppRequest(params: URLSearchParams, origin: string, keys: ClientKeys | string): { request: AppRequest; client: AppClient } | { refused: string; redirect_uri: string; state: string | null } | null {
  const one = (name: string) => { const all = params.getAll(name); return all.length === 1 ? all[0] : null; };
- const client = readClient(one('client_id'), secret), redirect_uri = one('redirect_uri');
+ const client = readClient(one('client_id'), keys), redirect_uri = one('redirect_uri');
  if (!client || !redirect_uri || !redirectMatches(client.redirects, redirect_uri)) return null;
  const state = one('state'), refuse = (refused: string) => ({ refused, redirect_uri, state: state && state.length <= 1024 ? state : null });
  if ((state?.length ?? 0) > 1024 || ['state', 'scope', 'resource', 'code_challenge', 'code_challenge_method', 'response_type'].some(name => params.getAll(name).length > 1)) return refuse('invalid_request');

@@ -291,6 +291,86 @@ test('Settings lists a person’s own connections and ends them; an app can sign
  jar = new Map(); assert.equal((await api.GET()).status, 401);
 });
 
+// MCP_CLIENT_SECRET: app ids get a key of their own once the owner sets one; until then, and for every id made before, the server's key.
+const signedWith = (key, payload, version) => crypto.createHmac('sha256', key).update(`mcp-client:${version}:${payload}`).digest('base64url');
+const appSecret = () => crypto.randomBytes(36).toString('base64'), payloadOf = client_id => client_id.split('.')[0];
+/** Whether the server knows the app: an unknown one is sent to the page with nothing waiting, and gets no tokens. */
+const known = async client_id => { jar.delete('hf_mcp_connect'); await authorize({ client_id }); const waits = jar.has('hf_mcp_connect'); jar.delete('hf_mcp_connect'); return waits && (await post('api/mcp/token', form({ client_id, grant_type: 'x' }))).body.error === 'unsupported_grant_type'; };
+const withSecret = async (value, work) => { const had = process.env.MCP_CLIENT_SECRET; if (value === undefined) delete process.env.MCP_CLIENT_SECRET; else process.env.MCP_CLIENT_SECRET = value; try { return await work(); } finally { if (had === undefined) delete process.env.MCP_CLIENT_SECRET; else process.env.MCP_CLIENT_SECRET = had; } };
+
+test('without MCP_CLIENT_SECRET an app id is exactly what it always was, signed with the server’s key', async () => {
+ await fake.query('DELETE FROM rate_limits');
+ await withSecret(undefined, async () => {
+  const client_id = await register(), payload = Buffer.from(JSON.stringify({ n: 'Claude', r: [callback] })).toString('base64url');
+  assert.equal(client_id, `${payload}.${signedWith(fake.serviceKey, payload, 'v1')}`);
+  assert.ok(await known(client_id));
+  // An id marked v2 has no key to be checked with, whoever signed it.
+  for (const key of [fake.serviceKey, appSecret()]) assert.ok(!await known(`${payload}.v2.${signedWith(key, payload, 'v2')}`));
+  const { registerClient, readClient } = load('lib/mcp/oauth.ts'), body = { redirect_uris: [callback], client_name: 'Claude' };
+  assert.equal(registerClient(body, fake.serviceKey).client_id, client_id); assert.equal(registerClient(body, { current: null, legacy: fake.serviceKey }).client_id, client_id);
+  assert.deepEqual(readClient(client_id, fake.serviceKey), { name: 'Claude', redirects: [callback] });
+ });
+});
+
+test('with MCP_CLIENT_SECRET new app ids are signed with it, earlier ids still open, and any other key is refused', async () => {
+ await fake.query('DELETE FROM rate_limits');
+ const earlier = await withSecret(undefined, () => register()), payload = payloadOf(earlier), secret = appSecret(), wrong = appSecret();
+ await withSecret(secret, async () => {
+  const fresh = await register();
+  assert.equal(fresh, `${payload}.v2.${signedWith(secret, payload, 'v2')}`); assert.notEqual(fresh, earlier);
+  assert.ok(await known(fresh)); assert.ok(await known(earlier), 'an app registered before the secret stays known');
+  const refused = [
+   `${payload}.v2.${signedWith(wrong, payload, 'v2')}`, `${payload}.${signedWith(wrong, payload, 'v1')}`,
+   // Each form answers to its own key only: the server's key makes no new id, and the new secret no old one.
+   `${payload}.v2.${signedWith(fake.serviceKey, payload, 'v2')}`, `${payload}.v2.${signedWith(fake.serviceKey, payload, 'v1')}`, `${payload}.${signedWith(secret, payload, 'v1')}`, `${payload}.${signedWith(secret, payload, 'v2')}`,
+   `${payload}.v1.${signedWith(fake.serviceKey, payload, 'v1')}`, `${payload}.v3.${signedWith(secret, payload, 'v2')}`, `${fresh}.x`, `${payload}.v2.`, `${payload}.v2`, fresh.slice(0, -2) + (fresh.endsWith('zz') ? 'yy' : 'zz'),
+   // Another app's details under a real signature.
+   `${Buffer.from(JSON.stringify({ n: 'Claude', r: ['http://localhost/cb'] })).toString('base64url')}.v2.${fresh.split('.')[2]}`,
+  ];
+  for (const client_id of refused) assert.ok(!await known(client_id), client_id.slice(payload.length));
+  assert.equal((await post('api/mcp/revoke', form({ client_id: refused[0], token: 'x' }))).status, 401);
+ });
+ // Another secret in its place: ids made with the first stop, the earliest ones go on.
+ await withSecret(wrong, async () => { assert.ok(!await known(`${payload}.v2.${signedWith(secret, payload, 'v2')}`)); assert.ok(await known(earlier)); });
+});
+
+test('a MCP_CLIENT_SECRET too short to be a secret counts as unset, is reported once and stops nothing', async () => {
+ await fake.query('DELETE FROM rate_limits');
+ const earlier = await withSecret(undefined, () => register()), payload = payloadOf(earlier), lines = [], silent = console.error; console.error = line => lines.push(String(line));
+ try {
+  for (const short of ['x'.repeat(31), ' ' + 'x'.repeat(31) + ' ', ' ']) await withSecret(short, async () => {
+   assert.equal(await register(), earlier); assert.ok(await known(earlier));
+   assert.ok(!await known(`${payload}.v2.${signedWith(short, payload, 'v2')}`)); assert.ok(!await known(`${payload}.v2.${signedWith(short.trim(), payload, 'v2')}`));
+  });
+  await withSecret('', async () => assert.equal(await register(), earlier));
+  await new Promise(done => setTimeout(done, 50));
+ } finally { console.error = silent; }
+ const reports = lines.filter(line => line.includes('MCP_CLIENT_SECRET'));
+ assert.equal(reports.length, 1, 'one report, however many requests'); assert.ok(!reports[0].includes('x'.repeat(31)), 'the value itself is never written');
+ // Exactly 32 characters is a secret.
+ await withSecret('y'.repeat(32), async () => assert.equal(await register(), `${payload}.v2.${signedWith('y'.repeat(32), payload, 'v2')}`));
+});
+
+test('an app connected before MCP_CLIENT_SECRET was added goes on reading, renewing, connecting again and signing out', async () => {
+ await fake.query('DELETE FROM mcp_connections');
+ const made = await withSecret(undefined, () => connected()), { client_id } = made; assert.ok(!client_id.includes('.v2.'));
+ await withSecret(appSecret(), async () => {
+  assert.equal((await call(made.tokens.access_token, 'tools/list')).status, 200, 'its access token still reads');
+  const { body: renewed } = await post('api/mcp/token', form({ grant_type: 'refresh_token', client_id, refresh_token: made.tokens.refresh_token })); assert.equal(renewed.token_type, 'Bearer');
+  assert.equal((await call(renewed.access_token, 'tools/list')).status, 200); assert.equal((await tool(renewed.access_token, 'get_overview')).error, undefined);
+  // The same id asks the person again (say, from another device) and trades its code.
+  await signIn(); await authorize({ client_id }); const { body: { shown, app } } = await connect({ action: 'preview' }); assert.equal(app, 'Claude');
+  const code = new URL((await connect({ action: 'confirm', shown })).body.redirect).searchParams.get('code');
+  const { body: again } = await post('api/mcp/token', form({ ...made.trade, code })); assert.equal((await call(again.access_token, 'tools/list')).status, 200);
+  // An app registered now cannot renew or end the earlier app's connection, and has the whole flow of its own.
+  const fresh = await connected(); assert.ok(fresh.client_id.includes('.v2.')); assert.equal((await call(fresh.tokens.access_token, 'tools/list')).status, 200);
+  assert.equal((await post('api/mcp/token', form({ grant_type: 'refresh_token', client_id: fresh.client_id, refresh_token: renewed.refresh_token }))).body.error, 'invalid_grant');
+  await post('api/mcp/revoke', form({ client_id: fresh.client_id, token: renewed.refresh_token })); assert.equal((await call(renewed.access_token, 'tools/list')).status, 200);
+  assert.equal((await post('api/mcp/revoke', form({ client_id, token: renewed.refresh_token }))).status, 200); assert.equal((await call(renewed.access_token, 'tools/list')).status, 401);
+  assert.equal((await call(fresh.tokens.access_token, 'tools/list')).status, 200);
+ });
+});
+
 test('a page on another site is refused, and the newest protocol is spoken too', async () => {
  const { tokens: { access_token: token } } = await connected(); assert.equal((await call(token, 'tools/list', {}, { origin: 'https://evil.test' })).status, 403);
  const started = await call(token, 'initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'x', version: '1' } }); assert.equal(started.body.result.serverInfo.name, 'hoggish-finance'); assert.match(started.body.result.instructions, /Read-only/);
@@ -298,8 +378,8 @@ test('a page on another site is refused, and the newest protocol is spoken too',
 });
 
 test('migration 183 is in setup.sql, is safe to re-run, and only the server reaches the table', async () => {
- const migration = fs.readFileSync('migrations/183_mcp_connections.sql', 'utf8'); assert.ok(fs.readFileSync('database/setup.sql', 'utf8').includes(migration)); assert.match(fs.readFileSync('lib/database-capabilities.ts', 'utf8'), /requiredSchemaVersion = 188/);
- assert.equal((await fake.query('SELECT finance_capabilities() AS c')).rows[0].c.schema_version, 188);
+ const migration = fs.readFileSync('migrations/183_mcp_connections.sql', 'utf8'); assert.ok(fs.readFileSync('database/setup.sql', 'utf8').includes(migration)); assert.match(fs.readFileSync('lib/database-capabilities.ts', 'utf8'), /requiredSchemaVersion = 189/);
+ assert.equal((await fake.query('SELECT finance_capabilities() AS c')).rows[0].c.schema_version, 189);
  const grants = (await fake.query("SELECT DISTINCT grantee FROM information_schema.role_table_grants WHERE table_name IN ('mcp_connections','mcp_tokens')")).rows.map(row => row.grantee); assert.ok(!grants.includes('anon') && !grants.includes('authenticated') && grants.includes('service_role'));
  await connected('other@example.test', 'y'); await fake.query('DELETE FROM auth.users WHERE id=$1', [other]).catch(() => null);
 });

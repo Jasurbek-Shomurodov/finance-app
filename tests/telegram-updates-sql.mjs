@@ -22,14 +22,16 @@ const shape=db=>db.query(`SELECT conname AS name,pg_get_constraintdef(oid) AS de
 
 test('migration 188 is in setup.sql, moves the schema version and changes nothing when applied twice',{skip:!pglite},async()=>{
  assert.ok(setup.includes(migration));
- assert.match(fs.readFileSync('lib/database-capabilities.ts','utf8'),/requiredSchemaVersion = 188/);
+ assert.match(fs.readFileSync('lib/database-capabilities.ts','utf8'),/requiredSchemaVersion = 189/);
  const db=await database();
  try{
   const before=[await functions(db),await shape(db)];
   assert.equal(before[1].length,3);
   await db.exec(migration);await db.exec(migration);
-  assert.deepEqual([await functions(db),await shape(db)],before,'a database that already has all three is left as it was');
   assert.equal((await one(db,'SELECT finance_capabilities() AS c')).c.schema_version,188);
+  // A later migration (189) has moved the version on, so it is applied again after this one.
+  await db.exec(fs.readFileSync('migrations/189_schema_fingerprint_and_trade_with_holding.sql','utf8'));
+  assert.deepEqual([await functions(db),await shape(db)],before,'a database that already has all three is left as it was');
  }finally{await db.close();}
 });
 
@@ -47,6 +49,7 @@ test('a database missing the three earlier changes gets them back, exactly as a 
   await assert.rejects(db.query(`INSERT INTO public.holding_accounts(user_id,name,kind,currency) VALUES('${id(1)}','Wallet','Cash','USD')`),/holding_accounts_kind_check/);
   await assert.rejects(db.query(`INSERT INTO public.user_preferences(user_id,language) VALUES('${id(1)}','de')`),/user_preferences_language_check/);
   await db.exec(migration);
+  await db.exec(fs.readFileSync('migrations/189_schema_fingerprint_and_trade_with_holding.sql','utf8'));
   assert.deepEqual([await functions(db),await shape(db)],fresh);
   await db.query(`INSERT INTO public.holding_accounts(user_id,name,kind,currency) VALUES('${id(1)}','Wallet','Cash','USD')`);
   await db.query(`INSERT INTO public.user_preferences(user_id,language) VALUES('${id(1)}','de')`);

@@ -111,6 +111,16 @@ for which account; `mcp_connections` (migration 183) and `mcp_tokens` keep hashe
 Claude, ChatGPT or the person's own computer (`allowedRedirect` in `lib/mcp/oauth.ts`; add another client's address
 there). Settings › Connected apps lists the connections and ends them.
 
+Nothing is stored when an app registers: its client id is its own name and addresses, signed (`registerClient`,
+`readClient` in `lib/mcp/oauth.ts`; the keys come from `mcpSetup` in `lib/mcp/http.ts`). The key is `MCP_CLIENT_SECRET`
+once it is set (`VERCEL.md`, Connected apps): new ids are `payload.v2.signature`, an HMAC of `mcp-client:v2:` and the
+payload. Until then, and for every id made earlier, the key is `SUPABASE_SERVICE_ROLE_KEY`: `payload.signature`, an
+HMAC of `mcp-client:v1:` and the payload. The form says which key checks an id and neither key is accepted for the
+other's form, so apps connected before the secret keep working without signing in again. A secret under 32 characters
+counts as unset and is reported once. Nothing else is derived from either key: codes and tokens are random, and only
+their SHA-256 hashes are kept. To retire the old key for ids later, stop reading ids without a version in `readClient`;
+every app registered before the secret then has to be connected again.
+
 Cost is bounded: one message per request (batches are refused), 40 requests a minute and 1,000 a day for each person
 (`limits.mcp`), at most 24 months and 200 rows an answer, no stream kept open, and holding prices looked up only by the
 two tools that value holdings (`readWorkspace`, `prices`). A well-formed token that matches no

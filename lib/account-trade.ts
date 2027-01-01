@@ -2,8 +2,9 @@
 // coin or a share with cash, selling it back to cash, and swapping one coin for another. Every trade is one asset
 // movement, as `record_asset_movement` keeps it (migration 025 and its patches): a buy debits the cash and adds units
 // at their cost; a sell or a swap takes units out at their average cost, so the difference to the trade's value is the
-// realized gain, and the coin received costs what the trade was worth. A coin the account does not hold yet is saved
-// empty in the account first, and the trade fills it; a trade given up takes that empty holding back (`untouchedCoin`).
+// realized gain, and the coin received costs what the trade was worth. A coin the account does not hold yet travels
+// with its trade as an empty holding, and the database saves both together or neither (`record_trade_with_holding`,
+// migration 189).
 import { decimalSum } from './decimal-amounts';
 import type { Entry } from './finance';
 import { quoteFractionDigits } from './format';
@@ -156,25 +157,6 @@ export function tradeBlocker(draft: TradeDraft, sides: TradeSides, movement: Ass
  if (draft.mode === 'buy' && draft.fee > movement.target_value) return 'The purchase fee cannot exceed its total cost.';
  return undefined;
 }
-
-/** What `save_finance_record` answers when the id sent is on file already with other details (an identical repeat is
- * answered with the saved record instead, so a lost reply can simply be sent again). */
-export const recordOnFileMessage = 'This record changed since you opened it. Reload it before saving.';
-/** Where the save of a coin the account did not hold stands: not on file, perhaps on file (a reply never came), on file. */
-export type CoinSave = 'none' | 'unknown' | 'saved';
-const confirmed = (reason: unknown) => !!(reason as { confirmedFailure?: boolean } | null)?.confirmedFailure;
-/** The coin's save after one more attempt; `failure` is what it threw, nothing when it was saved. The coin's id is made
- * in the dialog, so a record on file under it can only be the dialog's own earlier save: that answer means saved. A
- * refusal the server confirmed leaves nothing on file only when no earlier attempt may have been saved. */
-export function afterCoinSave(before: CoinSave, failure?: unknown): CoinSave {
- if (before === 'saved' || failure === undefined || (failure as Error | null)?.message === recordOnFileMessage) return 'saved';
- return before === 'none' && confirmed(failure) ? 'none' : 'unknown';
-}
-/** Whether `row`, as the server holds it now, is still the empty holding the dialog saved as `created`: the same coin in
- * the same account, with no units, no cost and no price. Only such a holding is taken back when the trade is given up. */
-export const untouchedCoin = (row: Entry | undefined, created: Pick<Entry, 'id' | 'kind' | 'name' | 'holding_account_id'>) =>
- !!row && row.id === created.id && row.kind === created.kind && row.name === created.name && row.holding_account_id === created.holding_account_id
- && !row.closed_on && Number(row.quantity) === 0 && Number(row.cost) === 0 && Number(row.amount) === 0;
 
 /** The sample workspace's copy of `record_asset_movement`: the paying side gives what was sent, the receiving side
  * takes the units at their cost (a holding that was empty takes the trade's price as its price). */

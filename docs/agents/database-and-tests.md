@@ -9,6 +9,27 @@ version from the database named in `.env` / `.env.local` and lists the migration
 hook runs it with `--strict --pushed <files>` for only the migrations in the commits being pushed, and refuses the push
 until they are applied.
 
+**The version number is not the whole check (migration 189).** A database can report the right `schema_version` and
+still lack what an old migration made (found 31 December 2026: a constraint value, fourteen languages and a trigger).
+Once the version matches, the same script compares shapes: `finance_schema_fingerprint()` (server-only) gives a mark
+for every table (row level security), column (type, null, default), constraint, index, policy, trigger and function
+(its source without comments and white space, language, security, settings) of `public`, and what `anon` and
+`authenticated` may do with each table and function. The script asks the live database for it, loads
+`database/setup.sql` into PGlite, runs the same function there and names each object as missing on the database,
+different, or on the database only. Missing or different fails a strict check (the pre-push hook) and warns otherwise;
+"on the database only" is a warning. It skips, with a line saying why, when the database has no such function yet,
+when `setup.sql` is at another version than the database (another session's migration, not applied yet), or when
+PGlite cannot be loaded. When it names something:
+
+- Missing or different: the live database drifted. Write a migration that states the object again exactly as
+  `setup.sql` has it (188 and 189 are examples), apply it, and run the check again. Never edit the live object by hand.
+- On the database only: either something applied by hand that no migration holds (add it to a migration and
+  `setup.sql`, or drop it in a migration once nothing reads it), or Supabase's own object (add it to `platformObjects`
+  in the script, as `rls_auto_enable()` is).
+- A new kind of object (a view, a sequence, a type) needs a line in the function: it reads only the kinds above.
+  Marks are made to read the same on real Postgres 17 and PGlite's build; when a new mark differs between the two for
+  no real reason, normalise it in the function rather than excusing it in the script.
+
 **Apply a new migration to the live database before pushing it (the user's rule, 26 November 2026).** Main deploys
 straight away, so a migration reaches Supabase first (the connector's `apply_migration`, named after the file, or the
 SQL editor), in number order, and `select finance_capabilities()` shows its `schema_version` before the push. If it

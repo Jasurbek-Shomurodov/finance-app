@@ -35,13 +35,13 @@ function ClosedHoldings() {
 /** The accounts' tools (Transfer money, Add account, each account's details, reconcile and adjust balance) and their
  * dialogs, wired to the workspace. */
 function useAccountToolsProps(onShowActivity: () => void) {
- const { user, demo, readOnly, refreshRecords, reload, planning, addAccountRecord, editRecord, setTracking, requestDelete, market, preferencesData, currency, saveHoldingAccount, assignHolding, businessList, setAccountBusiness, household, setAccountOwner, setViewing, storedRecord, requestClose, requestCloseAccount, requestDeleteAccount, assetSavers, assetQuote, saveTrade } = useWorkspace();
- return { owner: demo ? null : user, demo, readOnly, onSaved: refreshRecords, revision: reload, data: planning.data, save: planning.save, onAdd: addAccountRecord, onEdit: editRecord, onTrack: demo ? undefined : setTracking, onDelete: requestDelete, market, currencies: preferencesData.currencies, currency, saveAccount: saveHoldingAccount, assignHolding, businesses: businessList, onAccountBusiness: setAccountBusiness, household: household.state, onAccountOwner: setAccountOwner, onView: (record: Entry) => setViewing(storedRecord(record)), onShowActivity, closing: { onClose: requestClose, onCloseAccount: requestCloseAccount, onDeleteAccount: requestDeleteAccount }, trading: tradeSavers(assetSavers, saveTrade, assetQuote) };
+ const { user, demo, readOnly, refreshRecords, reload, planning, addAccountRecord, editRecord, setTracking, requestDelete, market, preferencesData, currency, saveHoldingAccount, assignHolding, businessList, setAccountBusiness, household, setAccountOwner, setViewing, storedRecord, requestClose, requestCloseAccount, requestDeleteAccount, assetQuote, saveTrade } = useWorkspace();
+ return { owner: demo ? null : user, demo, readOnly, onSaved: refreshRecords, revision: reload, data: planning.data, save: planning.save, onAdd: addAccountRecord, onEdit: editRecord, onTrack: demo ? undefined : setTracking, onDelete: requestDelete, market, currencies: preferencesData.currencies, currency, saveAccount: saveHoldingAccount, assignHolding, businesses: businessList, onAccountBusiness: setAccountBusiness, household: household.state, onAccountOwner: setAccountOwner, onView: (record: Entry) => setViewing(storedRecord(record)), onShowActivity, closing: { onClose: requestClose, onCloseAccount: requestCloseAccount, onDeleteAccount: requestDeleteAccount }, trading: tradeSavers(saveTrade, assetQuote) };
 }
 
-/** The Trade dialog's savers, read when they are used (a new coin, the trade, a price). */
-function tradeSavers(assetSavers: Pick<TradeSavers, 'saveRecord' | 'discardRecord'>, saveTrade: TradeSavers['saveTrade'], quote: TradeSavers['quote']): TradeSavers {
- return { saveRecord: record => assetSavers.saveRecord(record), discardRecord: async record => { await assetSavers.discardRecord?.(record); }, saveTrade: (movement, created) => saveTrade(movement, created), quote: record => quote(record) };
+/** The Trade dialog's savers, read when they are used (the trade, a price). */
+function tradeSavers(saveTrade: TradeSavers['saveTrade'], quote: TradeSavers['quote']): TradeSavers {
+ return { saveTrade: (movement, created) => saveTrade(movement, created), quote: record => quote(record) };
 }
 
 /** Target allocation: the mix the holdings aim for, once the planning read has them. */

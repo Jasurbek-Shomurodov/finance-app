@@ -22,13 +22,11 @@ const sol = { id: 'sol', name: 'Solana', kind: 'Crypto', currency: 'USD', amount
 const btc = { id: 'btc', name: 'Bitcoin', kind: 'Crypto', currency: 'USD', amount: 60000, quantity: 1, cost: 40000, holding_account_id: 'wallet' };
 const records = [cash, sol, btc];
 
-function open(start, { quote = async () => 0.5, failTrade, failRecord, discard } = {}) {
- const calls = { records: [], trades: [], discarded: [], closed: 0 };
+function open(start, { quote = async () => 0.5, failTrade } = {}) {
+ const calls = { trades: [], attempts: [], closed: 0 };
  const props = {
   start: { account: wallet, ...start }, records, accounts: [wallet], market: null, onClose: () => calls.closed++, quote,
-  saveRecord: async record => { calls.records.push(record); const error = failRecord?.(calls.records.length); if (error) throw error; },
-  saveTrade: async (movement, created) => { if (failTrade) { const error = failTrade(); if (error) throw error; } calls.trades.push({ movement, created }); },
-  discardRecord: async record => { calls.discarded.push(record); if (discard) await discard(record); },
+  saveTrade: async (movement, created) => { calls.attempts.push({ movement, created }); const error = failTrade?.(calls.attempts.length); if (error) throw error; calls.trades.push({ movement, created }); },
  };
  r.mount(React.createElement(TradeDialog, props));
  const amount = label => r.find(node => node.type === 'Field' && String(node.props.label).startsWith(label)).children.find(child => child.type === ui.FormattedNumberInput);
@@ -40,7 +38,7 @@ function open(start, { quote = async () => 0.5, failTrade, failRecord, discard }
  return { calls, amount, enter, picker, submit, footer, cancel };
 }
 
-test('a buy pays with the account’s own dollars and fills a coin the account did not hold, saved first', async () => {
+test('a buy pays with the account’s own dollars and fills a coin the account did not hold, saved with it', async () => {
  const view = open({ mode: 'buy' });
  const html = r.html();
  assert.match(html, /Trade in Crypto wallet/);
@@ -64,15 +62,13 @@ test('a buy pays with the account’s own dollars and fills a coin the account d
  assert.equal(view.footer().props.blocked, undefined);
  assert.match(r.html(), /Balances after this transaction/);
  await view.submit();
- assert.equal(view.calls.records.length, 1);
- assert.equal(view.calls.records[0].name, 'Cardano');
- assert.equal(view.calls.records[0].holding_account_id, 'wallet');
+ assert.equal(view.calls.attempts.length, 1, 'one request: the coin travels with its trade');
  const [{ movement, created }] = view.calls.trades;
+ assert.deepEqual([created.name, created.holding_account_id, created.quantity, created.amount, created.cost], ['Cardano', 'wallet', 0, 0, 0]);
  assert.equal(movement.source_id, 'cash');
- assert.equal(movement.target_id, view.calls.records[0].id);
+ assert.equal(movement.target_id, created.id);
  assert.equal(movement.sent, 500);
  assert.equal(movement.received, 1000);
- assert.equal(created.id, view.calls.records[0].id);
  assert.equal(view.calls.closed, 1);
 });
 
@@ -116,7 +112,6 @@ test('a swap gives SOL for BTC at their prices and shows the gain on what was gi
  const [{ movement, created }] = view.calls.trades;
  assert.deepEqual([movement.source_id, movement.target_id, movement.sent, movement.received, movement.source_value, movement.target_value], ['sol', 'btc', 40, 0.1, 6000, 6000]);
  assert.equal(created, null);
- assert.equal(view.calls.records.length, 0);
 });
 
 test('a sell sends the money back to the account’s cash; a refused save can be changed and saved again', async () => {
@@ -165,8 +160,9 @@ test('a total typed as the price of one unit is flagged, never silently taken fo
  assert.equal(inField, false);
 });
 
-// Review of 31 December 2026: a coin the account does not hold is one request and the trade another.
+// Migration 189: a coin the account does not hold travels with its trade, and the database saves both or neither.
 const refused = message => Object.assign(Error(message), { confirmedFailure: true });
+const lost = () => Error('Connection unavailable. Your changes have not been saved.');
 async function buyNewCoin(options) {
  const view = open({ mode: 'buy' }, options);
  view.picker().props.onChange('Cardano');
@@ -174,78 +170,57 @@ async function buyNewCoin(options) {
  view.enter('Amount spent', 500);
  return view;
 }
+const saveButton = () => text(r.find(node => node.type === ui.Button && node.props.disabled !== undefined && /Retry|Save/.test(text(node))));
+const fields = () => r.find(node => node.type === 'fieldset');
 
-test('a coin whose save was never answered is sent again exactly as it was, and the trade follows once', async () => {
- const view = await buyNewCoin({ failRecord: attempt => attempt === 1 ? Error('Connection unavailable. Your changes have not been saved.') : null });
+test('a trade into a new coin whose answer never came is sent again exactly as it was, coin and all', async () => {
+ const view = await buyNewCoin({ failTrade: attempt => attempt === 1 ? lost() : null });
  await view.submit();
  assert.match(r.html(), /Connection unavailable/);
- assert.equal(view.calls.trades.length, 0, 'no trade into a coin that may not be there');
- // The coin may be on file: it cannot be changed any more, and Retry sends the same record under the same id.
- assert.equal(view.picker().props.disabled, true);
- assert.equal(text(r.find(node => node.type === ui.Button && node.props.disabled !== undefined && /Retry|Save/.test(text(node)))), 'Retry');
+ // The trade may be on file: nothing can be changed, and Retry sends the same trade and the same coin.
+ assert.equal(fields().props.disabled, true);
+ assert.equal(saveButton(), 'Retry');
  await view.submit();
- assert.equal(view.calls.records.length, 2);
- assert.equal(view.calls.records[1], view.calls.records[0], 'the very record first sent, so the database answers it as saved');
+ assert.equal(view.calls.attempts.length, 2);
+ assert.equal(view.calls.attempts[1].movement, view.calls.attempts[0].movement, 'the very trade first sent, so the database answers it as saved');
+ assert.equal(view.calls.attempts[1].created, view.calls.attempts[0].created);
+ assert.equal(view.calls.attempts[0].movement.target_id, view.calls.attempts[0].created.id);
  assert.equal(view.calls.trades.length, 1);
- assert.equal(view.calls.trades[0].movement.target_id, view.calls.records[0].id);
  assert.equal(view.calls.closed, 1);
- assert.equal(view.calls.discarded.length, 0, 'a recorded trade keeps its coin');
 });
 
-test('the database saying the coin is on file already counts as saved; the date may change, the coin sent may not', async () => {
- // Attempt 1 is never answered (it saved); attempt 2 is turned away before the database (too many requests), which
- // unlocks the amounts; attempt 3 is answered that the record is there.
- const view = await buyNewCoin({ failRecord: attempt => attempt === 1 ? Error('Connection unavailable. Your changes have not been saved.') : attempt === 2 ? refused('Too many attempts. Try again shortly.') : refused('This record changed since you opened it. Reload it before saving.') });
+test('a refused trade into a new coin saved nothing: it can be changed and saved again, or given up with nothing to take back', async () => {
+ const view = await buyNewCoin({ failTrade: attempt => attempt === 1 ? refused('Insufficient balance or holding quantity.') : null });
+ await view.submit();
+ assert.match(r.html(), /Insufficient balance or holding quantity/);
+ assert.equal(fields().props.disabled, false);
+ assert.equal(view.picker().props.disabled, undefined, 'the coin can still be changed: none was saved');
+ assert.equal(saveButton(), 'Save');
+ view.enter('Amount spent', 400);
+ await view.submit();
+ const [first, second] = view.calls.attempts;
+ assert.deepEqual([first.movement.sent, second.movement.sent, second.movement.received], [500, 400, 800]);
+ assert.deepEqual([second.movement.id, second.created.id], [first.movement.id, first.created.id], 'the same ids, so a retry is never a second trade or a second coin');
+ assert.equal(view.calls.closed, 1);
+ // Given up after a refusal: the dialog closes and sends nothing more.
+ const other = await buyNewCoin({ failTrade: () => refused('Insufficient balance or holding quantity.') });
+ await other.submit();
+ other.cancel();
+ await r.flush();
+ assert.deepEqual([other.calls.closed, other.calls.attempts.length, other.calls.trades.length], [1, 1, 0]);
+});
+
+test('a lost answer followed by a refusal lets the trade be changed again', async () => {
+ const view = await buyNewCoin({ failTrade: attempt => attempt === 1 ? lost() : attempt === 2 ? refused('Too many attempts. Try again shortly.') : null });
  await view.submit();
  await view.submit();
  assert.match(r.html(), /Too many attempts/);
- assert.equal(view.picker().props.disabled, true, 'a coin that may be on file stays the coin of this trade');
+ assert.equal(fields().props.disabled, false);
  r.fire(r.find(node => node.type === ui.DatePicker), 'onChange', '2026-12-01');
  await view.submit();
- assert.equal(view.calls.records.length, 3);
- assert.ok(view.calls.records.every(record => record === view.calls.records[0]), 'never a second version of the coin under the same id');
- assert.equal(view.calls.trades.length, 1, 'the trade goes on into the coin that is there');
- assert.equal(view.calls.trades[0].movement.date, '2026-12-01');
- assert.equal(view.calls.closed, 1);
-});
-
-test('a coin the server refused outright is not on file: it can be changed, and nothing is taken back on Cancel', async () => {
- const view = await buyNewCoin({ failRecord: attempt => attempt === 1 ? refused('Check the record fields.') : null });
- await view.submit();
- assert.match(r.html(), /Check the record fields/);
- assert.equal(view.picker().props.disabled, false);
- view.cancel();
- assert.equal(view.calls.closed, 1);
- assert.equal(view.calls.discarded.length, 0);
- assert.equal(view.calls.trades.length, 0);
-});
-
-test('a coin saved for a trade that is then refused and given up is taken back; a removal that fails is left quietly', async () => {
- for (const discard of [undefined, async () => { throw Error('This record still has linked items. Delete or move them first, or close it instead.'); }]) {
-  const view = await buyNewCoin({ failTrade: () => refused('Insufficient funds are available.'), discard });
-  await view.submit();
-  assert.match(r.html(), /Insufficient funds are available/);
-  assert.equal(view.calls.records.length, 1);
-  assert.equal(view.calls.discarded.length, 0, 'nothing is taken back while the dialog is open: the trade can still be saved');
-  // Saving again does not save the coin a second time.
-  await view.submit();
-  assert.equal(view.calls.records.length, 1);
-  view.cancel();
-  await r.flush();
-  assert.deepEqual(view.calls.discarded, [view.calls.records[0]], 'only the coin this dialog saved');
-  assert.equal(view.calls.closed, 1);
-  assert.match(String(view.calls.discarded[0].quantity), /^0$/);
- }
-});
-
-test('giving up a trade into a coin the account already held takes nothing back', async () => {
- const view = open({ mode: 'buy', coin: 'Bitcoin' }, { failTrade: () => refused('Insufficient funds are available.') });
- view.enter('Amount spent', 500);
- view.enter('Quantity received', 0.01);
- await view.submit();
- view.cancel();
- assert.equal(view.calls.records.length, 0);
- assert.equal(view.calls.discarded.length, 0);
+ assert.equal(view.calls.attempts.length, 3);
+ assert.equal(view.calls.attempts[2].movement.date, '2026-12-01');
+ assert.equal(view.calls.attempts[2].created.id, view.calls.attempts[0].created.id);
  assert.equal(view.calls.closed, 1);
 });
 

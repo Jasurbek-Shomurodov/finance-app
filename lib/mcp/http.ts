@@ -2,11 +2,27 @@
 import { accountOrigin } from '../account-access';
 import { reportError } from '../monitoring';
 import { serviceDatabase } from '../service-role';
+import type { ClientKeys } from './oauth';
 
-/** The address, database and signing secret, or null until the server has all three. */
+export const minClientSecret = 32;
+let shortSecretReported = false;
+/** MCP_CLIENT_SECRET, the key of new app ids. Unset, or too short to be a secret, it is null and the server's key signs
+ * as before; a short one is reported once per server instance and never stops a request. */
+function clientSecret() {
+ const value = process.env.MCP_CLIENT_SECRET?.trim();
+ if (!value || value.length >= minClientSecret) return value || null;
+ if (!shortSecretReported) {
+  shortSecretReported = true;
+  void reportError('mcp', Error(`MCP_CLIENT_SECRET is shorter than ${minClientSecret} characters and is ignored: app ids are still signed with the server's key.`), {}, { alert: true });
+ }
+ return null;
+}
+/** The address, database and the keys of app ids, or null until the server has all three. */
 export function mcpSetup() {
- const origin = accountOrigin(), db = serviceDatabase(), secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
- return origin && db && secret ? { origin, db, secret } : null;
+ const origin = accountOrigin(), db = serviceDatabase(), legacy = process.env.SUPABASE_SERVICE_ROLE_KEY;
+ if (!origin || !db || !legacy) return null;
+ const keys: ClientKeys = { current: clientSecret(), legacy };
+ return { origin, db, keys };
 }
 export const oauthReply = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store', Pragma: 'no-cache', 'Referrer-Policy': 'no-referrer' } });
 export const oauthError = (error: string, status = 400) => oauthReply({ error }, status);

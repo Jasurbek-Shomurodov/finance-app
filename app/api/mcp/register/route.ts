@@ -11,7 +11,7 @@ export async function POST(req: Request) {
  const text = await readCapped(req, 16384);
  let body: unknown = null;
  try { body = JSON.parse(text ?? ''); } catch { return oauthError('invalid_client_metadata'); }
- const made = registerClient(body, setup.secret);
+ const made = registerClient(body, setup.keys);
  if ('error' in made) return oauthError(made.error);
  return oauthReply({ client_id: made.client_id, client_name: made.client.name, redirect_uris: made.client.redirects, grant_types: ['authorization_code', 'refresh_token'], response_types: ['code'], token_endpoint_auth_method: 'none', scope: mcpScope }, 201);
 }

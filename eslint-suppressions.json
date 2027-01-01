@@ -7,11 +7,6 @@
       "count": 1
     }
   },
-  "app/api/asset-movements/route.ts": {
-    "max-depth": {
-      "count": 2
-    }
-  },
   "app/api/benchmarks/route.ts": {
     "complexity": {
       "count": 1

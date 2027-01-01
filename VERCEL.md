@@ -215,6 +215,23 @@ app's own save functions as the linked owner and are callable only by the
 service role, so validation, revisions, undo and Recently deleted behave as in
 the app. A half-finished entry lives in `telegram_drafts` for thirty minutes.
 
+## Connected apps (MCP)
+
+`/mcp` and its sign-in (`docs/architecture.md`, Connected apps) need `APP_ORIGIN` and `SUPABASE_SERVICE_ROLE_KEY`,
+which are already set, and migration 183.
+
+`MCP_CLIENT_SECRET` is optional and server-only: the key that signs the ids apps get when they register. Without it
+the ids are signed with `SUPABASE_SERVICE_ROLE_KEY`, as they always were, and everything works. To give them a key of
+their own, generate one (`openssl rand -base64 48`), add it in Vercel › Project › Settings › Environment Variables as
+`MCP_CLIENT_SECRET` for Production (mark it Sensitive), and redeploy. The value never goes into the repository, a
+message or a log. Apps connected earlier keep working and nobody signs in again: their ids are still checked with the
+old key, and only apps that register afterwards get ids signed with the new one. A value under 32 characters is
+ignored (the old key goes on signing) and reported once to monitoring.
+
+Keep the value once it is set. Changing or removing it makes every app registered under it unknown, so those have to
+be connected again in Claude or ChatGPT; apps registered before it was first set are not affected. Changing
+`SUPABASE_SERVICE_ROLE_KEY` does the same to the apps registered before the secret, and no longer touches the others.
+
 ## Rate limits and security headers
 
 Apply `migrations/106_rate_limits.sql` in the Supabase SQL Editor after 105.

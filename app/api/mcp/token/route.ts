@@ -12,7 +12,7 @@ export async function POST(req: Request) {
  const form = await readForm(req, readCapped);
  if (!form) return oauthError('invalid_request');
  const client_id = form.get('client_id') ?? '', grant = form.get('grant_type');
- if (!readClient(client_id, setup.secret)) return oauthError('invalid_client', 401);
+ if (!readClient(client_id, setup.keys)) return oauthError('invalid_client', 401);
  if (!isOurs(form.get('resource'), setup.origin)) return oauthError('invalid_target');
  if (grant !== 'authorization_code' && grant !== 'refresh_token') return oauthError('unsupported_grant_type');
  try {

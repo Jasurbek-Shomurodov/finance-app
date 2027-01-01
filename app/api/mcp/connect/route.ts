@@ -18,9 +18,9 @@ export async function POST(req: Request) {
  const parsed = body.safeParse(await readJson(req)), setup = mcpSetup();
  if (!parsed.success) return reply({ error: failure }, 400);
  if (!setup) return reply({ error: failure }, 503);
- const { origin, db, secret } = setup, jar = await cookies(), waiting = jar.get(appRequestCookie)?.value, now = new Date();
+ const { origin, db, keys } = setup, jar = await cookies(), waiting = jar.get(appRequestCookie)?.value, now = new Date();
  try {
-  const params = unpackAppRequest(waiting, now), asked = params && readAppRequest(params, origin, secret);
+  const params = unpackAppRequest(waiting, now), asked = params && readAppRequest(params, origin, keys);
   if (!waiting || !asked || 'refused' in asked) { jar.delete(appRequestCookie); return reply({ state: 'expired' }); }
   const { request, client } = asked;
   if (parsed.data.action === 'cancel') { jar.delete(appRequestCookie); return reply({ state: 'cancelled', redirect: appAnswer(request, origin, { error: 'access_denied' }) }); }

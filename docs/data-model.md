@@ -70,7 +70,7 @@ Composite foreign keys carry `user_id` (`(id, user_id)`), so a row can never poi
 - **Reads** go through PostgREST with the person's token; row level security limits every shared table to
   `active_owner()`. Paged reads use `readAllPages` / `readOwnerRows`.
 - **Writes that touch more than one row** are SQL functions marked `SECURITY DEFINER` that check the caller
-  themselves: `save_finance_record`, `record_transfer_with_fx`, `record_repayment_with_fx`, `record_asset_movement`,
+  themselves: `save_finance_record`, `record_transfer_with_fx`, `record_repayment_with_fx`, `record_asset_movement`, `record_trade_with_holding`,
   `planning_action`, `import_statement`, `restore_finance_backup`, `delete_schedule` and about fifty more. They keep a
   transaction and its links consistent in one commit.
 - **Server-only tables** (rates, quotes, cron runs, rate limits, Telegram tokens, connected apps, backups) have RLS on and no policy,

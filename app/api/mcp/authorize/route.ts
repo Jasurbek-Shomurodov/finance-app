@@ -10,7 +10,7 @@ export async function GET(req: Request) {
  const setup = mcpSetup();
  if (!setup) return oauthUnavailable('/api/mcp/authorize');
  if (await rateLimited(req, 'mcp-authorize', limits.mcpSignIn)) return oauthError('temporarily_unavailable', 429);
- const { origin, secret } = setup, params = new URL(req.url).searchParams, asked = readAppRequest(params, origin, secret), jar = await cookies();
+ const { origin, keys } = setup, params = new URL(req.url).searchParams, asked = readAppRequest(params, origin, keys), jar = await cookies();
  if (asked && 'refused' in asked) return go(appAnswer(asked, origin, { error: asked.refused }));
  const waiting = asked && packAppRequest(params, new Date());
  if (waiting) jar.set(appRequestCookie, waiting, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: appRequestMinutes * 60 });

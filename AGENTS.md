@@ -160,7 +160,7 @@ and a red run on main is yours to fix straight away (`docs/agents/database-and-t
 editor), in number order, and checks `finance_capabilities()` reports its `schema_version`; only then push. The app
 needs the new schema the moment main deploys; the pre-push hook refuses a push while the database named in `.env` is
 behind on a migration the pushed commits add or change (`scripts/check-migrations.mjs --strict --pushed …`; untracked
-or unpushed migrations of other sessions in this folder are not checked). Never run `database/setup.sql` on an existing database. If it cannot be
+or unpushed migrations of other sessions in this folder are not checked). At the right version it also compares the database's shape with `database/setup.sql` and refuses when something is missing or different (migration 189, `docs/agents/database-and-tests.md`). Never run `database/setup.sql` on an existing database. If it cannot be
 applied (no access, an error), do not push: say so to the user.
 
 Search with `.claude/worktrees` excluded: it holds old agent checkouts that duplicate the whole repository.
